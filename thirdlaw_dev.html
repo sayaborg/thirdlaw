@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 912）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 913）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -76,6 +76,7 @@
   #read > div { width:min(36em, 100%); }
   #read h2 { font-size:14px; font-weight:400; color:var(--dim); margin:0 0 20px; }
   #read p { white-space:pre-line; font-size:clamp(16px, 2.2vw, 20px); line-height:2; min-height:10em; margin:0; }
+  #readL { overflow:auto; max-height:min(64vh, 40em); padding-right:8px; } #readL div { display:grid; grid-template-columns:48px 1fr; gap:4px 14px; margin:0 0 18px; } #readL canvas { width:48px; grid-row:1 / 3; image-rendering:pixelated; } #readL b { grid-column:2; color:var(--acc); font-size:14px; } #readL span { grid-column:2; white-space:pre-line; font-size:clamp(15px, 1.8vw, 17px); line-height:1.8; }   /* 通信の記録：話し手ごとに、顔・名前・言葉 */
   #readB { display:flex; gap:12px; margin-top:24px; }
   #readB button { font:inherit; padding:10px 24px; border-radius:4px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; } #readB #readN { border-color:var(--acc); }
   /* 任務の前の命令（src/order.js）：左に図、右に項目。1 画面に収め、狭い画面では縦に並べる */
@@ -129,7 +130,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 912 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 913 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div><div id="gauge"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -145,7 +146,7 @@
         <span id="mSlots"></span></div><div class="gr" id="mGrade"></div></div>
     <div id="mGo"><label id="mMech">機体 <select id="selMech"><option value="auto"></option></select><small id="mCross"></small></label><label id="mWing">僚機 <select id="selWing"></select></label><button id="start">出撃 <kbd>Enter</kbd></button><button id="mClose">閉じる <kbd>M</kbd></button></div>
   </div>
-  <div id="read" role="dialog" aria-labelledby="readT"><div><h2 id="readT"></h2><p id="readP" aria-live="polite"></p><div id="readB"><button id="readN">次へ <kbd>Enter</kbd></button><button id="readX">飛ばす <kbd>Esc</kbd></button></div></div></div>
+  <div id="read" role="dialog" aria-labelledby="readT"><div><h2 id="readT"></h2><p id="readP" aria-live="polite"></p><div id="readL" tabindex="0"></div><div id="readB"><button id="readN">次へ <kbd>Enter</kbd></button><button id="readX">飛ばす <kbd>Esc</kbd></button></div></div></div>
   <div id="order" role="dialog" aria-labelledby="orderT"><div><header><b id="orderK"></b><h2 id="orderT"></h2><span id="orderF"></span></header><div id="orderT0"><b id="orderH"></b><span id="orderZ"></span></div><div id="orderFig"><canvas id="orderC"></canvas></div><dl id="orderL"></dl><footer><button id="orderGo">了解 <kbd>Enter</kbd></button><button id="orderX">戻る <kbd>Esc</kbd></button></footer></div></div>
   <div id="hud">
     <span><b>速度</b><span id="hSpd">0.0 m/s</span></span>
@@ -7651,72 +7652,6 @@ const GHTEXT = {
    "text": "じゃあ　お先に"
   }
  ],
- "3-5:order": [
-  {
-   "who": "johan",
-   "text": "ヨハンセン：ぐぬぬ・・・"
-  },
-  {
-   "who": "johan",
-   "text": "アルベルト君　君は　われわれのやり方を　わかっていないようだな　・・・・・・"
-  },
-  {
-   "who": "johan",
-   "text": "・・・まあよい"
-  },
-  {
-   "who": "johan",
-   "text": "君に傭兵としての　ほこりがあるなら・・・"
-  },
-  {
-   "who": "johan",
-   "text": "もう一度だけチャンスをやろう"
-  },
-  {
-   "who": "johan",
-   "text": "エミルを殺すのだ！　いいな？"
-  },
-  {
-   "who": "albert3",
-   "text": "アルベルト：なにっ！？"
-  },
-  {
-   "who": "johan",
-   "text": "ヨハンセン：カーネルライトの傭兵は"
-  },
-  {
-   "who": "johan",
-   "text": "依頼主の信用を裏切らない　というところを見せてもらう"
-  },
-  {
-   "who": "albert3",
-   "text": "アルベルト：・・・・・"
-  },
-  {
-   "who": "albert3",
-   "text": "わかった・・・"
-  },
-  {
-   "who": "brenda4",
-   "text": "ブレンダ：本当にヨハンセンの　言う通りにするつもりなの？"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：さあな・・・"
-  },
-  {
-   "who": "albert",
-   "text": "とにかくエミルを　さがしてみるさ"
-  },
-  {
-   "who": "albert",
-   "text": "協会から　にらまれたくは　ないんだろう？"
-  },
-  {
-   "who": "brenda",
-   "text": "ブレンダ：それは　そうだけど・・・"
-  }
- ],
  "3-5:start": [
   {
    "who": "albert",
@@ -13741,90 +13676,6 @@ const GHTEXT = {
    "text": "アルベルト：なんだ？あれも　ゲリラの　人間なのか？"
   }
  ],
- "8-1:after": [
-  {
-   "who": "brenda",
-   "text": "ブレンダ：ホセさん　ご無事ですか？"
-  },
-  {
-   "who": "jose",
-   "text": "ホセ：ええ　なんとか・・・"
-  },
-  {
-   "who": "clark",
-   "text": "クラーク：今回　民間人に被害は　なかったようです"
-  },
-  {
-   "who": "jose",
-   "text": "ホセ：アルベルトさん"
-  },
-  {
-   "who": "jose",
-   "text": "早くやつらを　退治して　平和な街を取りもどして　下さい！"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：わかっている"
-  },
-  {
-   "who": "albert",
-   "text": "よし　やつらを追うぞ！"
-  }
- ],
- "8-2:order": [
-  {
-   "who": "jose",
-   "text": "ホセ：この村を　攻撃してください！"
-  },
-  {
-   "who": "jose",
-   "text": "この村にはゲリラたちが　ひそんでいるらしいのです"
-  },
-  {
-   "who": "sakata",
-   "text": "サカタ：おや　わかってるなら　どうして攻撃しないのだ？"
-  },
-  {
-   "who": "jose",
-   "text": "ホセ：いや　われわれの軍隊では　返りうちにあうのがおちです"
-  },
-  {
-   "who": "jose",
-   "text": "ぜひ　あなた方に　やってほしいのですよ"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：わかった・・・"
-  },
-  {
-   "who": "albert",
-   "text": "しかし　情報は確か　なんだろうな？"
-  },
-  {
-   "who": "jose",
-   "text": "ホセ：もちろんです"
-  },
-  {
-   "who": "jose",
-   "text": "今　入った情報によると　ゲリラたちは"
-  },
-  {
-   "who": "jose",
-   "text": "ここで　都市襲撃の準備を　しているようですよ"
-  },
-  {
-   "who": "jose",
-   "text": "早く　やつらを根だやしに　してください！"
-  },
-  {
-   "who": "emil",
-   "text": "エミル：急ぎましょう"
-  },
-  {
-   "who": "emil",
-   "text": "罪のない民間人に　被害が出る前に！"
-  }
- ],
  "8-2:start": [
   {
    "who": "brenda",
@@ -13989,134 +13840,6 @@ const GHTEXT = {
   {
    "who": "albert",
    "text": "どうもただの人殺し集団では　ないようだ・・・"
-  }
- ],
- "8-2:after": [
-  {
-   "who": "brenda",
-   "text": "ブレンダ：ホセさんから　通信よ"
-  },
-  {
-   "who": "jose",
-   "text": "ホセ：もしもし・・・"
-  },
-  {
-   "who": "jose",
-   "text": "戦果は　いかがですかな？"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：すまない"
-  },
-  {
-   "who": "albert",
-   "text": "襲撃に失敗して　やつらを逃がしてしまった"
-  },
-  {
-   "who": "jose",
-   "text": "ホセ：そうですか　それはざんねんです"
-  },
-  {
-   "who": "jose",
-   "text": "次はよろしく　お願いしますよ"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：しかし・・・　少し気にかかることがある"
-  },
-  {
-   "who": "albert",
-   "text": "ゲリラたちの目的は一体　なんなのだ？"
-  },
-  {
-   "who": "jose",
-   "text": "ホセ：よくわかりませんが・・・"
-  },
-  {
-   "who": "jose",
-   "text": "金もちをねたんでの事だと　思います"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：そんなことで　あのゲリラたちが？"
-  },
-  {
-   "who": "jose",
-   "text": "ホセ：私が悪いことをしているのなら　あきらめもしますが"
-  },
-  {
-   "who": "jose",
-   "text": "こんな事でうらまれて　お客様に被害が出るなんて　とんでもない事ですよ"
-  },
-  {
-   "who": "jose",
-   "text": "はやく　やつらをやっつけて　ください！"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：だが　あいつらは・・・"
-  },
-  {
-   "who": "albert",
-   "text": "いや・・・わかった"
-  }
- ],
- "8-3:order": [
-  {
-   "who": "brenda",
-   "text": "ブレンダ：ホセさんの情報によると"
-  },
-  {
-   "who": "brenda",
-   "text": "ゲリラの本拠地は　ここ　マチュピチュ遺跡に　あるらしいわ"
-  },
-  {
-   "who": "brenda",
-   "text": "今度こそ　やつらを　壊滅させましょう"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：ブレンダ・・・"
-  },
-  {
-   "who": "albert",
-   "text": "どうもおれには　あいつらが　ただのゲリラとは思えん・・・"
-  },
-  {
-   "who": "albert",
-   "text": "市民を攻撃するような　やつらには　見えないんだ"
-  },
-  {
-   "who": "brenda",
-   "text": "ブレンダ：えっ？"
-  },
-  {
-   "who": "brenda",
-   "text": "じゃあ　あのホセさんが　何かを　かくしてるとでも？"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：いや・・・　それはわからない"
-  },
-  {
-   "who": "albert",
-   "text": "今度は　あの大型の　ヴァンツァーに乗っている男か"
-  },
-  {
-   "who": "albert",
-   "text": "リーダーらしい女を　捕まえて"
-  },
-  {
-   "who": "albert",
-   "text": "やつらの言い分を　聞いてみよう"
-  },
-  {
-   "who": "brenda4",
-   "text": "ブレンダ：また・・・お人好しというか　あなたらしいわ"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：よし！　出るぞ"
   }
  ],
  "8-3:start": [
@@ -14495,98 +14218,6 @@ const GHTEXT = {
    "text": "彼らは　いったい　何者なのだ？"
   }
  ],
- "8-3:after": [
-  {
-   "who": "sakata",
-   "text": "サカタ：どうも　ややこしいことに　なってきたな"
-  },
-  {
-   "who": "ruven2",
-   "text": "ルヴェン：おれはあの女リーダーを　信じるぜ"
-  },
-  {
-   "who": "axel",
-   "text": "アクセル：おいら　ホセさんはいい人だと　思うけどな"
-  },
-  {
-   "who": "emil",
-   "text": "エミル：アルベルトさん"
-  },
-  {
-   "who": "emil",
-   "text": "あなたはどう考えて　いるんですか？"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：ホセはあやしいが・・・"
-  },
-  {
-   "who": "albert",
-   "text": "証拠がないかぎりは　なんとも言えん"
-  },
-  {
-   "who": "albert",
-   "text": "やはりアンデスを　さぐってみるか・・・"
-  },
-  {
-   "who": "brenda",
-   "text": "ブレンダ：アルベルト　そのホセ市長から通信よ"
-  },
-  {
-   "who": "jose",
-   "text": "ホセ：いやいや　危ないところでしたね"
-  },
-  {
-   "who": "albert2",
-   "text": "アルベルト：あそこを　爆撃した理由を　聞かせてもらおう"
-  },
-  {
-   "who": "jose",
-   "text": "ホセ：なぜ　そんなこわいカオを　するのですか？"
-  },
-  {
-   "who": "jose",
-   "text": "あなたを助けようと　ペルー空軍に空爆をお願い　したんですよ"
-  },
-  {
-   "who": "brenda",
-   "text": "ブレンダ：ゲリラたちは　逃走しましたけど・・・"
-  },
-  {
-   "who": "jose",
-   "text": "ホセ：そうですか　それはよかったです"
-  },
-  {
-   "who": "jose",
-   "text": "今日はお祝いですな"
-  },
-  {
-   "who": "albert2",
-   "text": "アルベルト：・・・・・・"
-  }
- ],
- "8-4:order": [
-  {
-   "who": "albert",
-   "text": "アルベルト：アニタたちが言っていたことは　本当だろうか？"
-  },
-  {
-   "who": "brenda",
-   "text": "ブレンダ：それを確かめに　きたんでしょ"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：ホセには違う行き先を　言っておいたか？"
-  },
-  {
-   "who": "brenda5",
-   "text": "ブレンダ：大丈夫"
-  },
-  {
-   "who": "brenda5",
-   "text": "またマチュピチュ遺跡に　行ったことにしておいたわ"
-  }
- ],
  "8-4:base": [
   {
    "who": "albert",
@@ -14673,138 +14304,6 @@ const GHTEXT = {
   {
    "who": "shark3",
    "text": "兵士：敵が侵入したぞ　とらえろっ！"
-  }
- ],
- "8-4:after": [
-  {
-   "who": "brenda",
-   "text": "ブレンダ：アニタたちの言っていた事は　本当だったわね"
-  },
-  {
-   "who": "brenda",
-   "text": "これからどうする？"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：ホセの部下と交戦して　しまったからな"
-  },
-  {
-   "who": "albert",
-   "text": "もう　後もどりはできまい"
-  },
-  {
-   "who": "albert",
-   "text": "よし！アニタの所へ　行ってみよう"
-  },
-  {
-   "who": "brenda4",
-   "text": "ブレンダ：まったく　あなたは　お金にならないことが好きね"
-  }
- ],
- "8-4:radio": [
-  {
-   "who": "brenda",
-   "text": "ブレンダ：あら　ニューヨークから　通信だわ"
-  },
-  {
-   "who": "richard2",
-   "text": "リチャード：いったい　なんてことを　してくれたんだ！"
-  },
-  {
-   "who": "richard2",
-   "text": "ホセ氏の身内に　攻撃をしかけたって　いうじゃないか"
-  },
-  {
-   "who": "richard2",
-   "text": "カンカンにおこっていたぞ"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：いろいろ　裏が見えてきてな"
-  },
-  {
-   "who": "albert",
-   "text": "もう　ホセのためには　働けん"
-  },
-  {
-   "who": "albert",
-   "text": "むしろ　倒さねばならないのは　やつの方だ！"
-  },
-  {
-   "who": "richard",
-   "text": "リチャード：お前らは傭兵なんだぞ・・・"
-  },
-  {
-   "who": "richard",
-   "text": "物の善悪など考えるな！"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：なんと言われようと　おれは自分の思うように戦う！"
-  },
-  {
-   "who": "richard",
-   "text": "リチャード：そうか・・・"
-  },
-  {
-   "who": "richard",
-   "text": "わかっているだろうが　もう　お前には仕事はやれん"
-  },
-  {
-   "who": "richard",
-   "text": "これからお前は　協会を　敵にまわすことになるぞ"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：・・・ああ"
-  },
-  {
-   "who": "albert",
-   "text": "・・・・・・・"
-  },
-  {
-   "who": "albert",
-   "text": "君にめいわくを　かけてしまったな"
-  },
-  {
-   "who": "albert",
-   "text": "ただ・・・"
-  },
-  {
-   "who": "albert",
-   "text": "今　世界中がソサエティの　起こす戦争に　のみこまれつつある"
-  },
-  {
-   "who": "albert",
-   "text": "おれは・・・"
-  },
-  {
-   "who": "richard",
-   "text": "リチャード：もういい　なにも言うな　・・・わかっている"
-  },
-  {
-   "who": "richard",
-   "text": "お前はそういうやつだと　はじめから　思っていたさ"
-  },
-  {
-   "who": "richard",
-   "text": "お前と　いい仕事ができて　楽しかったぜ"
-  },
-  {
-   "who": "richard",
-   "text": "ただし　命はそまつにするなよ　おれからの忠告だ"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：・・・ありがとう"
-  },
-  {
-   "who": "brenda",
-   "text": "ブレンダ：さあ　行きましょう"
-  },
-  {
-   "who": "brenda",
-   "text": "アニタたちは　マチュピチュ遺跡か　クスコ村にいるはずよ"
   }
  ],
  "8-1b:start": [
@@ -15241,156 +14740,6 @@ const GHTEXT = {
   {
    "who": "brenda",
    "text": "ブレンダ：わかったわ　早くホセの飛行機を　追いましょう！"
-  }
- ],
- "8-1e:after": [
-  {
-   "who": "luke3",
-   "text": "ルーク：ううっ"
-  },
-  {
-   "who": "luke",
-   "text": "はっ！"
-  },
-  {
-   "who": "luke",
-   "text": "ここは一体どこだ？　私は死んだはずでは？"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：やっと　気がついたな"
-  },
-  {
-   "who": "albert",
-   "text": "ここは　おれたちの艦の中だ"
-  },
-  {
-   "who": "luke",
-   "text": "ルーク：そうか・・・"
-  },
-  {
-   "who": "luke",
-   "text": "・・・・・・"
-  },
-  {
-   "who": "luke",
-   "text": "そうだ！　ジェノス様はどうなった？"
-  },
-  {
-   "who": "brenda",
-   "text": "ブレンダ：まんまと逃げたわよ　ホセといっしょにね"
-  },
-  {
-   "who": "luke",
-   "text": "ルーク：では　とうとう　彼は　念願を果たされたのか"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：ジェノスは"
-  },
-  {
-   "who": "albert",
-   "text": "一体　何をやろうと　しているんだ？"
-  },
-  {
-   "who": "luke",
-   "text": "ルーク：・・・・・・"
-  },
-  {
-   "who": "luke",
-   "text": "言わないわけにはいかない　・・・か"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：そうだ"
-  },
-  {
-   "who": "luke",
-   "text": "ルーク：よかろう・・・"
-  },
-  {
-   "who": "luke",
-   "text": "ジェノス様の妹君が　ソサエティの中枢にいる事は　知っておろう"
-  },
-  {
-   "who": "brenda",
-   "text": "ブレンダ：フェルダー司令官のことね"
-  },
-  {
-   "who": "luke",
-   "text": "ルーク：２人は　元々同じ理想を　いだいていた"
-  },
-  {
-   "who": "luke",
-   "text": "この汚れきった世界を　変えねばならんと思って　いたのだ"
-  },
-  {
-   "who": "luke",
-   "text": "ジェノス様は　紛争を解決するための　手段として　傭兵の道を選んだ"
-  },
-  {
-   "who": "luke",
-   "text": "ふふっ・・・　ちょうど　今のお前と　同じようにだ"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：・・・・・・・・"
-  },
-  {
-   "who": "luke",
-   "text": "ルーク：しかし　妹君　・・・ロイス様は"
-  },
-  {
-   "who": "luke",
-   "text": "この世界で最も力のある　組織に入ることで　それを実現しようとした"
-  },
-  {
-   "who": "albert3",
-   "text": "アルベルト：それが　ソサエティだったのか！"
-  },
-  {
-   "who": "luke",
-   "text": "ルーク：さよう"
-  },
-  {
-   "who": "luke",
-   "text": "しかし　そのソサエティこそが"
-  },
-  {
-   "who": "luke",
-   "text": "世界中の紛争を生み出す　悪の根源だったのだ・・・"
-  },
-  {
-   "who": "luke",
-   "text": "気づくのがおそすぎた・・・"
-  },
-  {
-   "who": "brenda",
-   "text": "ブレンダ：どう言うこと？　おそすぎたって・・・"
-  },
-  {
-   "who": "luke",
-   "text": "ルーク：ロイス様は　ソサエティの　力の誘惑に　のみこまれてしまった・・・"
-  },
-  {
-   "who": "luke",
-   "text": "もう昔のロイス様とは　違う・・・"
-  },
-  {
-   "who": "brenda",
-   "text": "ブレンダ：・・・・・・"
-  },
-  {
-   "who": "axel",
-   "text": "アクセル：まずいぜ！"
-  },
-  {
-   "who": "axel",
-   "text": "ホセの輸送機がどんどん　遠くなってくよ！"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：ホセを追うぞ！"
   }
  ],
  "8-1c:start": [
@@ -17107,148 +16456,6 @@ const GHTEXT = {
   {
    "who": "albert2",
    "text": "おれでは　やつを止めることは　できないのか！"
-  }
- ],
- "9-6e:after": [
-  {
-   "who": "brenda4",
-   "text": "ブレンダ：危ない所だったわね"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：まったくだ"
-  },
-  {
-   "who": "albert",
-   "text": "ブレンダ・・・　もう　あんなことは　二度としないでくれ"
-  },
-  {
-   "who": "brenda",
-   "text": "ブレンダ：あら？"
-  },
-  {
-   "who": "brenda",
-   "text": "じゃあ　アルベルトも二度と　ムチャなことはしないって　約束してくれる？"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：それは・・・"
-  },
-  {
-   "who": "brenda4",
-   "text": "ブレンダ：でしょう？"
-  },
-  {
-   "who": "brenda4",
-   "text": "だから私も必要な時には　ムチャさせてもらうわ"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：ブレンダ・・・"
-  },
-  {
-   "who": "brenda",
-   "text": "ブレンダ：そうだ！　さっそく　データを　解析しなくちゃ！"
-  },
-  {
-   "who": "anita2",
-   "text": "アニタ：私も手伝います"
-  },
-  {
-   "who": "sakata",
-   "text": "サカタ：それにしても・・・"
-  },
-  {
-   "who": "sakata",
-   "text": "ブレンダも　アルベルトなみに　やってくれるのう"
-  },
-  {
-   "who": "sakata",
-   "text": "見ているこっちが　ハラハラするわい"
-  },
-  {
-   "who": "ruven2",
-   "text": "ルヴェン：あんたも　そう思うか？"
-  },
-  {
-   "who": "ruven2",
-   "text": "どうも　この艦に乗ると　そういう性格が　伝染しちまうらしいな"
-  },
-  {
-   "who": "ruven2",
-   "text": "気を付けた方がいい"
-  },
-  {
-   "who": "axel",
-   "text": "アクセル：おそかったね"
-  },
-  {
-   "who": "axel",
-   "text": "おいらには　もう　うつっちまったみてえだよ"
-  },
-  {
-   "who": "anita2",
-   "text": "アニタ：みんな・・・　聞いてください！"
-  },
-  {
-   "who": "anita2",
-   "text": "解析ができたようです！"
-  },
-  {
-   "who": "albert",
-   "text": "アルベルト：本部がどこにあるのか　わかったのか？"
-  },
-  {
-   "who": "brenda2",
-   "text": "ブレンダ：ええ・・・"
-  },
-  {
-   "who": "brenda2",
-   "text": "ガーディアンが　世界各地をさがしても　見つからなかったはずだわ"
-  },
-  {
-   "who": "emil",
-   "text": "エミル：どういうことですか？"
-  },
-  {
-   "who": "brenda2",
-   "text": "ブレンダ：ソサエティの本部は"
-  },
-  {
-   "who": "brenda2",
-   "text": "無着陸で世界を航行する　超大型の戦略爆撃機"
-  },
-  {
-   "who": "brenda2",
-   "text": "“センチネル”だったのよ！"
-  },
-  {
-   "who": "albert2",
-   "text": "アルベルト：センチネル・・・！"
-  },
-  {
-   "who": "anita2",
-   "text": "アニタ：完全なステルス装備が　ほどこされていて"
-  },
-  {
-   "who": "anita2",
-   "text": "通常の電子探査では　見つからないように　なっていたようです"
-  },
-  {
-   "who": "ruven2",
-   "text": "ルヴェン：そいつは　今どこに　いるんだ？"
-  },
-  {
-   "who": "brenda",
-   "text": "ブレンダ：正確な位置までは　ここではわからないわ"
-  },
-  {
-   "who": "brenda",
-   "text": "今　ガーディアン本部に　データを送ったところよ"
-  },
-  {
-   "who": "anita2",
-   "text": "アニタ：ガーディアンの司令部で　衛星写真から飛行航路を　わり出せるはずです"
   }
  ],
  "10-1:aboard": [
@@ -19130,6 +18337,6974 @@ const GHTEXT = {
    "who": "aegis",
    "text": "くずせるものかっ！"
   }
+ ],
+ "G1:after": [
+  {
+   "who": "president",
+   "text": "大統領：ところで・・・"
+  },
+  {
+   "who": "president",
+   "text": "君の名前は？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：アルベルト軍曹であります"
+  },
+  {
+   "who": "president",
+   "text": "大統領：まあ　気を楽にしてくれ"
+  },
+  {
+   "who": "president",
+   "text": "助けてもらって　君には感謝している"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：はい・・・"
+  },
+  {
+   "who": "albert",
+   "text": "しかし・・・これでは　国外への退避は　困難です"
+  },
+  {
+   "who": "albert",
+   "text": "これから　どうすれば・・・"
+  },
+  {
+   "who": "president",
+   "text": "大統領：うむ・・・どうやら"
+  },
+  {
+   "who": "president",
+   "text": "アークは　政府内部に　かなり　手を回して　いるようだ"
+  },
+  {
+   "who": "president",
+   "text": "逃げこむとすれば　ビーグ陸軍基地か・・・"
+  },
+  {
+   "who": "president",
+   "text": "あの基地なら　まだ　クーデター軍の手は　入っていないだろう"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ビーグ陸軍基地は　北東の　方角にあります"
+  },
+  {
+   "who": "albert",
+   "text": "ここからは　かなりの距離ですが・・・"
+  },
+  {
+   "who": "president",
+   "text": "大統領：そうだな　危険な道のりになる・・"
+  },
+  {
+   "who": "president",
+   "text": "君の助けが必要だ　よろしくたのむ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：わかりました"
+  }
+ ],
+ "G2:before": [
+  {
+   "who": "president",
+   "text": "大統領：オロボスの街か・・・"
+  },
+  {
+   "who": "president",
+   "text": "うう・・・"
+  },
+  {
+   "who": "albert3",
+   "text": "アルベルト：大統領！　大丈夫ですか？"
+  },
+  {
+   "who": "president",
+   "text": "大統領：いや　心配はいらん"
+  },
+  {
+   "who": "president",
+   "text": "なれない運転で　少しつかれただけだ"
+  },
+  {
+   "who": "president",
+   "text": "この街で　ひと休み　できるといいのだが"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：はい"
+  },
+  {
+   "who": "albert2",
+   "text": "しかし・・・"
+  },
+  {
+   "who": "president",
+   "text": "大統領：どうした？"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：ええ　トレーラーが通った跡が　いくつも続いています"
+  },
+  {
+   "who": "albert2",
+   "text": "もしかすると　アークは　すでに"
+  },
+  {
+   "who": "albert2",
+   "text": "街を　ヴァンツァー部隊で　包囲しているかもしれません"
+  },
+  {
+   "who": "president",
+   "text": "大統領：なんだと！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：気をぬくわけには　いかないようです"
+  },
+  {
+   "who": "albert",
+   "text": "おそらく戦闘になるでしょう"
+  },
+  {
+   "who": "president",
+   "text": "大統領：わ　わかった・・・"
+  }
+ ],
+ "G2:after": [
+  {
+   "who": "president",
+   "text": "大統領：アークめ・・・"
+  },
+  {
+   "who": "president",
+   "text": "君を誘拐犯に仕立て　国民の支持を得ようとは・・"
+  },
+  {
+   "who": "president",
+   "text": "なんと　悪どいやつだ！"
+  },
+  {
+   "who": "president",
+   "text": "やつこそが　真の犯人だと　言うのに・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：だいじょうぶです"
+  },
+  {
+   "who": "albert",
+   "text": "あなたがビーグ陸軍基地から　真実を放送することで　すべては解決します"
+  },
+  {
+   "who": "president",
+   "text": "大統領：うむ・・・そうだな"
+  },
+  {
+   "who": "president",
+   "text": "急いで　基地へ向かうとしよう"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：しかし・・・やつらが　先に待機しているとなると"
+  },
+  {
+   "who": "albert",
+   "text": "このまま進むのは危険です"
+  },
+  {
+   "who": "president",
+   "text": "大統領：では・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：別のルートを使って　かくらんしましょう"
+  },
+  {
+   "who": "president",
+   "text": "大統領：ああ・・・良い考えだ　いったん引き返そう"
+  },
+  {
+   "who": "president",
+   "text": "大統領：アルベルト君　エミンゲンまで行こう"
+  },
+  {
+   "who": "president",
+   "text": "アークは　君のご両親を　人質にとるかもしれない"
+  },
+  {
+   "who": "president",
+   "text": "今のうちに　保護しておいた方がいい"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：今はビーグに向かうことの方が　大切です"
+  },
+  {
+   "who": "president",
+   "text": "大統領：しかし・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：全てが　片づいたら　父と母に会いに行きます"
+  },
+  {
+   "who": "albert",
+   "text": "それまでは・・・"
+  },
+  {
+   "who": "president",
+   "text": "大統領：・・・そうだな"
+  },
+  {
+   "who": "president",
+   "text": "君の方が正しい　・・・・・・・・・"
+  },
+  {
+   "who": "president",
+   "text": "君を育てた　ご両親は　きっと　立派な方なんだろうな"
+  }
+ ],
+ "G3:before": [
+  {
+   "who": "president",
+   "text": "大統領：この山をこえられれば"
+  },
+  {
+   "who": "president",
+   "text": "ビーグへの近道があるはずだ"
+  },
+  {
+   "who": "albert3",
+   "text": "アルベルト：これはっ！"
+  },
+  {
+   "who": "albert3",
+   "text": "レーダーに敵の反応が！！"
+  },
+  {
+   "who": "president",
+   "text": "大統領：なんだと！！"
+  },
+  {
+   "who": "president",
+   "text": "待ちぶせされていたと　いうのか"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：しまった・・・"
+  },
+  {
+   "who": "albert2",
+   "text": "向こうも　こちらに　気付いたようです"
+  },
+  {
+   "who": "president",
+   "text": "大統領：どうしたものか・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：たいした数ではありません　撃破します！"
+  },
+  {
+   "who": "president",
+   "text": "大統領：気をつけたまえ！"
+  }
+ ],
+ "G4:before": [
+  {
+   "who": "president",
+   "text": "大統領：基地は　もう目の前だ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：やつらの追撃も　ここには及ばないようです"
+  },
+  {
+   "who": "president",
+   "text": "大統領：われわれだけで"
+  },
+  {
+   "who": "president",
+   "text": "よくも　ここまで　持ちこたえたものだ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ええ・・・"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：ビーグ陸軍基地です！"
+  },
+  {
+   "who": "president",
+   "text": "大統領：なんとか無事　たどりつけたようだな"
+  },
+  {
+   "who": "president",
+   "text": "これで　君の汚名も　はらせる"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：アークの陰謀も　ここまででしょう"
+  }
+ ],
+ "G5:before": [
+  {
+   "who": "albert",
+   "text": "アルベルト：ここは？"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：ここは　カーネルライト協会よ"
+  },
+  {
+   "who": "brenda4",
+   "text": "国を失った兵士や　腕じまんの兵士たちを集めて"
+  },
+  {
+   "who": "brenda4",
+   "text": "紛争で困ってる国に　傭兵として送っているのよ"
+  },
+  {
+   "who": "brenda4",
+   "text": "もちろんお金ももらえるわ"
+  },
+  {
+   "who": "brenda4",
+   "text": "国籍や経歴なんて関係ないし　腕の立つ戦士にとっては　いい所よね"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：どこが　いいものか・・・"
+  },
+  {
+   "who": "albert2",
+   "text": "兵士を商品にしている　だけじゃないか・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：まあ　言われてみれば　そうだけど・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：だが　今はやむをえん"
+  },
+  {
+   "who": "albert",
+   "text": "国に帰って　アークを　倒すためには　しんぼうするしかない"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：客かい？　いや　仕事の方だな"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：傭兵の新規登録　頼むわ"
+  },
+  {
+   "who": "brenda",
+   "text": "腕は　私が保証する"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：ふ〜ん　そのようだな　あんた　名前は？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：アルベルト軍曹だ"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：おいおい　“軍曹”は要らないぜ"
+  },
+  {
+   "who": "richard",
+   "text": "あんたは今日から　１ぴきオオカミなんだからな"
+  },
+  {
+   "who": "richard",
+   "text": "じゃ　ちょっと待ってくれ"
+  },
+  {
+   "who": "richard",
+   "text": "・・・・・・"
+  },
+  {
+   "who": "richard",
+   "text": "よし　登録したぞ"
+  },
+  {
+   "who": "richard",
+   "text": "おれは　これからあんたを　担当することになる　リチャードだ"
+  },
+  {
+   "who": "richard",
+   "text": "よろしくな"
+  },
+  {
+   "who": "richard",
+   "text": "じゃ　さっそく仕事に入るぜ"
+  }
+ ],
+ "G5:after": [
+  {
+   "who": "randolph",
+   "text": "ランドルフ：みごとでしたよ　アルベルト君"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：とうぜんよ"
+  },
+  {
+   "who": "brenda4",
+   "text": "ひょっとしてあなた　私たちを　信用してなかったんじゃ・・・"
+  },
+  {
+   "who": "randolph",
+   "text": "ランドルフ：いやいや　そんなことはありませんよ"
+  },
+  {
+   "who": "randolph",
+   "text": "しかし　これでゲリラが　どういう者たちか　わかった　と思いますが"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ああ"
+  },
+  {
+   "who": "albert",
+   "text": "強力なヴァンツァーを　大量に配備しているようだな"
+  },
+  {
+   "who": "randolph",
+   "text": "ランドルフ：やつらの基地を　たたいて　ください"
+  },
+  {
+   "who": "randolph",
+   "text": "たのみましたよ！"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：ゲリラがひそんでいると　思われる場所へは"
+  },
+  {
+   "who": "clark",
+   "text": "自分が案内します"
+  }
+ ],
+ "G6:before": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：村があるわ"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：村の人たちから　情報を集めて　おいた方がよいでしょう"
+  },
+  {
+   "who": "clark",
+   "text": "ただし　この村は　非戦闘域なので"
+  },
+  {
+   "who": "clark",
+   "text": "ヴァンツァーを降りて　行動したほうがいいですな"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：あなたも少しは　働いたらどうなの？"
+  },
+  {
+   "who": "brenda2",
+   "text": "大尉！"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：いえ・・・"
+  },
+  {
+   "who": "clark",
+   "text": "正規の軍人である自分が　あなたたちと行動を　共にしているのを"
+  },
+  {
+   "who": "clark",
+   "text": "おおやけにしては　ぐあいが悪いのです"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：まあ　いいさ　行ってくるよ"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：すみません"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：気をつけてね"
+  }
+ ],
+ "G6:after": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：危なかったわね"
+  },
+  {
+   "who": "brenda",
+   "text": "体は　だいじょうぶ？"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：ああ　なんとかな"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：どうやらやつらは　本拠地で"
+  },
+  {
+   "who": "clark",
+   "text": "新兵器を製造している　ようですな"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：このままでは　また　あの兵器を　使われてしまう"
+  },
+  {
+   "who": "albert2",
+   "text": "早く兵器製造工場を　さがして　たたかなければ！"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：急ぎましょう！"
+  }
+ ],
+ "G8:before": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ランドルフ少佐から　通信が入ったわ"
+  },
+  {
+   "who": "randolph",
+   "text": "ランドルフ：任務中すみません"
+  },
+  {
+   "who": "randolph",
+   "text": "今　君たちがいるあたりで　敵の輸送機を撃墜しました"
+  },
+  {
+   "who": "randolph",
+   "text": "何か　情報が　つかめるかもしれません"
+  },
+  {
+   "who": "randolph",
+   "text": "さぐってくれませんか？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：了解した"
+  },
+  {
+   "who": "albert",
+   "text": "すぐ出よう"
+  },
+  {
+   "who": "albert",
+   "text": "用意はいいか　ブレンダ"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：ええっ？"
+  },
+  {
+   "who": "brenda2",
+   "text": "まだ　輸送機の場所が　よくわかってないんだけど・・"
+  },
+  {
+   "who": "brenda",
+   "text": "まあ　いいわ"
+  },
+  {
+   "who": "brenda",
+   "text": "ヴァンツァーでさがす方が　早いかもね"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：もし　輸送機に　重要な物があれば"
+  },
+  {
+   "who": "albert",
+   "text": "ゲリラたちも　それを回収に　くるだろう"
+  },
+  {
+   "who": "albert",
+   "text": "ブレンダ！　レーダーをよく見ていてくれ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ＯＫ！"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：敵がやってくる前に"
+  },
+  {
+   "who": "clark",
+   "text": "輸送機を　調べてしまいましょう"
+  }
+ ],
+ "G8:after": [
+  {
+   "who": "albert",
+   "text": "アルベルト：大変な　より道だったな"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：だけど　反政府ゲリラたちは"
+  },
+  {
+   "who": "brenda",
+   "text": "あんな兵器を　どこに運ぶ　つもりだったのかしら？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：そうだな"
+  },
+  {
+   "who": "albert",
+   "text": "輸送機を使って　国外に運びだそうとでも　していたのか・・・？"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：それは　おかしいわ"
+  },
+  {
+   "who": "brenda",
+   "text": "ゲリラは　この国の政府を　ねらってるんでしょ？"
+  },
+  {
+   "who": "brenda",
+   "text": "ねえ　大尉　あなたは　どう考えてるの？"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：自分は　命令を実行　するだけです"
+  },
+  {
+   "who": "clark",
+   "text": "あまり　深い事までは　わかりません"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：まったく・・・　ゆうずうのきかない人ね"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：ありがとうございます"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：ほめてないわよ！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：とにかく　早く　ゲリラの基地をさがそう"
+  },
+  {
+   "who": "albert",
+   "text": "クラークの話が　本当だと　すれば"
+  },
+  {
+   "who": "albert",
+   "text": "やつらは他にも　化学兵器を　かくしている　はずだからな"
+  }
+ ],
+ "G10:after": [
+  {
+   "who": "albert",
+   "text": "アルベルト：工場は　ここでは　ないようだ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：そう・・・　おしかったわね"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：だが　ＩＤカードを　発見した"
+  },
+  {
+   "who": "albert",
+   "text": "どうやら　別の基地に　入るための　カギになっている　らしい"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：そうすると　別の場所の基地へ　しのびこめるってわけね"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：そこに兵器製造工場が　あるかもしれません"
+  }
+ ],
+ "G11:after": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：どうだった？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：新しいＩＤカードは　発見できたのだが"
+  },
+  {
+   "who": "albert",
+   "text": "ここに　兵器工場は　ないようだ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：そう・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "じゃあ　別の場所へ　行ってみましょう"
+  }
+ ],
+ "G12:after": [
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：やったね！アルベルト"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：これで敵は　主要な戦力を　失ったはずです"
+  },
+  {
+   "who": "clark",
+   "text": "ゲリラがいなくなった　わけではありませんが"
+  },
+  {
+   "who": "clark",
+   "text": "ひとまず任務完了ですな"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：そうだな"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：あっ　少佐から通信よ"
+  },
+  {
+   "who": "randolph",
+   "text": "ランドルフ：アルベルト君　よくやってくれました"
+  },
+  {
+   "who": "randolph",
+   "text": "これで反政府軍も　おとなしくなるでしょう"
+  },
+  {
+   "who": "randolph",
+   "text": "任務はこれで　終わりに　なりますが・・・"
+  },
+  {
+   "who": "randolph",
+   "text": "一つ　頼みがあるのです"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：なんだ？"
+  },
+  {
+   "who": "randolph",
+   "text": "ランドルフ：わが国にはヴァンツァーの　エキスパートがいません"
+  },
+  {
+   "who": "randolph",
+   "text": "またこのようなゲリラが　あらわれたときに　このようなありさまでは"
+  },
+  {
+   "who": "randolph",
+   "text": "ふたたび　他国の方の手を　借りなければならなくなります"
+  },
+  {
+   "who": "randolph",
+   "text": "そこで　クラークをきたえて　一人前のパイロットに　仕立ててほしいのですが・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ちょっとまってよ！"
+  },
+  {
+   "who": "brenda",
+   "text": "カーネルライトは士官学校　とは違うのよ！"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：アルベルトさんほどでは　ありませんが"
+  },
+  {
+   "who": "clark",
+   "text": "私もヴァンツァー乗りです"
+  },
+  {
+   "who": "clark",
+   "text": "お役に立つことも　あるでしょう"
+  },
+  {
+   "who": "clark",
+   "text": "ぜひ　お願いします"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：どうする？　ブレンダ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：給料は出さないわよ"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：あなた方から　学べる事は多いはず・・・"
+  },
+  {
+   "who": "clark",
+   "text": "この国のためになるなら　それで十分です"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：そこまで言うなら　しかたない"
+  },
+  {
+   "who": "albert5",
+   "text": "いいだろう"
+  },
+  {
+   "who": "randolph",
+   "text": "ランドルフ：ありがとうございます"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：変な荷物が増えちゃったわね"
+  },
+  {
+   "who": "brenda4",
+   "text": "さあ！　いったんニューヨークの本部　へもどりましょ"
+  },
+  {
+   "who": "brenda4",
+   "text": "リチャードに　報告しなきゃ"
+  }
+ ],
+ "G13:before": [
+  {
+   "who": "richard",
+   "text": "リチャード：ごくろうさん　うまくやったじゃないか"
+  },
+  {
+   "who": "richard",
+   "text": "新人にしちゃあ　なかなかの　もんだぜ"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：そりゃそうよ"
+  },
+  {
+   "who": "brenda4",
+   "text": "この私が見こんだ　ヴァンツァー乗り　なんだから！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：それはそうと　この手紙を　とどけてほしいんだが"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：どれどれ・・・　ああ　ベルゲン共和国か"
+  },
+  {
+   "who": "richard",
+   "text": "ここは今　やばい状況　だからな・・・"
+  },
+  {
+   "who": "richard",
+   "text": "おれたちも手を　出しかねているんだ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：なんとか　頼む"
+  },
+  {
+   "who": "brenda3",
+   "text": "ブレンダ：ご両親への手紙ね"
+  },
+  {
+   "who": "albert6",
+   "text": "アルベルト：ああ"
+  },
+  {
+   "who": "albert6",
+   "text": "おれが犯人にされたまま　国を出ているんで　心配なんだ"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：う〜ん　しょうがないな　わけありみたいだし・・・"
+  },
+  {
+   "who": "richard",
+   "text": "よし　わかった　保証はできないが　やってみよう"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ありがとう　助かるよ"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：なに　あんたには"
+  },
+  {
+   "who": "richard",
+   "text": "ガンガン働いて　もらってるからな"
+  }
+ ],
+ "G14:after": [
+  {
+   "who": "albert",
+   "text": "アルベルト：こちら　アルベルト　帰還する"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：わかったわ"
+  },
+  {
+   "who": "brenda4",
+   "text": "もうこれで　あのヘリコプター部隊が　あばれることは　ないわね！！"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：そう　ねがいたいものだ"
+  },
+  {
+   "who": "johan",
+   "text": "ヨハンセン：ごくろうであった"
+  },
+  {
+   "who": "johan",
+   "text": "それでは　すぐに　次の任務についてくれ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ツェルネンコの位置は　まだ確認できないのか？"
+  },
+  {
+   "who": "johan",
+   "text": "ヨハンセン：そのとおりだ　わかれば連絡する"
+  },
+  {
+   "who": "johan",
+   "text": "それまで　できるだけ　多くの政府軍を　倒してくれたまえ"
+  },
+  {
+   "who": "johan",
+   "text": "君らには　高い金を　出している"
+  },
+  {
+   "who": "johan",
+   "text": "むだな時をすごして　ほしくはないのでな"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：人使い　あらいわね"
+  }
+ ],
+ "G15:after": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：反政府軍の基地は　ここから遠くないわ"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：しかし・・・反政府軍とは"
+  },
+  {
+   "who": "clark",
+   "text": "それほど　きびしい所　なのでしょうか"
+  },
+  {
+   "who": "clark",
+   "text": "同じ軍人としても　理解　できませんな"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：ランドルフ少佐は　やさしそうだったものね"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：まあ　エミルのせいで　隊が　全滅したわけではないし"
+  },
+  {
+   "who": "albert",
+   "text": "ヨハンセンもわかって　くれるだろう"
+  }
+ ],
+ "G16:before": [
+  {
+   "who": "albert",
+   "text": "アルベルト：ずいぶんりっぱな　基地だな"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：反政府軍なのにね"
+  },
+  {
+   "who": "brenda",
+   "text": "どこから資金が出てるのかな？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：まあ　いいさ"
+  },
+  {
+   "who": "albert",
+   "text": "おれたちには関係ない　ことだ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ヴァンツァーから　おりた方が　いいんじゃない？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：？？"
+  },
+  {
+   "who": "albert",
+   "text": "どうしてだ？"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：通路にキズをつけたら　ヨハンセンにどなられそうだわ"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：かもな"
+  },
+  {
+   "who": "johan",
+   "text": "ヨハンセン：おや　ちょうどいい時に　きたな"
+  },
+  {
+   "who": "johan",
+   "text": "これを見れば　われわれが　いかにきびしい組織かわかる　というものだ"
+  },
+  {
+   "who": "albert3",
+   "text": "アルベルト：あっ！あれは　エミルじゃないか！"
+  },
+  {
+   "who": "albert3",
+   "text": "なぜ　彼が銃殺に？"
+  },
+  {
+   "who": "johan",
+   "text": "ヨハンセン：やつの部隊は　作戦を放棄したのだ"
+  },
+  {
+   "who": "johan",
+   "text": "許すわけにはいかん"
+  },
+  {
+   "who": "emil",
+   "text": "エミル：ぼくらは　作戦放棄なんか　していません"
+  },
+  {
+   "who": "emil",
+   "text": "隊長だって　みんなだって　全滅するまで戦ったんです！"
+  },
+  {
+   "who": "johan",
+   "text": "ヨハンセン：ではなぜ　敵の補給線を　絶つことができなかったんだ！"
+  },
+  {
+   "who": "emil2",
+   "text": "エミル：ううっ　そんな・・・"
+  },
+  {
+   "who": "albert3",
+   "text": "アルベルト：まてっ！"
+  },
+  {
+   "who": "albert3",
+   "text": "エミルはみんなのために　必死で戦ったんだ"
+  },
+  {
+   "who": "albert3",
+   "text": "それに　おれが敵と戦闘に　なった時にも逃げなかった！"
+  },
+  {
+   "who": "albert3",
+   "text": "解放してやれ！"
+  },
+  {
+   "who": "johan",
+   "text": "ヨハンセン：そうはいかん"
+  },
+  {
+   "who": "johan",
+   "text": "このままでは　他の者への　しめしがつかんからな"
+  },
+  {
+   "who": "johan",
+   "text": "銃殺隊　かまえっ！"
+  },
+  {
+   "who": "albert3",
+   "text": "アルベルト：エミル！　あきらめるな！"
+  },
+  {
+   "who": "albert3",
+   "text": "おれが　ナワを解いてやる　逃げるんだ！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：市街地だな"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ここにエミルが　いるかもね"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ここはかつて　戦場だった　ようだな"
+  },
+  {
+   "who": "albert",
+   "text": "ずいぶん　あれはてている"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：しかし　まだ人の住める　場所もあるようですな"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：そうか・・・"
+  },
+  {
+   "who": "albert",
+   "text": "何かわかるかもしれない　降りてみよう"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：ＯＫ！"
+  }
+ ],
+ "G16:after": [
+  {
+   "who": "albert",
+   "text": "アルベルト：だんだん　反政府軍の本当の　姿が　見えてきたな"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：でも　ここでやめたら"
+  },
+  {
+   "who": "brenda",
+   "text": "傭兵協会をクビになっちゃう　かもしれない"
+  },
+  {
+   "who": "brenda",
+   "text": "それは　こまるわ・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：そうだな"
+  },
+  {
+   "who": "albert",
+   "text": "とにかくエミルは　さがそう"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ヨハンセンの言う通りに　するつもりなの？"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：まあ　まかせておけ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：う　うん・・・"
+  }
+ ],
+ "G17:after": [
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：アルベルト・・・　エミルを　助けてあげるなんて"
+  },
+  {
+   "who": "brenda4",
+   "text": "あなた　やっぱり　私の思った通りの人だったわ"
+  },
+  {
+   "who": "emil3",
+   "text": "エミル：みなさん　これから　お世話になります"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：また　仲間が増えたと　いうわけですな"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：しかし・・・いつまでも　うかれている場合じゃないぞ"
+  },
+  {
+   "who": "albert5",
+   "text": "この命令違反に　気づかれたら・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：あっ！　ヨハンセンから通信だわ"
+  },
+  {
+   "who": "johan",
+   "text": "ヨハンセン：ツェルネンコの所在が　わかった"
+  },
+  {
+   "who": "johan",
+   "text": "君たちの現在位置に近い　ボルサイの街にあるようだ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ヨハンセン"
+  },
+  {
+   "who": "albert",
+   "text": "おれの事は　あてにして　ないんじゃなかったのか？"
+  },
+  {
+   "who": "johan",
+   "text": "ヨハンセン：ふん！"
+  },
+  {
+   "who": "johan",
+   "text": "気にいらないヤツを　いちいち　クビにするほど　われわれには　余裕がないのでな"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：銀行でも　おそえば？"
+  },
+  {
+   "who": "johan",
+   "text": "ヨハンセン：うっ・・・"
+  },
+  {
+   "who": "johan",
+   "text": "きさまらといい　ジェノスといい"
+  },
+  {
+   "who": "johan",
+   "text": "傭兵というやつは　どうして　まともに仕事ができんのだ！？"
+  },
+  {
+   "who": "johan",
+   "text": "・・・とにかく　ジェノスは逃げた"
+  },
+  {
+   "who": "johan",
+   "text": "ここからは　お前たちの仕事だ！"
+  },
+  {
+   "who": "johan",
+   "text": "わかったな！！"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：ヨハンセンは　ああ言って　いるが　どうする？"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：そうね・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "どちらにしてもツェルネンコは　危険な存在だわ"
+  },
+  {
+   "who": "brenda",
+   "text": "市街地の様子を見たでしょ？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：そうだな・・・とにかく　できるだけやってみよう"
+  }
+ ],
+ "G18:before": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：何か大きな物体が　レーダーにうつったわ！"
+  },
+  {
+   "who": "brenda",
+   "text": "もしかしたら　あれが　ツェルネンコ！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：市街地をあっという間に　破壊しつくす兵器か・・・"
+  },
+  {
+   "who": "albert",
+   "text": "いったい　どんなもの　なんだ？"
+  },
+  {
+   "who": "emil",
+   "text": "エミル：巨大なヴァンツァーらしい　という話ですが"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：待って！レーダーの影が　２つになったわ！"
+  },
+  {
+   "who": "albert3",
+   "text": "アルベルト：なにっ！"
+  },
+  {
+   "who": "albert3",
+   "text": "ツェルネンコは　２体　あるのか！？"
+  },
+  {
+   "who": "emil",
+   "text": "エミル：そ　そんなはずは　ありません！"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：いったい　どういう　ことだ・・・"
+  },
+  {
+   "who": "albert2",
+   "text": "しかし・・・ここで　手をこまねいている　わけにはいかん"
+  },
+  {
+   "who": "albert2",
+   "text": "このままでは　また　街が破壊される"
+  },
+  {
+   "who": "albert2",
+   "text": "行くぞ！"
+  }
+ ],
+ "G18:after": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ヨハンセンから　通信よ"
+  },
+  {
+   "who": "johan",
+   "text": "ヨハンセン：よくやった！"
+  },
+  {
+   "who": "johan",
+   "text": "あの　ツェルネンコを　撃破するとは！"
+  },
+  {
+   "who": "johan",
+   "text": "これで　わが反政府軍は　必ずや　勝利をおさめる　だろう！"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：そうかもしれん"
+  },
+  {
+   "who": "albert5",
+   "text": "だがそれは　新しい　リーダーのもとで　だな"
+  },
+  {
+   "who": "johan",
+   "text": "ヨハンセン：な　なんだと？　何を言っているのだ？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：市民や革命軍の兵たちは　すでに・・・"
+  },
+  {
+   "who": "albert",
+   "text": "お前の悪事に　気づきはじめているぞ"
+  },
+  {
+   "who": "johan",
+   "text": "ヨハンセン：う・・・"
+  },
+  {
+   "who": "johan",
+   "text": "わしには　何のことか　わからんが・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：まあいい　おれの任務は終わりだな"
+  },
+  {
+   "who": "albert",
+   "text": "本部に帰るぞ　ブレンダ"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：うん！"
+  },
+  {
+   "who": "brenda4",
+   "text": "あ　それからヨハンセンさん"
+  },
+  {
+   "who": "brenda4",
+   "text": "エミルはもらって行くわ　それじゃ"
+  },
+  {
+   "who": "johan",
+   "text": "ヨハンセン：うぐぐ・・・"
+  },
+  {
+   "who": "johan",
+   "text": "好きにするがいい・・・"
+  },
+  {
+   "who": "papa",
+   "text": "市民の代表：ヨハンセンは　民衆に倒され"
+  },
+  {
+   "who": "papa",
+   "text": "われわれ市民が　反政府軍の　指揮をとる事になりました"
+  },
+  {
+   "who": "papa",
+   "text": "しかし　われわれは戦わずに　政府とわかりあいたいと　思っています"
+  },
+  {
+   "who": "papa",
+   "text": "・・・そのためにも　勇気と正義の心を持つ　リーダーがほしいところです"
+  },
+  {
+   "who": "papa",
+   "text": "どなたか　われわれに力を　かしてくれる方がいれば　よいのですが・・・"
+  }
+ ],
+ "G19:before": [
+  {
+   "who": "richard",
+   "text": "リチャード：やあ　みごとだな"
+  },
+  {
+   "who": "richard",
+   "text": "担当者のおれとしても　ハナが高いってもんだぜ"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：いや　かなりてこずったさ"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：まあ　傭兵は"
+  },
+  {
+   "who": "richard",
+   "text": "生きて帰ってくれさえすれば　ＯＫだからな"
+  },
+  {
+   "who": "richard",
+   "text": "この調子で残りの仕事も　がんばってくれよ"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：わかっている"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：おっと　そういえば・・・"
+  },
+  {
+   "who": "richard",
+   "text": "この前の手紙の返事が　きてるぜ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：！！"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：あなたのご両親は　無事だったのね！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：とにかく　よんでみよう"
+  },
+  {
+   "who": "albert",
+   "text": "・・・アルベルトよ　お前の手紙を見て　私たちはとても安心できた"
+  },
+  {
+   "who": "albert",
+   "text": "私は　きっとお前が　クーデター軍に殺された　ものだと思っていたのだ"
+  },
+  {
+   "who": "albert",
+   "text": "しかし　お前が元気で　生きているという事がわかり"
+  },
+  {
+   "who": "albert",
+   "text": "母さんのショックもようやく　やわらいできたようだ"
+  },
+  {
+   "who": "albert",
+   "text": "私も母さんも　お前があんな　だいそれた事をしたのには"
+  },
+  {
+   "who": "albert",
+   "text": "きっとわけがあると　信じていた"
+  },
+  {
+   "who": "albert",
+   "text": "まわりの人たちは　お前を悪人だと言って　私たちを責めるが"
+  },
+  {
+   "who": "albert",
+   "text": "お前を信じていてよかった"
+  },
+  {
+   "who": "albert",
+   "text": "もうしばらくしたら　母さんのぐあいも　よくなるだろうから"
+  },
+  {
+   "who": "albert",
+   "text": "こっそりと国外に逃げる　つもりだ"
+  },
+  {
+   "who": "albert",
+   "text": "近いうちにお前にあえる日が　くるだろう"
+  },
+  {
+   "who": "albert",
+   "text": "・・・父より"
+  },
+  {
+   "who": "albert6",
+   "text": "・・・・・・"
+  },
+  {
+   "who": "albert6",
+   "text": "あんなに元気だった母が　病気に・・・"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：きっとクーデター軍が　あなたをさがすために"
+  },
+  {
+   "who": "brenda2",
+   "text": "ご両親を追及したんだわ！"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：うう・・・　アークめ！許さん！"
+  },
+  {
+   "who": "albert2",
+   "text": "ブレンダ！　今からでも遅くない　助け出しに行くぞ！"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：待って！"
+  },
+  {
+   "who": "brenda2",
+   "text": "あなたはまだ　自分の非力さを　わかってないわ！"
+  },
+  {
+   "who": "brenda2",
+   "text": "それに　装備だって　彼らとやり合うにはまだまだ　足りないし"
+  },
+  {
+   "who": "brenda2",
+   "text": "今行ったら　返りうちに　あうだけよ"
+  },
+  {
+   "who": "brenda2",
+   "text": "がまんして　アルベルト"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：ぐっ・・・"
+  },
+  {
+   "who": "albert2",
+   "text": "では・・・この手紙を　もう一度とどけてくれ　リチャード・・・"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：わ　わかった　まあ　そうアツくなるなって"
+  },
+  {
+   "who": "richard",
+   "text": "仕事のことも　わすれるなよ"
+  },
+  {
+   "who": "safad",
+   "text": "サファド：アルベルト君だね？"
+  },
+  {
+   "who": "safad",
+   "text": "待っていたよ　よくきてくれた"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：あんたが　総司令官か？"
+  },
+  {
+   "who": "safad",
+   "text": "サファド：いかにも"
+  },
+  {
+   "who": "safad",
+   "text": "私がＡＲＳ軍総司令官　サファドだ"
+  },
+  {
+   "who": "safad",
+   "text": "状況は急を要する　早速　任務を伝えよう"
+  },
+  {
+   "who": "safad",
+   "text": "紛争が　長きにわたったため　敵味方ともつかれきっている"
+  },
+  {
+   "who": "safad",
+   "text": "そこで　ゾハル同盟軍は　一気に勝利を手にしようと　秘密兵器を開発し・・・"
+  },
+  {
+   "who": "safad",
+   "text": "われわれの生命線である　カサラ・ダムを　攻撃しようとしているらしい"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：らしい・・・とは？"
+  },
+  {
+   "who": "albert",
+   "text": "それは　たしかな　情報なのか？"
+  },
+  {
+   "who": "safad",
+   "text": "サファド：実は　その情報をつかんだ　情報工作員が"
+  },
+  {
+   "who": "safad",
+   "text": "ゾハル同盟軍に捕らえられて　しまったのだ"
+  },
+  {
+   "who": "safad",
+   "text": "とらえられた　情報員を救い出し"
+  },
+  {
+   "who": "safad",
+   "text": "秘密兵器を破壊することが　君たちの仕事だ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：あのダムが壊されれば"
+  },
+  {
+   "who": "albert",
+   "text": "ＡＲＳ軍はおろか　関係のない人々まで　まきこむ事になるからな"
+  },
+  {
+   "who": "safad",
+   "text": "サファド：そういうことだ"
+  },
+  {
+   "who": "safad",
+   "text": "なお　砂漠にある取引所では"
+  },
+  {
+   "who": "safad",
+   "text": "武器を低価格で供給　できるようにしておいた"
+  },
+  {
+   "who": "safad",
+   "text": "利用してくれたまえ"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：それは　ありがたい話だな"
+  },
+  {
+   "who": "albert5",
+   "text": "ところで　おれたちが助けなければ　ならない　情報員の名は？"
+  },
+  {
+   "who": "safad",
+   "text": "サファド：彼の名はルヴェン"
+  },
+  {
+   "who": "safad",
+   "text": "暗号名は“ボマー”だ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：さっそく　任務に取りかかる"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：まずは　ゾハル同盟軍の　活動している場所をさがそう"
+  },
+  {
+   "who": "albert",
+   "text": "敵をとらえて　情報を　聞き出すんだ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：なるほど！　いい考えね"
+  }
+ ],
+ "G19:after": [
+  {
+   "who": "brenda3",
+   "text": "ブレンダ：あの女兵士・・・　これから　どうするかしら？"
+  },
+  {
+   "who": "albert6",
+   "text": "アルベルト：さあな・・・"
+  },
+  {
+   "who": "albert6",
+   "text": "たしかに　おれたちは　残酷なのかもしれん"
+  },
+  {
+   "who": "albert6",
+   "text": "だが　今おれたちに　できるのは"
+  },
+  {
+   "who": "albert6",
+   "text": "戦うか　だまって　見ているかのどちらか　なんだ・・・"
+  },
+  {
+   "who": "brenda3",
+   "text": "ブレンダ：アルベルト・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：やめよう・・・　これは　答えの出ない問答だ"
+  },
+  {
+   "who": "albert",
+   "text": "とにかく　任務を　果たさなければな"
+  },
+  {
+   "who": "albert",
+   "text": "しかし　彼女はダム破壊の　事を知らされていない　ようだったな"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：そうね・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "同盟軍の中でも　秘密に　なっているのかしら？"
+  },
+  {
+   "who": "brenda",
+   "text": "でも　おしかったわ"
+  },
+  {
+   "who": "brenda",
+   "text": "彼女は　捕虜がどこにいるか　知っているみたい　だったのにね"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：まあ　しかたない"
+  },
+  {
+   "who": "albert",
+   "text": "別の戦場に行ってみよう"
+  }
+ ],
+ "G20:before": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：そういえば　あの女兵士　どうしたかしらね"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ああ　少し気にかかるな"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：さっきの場所に　まだ　いるんじゃない？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：あの様子では　情報を　話してくれそうにはないが"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：そんなこと　わからないわよ　行ってみましょう"
+  },
+  {
+   "who": "camil",
+   "text": "カミーラ：あんたは　あの時の傭兵じゃないか・・・"
+  },
+  {
+   "who": "camil",
+   "text": "ありがとうよ　助けられちまったね"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：どうしたんだ　軍籍をはなれたのか？"
+  },
+  {
+   "who": "camil",
+   "text": "カミーラ：あんたの言った通りだった"
+  },
+  {
+   "who": "camil",
+   "text": "軍はダムを攻撃するらしい"
+  },
+  {
+   "who": "camil",
+   "text": "しかもその事実を知った　あたしを反逆者と決めつけて　殺そうとしやがった"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：そうか・・・"
+  },
+  {
+   "who": "albert",
+   "text": "しかし　こんな危険な所で　いったい　何をしていたんだ"
+  },
+  {
+   "who": "camil",
+   "text": "カミーラ：つみほろぼしだよ"
+  },
+  {
+   "who": "camil",
+   "text": "あたしが　手にかけた　兵士たちをとむらって　いたのさ"
+  },
+  {
+   "who": "camil",
+   "text": "あたしにも　この戦争の空しさが　わかってきたんだよ"
+  },
+  {
+   "who": "camil",
+   "text": "悪かったね・・・この間は　あんたに　あんなひどいこと　言っちゃって"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：いや　いいんだ"
+  },
+  {
+   "who": "albert5",
+   "text": "たしかに　おれだって　正義の味方ってわけじゃない"
+  },
+  {
+   "who": "camil",
+   "text": "カミーラ：でも・・・"
+  },
+  {
+   "who": "camil",
+   "text": "自分を殺そうとした人間の命を　助けるやつがいたなんて・・・"
+  },
+  {
+   "who": "camil",
+   "text": "あんたを見て　あたしも　考え方が変わったよ"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：でも　あなたと　もう一度　戦わずにすんで　よかった"
+  },
+  {
+   "who": "camil",
+   "text": "カミーラ：ほんとうに　そう思うよ"
+  },
+  {
+   "who": "camil",
+   "text": "ところで・・・"
+  },
+  {
+   "who": "camil",
+   "text": "あんたは　ダムを守る　ために　捕虜を助けたい　とか言っていたね"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ああ　その情報員がダム攻撃の　情報をもっているらしいんだ"
+  },
+  {
+   "who": "camil",
+   "text": "カミーラ：そんなに重要な　捕虜だったら"
+  },
+  {
+   "who": "camil",
+   "text": "きっと司令官の手元に　置くだろうから・・・"
+  },
+  {
+   "who": "camil",
+   "text": "そうだね　やっぱり　移動司令部“ガレオン”の中　だろうね"
+  },
+  {
+   "who": "albert3",
+   "text": "アルベルト：ガレオン！　なんだ　それは？"
+  },
+  {
+   "who": "camil",
+   "text": "カミーラ：巨大なキャタピラを装備した　超大型戦車さ"
+  },
+  {
+   "who": "camil",
+   "text": "実は　ダム攻撃の情報を　さぐるついでに・・・"
+  },
+  {
+   "who": "camil",
+   "text": "ガレオンのデータが入った　ディスクをパクってきたんだ"
+  },
+  {
+   "who": "camil",
+   "text": "あんたにやるよ"
+  },
+  {
+   "who": "camil",
+   "text": "ガレオンに　乗りこむつもりなら　つかっておくれ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ありがたい！　助かるよ"
+  },
+  {
+   "who": "camil",
+   "text": "カミーラ：あたしにできるのは　こんなことくらいさ・・・"
+  },
+  {
+   "who": "camil",
+   "text": "絶対にダムを壊させちゃ　いけないよ"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：わかってるさ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：よかったわね"
+  },
+  {
+   "who": "brenda",
+   "text": "あの人が　軍を　ぬけてくれて"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：そうだな"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：でも・・・やっぱり"
+  },
+  {
+   "who": "brenda",
+   "text": "同盟軍は　自分たちの兵にも　ダム破壊のことを秘密にして　いたのね"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：敵軍の兵の多くも　ダムを　破壊したくはないようだ"
+  },
+  {
+   "who": "albert",
+   "text": "だから　秘密にしていた　のだろう"
+  },
+  {
+   "who": "albert",
+   "text": "やはり　やつらの計画は　阻止しなければ！"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：いたわ！ガレオンよ！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：データの解析はできたか？"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ええ"
+  },
+  {
+   "who": "brenda",
+   "text": "あの戦車は中距離の　砲撃には強いけど"
+  },
+  {
+   "who": "brenda",
+   "text": "接近されると　意外に　弱いらしいわ"
+  },
+  {
+   "who": "brenda",
+   "text": "内部に進入するには"
+  },
+  {
+   "who": "brenda",
+   "text": "甲板の艦首近くにある　装甲の弱いハッチを　突破すればいいみたい"
+  },
+  {
+   "who": "albert3",
+   "text": "アルベルト：よし　わかった！"
+  }
+ ],
+ "G21:before": [
+  {
+   "who": "ruven",
+   "text": "ルヴェン：このがけをこえれば　同盟軍の要塞は目の前なのだが"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：じゃあ　一気に突っ切るわよ"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：ちっちっ　あわてなさんな"
+  },
+  {
+   "who": "ruven",
+   "text": "この崖は　ナヴァル要塞の　盾のようなものだ"
+  },
+  {
+   "who": "ruven",
+   "text": "上空から近づこうとすれば　いい標的だぜ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：そうか・・・　では　どうする？"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：空がだめなら　地上から　だ"
+  },
+  {
+   "who": "ruven",
+   "text": "ヴァンツァーで　ガケを登り"
+  },
+  {
+   "who": "ruven",
+   "text": "敵を　引きよせている間に　キャリアーを通す"
+  },
+  {
+   "who": "ruven2",
+   "text": "女性に　むちゃをさせる　わけにもいかんしな"
+  },
+  {
+   "who": "ruven2",
+   "text": "どうだい？　イカしてるだろう？"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：なるほどね"
+  },
+  {
+   "who": "brenda4",
+   "text": "イカレてるって言った方が　いいみたいだけど・・・"
+  },
+  {
+   "who": "brenda4",
+   "text": "どうかしら　アルベルト？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：それをやるのは　おれの仕事　ってわけか・・・"
+  },
+  {
+   "who": "albert",
+   "text": "まあ　いいだろう"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：たのむわね！"
+  }
+ ],
+ "G21:after": [
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：ありがとう！おかげで楽に　通りぬけられるわ"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：まったく　苦労させられるよ"
+  },
+  {
+   "who": "ruven2",
+   "text": "ルヴェン：まあまあ"
+  },
+  {
+   "who": "ruven2",
+   "text": "うまくいったんだし　いいじゃないか"
+  },
+  {
+   "who": "ruven2",
+   "text": "よし　ナヴァル要塞へ　急ごうぜ"
+  }
+ ],
+ "G22:before": [
+  {
+   "who": "ruven",
+   "text": "ルヴェン：ここが　ゾハル同盟の　秘密要塞ナヴァルだ"
+  },
+  {
+   "who": "ruven",
+   "text": "巨大荷電粒子砲も　ここにある"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：まだ　未完成だと　言っていたな"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：それは　おれが捕まる　直前に得た情報だ"
+  },
+  {
+   "who": "ruven",
+   "text": "すでに　完成している　かもしれん"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：ここにくらす人たちの　ために・・・"
+  },
+  {
+   "who": "albert2",
+   "text": "そして　あの女兵士の　ためにも・・・"
+  },
+  {
+   "who": "albert2",
+   "text": "粒子砲は必ず破壊　してやる！"
+  }
+ ],
+ "G22:after": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：おかえりなさい"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：艦の被害は　どうなんだ？"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：う〜ん・・・"
+  },
+  {
+   "who": "brenda2",
+   "text": "直撃はまぬがれたけど　電子部品が　かなりいかれたわ"
+  },
+  {
+   "who": "brenda2",
+   "text": "修理が必要ね・・・"
+  },
+  {
+   "who": "safad",
+   "text": "サファド：アルベルト君　聞こえるかね"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：あっ　総司令から通信よ"
+  },
+  {
+   "who": "safad",
+   "text": "サファド：よくやってくれた"
+  },
+  {
+   "who": "safad",
+   "text": "ナヴァル要塞撃破の知らせは　すでに　とどいている"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ああ・・・こちらの被害も　大きかったがな"
+  },
+  {
+   "who": "albert",
+   "text": "キャリアーが　粒子砲に　やられた"
+  },
+  {
+   "who": "albert",
+   "text": "もう　あまり長くは　もたんだろう"
+  },
+  {
+   "who": "safad",
+   "text": "サファド：そうか・・・"
+  },
+  {
+   "who": "safad",
+   "text": "では　とりあえず司令部へ　もどりたまえ"
+  },
+  {
+   "who": "safad",
+   "text": "礼などもしなければ　ならんしな"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：すまない"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：じゃあ　ＡＲＳ軍司令部に　向かうわね"
+  }
+ ],
+ "G23:before": [
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：あっ！"
+  },
+  {
+   "who": "brenda2",
+   "text": "レーダーに　また　機影がうつってるわ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ここは　すでに調べた場所だ"
+  },
+  {
+   "who": "albert",
+   "text": "別の場所をさがそう　ムダな時間を使いたくはない"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：でも・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "今度は何か　様子が　おかしいのよ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：どういうことだ？"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：銃撃をしているよう　なんだけど"
+  },
+  {
+   "who": "brenda",
+   "text": "レーダーには　敵軍の　ヴァンツァーしか　うつってないわ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：何かありそうだな　調べてみるか"
+  }
+ ],
+ "G23:after": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：危ない所だったわね"
+  },
+  {
+   "who": "brenda",
+   "text": "でも　さっきのあれ　なんなの？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：わからん"
+  },
+  {
+   "who": "albert",
+   "text": "敵ではないようだが・・・"
+  },
+  {
+   "who": "ruven2",
+   "text": "ルヴェン：この戦場は　おかしなやつが　多いぜ"
+  },
+  {
+   "who": "ruven2",
+   "text": "あんたらもふくめてな"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：よけいなおせわよ！"
+  },
+  {
+   "who": "brenda",
+   "text": "あなたの方が　よっぽど　変じゃない"
+  },
+  {
+   "who": "ruven2",
+   "text": "ルヴェン：そうさ・・・　みんな狂ってるんだ"
+  },
+  {
+   "who": "ruven2",
+   "text": "この戦場だけじゃない　今や世界中が狂ってる"
+  },
+  {
+   "who": "ruven2",
+   "text": "おれには　そう思えるぜ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：たしかにな"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：おれが　ひとつ予言を　してやろう"
+  },
+  {
+   "who": "ruven",
+   "text": "あんたら　このまま　傭兵を続けるなら"
+  },
+  {
+   "who": "ruven",
+   "text": "かならず　この狂気に　直面することになる"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：ばかみたい！"
+  },
+  {
+   "who": "brenda4",
+   "text": "予言なんてくだらないわ"
+  },
+  {
+   "who": "ruven2",
+   "text": "ルヴェン：まあな"
+  },
+  {
+   "who": "ruven2",
+   "text": "おれも　そう思うぜ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：・・・・・・"
+  }
+ ],
+ "G24:before": [
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：あなた・・・いつの間に？"
+  },
+  {
+   "who": "ruven2",
+   "text": "ルヴェン：潜入に気付かれて　スパイがつとまるか"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：おれたちは　もう　ここを　出発するぞ"
+  },
+  {
+   "who": "ruven2",
+   "text": "ルヴェン：いや　おれも長い休みを　もらえたんでな"
+  },
+  {
+   "who": "ruven2",
+   "text": "あんたたちに　同行しようと　思っている"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：なに　勝手なこと　言ってるのよ！"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：アルベルト・・・"
+  },
+  {
+   "who": "ruven",
+   "text": "この紛争　何か変だと　思わなかったか？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ああ・・・確かに"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：え？　何が変なのよ　私は　気付かなかったけど"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：こんな地域紛争に"
+  },
+  {
+   "who": "ruven",
+   "text": "荷電粒子砲なんて兵器が　存在したこと自体が　ふつうじゃない"
+  },
+  {
+   "who": "ruven",
+   "text": "今まで　この戦場であんな　高度で大がかりな兵器が　使われた事はなかった"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：う〜ん　そう言われてみれば・・・"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：敵軍の作戦に　さぐりを　入れていて感じた・・・"
+  },
+  {
+   "who": "ruven",
+   "text": "この紛争には　何か裏が　あるんじゃないか　とな"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：紛争の裏・・・か"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：で　あんたたちに同行しようと　思ったのさ"
+  },
+  {
+   "who": "ruven",
+   "text": "あんたたちといっしょなら　いろんな紛争地の様子が　調べられそうだからな"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：そうか・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：どうする？"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：まあ　いいだろう"
+  },
+  {
+   "who": "albert5",
+   "text": "当然　おれの仕事も　手伝ってもらうが"
+  },
+  {
+   "who": "ruven2",
+   "text": "ルヴェン：そんなことなら　かまわんさ"
+  },
+  {
+   "who": "ruven2",
+   "text": "それに　ブレンダ嬢とも　またいっしょに旅ができるんだ　文句は言えんだろう"
+  },
+  {
+   "who": "brenda5",
+   "text": "ブレンダ：調子くるうなあ・・・"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：いやあ　びっくりしたぜ　生きて帰ってきたな"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：ひどい言いぐさね！"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：すまん　すまん"
+  },
+  {
+   "who": "richard",
+   "text": "傭兵の半分は　ルーキーのうちに　死ぬもんだからな"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：あとの半分は　どうなるんだ？"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：ベテランになってから死ぬ　・・・てところかな"
+  },
+  {
+   "who": "richard",
+   "text": "とにかく　おめでとうを　言わせてもらうよ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ありがとう"
+  },
+  {
+   "who": "albert",
+   "text": "ところで　手紙の　返事はきているか？"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：・・・いや　実は言いにくいんだが・・・"
+  },
+  {
+   "who": "richard",
+   "text": "手紙がとどけられ　なかったんだ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：もう出国したということか？"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：いや・・・"
+  },
+  {
+   "who": "richard",
+   "text": "手紙をとどけに行った男の　話によると"
+  },
+  {
+   "who": "richard",
+   "text": "お前の両親はクーデター軍に　捕まって・・・"
+  },
+  {
+   "who": "richard",
+   "text": "・・・処刑されたらしいんだ"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：えっ！"
+  },
+  {
+   "who": "albert3",
+   "text": "アルベルト：ば・・・　ばかな！！"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：その男も深く調べたわけじゃ　ないから"
+  },
+  {
+   "who": "richard",
+   "text": "はっきりしないと　言ってはいたが・・・"
+  },
+  {
+   "who": "albert3",
+   "text": "アルベルト：ブレンダ！　もう　耐えられない！"
+  },
+  {
+   "who": "albert3",
+   "text": "おれは行くぞ！"
+  },
+  {
+   "who": "brenda3",
+   "text": "ブレンダ：・・・わかったわ"
+  },
+  {
+   "who": "brenda3",
+   "text": "でもご両親が殺されて　いたとしたら・・・"
+  },
+  {
+   "who": "brenda3",
+   "text": "行ってもムダになるだけよ"
+  },
+  {
+   "who": "albert3",
+   "text": "アルベルト：かまうものか！"
+  },
+  {
+   "who": "albert3",
+   "text": "アーク大佐に思い知らせて　やれれば　それでいい！"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：ち　ちょっと待ってくれ"
+  },
+  {
+   "who": "richard",
+   "text": "お前があの国で戦争を　おっぱじめても　協会は金を出せないからな"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：わかっている！"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：しかたないわね"
+  },
+  {
+   "who": "brenda",
+   "text": "足りない分は　今までの戦場で　かせいで行きましょう"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：せいぜい気をつけてくれよ"
+  },
+  {
+   "who": "richard",
+   "text": "お前が故郷で　決着をつけたら"
+  },
+  {
+   "who": "richard",
+   "text": "また新しい仕事が　待ってるんだからな"
+  },
+  {
+   "who": "emil",
+   "text": "エミル：ここがアルベルトさんの　故郷ですか"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：なつかしいな"
+  },
+  {
+   "who": "albert",
+   "text": "まだ半年も　たっていない　のに・・・"
+  },
+  {
+   "who": "albert",
+   "text": "ここを去ったのは　もう何年も　前だった　ような気がする"
+  },
+  {
+   "who": "ruven2",
+   "text": "ルヴェン：なかなかいい所じゃないか"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：でも・・・前にきた時と　雰囲気が　なにか違うわ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：とりあえず　ここで　降ろしてくれ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：わかったわ　気が進まないけど・・・"
+  }
+ ],
+ "G24:after": [
+  {
+   "who": "brenda3",
+   "text": "ブレンダ：気を落とさないで"
+  },
+  {
+   "who": "brenda3",
+   "text": "・・・ご両親の事"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：・・・・・・"
+  },
+  {
+   "who": "albert",
+   "text": "ああ　大丈夫だ"
+  },
+  {
+   "who": "albert",
+   "text": "これで　覚悟ができたさ"
+  },
+  {
+   "who": "albert2",
+   "text": "・・・アークめ！"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：それにしても・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "あの大統領が　アーク大佐と　組んでいるなんて　おかしいわ"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：何か裏がある・・・　ということですか？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：大統領をさがし出して　直接　話を聞いてみよう"
+  }
+ ],
+ "G25:before": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：大統領官邸に着いたわ"
+  },
+  {
+   "who": "ruven2",
+   "text": "ルヴェン：こんな所を襲うなんて"
+  },
+  {
+   "who": "ruven2",
+   "text": "まるでおれたちが　テロリストのようだな"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：一歩間違えば　その通りに　なりますよ"
+  },
+  {
+   "who": "clark",
+   "text": "大統領が本当に　アーク大佐　と組んでいるとしたら・・・"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：いや　それはありえない！"
+  },
+  {
+   "who": "albert2",
+   "text": "・・・アークめ　かならず　しっぽをつかんでみせる！"
+  }
+ ],
+ "G25:after": [
+  {
+   "who": "albert2",
+   "text": "アルベルト：ブレンダ"
+  },
+  {
+   "who": "albert2",
+   "text": "ここにいた大統領は　ニセモノだった"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：なるほどね"
+  },
+  {
+   "who": "brenda",
+   "text": "アーク大佐の言いなりに　なってるなんて　変だと　思ったけど"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：しかし"
+  },
+  {
+   "who": "albert",
+   "text": "本物の大統領は　殺されてしまったの　だろうか？"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：アークってやつが　よほどのバカでなければ"
+  },
+  {
+   "who": "ruven",
+   "text": "生かしておくだろうよ"
+  },
+  {
+   "who": "ruven",
+   "text": "国を支配したいなら　本当の大統領は　まだ　必要なはずだ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：そうだな"
+  },
+  {
+   "who": "albert",
+   "text": "本物の大統領を　さがし出そう"
+  },
+  {
+   "who": "albert",
+   "text": "しかし・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：どうしたの？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：いや・・・ニセ大統領は"
+  },
+  {
+   "who": "albert",
+   "text": "どこかの司令官らしい女に　あやつられていた　ようなんだ"
+  },
+  {
+   "who": "albert",
+   "text": "あんな女は　わが軍にも　政府にもいなかった"
+  },
+  {
+   "who": "albert",
+   "text": "いったい　何者なんだ　・・・？"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：ここもか・・・"
+  },
+  {
+   "who": "ruven",
+   "text": "やはり陰で　なにかが動いて　いるようだな・・・"
+  }
+ ],
+ "G26:before": [
+  {
+   "who": "albert",
+   "text": "アルベルト：グェインの街だ"
+  },
+  {
+   "who": "brenda3",
+   "text": "ブレンダ：市街地ね"
+  },
+  {
+   "who": "brenda3",
+   "text": "ここでも　私たちは　悪者扱いなのかな・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：大統領を助け出し　アークを倒せば"
+  },
+  {
+   "who": "albert",
+   "text": "すべての疑いは　はれるさ"
+  },
+  {
+   "who": "albert",
+   "text": "よし　ここも調べてみよう"
+  }
+ ],
+ "G26:after": [
+  {
+   "who": "albert",
+   "text": "アルベルト：しかし・・・"
+  },
+  {
+   "who": "albert",
+   "text": "いったい　どうなって　いるんだ？"
+  },
+  {
+   "who": "albert",
+   "text": "あの女司令官は　アークに命令していたが・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アークよりも　上の地位にある者　というわけか・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：それに　ジェノスは　あの司令官を知っていたようね"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：彼らの会話からすると"
+  },
+  {
+   "who": "albert",
+   "text": "ジェノスが彼女を　さがしていたように　聞こえたが・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ジェノスの目的は　なんなのかしら"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：わからん　もう・・・なにもかもが・・・"
+  }
+ ],
+ "G28:before": [
+  {
+   "who": "albert",
+   "text": "アルベルト：アークはどこにいるんだ？"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ビーグ陸軍基地の先にある　司令部に逃げ込んだみたい"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ビーグ陸軍基地か・・・"
+  },
+  {
+   "who": "albert",
+   "text": "大統領は　ここで　捕まったんだ"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：しまった！"
+  },
+  {
+   "who": "brenda2",
+   "text": "基地のレーダー網に　ひっかかってしまったわ！"
+  },
+  {
+   "who": "emil",
+   "text": "エミル：まずいですよ・・・"
+  },
+  {
+   "who": "emil",
+   "text": "このまま進むと　基地の部隊と　司令部の部隊に　はさまれてしまうかも・・・"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：くそっ　あと一歩の所で・・・"
+  },
+  {
+   "who": "albert2",
+   "text": "やむをえん！　出撃するぞ"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：どうするつもりなのよ！？"
+  },
+  {
+   "who": "albert3",
+   "text": "アルベルト：ビーグの戦力を　落とさなきゃならん！！"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：それしか道は　ないようですね"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：そんな！　ダメよ　危険すぎるわ！"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：わかっている・・・"
+  },
+  {
+   "who": "albert2",
+   "text": "しかし　ここで引き下がるわけには　いかないんだ・・・"
+  },
+  {
+   "who": "albert2",
+   "text": "わかってくれ　ブレンダ"
+  }
+ ],
+ "G28:after": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：アルベルト！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：すまないブレンダ　心配をかけてしまったな"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：ばかっ！"
+  },
+  {
+   "who": "brenda2",
+   "text": "アークを　倒す前に　死んでしまう　つもりだったの！？"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：よせ　ブレンダ！"
+  },
+  {
+   "who": "ruven",
+   "text": "これ以外の方法は　なかったんだ！"
+  },
+  {
+   "who": "brenda3",
+   "text": "ブレンダ：・・・・・・・・　でも・・・・・・"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：さあ　はやくアークを　おいかけましょう！"
+  }
+ ],
+ "G29:before": [
+  {
+   "who": "albert2",
+   "text": "アルベルト：ジェノスは何を考えて　動いているんだ・・・"
+  },
+  {
+   "who": "albert2",
+   "text": "アークを倒すだけでは　解決しない・・・とは？"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：考えこんでる　場合じゃないでしょ"
+  },
+  {
+   "who": "brenda",
+   "text": "アーク大佐はすぐ近くよ！"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：・・・そうだな"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：政府軍本部だ"
+  },
+  {
+   "who": "albert",
+   "text": "本物の　オーウェン大統領が　捕らえられているとすれば　きっと　ここにいるはずだ"
+  },
+  {
+   "who": "brenda3",
+   "text": "ブレンダ：そうね・・・"
+  },
+  {
+   "who": "emil",
+   "text": "エミル：で　でもアークだって　ここにいるんでしょう？"
+  },
+  {
+   "who": "emil",
+   "text": "大丈夫かなあ？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：アークを追うよりも　大統領をさがさなければ"
+  },
+  {
+   "who": "albert",
+   "text": "無事でいてくれると　いいのだが・・・"
+  }
+ ],
+ "G29:after": [
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：よかったわね"
+  },
+  {
+   "who": "brenda4",
+   "text": "大統領が　あなたの疑いを　はらしてくれるわ"
+  },
+  {
+   "who": "brenda3",
+   "text": "これであなたも　もとの　軍隊にもどれるわね・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ああ・・・"
+  },
+  {
+   "who": "president",
+   "text": "大統領：こちら　オーウェンだ"
+  },
+  {
+   "who": "president",
+   "text": "アルベルト君　これから　どうするつもりかね？"
+  },
+  {
+   "who": "president",
+   "text": "軍にもどる気があるなら　君には・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：大統領"
+  },
+  {
+   "who": "albert",
+   "text": "私は　このまま傭兵を　続けようと思います"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：えっ！？"
+  },
+  {
+   "who": "president",
+   "text": "大統領：やはりな・・・"
+  },
+  {
+   "who": "president",
+   "text": "君なら　そう言うと　思っていた"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：アークをだれかが　操っていた・・・"
+  },
+  {
+   "who": "albert",
+   "text": "だとすれば　おれにとっての　本当の敵は　そいつらなのかも　しれません"
+  },
+  {
+   "who": "albert",
+   "text": "放っておいては　肉親を失う人々が　さらに増えるでしょう"
+  },
+  {
+   "who": "president",
+   "text": "大統領：うむ"
+  },
+  {
+   "who": "president",
+   "text": "君が　国にもどらないのは　ざんねんだが・・・　しかたあるまい"
+  },
+  {
+   "who": "president",
+   "text": "健闘をいのっているよ"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：ありがとうございます"
+  }
+ ],
+ "G30:before": [
+  {
+   "who": "richard",
+   "text": "リチャード：やあ　うわさは聞いたぜ！"
+  },
+  {
+   "who": "richard",
+   "text": "アーク大佐のクーデターを　ひっくり返したんだってなあ"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：ああ　まあな"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：まさか本当に　やりとげるとはな・・・"
+  },
+  {
+   "who": "richard",
+   "text": "たまげたやつだぜ！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ところで・・・"
+  },
+  {
+   "who": "albert",
+   "text": "ソサエティという組織に　ついて　何か情報はないか？"
+  },
+  {
+   "who": "albert",
+   "text": "あのクーデターには何か　裏がありそうなんだ"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：ソサエティ？　聞いたことはないなあ・・・"
+  },
+  {
+   "who": "richard",
+   "text": "ただ近年　各地での紛争が　増加している事はきみょうに　思えるけどよ・・・"
+  },
+  {
+   "who": "richard",
+   "text": "実際に行って調べたらどうだ？　仕事は２つ入ってるしな"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：わかった・・・"
+  },
+  {
+   "who": "albert",
+   "text": "戦場で情報を集めた方が　よさそうだな"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：でも　あんまり変なことに　首を突っこまない方がいいぜ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：わかっているさ"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：じゃあ　気を取り直して　次の仕事を頼むとするか"
+  },
+  {
+   "who": "emil",
+   "text": "エミル：へえ・・・"
+  },
+  {
+   "who": "emil",
+   "text": "これがジャングルって　やつですか"
+  },
+  {
+   "who": "emil",
+   "text": "すごいな"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：アフリカの中でも　特に　このあたりは"
+  },
+  {
+   "who": "albert",
+   "text": "森が多いようだな"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：これでは　首相をさがすのも　ひと苦労しそうですね"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：アルベルト"
+  },
+  {
+   "who": "brenda",
+   "text": "キール副首相から　通信よ"
+  },
+  {
+   "who": "keel",
+   "text": "キール：アルベルト君　ごくろう"
+  },
+  {
+   "who": "keel",
+   "text": "私が副首相のキールだ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：くわしい状況を　教えてくれないか？"
+  },
+  {
+   "who": "keel",
+   "text": "キール：君たちが今　いるあたりで"
+  },
+  {
+   "who": "keel",
+   "text": "わが国の首相の乗った　専用機が撃墜されたのだ"
+  },
+  {
+   "who": "keel",
+   "text": "乗員の死亡は確認したが　首相だけが行方不明に　なっている"
+  },
+  {
+   "who": "keel",
+   "text": "もし　彼が生きているなら　さがし出して　無事救出　してほしい"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：もし死亡していたら？"
+  },
+  {
+   "who": "keel",
+   "text": "キール：その場合も・・・　報告だけはしてくれ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：墜落地点は　タンガニーとの　国境のすぐそばね"
+  },
+  {
+   "who": "brenda",
+   "text": "場合によっては　タンガニーへ　侵入することになると思うけど　大丈夫かしら？"
+  },
+  {
+   "who": "keel",
+   "text": "キール：その点については心配無用だ"
+  },
+  {
+   "who": "keel",
+   "text": "タンガニーの　バルミング将軍には　すべて説明してある"
+  },
+  {
+   "who": "keel",
+   "text": "将軍も和平会議のメンバー　だから　こころよく　許可してくれたよ"
+  },
+  {
+   "who": "keel",
+   "text": "私からは以上だ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：了解"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：今回は人さがしか？　おれが出るまでもないな"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：何言ってんの！　“撃墜”されたのよ"
+  },
+  {
+   "who": "brenda",
+   "text": "だれかが和平交渉を　ジャマしようとしてるのよ！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：もしかすると　そいつが　ソサエティなのかもしれん"
+  },
+  {
+   "who": "albert",
+   "text": "とりあえず現場に　行ってみよう"
+  },
+  {
+   "who": "albert",
+   "text": "何か　わかるかもしれない"
+  }
+ ],
+ "G30:after": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：アルベルト　首相は　見つかった？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：いや・・・"
+  },
+  {
+   "who": "albert",
+   "text": "だが　パラシュートを　発見した"
+  },
+  {
+   "who": "albert",
+   "text": "おそらくパラシュートで　脱出できたのだろう"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：じゃあ　とりあえず　空からさがしてみましょう"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：副首相から通信よ"
+  },
+  {
+   "who": "keel",
+   "text": "キール：ごくろうだ"
+  },
+  {
+   "who": "keel",
+   "text": "・・・・・・"
+  },
+  {
+   "who": "keel",
+   "text": "そうか・・・　彼は生きているのだな"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：確かとは言えないが　おそらく"
+  },
+  {
+   "who": "keel",
+   "text": "キール：では　いち早く彼を　見つけ出してくれたまえ"
+  },
+  {
+   "who": "keel",
+   "text": "ゲリラなどに捕まらん　うちにな"
+  },
+  {
+   "who": "keel",
+   "text": "では　失礼"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：副首相も大変よね"
+  },
+  {
+   "who": "brenda",
+   "text": "これで　和平交渉がつぶれたら　後の責任を取るのは　彼だもの"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：表情にこそ出さんが　かなり必死なのは　わかるな"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：あら？　また通信が入ってるわ"
+  },
+  {
+   "who": "brenda",
+   "text": "つなぐわね"
+  },
+  {
+   "who": "balm",
+   "text": "バルミング：これはこれは　ごくろう"
+  },
+  {
+   "who": "balm",
+   "text": "君たちだな　首相救出に　やとわれた傭兵というのは"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：バルミング将軍！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：何の用だ？"
+  },
+  {
+   "who": "balm",
+   "text": "バルミング：君たちは　そろそろ　国境をこえて"
+  },
+  {
+   "who": "balm",
+   "text": "わが国　タンガニーへ　入ろうとしている"
+  },
+  {
+   "who": "balm",
+   "text": "それを　教えてやろうと　思ってな"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：了解は得ていると　聞いたけど？"
+  },
+  {
+   "who": "balm2",
+   "text": "バルミング：ああ　もちろん！"
+  },
+  {
+   "who": "balm2",
+   "text": "もっとも　キール君の頼みで　なかったら　そんなことは　許さんところだがな"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：首相を殺そうとたくらむ一味が　あなたの名を　口にしていたが"
+  },
+  {
+   "who": "balm",
+   "text": "バルミング：それは　でたらめだ！"
+  },
+  {
+   "who": "balm",
+   "text": "わしも　和平会議の成功を願う　一人だということを　忘れんでほしい"
+  },
+  {
+   "who": "balm",
+   "text": "成功をいのっているぞ　では　さらばだ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：・・・・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "どういうつもり　なのかしら？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：わからん"
+  },
+  {
+   "who": "albert",
+   "text": "単なる警告とも　思えないが・・・"
+  }
+ ],
+ "G31:before": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：首相はいったい　どこに　行ったのかしら？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：きっとケガをしているだろう"
+  },
+  {
+   "who": "albert",
+   "text": "１人では　そう遠くには　行けないはずだ"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：このあたりはどうでしょう　道が続いています"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：しらみつぶしに　あたってみるしかない"
+  },
+  {
+   "who": "albert",
+   "text": "調べてみるか"
+  }
+ ],
+ "G32:before": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：野営地があるわ"
+  },
+  {
+   "who": "brenda",
+   "text": "さっき　私たちを攻撃してきた　やつらの物みたいね"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：やつら　バルミングの手下だと　言っていたが"
+  },
+  {
+   "who": "albert",
+   "text": "本当だろうか？"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：バルミング将軍が和平交渉を　つぶしたとしても"
+  },
+  {
+   "who": "ruven",
+   "text": "国としては何の得も　ないと思うが・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：それとも　国の問題をこえた　別の目的があるのか？"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ねえ　この野営地は　どうする？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：そうだな"
+  },
+  {
+   "who": "albert",
+   "text": "何か情報が得られるかも　しれない"
+  },
+  {
+   "who": "albert",
+   "text": "破壊すれば　しばらく　敵の足留めをすることも　できるしな"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：じゃあ　出撃ね"
+  }
+ ],
+ "G32:after": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ごくろうさま"
+  },
+  {
+   "who": "brenda",
+   "text": "何か情報は手に入った？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：情報は無かったが　ノクトスコープを手に入れた"
+  },
+  {
+   "who": "albert",
+   "text": "それに　やつらはゲリラや　テロリストなどではなく"
+  },
+  {
+   "who": "albert",
+   "text": "組織だった軍隊だという　こともわかった"
+  },
+  {
+   "who": "emil",
+   "text": "エミル：そうだとすると　かなりやっかいですね"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ああ・・・"
+  },
+  {
+   "who": "albert",
+   "text": "この基地を壊しただけでは　敵は攻撃をやめないだろう"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：それに　ジェノスも　きているみたいだしね"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：やつらに　先をこされては　まずい"
+  },
+  {
+   "who": "albert",
+   "text": "急ぐぞ！"
+  }
+ ],
+ "G33:before": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ここがジャンガ村ね"
+  },
+  {
+   "who": "brenda2",
+   "text": "あれ？何か　けむりが　あがってるみたいよ"
+  },
+  {
+   "who": "albert3",
+   "text": "アルベルト：なんだと！"
+  },
+  {
+   "who": "albert3",
+   "text": "まさか　敵が村へ　侵入したのか！？"
+  },
+  {
+   "who": "albert3",
+   "text": "まずい！急いで出るぞ！"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：了解！"
+  }
+ ],
+ "G33:after": [
+  {
+   "who": "bongo",
+   "text": "ボンゴ村長：ケガのほうはもう　だいじょうぶじゃ"
+  },
+  {
+   "who": "bongo",
+   "text": "すまんのう"
+  },
+  {
+   "who": "emil3",
+   "text": "エミル：よかったですね"
+  },
+  {
+   "who": "emil",
+   "text": "しかし・・・やつら　ひどすぎますよ！"
+  },
+  {
+   "who": "emil",
+   "text": "村人を殺して　しかも　村まで焼いてしまうなんて！"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：洞窟へ急ごう"
+  },
+  {
+   "who": "albert2",
+   "text": "この村のような事になる前に　・・・・・・"
+  }
+ ],
+ "G34:before": [
+  {
+   "who": "bongo",
+   "text": "ボンゴ村長：もうじき　日がくれるのう"
+  },
+  {
+   "who": "bongo",
+   "text": "洞窟まで　やみにまぎれて　行くというのはどうじゃ？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：それはいいが・・・　平気なのか？体の方は"
+  },
+  {
+   "who": "bongo",
+   "text": "ボンゴ村長：心配すんな"
+  },
+  {
+   "who": "bongo",
+   "text": "あんたらとは　体の　きたえ方が違うわい"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：そうか　じゃあ　道案内はまかせるよ"
+  }
+ ],
+ "G34:after": [
+  {
+   "who": "albert",
+   "text": "アルベルト：どうやら　われわれの情報が　敵に　もれているらしい"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：この中に　スパイが　いるんじゃないのか？"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：いちばんあやしいのは　あなたじゃないの？"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：いや　そりゃ　おれは元スパイだが・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：心配するな　ここにはスパイはいない"
+  },
+  {
+   "who": "albert",
+   "text": "おれは信じているよ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：じゃあいったい　だれが・・・？"
+  }
+ ],
+ "G35:before": [
+  {
+   "who": "albert",
+   "text": "アルベルト：ここが　その洞窟か"
+  },
+  {
+   "who": "bongo",
+   "text": "ボンゴ村長：そうじゃ"
+  },
+  {
+   "who": "bongo",
+   "text": "わしの息子が　中で首相と　いっしょのはずじゃが"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：しかし・・・"
+  },
+  {
+   "who": "albert",
+   "text": "ジェノスは　おれたちの動きを　知っているはずだ"
+  },
+  {
+   "who": "albert",
+   "text": "なぜ　おそってこないんだ？"
+  },
+  {
+   "who": "bongo",
+   "text": "ボンゴ村長：考えすぎじゃ　大丈夫じゃよ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：では　中を調べてこよう"
+  },
+  {
+   "who": "albert",
+   "text": "あんたは　ここで待って　いてくれ"
+  },
+  {
+   "who": "bongo",
+   "text": "ボンゴ村長：息子のことは　頼みましたぞ"
+  }
+ ],
+ "G35:after": [
+  {
+   "who": "elgar",
+   "text": "エルガー：ほんとうに　ありがとう"
+  },
+  {
+   "who": "elgar",
+   "text": "アクセル君！！　アルベルト君！！"
+  },
+  {
+   "who": "elgar",
+   "text": "君たちが　守ってくれなければ　今ごろは・・・"
+  },
+  {
+   "who": "axel",
+   "text": "アクセル：いやあ・・・そんな"
+  },
+  {
+   "who": "bongo",
+   "text": "ボンゴ村長：息子よ・・・でかしたぞ　・・・ううっ"
+  },
+  {
+   "who": "axel2",
+   "text": "アクセル：どうした　父ちゃん！　泣いてんのか？"
+  },
+  {
+   "who": "bongo",
+   "text": "ボンゴ村長：お前はりっぱに　務めを　はたしたんじゃ"
+  },
+  {
+   "who": "bongo",
+   "text": "死んでいった村人たちも　ほめてくれるじゃろう・・・"
+  },
+  {
+   "who": "bongo",
+   "text": "うううっ・・・"
+  },
+  {
+   "who": "axel2",
+   "text": "アクセル：え？　村がどうかしたんか？"
+  },
+  {
+   "who": "albert6",
+   "text": "アルベルト：ああ・・・"
+  },
+  {
+   "who": "albert6",
+   "text": "敵の首相探索隊が　君の村を　焼きはらってしまったんだ"
+  },
+  {
+   "who": "axel2",
+   "text": "アクセル：なんだって！？　そ　そんな・・・！"
+  },
+  {
+   "who": "elgar2",
+   "text": "エルガー：アクセル君・・・　許してくれ"
+  },
+  {
+   "who": "elgar2",
+   "text": "こうなれば和平会議を　成功させ　この戦争を　終結させてわびるしかない"
+  },
+  {
+   "who": "elgar2",
+   "text": "村人たちの流した血は　決してムダにはせんつもりだ"
+  },
+  {
+   "who": "axel2",
+   "text": "アクセル：だけど・・・"
+  },
+  {
+   "who": "axel2",
+   "text": "なんで　おれたちが首相を　かくまってるって事　やつら知ってたんだ？"
+  },
+  {
+   "who": "axel2",
+   "text": "おかしいじゃないか！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：その通りだ"
+  },
+  {
+   "who": "albert",
+   "text": "エルガー首相　気をつけたほうがいい"
+  },
+  {
+   "who": "albert",
+   "text": "味方に　敵のスパイが　まぎれているようだ"
+  },
+  {
+   "who": "elgar2",
+   "text": "エルガー：なぜだ・・・"
+  },
+  {
+   "who": "elgar2",
+   "text": "味方にも敵にも　この戦争を　終わらせたくない者が　いるとでもいうのか"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：さあ　首相　和平会議に急がなくては"
+  },
+  {
+   "who": "elgar2",
+   "text": "エルガー：うむ・・・"
+  },
+  {
+   "who": "axel2",
+   "text": "アクセル：アルベルトさん！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：なんだ？"
+  },
+  {
+   "who": "axel2",
+   "text": "アクセル：おいらも連れてって　くんないか？"
+  },
+  {
+   "who": "axel2",
+   "text": "村のみんなの　かたきを　うちてえんだ！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ああ・・・　おれは　かまわないが"
+  },
+  {
+   "who": "albert",
+   "text": "君の　父さんが・・・"
+  },
+  {
+   "who": "axel2",
+   "text": "アクセル：父ちゃん・・・いいよね？"
+  },
+  {
+   "who": "bongo",
+   "text": "ボンゴ村長：わかっとる"
+  },
+  {
+   "who": "bongo",
+   "text": "お前はロボットに乗るために　生まれてきたような男じゃ"
+  },
+  {
+   "who": "bongo",
+   "text": "止めはせん"
+  },
+  {
+   "who": "axel2",
+   "text": "アクセル：父ちゃん・・・　あんがと"
+  },
+  {
+   "who": "bongo",
+   "text": "ボンゴ村長：心配すんな"
+  },
+  {
+   "who": "bongo",
+   "text": "村は　わしたち　生きのこりのもんが　なんとかするわい"
+  },
+  {
+   "who": "bongo",
+   "text": "かたきをうったら　また　もどってくるんじゃぞ"
+  },
+  {
+   "who": "axel",
+   "text": "アクセル：わかってるよ！"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：また　仲間が　ふえたようね"
+  },
+  {
+   "who": "axel2",
+   "text": "アクセル：おいら　アクセル　よろしくな！"
+  },
+  {
+   "who": "axel2",
+   "text": "村の人たちのかたきを　とるまで　いっしょに　戦うぜ"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：よろしくね"
+  },
+  {
+   "who": "emil3",
+   "text": "エミル：それにしても　首相が無事で　よかったですね"
+  },
+  {
+   "who": "elgar",
+   "text": "エルガー：みんなには　苦労を　かけてしまったな"
+  },
+  {
+   "who": "elgar",
+   "text": "特にキール君には・・・　彼も心配しているだろう"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：安心して"
+  },
+  {
+   "who": "brenda",
+   "text": "副首相にはもう連絡　しておいたわ"
+  },
+  {
+   "who": "brenda",
+   "text": "会議の会場で待ってる　はずよ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：よし　会場へ向かおう"
+  }
+ ],
+ "G36:before": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：私たちの依頼主は　キール副首相"
+  },
+  {
+   "who": "brenda",
+   "text": "助け出した人は　エルガー首相で・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "和平交渉の相手は　バルミング将軍よ"
+  }
+ ],
+ "G37:before": [
+  {
+   "who": "richard",
+   "text": "リチャード：いつもながら　たいしたもんだ"
+  },
+  {
+   "who": "richard",
+   "text": "ごくろうさん"
+  },
+  {
+   "who": "richard",
+   "text": "しっかし　お前さんが　すべての紛争を　解決しちまったら"
+  },
+  {
+   "who": "richard",
+   "text": "こっちは商売　なくなっちまうぜ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：戦いなどないに　こしたことはない"
+  },
+  {
+   "who": "albert",
+   "text": "特に今のような　無意味な　戦いはな"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：いや　まあ　そうだな"
+  },
+  {
+   "who": "richard",
+   "text": "とにかく　ゆっくり　休んで行けや"
+  },
+  {
+   "who": "richard",
+   "text": "次もまた大変だぞ"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：よくきてくれた"
+  },
+  {
+   "who": "regnev",
+   "text": "私がロシア大統領　レジネフである"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：私は　ブレンダ"
+  },
+  {
+   "who": "brenda4",
+   "text": "こっちはアルベルトです"
+  },
+  {
+   "who": "brenda4",
+   "text": "かなりの腕利きなのよ　よろしく"
+  },
+  {
+   "who": "brenda4",
+   "text": "ところで仕事の方は？"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：われわれの国は今や　テロリストの巣だ"
+  },
+  {
+   "who": "regnev",
+   "text": "彼らは“赤ザメ”を名乗って　各地をあらしまわっている"
+  },
+  {
+   "who": "regnev",
+   "text": "これをなんとかせねば　わが国の経済が立ちゆかない　ほどなのだ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：どうも　そうらしいな"
+  },
+  {
+   "who": "albert",
+   "text": "もっとも　最近はどこの国でも　同じようなものだが"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：君たちにはやつらの　テロ活動を　阻止してもらう"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：わかったわ"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：まずは君たちのいる場所　シビルスカ海底油田基地だ"
+  },
+  {
+   "who": "regnev",
+   "text": "この施設に取りついた　テロリストたちを　排除　してもらいたい"
+  },
+  {
+   "who": "regnev",
+   "text": "ここには　まだ何人かの　作業員がとり残され　人質になっている"
+  },
+  {
+   "who": "regnev",
+   "text": "注意して　作戦にあたって　くれたまえ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：了解"
+  }
+ ],
+ "G37:after": [
+  {
+   "who": "regnev",
+   "text": "レジネフ：アルベルト君　無事かね？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ああ・・・"
+  },
+  {
+   "who": "albert",
+   "text": "油田プラントに　被害は出たが　油の流出だけは　なんとか食い止めたようだ"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：うむ　ごくろうだった"
+  },
+  {
+   "who": "regnev",
+   "text": "直ちに補修部隊を　向かわせよう"
+  },
+  {
+   "who": "regnev",
+   "text": "すまんが　君たちは次の場所に　向かってくれたまえ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：どこへ行ったらいいの？"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：今　敵の攻撃を受けているのは"
+  },
+  {
+   "who": "regnev",
+   "text": "モルフスクの街と　レビ川鉄橋だ"
+  },
+  {
+   "who": "regnev",
+   "text": "到着したら　また連絡する"
+  }
+ ],
+ "G38:before": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：鉄橋に着いたわ　大統領　指示を下さい"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：食料を運んでいるトラックが　敵に襲われているという"
+  },
+  {
+   "who": "regnev",
+   "text": "情報が入ったのだ"
+  },
+  {
+   "who": "regnev",
+   "text": "あれがとどかないと　おおぜいの人々が　苦しむ事になるだろう"
+  },
+  {
+   "who": "emil",
+   "text": "エミル：ひどいことをしますね・・・　許せない！"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：アルベルト君！　トラック隊を守ってくれ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：急いだ方が　いいようだな"
+  }
+ ],
+ "G38:after": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：通信よ"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：君たちのおかげで　物資は　無事　目的地に到着した"
+  },
+  {
+   "who": "regnev",
+   "text": "これで　多くの人が　救われたのだ"
+  },
+  {
+   "who": "regnev",
+   "text": "ありがとう"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：いや　まだ“赤ザメ”が　全滅したわけじゃない"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：やつら　新兵器をつくっている　とか言っていたようだな"
+  },
+  {
+   "who": "ruven",
+   "text": "もしかして　おれの国での　粒子砲のような兵器が"
+  },
+  {
+   "who": "ruven",
+   "text": "ここでも　つくられて　いるんじゃないのか？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ああ"
+  },
+  {
+   "who": "albert",
+   "text": "それに　フェルダー・・・　あのソサエティの女司令官も　この件に　からんでいるようだ"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：急いだ方が　いいみたいですな"
+  }
+ ],
+ "G39:before": [
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：アルベルト！　大変よ！"
+  },
+  {
+   "who": "brenda2",
+   "text": "ＳＯＳ通信が入ったわ！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：どこからだ？"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：カラ海を航行中の　ロシアのタンカーからよ"
+  },
+  {
+   "who": "brenda2",
+   "text": "“赤ザメ”に襲われている　らしいの"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：すぐに向かうぞ！"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：でも相手は海の上よ！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：これも仕事のうちさ"
+  },
+  {
+   "who": "albert",
+   "text": "敵の艦隊の中心で　おろしてくれ！"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：わかったわ"
+  },
+  {
+   "who": "brenda2",
+   "text": "あと１分でヴァンツァーを　射出するわよ！"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：タンカーを襲っている艦が　見えますね"
+  },
+  {
+   "who": "clark",
+   "text": "ずいぶん大きなのも　あるようですが・・・"
+  },
+  {
+   "who": "albert3",
+   "text": "アルベルト：それどころじゃない！　あれは・・・艦隊だ！"
+  },
+  {
+   "who": "albert3",
+   "text": "あんな艦隊を　持っているとは・・・"
+  },
+  {
+   "who": "albert3",
+   "text": "やつら本当に　テロリストなのか！？"
+  }
+ ],
+ "G39:after": [
+  {
+   "who": "ruven",
+   "text": "ルヴェン：やっぱり“赤ザメ”は"
+  },
+  {
+   "who": "ruven",
+   "text": "ただのテロ組織じゃあ　なかったわけだ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ソサエティと　関係があるのかしら？"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：間違いない"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：と　なると・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "テログループの　ボスを捕まえるのが　一番　手っ取り早いわね"
+  }
+ ],
+ "G40:before": [
+  {
+   "who": "regnev",
+   "text": "レジネフ：“赤ザメ”を追っていた　わが軍のスパイが"
+  },
+  {
+   "who": "regnev",
+   "text": "ここモルフスクで消息を　絶ったのだ"
+  },
+  {
+   "who": "ruven2",
+   "text": "ルヴェン：敵に消されちまうとは　マヌケなスパイどもだぜ"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：あんた　人のことが　言えるの？"
+  },
+  {
+   "who": "brenda2",
+   "text": "敵につかまってたくせに"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：う・・・ごほっ"
+  },
+  {
+   "who": "ruven",
+   "text": "とにかく　ここには　“赤ザメ”の悪だくみが　かくされてる"
+  },
+  {
+   "who": "ruven",
+   "text": "そうだよな？"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：その通りだ"
+  },
+  {
+   "who": "regnev",
+   "text": "“赤ザメ”の連中は　ここに　ひんぱんに　出入りしているが"
+  },
+  {
+   "who": "regnev",
+   "text": "もしかしたら　やつらの　アジトがあるのかもしれん"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：だとすれば　話は早いんだが・・・"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：そうではないと？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：おそらく・・・"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：そうか・・・　まあいい"
+  },
+  {
+   "who": "regnev",
+   "text": "とにかく　さぐりを　いれてくれたまえ"
+  }
+ ],
+ "G40:after": [
+  {
+   "who": "albert",
+   "text": "アルベルト：ふう・・・危ない所だった　ルーク　無事か？"
+  },
+  {
+   "who": "luke",
+   "text": "ルーク：私は大丈夫だ"
+  },
+  {
+   "who": "luke",
+   "text": "しかし・・・お前　なぜ　こんな危険をおかしてまで　私を助けた？"
+  },
+  {
+   "who": "luke",
+   "text": "何度も　きさまを殺そうとした　この私を・・・"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：さあな・・・おれにもわからん"
+  },
+  {
+   "who": "albert5",
+   "text": "ジェノスが　言ったとおり　おれは　傭兵としては　甘すぎるんだろうな"
+  },
+  {
+   "who": "luke",
+   "text": "ルーク：・・・・・・"
+  },
+  {
+   "who": "luke",
+   "text": "お前に　かりができたが　・・・・・・"
+  },
+  {
+   "who": "luke",
+   "text": "だからとて　この先　ようしゃはせんぞ"
+  },
+  {
+   "who": "luke",
+   "text": "私はジェノス様の部下だ　彼が　お前を殺せと言えば　そうするだろう"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：その時は　おれも全力で戦うさ　それは　しかたないだろう"
+  },
+  {
+   "who": "luke",
+   "text": "ルーク：アルベルト・・・"
+  },
+  {
+   "who": "luke",
+   "text": "お前は　昔のジェノス様に　にている・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：なんだと？"
+  },
+  {
+   "who": "luke",
+   "text": "ルーク：いや　なんでもない　さらばだ！"
+  },
+  {
+   "who": "albert6",
+   "text": "アルベルト：大統領・・・すまない"
+  },
+  {
+   "who": "albert6",
+   "text": "おれがいながら　街を　まきこむような事に　なってしまった"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：いや　君のせいではない"
+  },
+  {
+   "who": "regnev",
+   "text": "第一　君のおかげで　多くの市民が　救われたのだ　感謝しているよ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：あっ・・・通信だわ　アルベルト　あなたあてよ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：だれだ？"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ええと・・・"
+  },
+  {
+   "who": "brenda2",
+   "text": "ジ　ジェノスからよ！"
+  },
+  {
+   "who": "genos3",
+   "text": "ジェノス：アルベルト・・・　おれの部下を・・・"
+  },
+  {
+   "who": "genos3",
+   "text": "ルークを　助けたそうだな"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ああ・・・"
+  },
+  {
+   "who": "genos",
+   "text": "ジェノス：相変わらずお前は甘い"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：・・・・・・"
+  },
+  {
+   "who": "genos3",
+   "text": "ジェノス：戦場で　その甘さは　命取りになるぞ"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：おれは　お前とは違う"
+  },
+  {
+   "who": "albert2",
+   "text": "助けを求めている者を　見殺しにすることはできない"
+  },
+  {
+   "who": "genos",
+   "text": "ジェノス：フッ・・・　まあ　今日の所は"
+  },
+  {
+   "who": "genos",
+   "text": "感謝する　とだけ　言っておこう"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：・・・・・・"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：な　なんなのよ！　あいつは〜！"
+  },
+  {
+   "who": "brenda2",
+   "text": "素直に　礼だけ言えば　いいのに"
+  },
+  {
+   "who": "ruven2",
+   "text": "ルヴェン：ハハッ"
+  },
+  {
+   "who": "ruven2",
+   "text": "やつは　強がって　いるのさ"
+  }
+ ],
+ "G41:before": [
+  {
+   "who": "regnev",
+   "text": "レジネフ：さて　次の任務だが・・・"
+  },
+  {
+   "who": "regnev",
+   "text": "テロリストたちは　カラ海の方から上陸している　らしいことが　わかった"
+  },
+  {
+   "who": "regnev",
+   "text": "やつらの上陸場所を　発見してほしいのだ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ところで　大統領"
+  },
+  {
+   "who": "albert",
+   "text": "ジェノスという傭兵を　やとっているのか？"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：ジェノス・・・　ああ　やとっている　それが何か？"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：そいつらが"
+  },
+  {
+   "who": "brenda2",
+   "text": "いつも　よけいなことばっかり　してるのよ！"
+  },
+  {
+   "who": "axel2",
+   "text": "アクセル：あいつらは　悪人だ！"
+  },
+  {
+   "who": "axel2",
+   "text": "こんなやつらを使っちゃ　いけねえよ！"
+  },
+  {
+   "who": "axel2",
+   "text": "特に　ビショップって　やつは　ひでえ傭兵だよ！"
+  },
+  {
+   "who": "axel2",
+   "text": "なあ　アルベルトさん！"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：そうか・・・しかし"
+  },
+  {
+   "who": "regnev",
+   "text": "彼らもテロリスト排除に　重要な役割を果たして　いるからな"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：それよりも　気になるのは"
+  },
+  {
+   "who": "albert",
+   "text": "なぜやつらが　ここでは　政府軍についているかだ"
+  },
+  {
+   "who": "albert",
+   "text": "ジェノスは　ソサエティという　組織の一員になるのを　望んでるんじゃないのか？"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：そうね・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "もし　ソサエティに　入りたいのなら・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "今回は　“赤ザメ”側に　付くはずよね"
+  },
+  {
+   "who": "brenda",
+   "text": "それとも　“赤ザメ”は　ソサエティと関係ないの　かしら"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：わからん・・・やつは　何を目的としているんだ？"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：まあ　ここで考えてても　しょうがないわ　行きましょう"
+  }
+ ],
+ "G41:after": [
+  {
+   "who": "regnev",
+   "text": "レジネフ：実は先ほど　君たちの　戦闘中に"
+  },
+  {
+   "who": "regnev",
+   "text": "逃走する敵駆逐艦を　トレースした結果"
+  },
+  {
+   "who": "regnev",
+   "text": "テロリストの基地らしい　場所が特定できたのだ"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：本当に！？"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：敵の本拠地は　ポイントＤ－９　北極海の氷上だ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：そんなところに・・・！"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：１８－００時までに　この場所にきてくれたまえ"
+  },
+  {
+   "who": "regnev",
+   "text": "総攻撃をかける"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：わかった・・・！"
+  }
+ ],
+ "G42:before": [
+  {
+   "who": "regnev",
+   "text": "レジネフ：全員　集合したようだな"
+  },
+  {
+   "who": "regnev",
+   "text": "では　これより　“赤ザメ”の本拠地攻撃を　行ってもらう"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：連中の戦力は　あなどれない　簡単にはいかないだろう・・・"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：そうだ　だから今回は"
+  },
+  {
+   "who": "regnev",
+   "text": "ロシア陸海空軍の主力が　共同して作戦の実行に　あたる"
+  },
+  {
+   "who": "regnev",
+   "text": "安心してくれたまえ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：それは心強いわ"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：だが　この作戦の勝利のカギは　君たちがにぎっている"
+  },
+  {
+   "who": "regnev",
+   "text": "それを忘れないで欲しい"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：わかっている"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：すまない・・・"
+  },
+  {
+   "who": "regnev",
+   "text": "本当なら　君たちの任務は　わが軍が　引き受けなければ　ならないはずなのだが・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：祖国のために戦う兵士は　死ぬべきではない"
+  },
+  {
+   "who": "albert",
+   "text": "死に向かうのは　おれたちのような　傭兵だけで　十分だ"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：・・・・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：さあ　いくぞ　ブレンダ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：え？　ええ・・・"
+  }
+ ],
+ "G42:after": [
+  {
+   "who": "albert2",
+   "text": "アルベルト：この敵基地に上陸するには　あまりにも被害が大きすぎた"
+  },
+  {
+   "who": "albert2",
+   "text": "しかもまだ　敵基地への　入り口にたどり着いたに　すぎないのに・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：このまま反撃を食らったら　全滅よ！"
+  },
+  {
+   "who": "brenda",
+   "text": "どうすればいいのかしら・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：よし"
+  },
+  {
+   "who": "albert",
+   "text": "敵基地の出口をふさいでから　内部に攻めこもう"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：なるほど！"
+  },
+  {
+   "who": "brenda",
+   "text": "敵のルートをたたいておけば　反撃も弱まるってわけね"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：すぐに　出口の位置をさぐってくれ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ＯＫ！"
+  }
+ ],
+ "G43:before": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：調査の結果からすると"
+  },
+  {
+   "who": "brenda",
+   "text": "地上への出入口は　ここだけらしいわ"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：ここをふさげば"
+  },
+  {
+   "who": "clark",
+   "text": "やつらは海底に逃げるしか　なくなる・・・"
+  },
+  {
+   "who": "clark",
+   "text": "ということですな"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：おれの装備で破壊できるか　わからんが・・・"
+  },
+  {
+   "who": "albert",
+   "text": "とにかく　行ってみよう"
+  }
+ ],
+ "G43:after": [
+  {
+   "who": "albert",
+   "text": "アルベルト：地上出口は　破壊できたな"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：でも　出口は　ここだけではないわ"
+  },
+  {
+   "who": "emil",
+   "text": "エミル：敵があわてている　今のうちに"
+  },
+  {
+   "who": "emil",
+   "text": "別の出口もふさいで　しまいましょう"
+  }
+ ],
+ "G44:before": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：海底から　敵が出入りしているわ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：そうか・・・出口の一つは　海底にあったのか"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：出口の数は　一つじゃなくて　かなり多いみたいよ"
+  },
+  {
+   "who": "brenda",
+   "text": "もっとも　ここのは　ヴァンツァー専用らしいけど"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：よし・・・ヴァンツァーで　海底出口の破壊に向かう"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ノーマルヴァンツァーで　海底へ？"
+  },
+  {
+   "who": "brenda",
+   "text": "今度は　短時間じゃ　すまないわよ"
+  },
+  {
+   "who": "brenda",
+   "text": "大丈夫なの？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：あまり　深くもぐらなければ　心配はない"
+  },
+  {
+   "who": "albert",
+   "text": "念のため　気密を　チェックしておいてくれ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：わかったけど・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "どうなってもしらないわよ！"
+  }
+ ],
+ "G44:after": [
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：大成功よ！"
+  },
+  {
+   "who": "emil",
+   "text": "エミル：これでいよいよ　敵の要塞に　侵入できますね"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：おれたちの被害は少ない"
+  },
+  {
+   "who": "albert",
+   "text": "このまま　強襲するぞ！"
+  }
+ ],
+ "G45:before": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：いよいよ　“赤ザメ”も　おしまいね"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：しかし・・・　艦隊を消滅させた兵器は　まだのこっているはずだ"
+  },
+  {
+   "who": "albert",
+   "text": "気はぬけないな"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：危なくなったら　無理はしないでもどるのよ！"
+  },
+  {
+   "who": "brenda",
+   "text": "いいわね！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：わかってるさ"
+  }
+ ],
+ "G45:after": [
+  {
+   "who": "albert",
+   "text": "アルベルト：“赤ザメ”はテロリスト　なんかじゃなく"
+  },
+  {
+   "who": "albert",
+   "text": "ソサエティという組織の　一部だった"
+  },
+  {
+   "who": "albert",
+   "text": "やつらは　この国で　新兵器の・・・"
+  },
+  {
+   "who": "sakata",
+   "text": "サカタ：マイクロウェーブ砲だ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：そう"
+  },
+  {
+   "who": "albert",
+   "text": "その兵器の開発実験と　デモンストレーション　を行っていたようだ"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：ソサエティだと！？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：どうしたんだ？"
+  },
+  {
+   "who": "albert",
+   "text": "ソサエティのことを　何か　知っているのか？"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：いや　なんでもない・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：なんでもいい"
+  },
+  {
+   "who": "albert",
+   "text": "ソサエティについて　知っていることがあれば　教えてくれ！"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：・・・・・・"
+  },
+  {
+   "who": "regnev",
+   "text": "“赤ザメ”がやってくる　前のことだ・・・"
+  },
+  {
+   "who": "regnev",
+   "text": "前の大統領が　ある組織から　要求をつきつけられたことが　あったらしい"
+  },
+  {
+   "who": "regnev",
+   "text": "しかし　大統領は　それをことわった"
+  },
+  {
+   "who": "regnev",
+   "text": "そしてまもなく・・・"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：なぞの突然死！　ニュースで見たわ！"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：病死ということに　なっているが"
+  },
+  {
+   "who": "regnev",
+   "text": "実は暗殺されたのだ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：その組織が　ソサエティかも　しれないと・・・　しかし　その時やつらは　何を要求したのだろう"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：わが国に　他国への侵略戦争を　始めろと・・・"
+  },
+  {
+   "who": "emil",
+   "text": "エミル：なんてことを！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：おそろしい話だ"
+  },
+  {
+   "who": "albert",
+   "text": "おれも　あちこちの戦場で　ソサエティの存在を　感じては　いたが・・・"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：すでに事は　国家レベルの　問題となっているようだ"
+  },
+  {
+   "who": "regnev",
+   "text": "君のような傭兵が　解決できるような　ことではない"
+  },
+  {
+   "who": "regnev",
+   "text": "悪いことはいわん　手を引きたまえ"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：わかっている　しかし・・・"
+  },
+  {
+   "who": "albert2",
+   "text": "戦いに身をおいた者として　全ての真実を　たしかめたい"
+  },
+  {
+   "who": "albert2",
+   "text": "ソサエティの意志が　シヴァルツの　言うとおりなら・・"
+  },
+  {
+   "who": "albert2",
+   "text": "おれのこの手で　たたきつぶしたいんだ！"
+  },
+  {
+   "who": "regnev",
+   "text": "レジネフ：そうか・・・　かなり危険だが・・・"
+  },
+  {
+   "who": "regnev",
+   "text": "いや　もしかすると　君になら　できるかも　しれんな・・・"
+  }
+ ],
+ "G46:before": [
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：あっ！　レーダーに建造物の反応！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：こんな所にも敵の施設が　あるのか？"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：いえ・・・待って"
+  },
+  {
+   "who": "brenda",
+   "text": "これは敵の戦艦が　地上で　待機しているんだわ"
+  },
+  {
+   "who": "emil",
+   "text": "エミル：ぼくたちが　知っている以外の　出口があるんでしょうか？"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：それはないと思うが・・・"
+  },
+  {
+   "who": "ruven",
+   "text": "おそらく　すでに発進していた　艦があったんだろう"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：どうやら敵は　まだ私たちの　ことに　気付いていないみたい"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：よし！ここで降ろしてくれ"
+  },
+  {
+   "who": "albert",
+   "text": "ヴァンツァーで奇襲を　かけてやる"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：やつら　きっとびっくり　するでしょうな"
+  }
+ ],
+ "G46:after": [
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：これはいいわ！　ほとんど新品のようね"
+  },
+  {
+   "who": "ruven2",
+   "text": "ルヴェン：しかし・・・おどろいたぜ"
+  },
+  {
+   "who": "ruven2",
+   "text": "敵の艦をうばって　乗りかえるとはな"
+  },
+  {
+   "who": "emil3",
+   "text": "エミル：すごいですよ"
+  },
+  {
+   "who": "emil3",
+   "text": "中には　敵の残して行った　兵器もありました"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：どう？　文句はないでしょ？"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：まあな"
+  },
+  {
+   "who": "albert5",
+   "text": "これで　次の作戦が　少しは楽になったはずだ"
+  }
+ ],
+ "G47:before": [
+  {
+   "who": "richard",
+   "text": "リチャード：やあ　大変だったな　まさかあんな事になるとは"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：リチャード　本当に　わかってるの！？"
+  },
+  {
+   "who": "brenda2",
+   "text": "あなた　傭兵が出て行って　もどってくる・・・"
+  },
+  {
+   "who": "brenda2",
+   "text": "それにしかきょうみ　ないんじゃない？"
+  },
+  {
+   "who": "brenda2",
+   "text": "戦って死んでいく　傭兵のことなんて　どうでも　いいんでしょ！？"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：おいおい　どうしたんだ　ブレンダ？"
+  },
+  {
+   "who": "richard",
+   "text": "君だって　商売として　この仕事を　やってるんじゃなかったのか？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：いや　そろそろ　商売ぬきになりそうだ"
+  },
+  {
+   "who": "albert",
+   "text": "ソサエティのことが　わかり始めた"
+  },
+  {
+   "who": "albert",
+   "text": "それにやつらはおれを　マークしている"
+  },
+  {
+   "who": "albert",
+   "text": "戦いに出れば次も必ず　出会うことになるだろう"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：じゃあ　この仕事をやめるってのか？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：そうは　言ってない"
+  },
+  {
+   "who": "albert",
+   "text": "むしろ　おれにとっては　ソサエティの正体に　近づくチャンスなんだ"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：なんてやつだ"
+  },
+  {
+   "who": "richard",
+   "text": "自分をエサにするってのか"
+  },
+  {
+   "who": "richard",
+   "text": "・・・まあいい　次の仕事も　やってもらえるんならな"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：！！"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：怒るなよ　ブレンダ・・・"
+  },
+  {
+   "who": "richard",
+   "text": "最近　性格変わったんじゃないか？"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：なにがよっ！"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：むかしは　もっと　こう・・・"
+  },
+  {
+   "who": "richard",
+   "text": "クールだったぜ"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：今でも　そうよ！！"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：そうは　見えんがな・・・"
+  }
+ ],
+ "G47:after": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ホセさん　ご無事ですか？"
+  },
+  {
+   "who": "jose",
+   "text": "ホセ：ええ　なんとか・・・"
+  },
+  {
+   "who": "clark",
+   "text": "クラーク：今回　民間人に被害は　なかったようです"
+  },
+  {
+   "who": "jose",
+   "text": "ホセ：アルベルトさん"
+  },
+  {
+   "who": "jose",
+   "text": "早くやつらを　退治して　平和な街を取りもどして　下さい！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：わかっている"
+  },
+  {
+   "who": "albert",
+   "text": "よし　やつらを追うぞ！"
+  }
+ ],
+ "G48:before": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ゲリラは　民間人も　攻撃しているそうよ"
+  },
+  {
+   "who": "brenda",
+   "text": "ホセ市長が言ってたわ"
+  },
+  {
+   "who": "axel",
+   "text": "アクセル：とんでもねえ！"
+  },
+  {
+   "who": "axel",
+   "text": "早くやつらを　やっつけねえとな！"
+  },
+  {
+   "who": "jose",
+   "text": "ホセ：この村を　攻撃してください！"
+  },
+  {
+   "who": "jose",
+   "text": "この村にはゲリラたちが　ひそんでいるらしいのです"
+  },
+  {
+   "who": "sakata",
+   "text": "サカタ：おや　わかってるなら　どうして攻撃しないのだ？"
+  },
+  {
+   "who": "jose",
+   "text": "ホセ：いや　われわれの軍隊では　返りうちにあうのがおちです"
+  },
+  {
+   "who": "jose",
+   "text": "ぜひ　あなた方に　やってほしいのですよ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：わかった・・・"
+  },
+  {
+   "who": "albert",
+   "text": "しかし　情報は確か　なんだろうな？"
+  },
+  {
+   "who": "jose",
+   "text": "ホセ：もちろんです"
+  },
+  {
+   "who": "jose",
+   "text": "今　入った情報によると　ゲリラたちは"
+  },
+  {
+   "who": "jose",
+   "text": "ここで　都市襲撃の準備を　しているようですよ"
+  },
+  {
+   "who": "jose",
+   "text": "早く　やつらを根だやしに　してください！"
+  },
+  {
+   "who": "emil",
+   "text": "エミル：急ぎましょう"
+  },
+  {
+   "who": "emil",
+   "text": "罪のない民間人に　被害が出る前に！"
+  }
+ ],
+ "G48:after": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ホセさんから　通信よ"
+  },
+  {
+   "who": "jose",
+   "text": "ホセ：もしもし・・・"
+  },
+  {
+   "who": "jose",
+   "text": "戦果は　いかがですかな？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：すまない"
+  },
+  {
+   "who": "albert",
+   "text": "襲撃に失敗して　やつらを逃がしてしまった"
+  },
+  {
+   "who": "jose",
+   "text": "ホセ：そうですか　それはざんねんです"
+  },
+  {
+   "who": "jose",
+   "text": "次はよろしく　お願いしますよ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：しかし・・・　少し気にかかることがある"
+  },
+  {
+   "who": "albert",
+   "text": "ゲリラたちの目的は一体　なんなのだ？"
+  },
+  {
+   "who": "jose",
+   "text": "ホセ：よくわかりませんが・・・"
+  },
+  {
+   "who": "jose",
+   "text": "金もちをねたんでの事だと　思います"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：そんなことで　あのゲリラたちが？"
+  },
+  {
+   "who": "jose",
+   "text": "ホセ：私が悪いことをしているのなら　あきらめもしますが"
+  },
+  {
+   "who": "jose",
+   "text": "こんな事でうらまれて　お客様に被害が出るなんて　とんでもない事ですよ"
+  },
+  {
+   "who": "jose",
+   "text": "はやく　やつらをやっつけて　ください！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：だが　あいつらは・・・"
+  },
+  {
+   "who": "albert",
+   "text": "いや・・・わかった"
+  }
+ ],
+ "G49:before": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ホセさんの情報によると"
+  },
+  {
+   "who": "brenda",
+   "text": "ゲリラの本拠地は　ここ　マチュピチュ遺跡に　あるらしいわ"
+  },
+  {
+   "who": "brenda",
+   "text": "今度こそ　やつらを　壊滅させましょう"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ブレンダ・・・"
+  },
+  {
+   "who": "albert",
+   "text": "どうもおれには　あいつらが　ただのゲリラとは思えん・・・"
+  },
+  {
+   "who": "albert",
+   "text": "市民を攻撃するような　やつらには　見えないんだ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：えっ？"
+  },
+  {
+   "who": "brenda",
+   "text": "じゃあ　あのホセさんが　何かを　かくしてるとでも？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：いや・・・　それはわからない"
+  },
+  {
+   "who": "albert",
+   "text": "今度は　あの大型の　ヴァンツァーに乗っている男か"
+  },
+  {
+   "who": "albert",
+   "text": "リーダーらしい女を　捕まえて"
+  },
+  {
+   "who": "albert",
+   "text": "やつらの言い分を　聞いてみよう"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：また・・・お人好しというか　あなたらしいわ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：よし！　出るぞ"
+  }
+ ],
+ "G49:after": [
+  {
+   "who": "sakata",
+   "text": "サカタ：どうも　ややこしいことに　なってきたな"
+  },
+  {
+   "who": "ruven2",
+   "text": "ルヴェン：おれはあの女リーダーを　信じるぜ"
+  },
+  {
+   "who": "axel2",
+   "text": "アクセル：おいら　ホセさんはいい人だと　思うけどな"
+  },
+  {
+   "who": "emil",
+   "text": "エミル：アルベルトさん"
+  },
+  {
+   "who": "emil",
+   "text": "あなたはどう考えて　いるんですか？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ホセはあやしいが・・・"
+  },
+  {
+   "who": "albert",
+   "text": "証拠がないかぎりは　なんとも言えん"
+  },
+  {
+   "who": "albert",
+   "text": "やはりアンデスを　さぐってみるか・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：アルベルト　そのホセ市長から通信よ"
+  },
+  {
+   "who": "jose",
+   "text": "ホセ：いやいや　危ないところでしたね"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：あそこを　爆撃した理由を　聞かせてもらおう"
+  },
+  {
+   "who": "jose",
+   "text": "ホセ：なぜ　そんなこわいカオを　するのですか？"
+  },
+  {
+   "who": "jose",
+   "text": "あなたを助けようと　ペルー空軍に空爆をお願い　したんですよ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ゲリラたちは　逃走しましたけど・・・"
+  },
+  {
+   "who": "jose",
+   "text": "ホセ：そうですか　それはよかったです"
+  },
+  {
+   "who": "jose",
+   "text": "今日はお祝いですな"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：・・・・・・"
+  }
+ ],
+ "G50:before": [
+  {
+   "who": "albert",
+   "text": "アルベルト：アニタたちが言っていたことは　本当だろうか？"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：それを確かめに　きたんでしょ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ホセには違う行き先を　言っておいたか？"
+  },
+  {
+   "who": "brenda5",
+   "text": "ブレンダ：大丈夫"
+  },
+  {
+   "who": "brenda5",
+   "text": "またマチュピチュ遺跡に　行ったことにしておいたわ"
+  }
+ ],
+ "G50:after": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：アニタたちの言っていた事は　本当だったわね"
+  },
+  {
+   "who": "brenda",
+   "text": "これからどうする？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ホセの部下と交戦して　しまったからな"
+  },
+  {
+   "who": "albert",
+   "text": "もう　後もどりはできまい"
+  },
+  {
+   "who": "albert",
+   "text": "よし！アニタの所へ　行ってみよう"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：まったく　あなたは　お金にならないことが好きね"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：あら　ニューヨークから　通信だわ"
+  },
+  {
+   "who": "richard2",
+   "text": "リチャード：いったい　なんてことを　してくれたんだ！"
+  },
+  {
+   "who": "richard2",
+   "text": "ホセ氏の身内に　攻撃をしかけたって　いうじゃないか"
+  },
+  {
+   "who": "richard2",
+   "text": "カンカンにおこっていたぞ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：いろいろ　裏が見えてきてな"
+  },
+  {
+   "who": "albert",
+   "text": "もう　ホセのためには　働けん"
+  },
+  {
+   "who": "albert",
+   "text": "むしろ　倒さねばならないのは　やつの方だ！"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：お前らは傭兵なんだぞ・・・"
+  },
+  {
+   "who": "richard",
+   "text": "物の善悪など考えるな！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：なんと言われようと　おれは自分の思うように戦う！"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：そうか・・・"
+  },
+  {
+   "who": "richard",
+   "text": "わかっているだろうが　もう　お前には仕事はやれん"
+  },
+  {
+   "who": "richard",
+   "text": "これからお前は　協会を　敵にまわすことになるぞ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：・・・ああ"
+  },
+  {
+   "who": "albert",
+   "text": "・・・・・・"
+  },
+  {
+   "who": "albert",
+   "text": "君にめいわくを　かけてしまったな"
+  },
+  {
+   "who": "albert",
+   "text": "ただ・・・"
+  },
+  {
+   "who": "albert",
+   "text": "今　世界中がソサエティの　起こす戦争に　のみこまれつつある"
+  },
+  {
+   "who": "albert",
+   "text": "おれは・・・"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：もういい　なにも言うな　・・・わかっている"
+  },
+  {
+   "who": "richard",
+   "text": "お前はそういうやつだと　はじめから　思っていたさ"
+  },
+  {
+   "who": "richard",
+   "text": "お前と　いい仕事ができて　楽しかったぜ"
+  },
+  {
+   "who": "richard",
+   "text": "ただし　命はそまつにするなよ　おれからの忠告だ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：・・・ありがとう"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：さあ　行きましょう"
+  },
+  {
+   "who": "brenda",
+   "text": "アニタたちは　マチュピチュ遺跡か　クスコ村にいるはずよ"
+  }
+ ],
+ "G51:before": [
+  {
+   "who": "grant2",
+   "text": "グラント：きさまらを　ここから一歩も　先には進ません！"
+  },
+  {
+   "who": "albert3",
+   "text": "アルベルト：まて！おれだ！"
+  },
+  {
+   "who": "grant",
+   "text": "グラント：お前か・・・"
+  },
+  {
+   "who": "grant",
+   "text": "ホセの部隊が　まいもどってきたのかと　思ったぜ"
+  },
+  {
+   "who": "grant",
+   "text": "・・・もっとも　お前も　ホセの傭兵だったな"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：いや・・・"
+  },
+  {
+   "who": "albert",
+   "text": "どちらが本当のことを　言っていたかわかったよ"
+  },
+  {
+   "who": "albert",
+   "text": "それにもう　おれは　傭兵じゃない"
+  },
+  {
+   "who": "albert",
+   "text": "ホセの兵器工場を　攻撃して　クビになったんだ"
+  },
+  {
+   "who": "albert",
+   "text": "だから　アニタに　会わせてくれないか"
+  },
+  {
+   "who": "grant",
+   "text": "グラント：もう　おそい・・・"
+  },
+  {
+   "who": "grant",
+   "text": "・・・ホセが動きだした"
+  },
+  {
+   "who": "grant",
+   "text": "おれたちは連中に　ボロボロにされちまった・・・"
+  },
+  {
+   "who": "grant",
+   "text": "しかも　前線に出たアニタが　ホセに捕まっちまったんだ！"
+  },
+  {
+   "who": "albert3",
+   "text": "アルベルト：なんだって！"
+  },
+  {
+   "who": "grant3",
+   "text": "グラント：おれも　ケガをして　このありさまさ・・・"
+  },
+  {
+   "who": "grant3",
+   "text": "このおれが　ついていながら　・・・ちくしょう！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：アニタを救出しないのか？"
+  },
+  {
+   "who": "grant3",
+   "text": "グラント：アニタは　いつも言っていた・・・"
+  },
+  {
+   "who": "grant3",
+   "text": "自分が　ホセに　つかまるようなことがあっても　絶対に助けにくるなと・・・"
+  },
+  {
+   "who": "grant3",
+   "text": "彼女一人のために　ガーディアンを　危険にさらすことを"
+  },
+  {
+   "who": "grant3",
+   "text": "アニタはゆるさないだろう"
+  },
+  {
+   "who": "grant3",
+   "text": "アニタはそういう女だ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：わかった　それなら　おれが行く！"
+  },
+  {
+   "who": "grant2",
+   "text": "グラント：ムチャだ・・・　死ぬぞ！"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：いや・・・"
+  },
+  {
+   "who": "albert2",
+   "text": "知らなかったとはいえ　おれはホセに・・・いや"
+  },
+  {
+   "who": "albert2",
+   "text": "ソサエティに　力を　貸してしまったことになる"
+  },
+  {
+   "who": "albert2",
+   "text": "このまま　引き下がるわけにはいかない"
+  },
+  {
+   "who": "albert2",
+   "text": "アニタは　おれが助け出す"
+  },
+  {
+   "who": "grant",
+   "text": "グラント：そうか・・・"
+  },
+  {
+   "who": "grant",
+   "text": "じゃあ　おれもお前を　信じることにするぜ"
+  },
+  {
+   "who": "grant",
+   "text": "ところで・・・　お前　名前は？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：アルベルトだ"
+  },
+  {
+   "who": "grant",
+   "text": "グラント：頼んだぞ　アルベルト"
+  },
+  {
+   "who": "grant",
+   "text": "アニタを・・・必ず　救い出してくれ！"
+  },
+  {
+   "who": "axel",
+   "text": "アクセル：ホセのやつめ！　いい人だと思ったのに"
+  },
+  {
+   "who": "axel",
+   "text": "おいら　すっかり　だまされたよ！"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：しかも　女性を人質にとるとは　許せんやつだ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：とにかく　ホセ邸へ向かうわよ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：今度はここへ　敵としてこようとはな"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：やつはただの　“お人好しの市長”じゃないぜ"
+  },
+  {
+   "who": "ruven",
+   "text": "どんなワナがあるか　わからんぞ"
+  },
+  {
+   "who": "ruven",
+   "text": "気を付けろよ！"
+  }
+ ],
+ "G51:after": [
+  {
+   "who": "luke3",
+   "text": "ルーク：ううっ"
+  },
+  {
+   "who": "luke",
+   "text": "はっ！"
+  },
+  {
+   "who": "luke",
+   "text": "ここは一体どこだ？　私は死んだはずでは？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：やっと　気がついたな"
+  },
+  {
+   "who": "albert",
+   "text": "ここは　おれたちの艦の中だ"
+  },
+  {
+   "who": "luke",
+   "text": "ルーク：そうか・・・"
+  },
+  {
+   "who": "luke",
+   "text": "・・・・・・"
+  },
+  {
+   "who": "luke",
+   "text": "そうだ！　ジェノス様はどうなった？"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：まんまと逃げたわよ　ホセといっしょにね"
+  },
+  {
+   "who": "luke",
+   "text": "ルーク：では　とうとう　彼は　念願を果たされたのか"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ジェノスは"
+  },
+  {
+   "who": "albert",
+   "text": "一体　何をやろうと　しているんだ？"
+  },
+  {
+   "who": "luke",
+   "text": "ルーク：・・・・・・"
+  },
+  {
+   "who": "luke",
+   "text": "言わないわけにはいかない　・・・か"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：そうだ"
+  },
+  {
+   "who": "luke",
+   "text": "ルーク：よかろう・・・"
+  },
+  {
+   "who": "luke",
+   "text": "ジェノス様の妹君が　ソサエティの中枢にいる事は　知っておろう"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：フェルダー司令官のことね"
+  },
+  {
+   "who": "luke",
+   "text": "ルーク：２人は　元々同じ理想を　いだいていた"
+  },
+  {
+   "who": "luke",
+   "text": "この汚れきった世界を　変えねばならんと思って　いたのだ"
+  },
+  {
+   "who": "luke",
+   "text": "ジェノス様は　紛争を解決するための　手段として　傭兵の道を選んだ"
+  },
+  {
+   "who": "luke",
+   "text": "ふふっ・・・　ちょうど　今のお前と　同じようにだ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：・・・・・・"
+  },
+  {
+   "who": "luke",
+   "text": "ルーク：しかし　妹君　・・・ロイス様は"
+  },
+  {
+   "who": "luke",
+   "text": "この世界で最も力のある　組織に入ることで　それを実現しようとした"
+  },
+  {
+   "who": "albert3",
+   "text": "アルベルト：それが　ソサエティだったのか！"
+  },
+  {
+   "who": "luke",
+   "text": "ルーク：さよう"
+  },
+  {
+   "who": "luke",
+   "text": "しかし　そのソサエティこそが"
+  },
+  {
+   "who": "luke",
+   "text": "世界中の紛争を生み出す　悪の根源だったのだ・・・"
+  },
+  {
+   "who": "luke",
+   "text": "気づくのがおそすぎた・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：どう言うこと？　おそすぎたって・・・"
+  },
+  {
+   "who": "luke",
+   "text": "ルーク：ロイス様は　ソサエティの　力の誘惑に　のみこまれてしまった・・・"
+  },
+  {
+   "who": "luke",
+   "text": "もう昔のロイス様とは　違う・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：・・・・・・"
+  },
+  {
+   "who": "axel2",
+   "text": "アクセル：まずいぜ！"
+  },
+  {
+   "who": "axel2",
+   "text": "ホセの輸送機がどんどん　遠くなってくよ！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ホセを追うぞ！"
+  }
+ ],
+ "G52:before": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：ホセ機を捕らえたわ！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ルーク　ひとつだけ教えてくれ"
+  },
+  {
+   "who": "albert",
+   "text": "ジェノスはなぜ　ソサエティに入ることに　こだわったんだ？"
+  },
+  {
+   "who": "luke",
+   "text": "ルーク：ジェノス様は・・・"
+  },
+  {
+   "who": "luke",
+   "text": "ロイス様を　殺すおつもりだ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：妹を・・・　殺すというのか？"
+  },
+  {
+   "who": "luke",
+   "text": "ルーク：はじめは　ジェノス様が　ソサエティのメンバーとなり"
+  },
+  {
+   "who": "luke",
+   "text": "ロイス様を　つれもどす　おつもりだったのだ"
+  },
+  {
+   "who": "luke",
+   "text": "もうそれも　かなわぬ話だろう・・・"
+  },
+  {
+   "who": "emil2",
+   "text": "エミル：そんな・・・"
+  },
+  {
+   "who": "luke",
+   "text": "ルーク：ジェノス様は　ロイス様を愛しておられる"
+  },
+  {
+   "who": "luke",
+   "text": "ジェノス様はロイス様と　さし違えるおつもりだ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：そうだったのか・・・"
+  },
+  {
+   "who": "luke3",
+   "text": "ルーク：私は戦場で　ジェノス様に　命を救われた"
+  },
+  {
+   "who": "luke3",
+   "text": "その時からくらべると　あの方もすっかり変わられて　しまったが・・・"
+  },
+  {
+   "who": "luke3",
+   "text": "それでも私は　あの方の　ためなら　どんな事でも　するつもりだったのだ"
+  },
+  {
+   "who": "luke3",
+   "text": "しかし　これから先　私が　ジェノス様のために　できることはなにもない"
+  },
+  {
+   "who": "luke3",
+   "text": "かといって　私には　帰る場所もない・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：今度はお前がジェノスの　命を　救う番じゃないのか？"
+  },
+  {
+   "who": "luke",
+   "text": "ルーク：！！"
+  },
+  {
+   "who": "luke",
+   "text": "そうか・・・　お前の言うとおりだ"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：アルベルト！　ホセ機の方が足が速いぜ！"
+  },
+  {
+   "who": "ruven",
+   "text": "このままじゃ　ひきはなされちまう！　どうするんだ！？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：なるべく接近してくれ"
+  },
+  {
+   "who": "albert",
+   "text": "そのあとバーニアで　ホセ機に取りつく"
+  },
+  {
+   "who": "sakata",
+   "text": "サカタ：一度飛び出したら　艦にはもどれんぞ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：わかっている　大丈夫だ"
+  }
+ ],
+ "G53:before": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：そういえばジェノスも"
+  },
+  {
+   "who": "brenda",
+   "text": "ガーディアンの動きを　追ってるはずだから"
+  },
+  {
+   "who": "brenda",
+   "text": "きっとまた出会うわね"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ああ"
+  },
+  {
+   "who": "albert",
+   "text": "やつは一人だけで　ケリをつけようとしている"
+  },
+  {
+   "who": "albert",
+   "text": "考えていることは　おれたちと　それほど　違わないのにな"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：また　戦うことになるのかしら"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：そうなると思う・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：なんだか　かわいそうね"
+  },
+  {
+   "who": "brenda",
+   "text": "ソサエティを倒せば　彼ともわかりあえる　日がくるのかしら・・・"
+  }
+ ],
+ "G54:after": [
+  {
+   "who": "brenda",
+   "text": "ブレンダ：うまく逃げ出せたわ"
+  },
+  {
+   "who": "brenda",
+   "text": "でも　こちらも　あの空中艦を　見失って　しまったけど・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ジェノスは　ソサエティ　の戦艦に乗っていた"
+  },
+  {
+   "who": "albert",
+   "text": "とうとうやつは　ソサエティのメンバーになった　ということだな・・・"
+  },
+  {
+   "who": "luke3",
+   "text": "ルーク：あの戦艦に　ロイス様が　乗っていたら"
+  },
+  {
+   "who": "luke3",
+   "text": "大変なことになる"
+  },
+  {
+   "who": "luke3",
+   "text": "早く止めねば・・・"
+  }
+ ],
+ "G56:before": [
+  {
+   "who": "ruven",
+   "text": "ルヴェン：ジャミング基地か・・・"
+  },
+  {
+   "who": "ruven",
+   "text": "やつらも　ねんの入ったことを　しやがる"
+  },
+  {
+   "who": "emil",
+   "text": "エミル：こいつを　どうにかしないと"
+  },
+  {
+   "who": "emil",
+   "text": "空中艦は　見つからないでしょう"
+  }
+ ],
+ "G58:before": [
+  {
+   "who": "anita2",
+   "text": "アニタ：ここが　ソサエティの　情報拠点・・・"
+  },
+  {
+   "who": "anita2",
+   "text": "バイアブランカです"
+  },
+  {
+   "who": "sakata",
+   "text": "サカタ：ほほお　ガーディアンも　もう　だいぶ集まっとるな"
+  },
+  {
+   "who": "anita2",
+   "text": "アニタ：ソサエティにとって　この基地は"
+  },
+  {
+   "who": "anita2",
+   "text": "絶対に　死守しなければならない　場所ですから・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ジェノスもここへ　きているはずだ"
+  },
+  {
+   "who": "albert",
+   "text": "今度は　戦わずには　すむまい"
+  },
+  {
+   "who": "brenda3",
+   "text": "ブレンダ：アルベルト・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：どうした？"
+  },
+  {
+   "who": "brenda3",
+   "text": "ブレンダ：私も　アニタみたいに"
+  },
+  {
+   "who": "brenda3",
+   "text": "あなたを手伝えたら　よかったのに・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：何を言っている"
+  },
+  {
+   "who": "albert",
+   "text": "お前には　艦を守るという　大事な役目があるだろう"
+  },
+  {
+   "who": "albert3",
+   "text": "よし　出るぞ！"
+  },
+  {
+   "who": "brenda3",
+   "text": "ブレンダ：・・・・・・"
+  }
+ ],
+ "G58:after": [
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：危ない所だったわね"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：まったくだ"
+  },
+  {
+   "who": "albert",
+   "text": "ブレンダ・・・　もう　あんなことは　二度としないでくれ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：あら？"
+  },
+  {
+   "who": "brenda",
+   "text": "じゃあ　アルベルトも二度と　ムチャなことはしないって　約束してくれる？"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：それは・・・"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：でしょう？"
+  },
+  {
+   "who": "brenda4",
+   "text": "だから私も必要な時には　ムチャさせてもらうわ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ブレンダ・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：そうだ！　さっそく　データを　解析しなくちゃ！"
+  },
+  {
+   "who": "anita2",
+   "text": "アニタ：私も手伝います"
+  },
+  {
+   "who": "sakata",
+   "text": "サカタ：それにしても・・・"
+  },
+  {
+   "who": "sakata",
+   "text": "ブレンダも　アルベルトなみに　やってくれるのう"
+  },
+  {
+   "who": "sakata",
+   "text": "見ているこっちが　ハラハラするわい"
+  },
+  {
+   "who": "ruven2",
+   "text": "ルヴェン：あんたも　そう思うか？"
+  },
+  {
+   "who": "ruven2",
+   "text": "どうも　この艦に乗ると　そういう性格が　伝染しちまうらしいな"
+  },
+  {
+   "who": "ruven2",
+   "text": "気を付けた方がいい"
+  },
+  {
+   "who": "axel",
+   "text": "アクセル：おそかったね"
+  },
+  {
+   "who": "axel",
+   "text": "おいらには　もう　うつっちまったみてえだよ"
+  },
+  {
+   "who": "anita2",
+   "text": "アニタ：みんな・・・　聞いてください！"
+  },
+  {
+   "who": "anita2",
+   "text": "解析ができたようです！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：本部がどこにあるのか　わかったのか？"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：ええ・・・"
+  },
+  {
+   "who": "brenda2",
+   "text": "ガーディアンが　世界各地をさがしても　見つからなかったはずだわ"
+  },
+  {
+   "who": "emil",
+   "text": "エミル：どういうことですか？"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：ソサエティの本部は"
+  },
+  {
+   "who": "brenda2",
+   "text": "無着陸で世界を航行する　超大型の戦略爆撃機"
+  },
+  {
+   "who": "brenda2",
+   "text": "“センチネル”だったのよ！"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：センチネル・・・！"
+  },
+  {
+   "who": "anita2",
+   "text": "アニタ：完全なステルス装備が　ほどこされていて"
+  },
+  {
+   "who": "anita2",
+   "text": "通常の電子探査では　見つからないように　なっていたようです"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：そいつは　今どこに　いるんだ？"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：正確な位置までは　ここではわからないわ"
+  },
+  {
+   "who": "brenda",
+   "text": "今　ガーディアン本部に　データを送ったところよ"
+  },
+  {
+   "who": "anita2",
+   "text": "アニタ：ガーディアンの司令部で　衛星写真から飛行航路を　わり出せるはずです"
+  }
+ ],
+ "G59:before": [
+  {
+   "who": "richard2",
+   "text": "リチャード：アルベルト！"
+  },
+  {
+   "who": "richard2",
+   "text": "よく　帰って来たな"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：リチャード・・・"
+  },
+  {
+   "who": "albert",
+   "text": "おれたちは　とうとう　ソサエティの存在を　つかんだんだ"
+  },
+  {
+   "who": "albert",
+   "text": "しかも・・・本拠地が　巨大爆撃機センチネルで　あることも突き止めた"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：そうだったのか・・・　実は　まだ上層部の人間が　お前の事を　良く思っては　いないんだ"
+  },
+  {
+   "who": "richard",
+   "text": "ソサエティの存在さえ　信じようとはしない"
+  },
+  {
+   "who": "richard",
+   "text": "おれも　手助けしてやりたいが　説得には　時間が　かかりそうだな・・・"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：ありがとう・・・　気持ちだけで十分だ"
+  },
+  {
+   "who": "richard",
+   "text": "リチャード：すまんな・・・"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：あなたは　ガーディアンの総司令！"
+  },
+  {
+   "who": "gi",
+   "text": "総司令：アルベルト君だね"
+  },
+  {
+   "who": "gi",
+   "text": "直接　顔を合わせるのは　はじめてだったな"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：こんな所に　総司令本人が　わざわざ出向くとは・・・"
+  },
+  {
+   "who": "albert",
+   "text": "ずいぶん　おれたちは　信用されているんだな"
+  },
+  {
+   "who": "gi",
+   "text": "総司令：もちろんだ"
+  },
+  {
+   "who": "gi",
+   "text": "たった１艦で　センチネルに　立ち向かわねばならない　今の状況を考えると"
+  },
+  {
+   "who": "gi",
+   "text": "最も戦果をあげている君たちを　信頼せざるを得ないだろう"
+  },
+  {
+   "who": "gi",
+   "text": "私は　ガーディアンを代表して　君たちを見送りにきた"
+  },
+  {
+   "who": "gi",
+   "text": "われわれが成し得なかった事を　君たちに　たくすためにな"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：重い荷物をしょってしまった　というわけだな"
+  },
+  {
+   "who": "albert",
+   "text": "ところで　戦艦は　完成したのか？"
+  },
+  {
+   "who": "gi",
+   "text": "総司令：うむ　これから試験飛行を　かねて　ドックを出る所だ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：すごいわ・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：これが　新造戦艦・・・"
+  },
+  {
+   "who": "gi",
+   "text": "総司令：これが　われわれ　ガーディアンの"
+  },
+  {
+   "who": "gi",
+   "text": "最後の力の結集だ"
+  },
+  {
+   "who": "gi",
+   "text": "これならば　速度・高度ともに　センチネルを捕らえる事が　できる"
+  },
+  {
+   "who": "gi",
+   "text": "ただし　その後の事は君たちに　かかっているのだがな"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：わかっている"
+  },
+  {
+   "who": "albert",
+   "text": "必ずや　センチネルを落とし　ソサエティの息の根を　止めてみせる"
+  },
+  {
+   "who": "gi",
+   "text": "総司令：頼んだぞ・・・　アルベルト君"
+  }
+ ],
+ "G61:after": [
+  {
+   "who": "albert",
+   "text": "アルベルト：これで　なにもかもが　終わったということか・・・"
+  },
+  {
+   "who": "brenda5",
+   "text": "ブレンダ：アルベルト！　お帰りなさい！"
+  },
+  {
+   "who": "brenda5",
+   "text": "みんな　あなたを　待ってたのよ！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：心配をかけた・・・すまない"
+  },
+  {
+   "who": "brenda5",
+   "text": "ブレンダ：いいの！　無事でいてくれさえすれば"
+  },
+  {
+   "who": "genos3",
+   "text": "ジェノス：生きて帰ってきたようだな"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ジェノス・・・"
+  },
+  {
+   "who": "genos3",
+   "text": "ジェノス：総統は　死んだのか？"
+  },
+  {
+   "who": "albert6",
+   "text": "アルベルト：ああ・・・だがお前の妹も　センチネルと共に・・・"
+  },
+  {
+   "who": "genos3",
+   "text": "ジェノス：・・・・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：このペンダントを　あずかってきた"
+  },
+  {
+   "who": "genos2",
+   "text": "ジェノス：このペンダントは・・・"
+  },
+  {
+   "who": "genos2",
+   "text": "まだ　国にいたころ　私がロイスに　おくった物・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：彼女はお前に　“すまない”と・・・"
+  },
+  {
+   "who": "genos3",
+   "text": "ジェノス：・・・そうか"
+  },
+  {
+   "who": "genos3",
+   "text": "ロイスも　最後には　人の心を取りもどしたのかも　しれない・・・"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ジェノス　これから　どうするつもりだ・・・？"
+  },
+  {
+   "who": "genos",
+   "text": "ジェノス：私にとっての戦いは　終わった・・・"
+  },
+  {
+   "who": "genos",
+   "text": "もう　自分が存在する　意味もないということだ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：いや・・・お前は　まだ　この時代に必要な人間だ"
+  },
+  {
+   "who": "albert",
+   "text": "世界には　まだソサエティの　ツメあとが残されている"
+  },
+  {
+   "who": "albert",
+   "text": "それらを　消し去らないうちは　本当に終わったとはいえない"
+  },
+  {
+   "who": "albert",
+   "text": "おれたちといっしょに　やってくれないか？"
+  },
+  {
+   "who": "genos3",
+   "text": "ジェノス：・・・・・・"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：まあいい　今日はここで　ゆっくりしていってくれ"
+  },
+  {
+   "who": "albert5",
+   "text": "どうするかは　いつ決めてもらってもいい"
+  },
+  {
+   "who": "brenda4",
+   "text": "ブレンダ：２人とも　こんなところに　いつまで　いるつもり？"
+  },
+  {
+   "who": "brenda4",
+   "text": "そろそろ　行くわよ"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：・・・わかったよ"
+  },
+  {
+   "who": "albert5",
+   "text": "ジェノス　行こう"
+  },
+  {
+   "who": "genos3",
+   "text": "ジェノス：・・・・・・"
+  },
+  {
+   "who": "albert3",
+   "text": "アルベルト：な・・・なんだ　あの閃光は・・・！？"
+  },
+  {
+   "who": "ruven2",
+   "text": "ルヴェン：どうした！？　なにが起こったんだ？"
+  },
+  {
+   "who": "anita",
+   "text": "アニタ：た　たいへんです！"
+  },
+  {
+   "who": "anita",
+   "text": "サンクトリヒの北１０キロの　地点に　軌道上から強力な　ビームが撃ちこまれて・・・"
+  },
+  {
+   "who": "anita",
+   "text": "村１つが　跡かたもなく　消滅したそうです"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：なんて　ことだ・・・"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：ちょっと！"
+  },
+  {
+   "who": "brenda2",
+   "text": "だれかカタパルトに　乗ってるわ！"
+  },
+  {
+   "who": "brenda2",
+   "text": "ヴァンツァーが発進する！"
+  },
+  {
+   "who": "brenda2",
+   "text": "だれなの？応答して！"
+  },
+  {
+   "who": "luke2",
+   "text": "ルーク：ジェノス様っ！　おもどりくださいっ！"
+  },
+  {
+   "who": "albert3",
+   "text": "アルベルト：ジェノスか！"
+  },
+  {
+   "who": "albert3",
+   "text": "応答しろ　ジェノス！"
+  },
+  {
+   "who": "albert3",
+   "text": "どうしたんだ？"
+  },
+  {
+   "who": "genos3",
+   "text": "ジェノス：やはり　妹の事には　私が　決着をつけるしかないようだ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：妹の事？"
+  },
+  {
+   "who": "genos3",
+   "text": "ジェノス：・・・アルベルト　もう　会う事もなかろう"
+  },
+  {
+   "who": "albert3",
+   "text": "アルベルト：ジェノスッ！！"
+  },
+  {
+   "who": "luke3",
+   "text": "ルーク：ジェノス様・・・"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：おい・・・あんた　ジェノスの　部下だったんだろう？"
+  },
+  {
+   "who": "ruven",
+   "text": "何か知っているんじゃ　ないのか？"
+  },
+  {
+   "who": "luke3",
+   "text": "ルーク：いや　私にも　くわしいことはわからん・・・"
+  },
+  {
+   "who": "luke3",
+   "text": "ただ・・・彼は先ほど　ロイス様からのペンダントを"
+  },
+  {
+   "who": "luke3",
+   "text": "ここのコンピュータルームで　調べていたようだった"
+  },
+  {
+   "who": "albert3",
+   "text": "アルベルト：なんだって！"
+  },
+  {
+   "who": "albert3",
+   "text": "ブレンダ！ジェノスが解析した　データが残っていないか　調べてくれ"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：はい！"
+  },
+  {
+   "who": "brenda",
+   "text": "・・・・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "あっ！あったわ！　ええと・・・"
+  },
+  {
+   "who": "brenda2",
+   "text": "こ・・・こんなことって！"
+  },
+  {
+   "who": "albert3",
+   "text": "アルベルト：なんだ！？"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：ソサエティは裏で"
+  },
+  {
+   "who": "brenda2",
+   "text": "軌道エレベーター“アトラス”　開発にかかわっていたみたい"
+  },
+  {
+   "who": "brenda2",
+   "text": "そして彼らは　アトラスに　しかけを作ったらしいわ"
+  },
+  {
+   "who": "brenda2",
+   "text": "ソサエティ総統の心臓が　停止すると・・・"
+  },
+  {
+   "who": "brenda2",
+   "text": "自動的に　軌道エレベーターに　かくされた兵器が"
+  },
+  {
+   "who": "brenda2",
+   "text": "作動するようになって　いるのよ！"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：それが　さっきの光か！"
+  },
+  {
+   "who": "albert2",
+   "text": "総統は　死のまぎわ　エレベーターの事を　口にしていた"
+  },
+  {
+   "who": "albert2",
+   "text": "それは　この事を暗示　していたのか・・・"
+  },
+  {
+   "who": "sakata",
+   "text": "サカタ：あのビームは"
+  },
+  {
+   "who": "sakata",
+   "text": "シビルスカで　わしが受け止めたビームと　同じものだ"
+  },
+  {
+   "who": "sakata",
+   "text": "もともと　アトラスには　宇宙で集めた太陽エネルギーを　地上に送る機能がある"
+  },
+  {
+   "who": "sakata",
+   "text": "それを全て電磁波に変えたと　すると・・・"
+  },
+  {
+   "who": "sakata",
+   "text": "地上は完全に　焼きつくされるぞ！"
+  },
+  {
+   "who": "emil2",
+   "text": "エミル：もう・・・おしまいだ"
+  },
+  {
+   "who": "emil2",
+   "text": "せっかくみんなで　ここまでがんばってきたのに　・・・・・・"
+  },
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：あきらめないで！"
+  },
+  {
+   "who": "brenda2",
+   "text": "情報によると　アトラスが　次に兵器を起動するまで"
+  },
+  {
+   "who": "brenda2",
+   "text": "まだ　しばらく時間が　かかるらしいわ"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：よし　このデータを　ガーディアン本部へ送ってくれ"
+  },
+  {
+   "who": "albert2",
+   "text": "おれたちも　ジェノスを　追って　アトラスへ向かおう！"
+  }
+ ],
+ "G62:before": [
+  {
+   "who": "emil",
+   "text": "エミル：もう　対空攻撃が　はじまってます！"
+  },
+  {
+   "who": "albert2",
+   "text": "アルベルト：ソサエティめ"
+  },
+  {
+   "who": "albert2",
+   "text": "アトラスに　対空砲までとりつけていたのか"
+  },
+  {
+   "who": "luke2",
+   "text": "ルーク：ジェノス様は　どこだ？"
+  },
+  {
+   "who": "luke2",
+   "text": "エレベーターに　無事　入られたのか？"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：この様子じゃ　そうは　思えん"
+  },
+  {
+   "who": "ruven",
+   "text": "あいつ　カッコつけて　１人で行きやがるから・・・"
+  },
+  {
+   "who": "brenda",
+   "text": "ブレンダ：攻撃が　はげしすぎるわ"
+  },
+  {
+   "who": "brenda",
+   "text": "直接　最上部へ行くのは　どうみても無理よ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：よし　ブレンダ"
+  },
+  {
+   "who": "albert",
+   "text": "低空からエレベーターの基部に　接近してみてくれ！"
+  }
+ ],
+ "G63:after": [
+  {
+   "who": "brenda2",
+   "text": "ブレンダ：だめだわ・・・　もうこれ以上は上れない"
+  },
+  {
+   "who": "brenda2",
+   "text": "さすがの　最新型キャリアーも　限界みたいね"
+  },
+  {
+   "who": "ruven2",
+   "text": "ルヴェン：あたりまえだ！"
+  },
+  {
+   "who": "ruven2",
+   "text": "今まで　この高度まで　上昇したキャリアーなんて　ありはしないぜ！"
+  },
+  {
+   "who": "ruven2",
+   "text": "いくら　新造戦艦でも　危険すぎる！"
+  },
+  {
+   "who": "sakata",
+   "text": "サカタ：世界記録か！すばらしい！！"
+  },
+  {
+   "who": "sakata",
+   "text": "・・・などと　のんきな　ことを言っとる場合ではない"
+  },
+  {
+   "who": "sakata",
+   "text": "すぐに　アトラスが　攻撃を再開するぞ！"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：しかたがない・・・"
+  },
+  {
+   "who": "albert",
+   "text": "また　中から進むしか　ないようだ"
+  },
+  {
+   "who": "albert",
+   "text": "キャリアーを　突入させてくれ！"
+  }
+ ],
+ "G65:before": [
+  {
+   "who": "emil",
+   "text": "エミル：えっ！"
+  },
+  {
+   "who": "emil",
+   "text": "だめです！ぼくもいっしょに　行かせてください"
+  },
+  {
+   "who": "emil",
+   "text": "あなたといっしょに　最後まで戦いたいんです"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：エミル・・・"
+  },
+  {
+   "who": "albert",
+   "text": "君は今まで　よく戦いに　たえてきた"
+  },
+  {
+   "who": "albert",
+   "text": "生き残って　国にもどれ"
+  },
+  {
+   "who": "albert",
+   "text": "この戦いで得た力で　自分の国を　立て直すんだ"
+  },
+  {
+   "who": "emil2",
+   "text": "エミル：・・・・・・"
+  },
+  {
+   "who": "emil",
+   "text": "・・・わかりました　あなたの　言う通りにします"
+  },
+  {
+   "who": "emil",
+   "text": "そのかわり　あなたも　必ずもどるって　約束して下さい"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：ああ　約束するよ"
+  },
+  {
+   "who": "ruven2",
+   "text": "ルヴェン：フッ・・・それはできん"
+  },
+  {
+   "who": "ruven2",
+   "text": "お前は　おれが今までに見た　傭兵の中で　一番の変わり者だ"
+  },
+  {
+   "who": "ruven2",
+   "text": "そんなめずらしいやつを　１人で死地にやるわけには　いかんな"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：ルヴェン・・・"
+  },
+  {
+   "who": "albert",
+   "text": "お前には　やってもらいたい　ことがある"
+  },
+  {
+   "who": "albert",
+   "text": "艦にもどって　ブレンダたちを　守ってやってほしい"
+  },
+  {
+   "who": "albert",
+   "text": "頼れるのは　お前しかいないんだ"
+  },
+  {
+   "who": "ruven2",
+   "text": "ルヴェン：はは・・・相変わらず　言ってくれるじゃないか"
+  },
+  {
+   "who": "ruven2",
+   "text": "・・・わかったぜ　お前の　言う通りに　してやろうじゃないか"
+  },
+  {
+   "who": "ruven2",
+   "text": "だがな・・・おれにも　ひとこと　言わせてくれ"
+  },
+  {
+   "who": "albert",
+   "text": "アルベルト：なんだ？"
+  },
+  {
+   "who": "ruven",
+   "text": "ルヴェン：アルベルト・・・"
+  },
+  {
+   "who": "ruven",
+   "text": "死ぬなよ"
+  },
+  {
+   "who": "albert5",
+   "text": "アルベルト：わかっている"
+  }
  ]
 };
 const L2TALKS = {"1":{"1":[{"face":"4","text":"セキ：カイル少尉、前進しすぎです！作戦どおりに進んで下さい！！"},{"face":"0","text":"うるせぇな。俺は今、機嫌が悪いんだ。軍のまぬけな作戦はお前らで勝手にやってろ。"},{"face":"4","text":"そ、そんな…"},{"face":"1","text":"こいつら、俺達“12特機”を知らんのか？"},{"face":"4","text":"…12特機…あ、あの命令違反で有名な！？"}],"2":[{"face":"4","text":"カイル少尉！ファクトリス隊はすでに壊滅…ぐわああああっ！！"}],"3":[{"face":"3","text":"情報どうりだな。大した敵はいないぜ。","f":132},{"face":"2","text":"油断は禁物よ。","f":81}],"4":[{"face":"2","text":"誰か上のうるさい奴を何とかしてよ。","f":132},{"face":"1","text":"俺がやる。まかせとけ。","f":111},{"face":"3","text":"なんだ、もう音を上げたのか、マリア。","f":132},{"face":"2","text":"うるさいわね。けんか売ってんの。","f":111},{"face":"3","text":"おーこわ。","f":81}],"5":[{"face":"3","text":"相変わらずしびれる腕だねえ。カイル君。","f":132},{"face":"0","text":"なんなら教えてやろうか？","f":111},{"face":"3","text":"ははは、言ってくれるねー","f":111}],"6":[{"face":"3","text":"いくら倒してもきりがねえな。","f":111},{"face":"0","text":"よしエディー、ザコはまかせた。俺は先へいくからな。","f":132},{"face":"3","text":"あ、きったねー。自分だけおいしいとこ持ってちゃう気かよ。","f":213}],"7":[{"face":"1","text":"おい、敵が逃げていくぞ。俺たちに恐れをなしたか。","f":132},{"face":"3","text":"もう終わり？口ほどにもねえな。","f":111}],"8":[{"face":"2","text":"なに？このレーダー反応……みんな、強敵が来たわよ。NN-3型バズラム機甲戦車！"},{"face":"3","text":"おいおい、なんでこんなとこに“ゾウガメ”がいるんだよ。"},{"face":"2","text":"重戦車が相手じゃ分が悪いわね。どうする？"},{"face":"0","text":"相手が何だろうと、やるしかねえだろ。"},{"face":"2","text":"そうこなくっちゃ。"},{"face":"1","text":"おまえならそう言うと思ったぜ。"},{"face":"1","text":"俺は最初からやるつもりだったけどよ。"},{"face":"3","text":"まったく、どいつもこいつもいい度胸してるぜ。"}],"11":[{"face":"0","text":"どうせやるんだったら派手に暴れてやるぜ！！","f":132}],"9":[{"face":"1","text":"もうぶっ壊れちまいやがった！うおおおぉっ、物足りねぇ！！"},{"face":"3","text":"みんな、乱暴者が吠えてるぞー。"},{"face":"0","text":"お楽しみはこれからだぜ、ドルフ。"}],"10":[{"face":"2","text":"た、たいしたことなかったわね。見かけ倒しもいいところよ。"},{"face":"3","text":"大丈夫ですか、お嬢様。声が震えていますよ。"},{"face":"2","text":"ふ、ふざけんじゃないわよ！！"},{"face":"3","text":"うひゃー。“ゾウガメ”よりこっちの方がこわーい。"},{"face":"0","text":"ははははは！"}]},"2":{"1":[{"face":"3","text":"カイル、おかしいと思わねえか？さっきの“マンモス・レーザー”といい、“ゾウガメ”といい…あまりにも情報が違いすぎるぜ。"},{"face":"0","text":"……。"},{"face":"2","text":"いつもの事って気もするけど。"},{"face":"0","text":"この作戦…もし成功すれば儲けもの。失敗しても、俺達がいなくなりやっかい払いになる。お偉いさん方にとっちゃ、どっちに転んでもOKなのさ。"},{"face":"3","text":"ひでぇ話。俺達こんなに良い子なのに。"},{"face":"1","text":"おまえら、のんきにおしゃべりは後回しだ。基地が見えてきたぞ。"}],"2":[{"face":"4","text":"カイル少尉、我々のファクトリスでは登坂能力に限界があるため、ここで帰還させていただきます。"},{"face":"0","text":"OK。あとは俺達に任せてくれ。"},{"face":"4","text":"あなた方ならここを突破できるかもしれません。共に戦えた事を光栄に思います。どうかご無事で。"}],"3":[{"face":"0","text":"この山を越えればいよいよゼネス軍の前線基地だ。"},{"face":"3","text":"そこを叩けばひとまず任務完了ってわけだ。"},{"face":"1","text":"よし、とっとと登ってぶっ潰してやる。"},{"face":"2","text":"相変わらず自信たっぷりね。でも用心した方がいいわ。この山自体がゼネスの自然要塞、通称“ビッグ・ウォール”。未だ、ここを越えた者はいないらしいわ。"},{"face":"0","text":"しょうがねえな、俺が一番乗りさせてもらうぜ。"},{"face":"3","text":"あ、また抜けがけする気かよ。君、それでもリーダー？"}],"4":[{"face":"3","text":"おっとっと。「落石注意」って、ちゃんと標識立てといてほしいね。","f":132},{"face":"2","text":"ブースターで一気に登った方が良さそうよ。","f":132}],"5":[{"face":"1","text":"！？何だ今のでかいレーザーは。","f":102},{"face":"3","text":"聞いてねえよ、あんな凄いの。しゃれになんないぜ。","f":132},{"face":"2","text":"どうやら、この山の頂上から狙われているらしいわ。","f":132},{"face":"0","text":"そいつを何とかしない限り、てっぺんは拝めないってわけか。","f":132}],"6":[{"face":"5","text":"ゼネス兵士：敵A.S捕捉…","f":141}],"7":[{"face":"5","text":"発射3秒前…2…1…発射！！","f":244}]},"2.1":{"2":[{"face":"4b","text":"アレッサ少佐：ラスラプター砲を破壊してここまで来るとは…だがこれ以上好きにはさせん！"}],"3":[{"face":"4b","text":"ぐ…たった4機のA・Sにぃ…！！"}],"4":[{"face":"4b","text":"す、凄い、とてもかなわん！全員退却だ！基地を捨てる！"}],"5":[{"face":"0","text":"よーし、かたずいた！ジョージ中佐に連絡だ！"},{"face":"3","text":"ちょろい任務だったな。"},{"face":"2","text":"やっとシャワーを浴びれそうだわ。"},{"face":"0","text":"今夜は乾杯といこうぜ、みんな！"}],"6":[{"face":"0","text":"よーし、基地を占拠した！ジョージ中佐に連絡だ！"},{"face":"2","text":"まだ敵が残ってるわ。"},{"face":"1","text":"ほおっておけ。どうせザコだ。"},{"face":"3","text":"おや、珍しいー。"},{"face":"3","text":"いつもは「一匹も逃さんぞ〜！」って感じなのに。"},{"face":"0","text":"今夜は乾杯といこうぜ、みんな！"}]},"3":{"1":[{"face":"2","text":"カイル、お楽しみの所悪いけど中佐から緊急呼び出しよ。補給部隊がゼネス軍に発見されたらしいわ。"},{"face":"0","text":"チッ…試合放棄か。賞金をもらい損ねたな。"},{"face":"3","text":"よく言うぜ。ずいぶん手こずってたじゃないか。"},{"face":"1","text":"時間がない、俺達は先に行くぞ。"},{"face":"0","text":"しょうがねぇな…"}],"2":[{"face":"4","text":"司会者：おまたせしました！ただ今より、第14-7回アサルトファイツトーナメントを開催いたします！！！それではさっそく、第1回戦を始めましょう！レッドゲート！スコア5/8！グレイブ・ディニー！！！"},{"face":"5","text":"グレイブ：へっ…みんな、俺に賭とけよ！！"},{"face":"4","text":"対するブルーゲートは初参加！カイル・クライバー！！！"},{"face":"0","text":"衛星放送とはまいったな…。中佐にばれたら減俸ものだぜ。"},{"face":"4","text":"それでは第1回戦、READY…GO！！！"}],"3":[{"face":"5","text":"へっ…お兄さん、やるじゃんかよ！俺もそろそろマジでいくぜー！！","f":132}],"4":[{"face":"5","text":"くくっ…ちくしょう！なめんじゃねーぞ！！","f":132}],"5":[{"face":"5","text":"あひーっ！！し、死にたくねー！！"}],"6":[{"face":"0","text":"なるほど、素人にしてはなかなかの腕前だ。","f":132},{"face":"5","text":"へっ、強がりいってんじゃねーよ！","f":132}],"7":[{"face":"5","text":"へへっ！もうおしまいだぜ、お兄さん！","f":132}],"8":[{"face":"4","text":"おおっ！グレイブがクラッシュ！！"},{"face":"4","text":"カイル・クライバー、初参加にして勝利を収めましたー！！"},{"face":"0","text":"フ…素人相手じゃこんなものだな。"}],"9":[{"face":"4","text":"あーっと、カイル機クラッシュ！！WINNER、グレイブ・ディニー！！"},{"face":"5","text":"へへっ！お兄さん、本気だして悪かったな！！"}]},"3.1":{"1":[{"face":"2","text":"カイル、お楽しみの所悪いけど中佐から緊急呼び出しよ。補給部隊がゼネス軍に発見されたらしいわ。"},{"face":"0","text":"チッ…試合放棄か。賞金をもらい損ねたな。"},{"face":"3","text":"よく言うぜ。ずいぶん手こずってたじゃないか。"},{"face":"1","text":"時間がない、俺達は先に行くぞ。"},{"face":"0","text":"しょうがねぇな…"}],"2":[{"face":"4","text":"見事1回戦をクリアしました、カイル・クライバー。引き続き2回戦に望みます。"},{"face":"4","text":"果たして、勝ち抜けるのでしょうか。レッドゲート！スコア10/12！チャマー・クド！！！"},{"face":"5b","text":"チャマー：計算結果がでたよ…。僕の勝利確率は98%だね。"},{"face":"4","text":"ブルーゲート1回戦勝ち抜き！スコア1/1！カイル・クライバー！！"},{"face":"0","text":"めんどくせぇな…今度は一気にカタをつけるか！"},{"face":"4","text":"それでは第2回戦、READY…GO！！！"}],"3":[{"face":"5b","text":"これは予想外だね…。君の反応速度を1.48倍に修正して、計算し直すよ。","f":153}],"4":[{"face":"5b","text":"け、計算と合わないなぁ、君は。ふつうそんな動きはしないよ。","f":132}],"5":[{"face":"5b","text":"ひえーっ！計算どおりにやったのに！け、けいさんどーりにぃっ！！"}],"6":[{"face":"0","text":"チッ…こいつもなかなか手強いな。","f":132},{"face":"5b","text":"君の動きは全て計算済みだよ。","f":81}],"7":[{"face":"0","text":"ぐあっ…！！","f":81},{"face":"5b","text":"ごめんね。計算どおり、あと30秒で終わりにするよ。","f":102}],"8":[{"face":"4","text":"チャマーがクラッシュしましたー！！WINNER、カイル・クライバー！！！"},{"face":"0","text":"フッ…"},{"face":"0","text":"戦場じゃお前の計算は通用しないぜ。"}],"9":[{"face":"4","text":"カイル機がクラッシュしましたー！WINNERはチャマー・クド！！！"},{"face":"5b","text":"世の中全て僕の計算どおりに動いてるんだよ…。"}]},"3.2":{"1":[{"face":"2","text":"カイル、お楽しみの所悪いけど中佐から緊急呼び出しよ。補給部隊がゼネス軍に発見されたらしいわ。"},{"face":"0","text":"チッ…ここまできて試合放棄か。賞金は目の前なんだぞ。"},{"face":"3","text":"よく言うぜ。ずいぶん手こずってたじゃないか。"},{"face":"1","text":"時間がない、俺達は先に行くぞ。"},{"face":"0","text":"しょうがねぇな…"}],"2":[{"face":"4","text":"初参加で3回戦進出は、過去あまり例を見ません。このまま優勝すれば、大穴が大ヒットになりますが、果たして…？"},{"face":"4","text":"レッドゲート！スコア31/37！ザザーカ・メルダン！！！"},{"face":"5c","text":"ザザーカ：ぐへへへー！ぶっつぶす！！"},{"face":"4","text":"ブルーゲート2回戦勝ち抜き！スコア2/2！カイル・クライバー！！"},{"face":"0","text":"フッ…今度の相手は猛獣か？"},{"face":"4","text":"それでは注目の第3回戦、READY…GO！！！"}],"3":[{"face":"5c","text":"ぐわはははっ！いきのいいやつ！","f":81}],"4":[{"face":"5c","text":"ぐふーっ！おまえ、ころす！！","f":81}],"5":[{"face":"5c","text":"ぐへぇーっ！！しぬのはおれじゃない！お、おれぢゃぁぁぁぁ！！"}],"6":[{"face":"0","text":"くっ！何というパワーだ！！","f":81},{"face":"5c","text":"うぇへへへへー！！","f":81}],"7":[{"face":"0","text":"こ、このままでは装甲が持たない！","f":132},{"face":"5c","text":"ぐひゃーははは！！！","f":81}],"8":[{"face":"4","text":"なんと、あのザザーカがまさかのクラッシュです！！WINNER、カイル・クライバー！！"},{"face":"0","text":"ひゅーっ。結構きついぜ…。"}],"9":[{"face":"4","text":"残念！カイル機クラッシュー！！WINNERはザザーカ・メルダン！！"},{"face":"5c","text":"ぶへっ。ころすと、はらへる。"}]},"3.3":{"1":[{"face":"2","text":"カイル、お楽しみの所悪いけど中佐から緊急呼び出しよ。補給部隊がゼネス軍に発見されたらしいわ。"},{"face":"0","text":"チッ…ここまできて試合放棄か。賞金は目の前なんだぞ。"},{"face":"3","text":"よく言うぜ。ずいぶん手こずってたじゃないか。"},{"face":"1","text":"時間がない、俺達は先に行くぞ。"},{"face":"0","text":"しょうがねぇな…"}],"2":[{"face":"4","text":"強豪ザザーガを見事破りました、初参加のカイル・クライバー。場内では、まさかの期待が高まっています！さて、次の対戦相手も初参加！3回戦勝ち抜きの強者です！！レッドゲート！スコア3/3！ワイッケン・デルスラル！！！"},{"face":"5d","text":"ワイッケン："},{"face":"5d","text":"今までの戦い、楽しませてもらった。だが、きさまはまだ本当の実力を出していないようだな…。俺を倒したければ全力で戦うがいい！"},{"face":"0","text":"ずいぶん自信たっぷりじゃねぇか。…気にくわないな！！"},{"face":"4","text":"それでは第4回戦、READY…GO！！！"}],"3":[{"face":"5d","text":"ふむ…これは凄い！かつてない戦いになりそうだな。","f":132}],"4":[{"face":"5d","text":"な、なるほどな！","f":81},{"face":"5d","text":"きさまの正体がやっとわかったぞ！！","f":102},{"face":"0","text":"！？","f":81}],"5":[{"face":"5d","text":"見事だ…すばらしい戦いだった。きさまの名前は覚えておこう。いずれ戦場で会えたときにはもう一度お手合わせ願う！！"},{"face":"0","text":"なんだと？それじゃお前は…！？","f":81}],"6":[{"face":"0","text":"つ、強い！ただ者じゃないな！！","f":132},{"face":"5d","text":"どうした。真の実力を出して見ろ！","f":132}],"7":[{"face":"0","text":"ちくしょう！遊び半分じゃ勝てそうにないぜ。","f":132},{"face":"5d","text":"そこまでか？そろそろ決着をつけるぞ！","f":132}],"8":[{"face":"4","text":"どうやらワイッケンが試合放棄したようです！！初参加同士の決戦は、カイル・クライバーに軍配が上がりましたー！！！"},{"face":"0","text":"ワイッケン…何者だ？"}],"9":[{"face":"4","text":"おおっ！！カイル機ついにクラッシュ！！WINNERはワイッケン・デルスラルです！！"}]},"3.4":{"1":[{"face":"2","text":"カイル、お楽しみの所悪いけど中佐から緊急呼び出しよ。補給部隊がゼネス軍に発見されたらしいわ。"},{"face":"0","text":"チッ…ここまできて試合放棄か。賞金は目の前なんだぞ。"},{"face":"3","text":"よく言うぜ。ずいぶん手こずってたじゃないか。"},{"face":"1","text":"時間がない、俺達は先に行くぞ。"},{"face":"0","text":"しょうがねぇな…"}],"2":[{"face":"4","text":"とうとう4回戦を勝ち抜きましたカイル選手。初登場で優勝という期待に果たして応えてくれるのでしょうか！さあ最終戦、対戦相手の登場です！レッドゲート！スコア101/101！無敗戦士、ミヤビ・ツバギガバイト！！"},{"face":"5e","text":"ミヤビ：お相手よろしくお願いします…。"},{"face":"0","text":"ばかな！この女が無敗チャンプだと！？"},{"face":"4","text":"それでは最終戦、READY…GO！！！"}],"3":[{"face":"5e","text":"まぁ、お上手ですこと…。戦いなれていらっしゃるのね。","f":132}],"4":[{"face":"5e","text":"手強いですわ。あなたのような方は初めて…。","f":132}],"5":[{"face":"0","text":"ひゅー、危ねぇ、危ねぇ。やりづらい相手だったぜ。"},{"face":"5e","text":"爆発しないように手加減しましたね。私の完敗ですわ…。"}],"6":[{"face":"0","text":"ぐわっ！これはきついぜ…！！","f":81},{"face":"5e","text":"申し訳ございませんが、全力で戦わせていただきます…。","f":102}],"7":[{"face":"0","text":"お、女とは思えんパワーだ！12特機にほしいくらいだぜ…！！","f":132},{"face":"5e","text":"そろそろおしまいにしますわ…！","f":81}],"8":[{"face":"4","text":"おおーっ！ミヤビ選手動けません！！カイル・クライバーついに優勝でーす！！！"},{"face":"0","text":"ふぅ、いい運動になったな。"},{"face":"4","text":"優勝者のカイル選手には、優勝金100万ジット、さらに幻のA.Sが贈呈されます。"},{"face":"4","text":"本当にすばらしい試合でした。"},{"face":"4","text":"それではまた次回、お会いいたしましょう。さようならー！！！"}],"9":[{"face":"4","text":"無念！！カイル機がクラッシュしました！！優勝者はミヤビ・ツバギガバイト！！！"},{"face":"5e","text":"ありがとうございました…。ありがとうございました…。"}]},"4":{"1":[{"face":"4","text":"カイル少尉、こちらは足下がやられてスピードが出ない！振り切れないので、そちらで敵を全てくい止めてほしい！","f":324},{"face":"0","text":"くそっ、無茶言うぜ。","f":111}],"2":[{"face":"4","text":"ぐぁっ…！！これ以上やられると爆発してしまう！","f":213},{"face":"0","text":"ちくしょう。もう少し持ちこたえてくれ！","f":162}],"3":[{"face":"4","text":"しまった！タンクに火が…！"},{"face":"4","text":"みんな、逃げ……うわああああっ！！！"}],"4":[{"face":"3","text":"みんな、すまねぇ！別動隊に後ろを突破された！！空から6機だ、そっちで破壊してくれ。"},{"face":"1","text":"この野郎、手抜きしやがったな。"},{"face":"2","text":"迷惑なプレゼントね。"},{"face":"3","text":"ひでぇな。こっちは一人でやってたんだぜ。"},{"face":"0","text":"よし、遅れた借りはこれでなしにしてもらうぜ。"}],"5":[{"face":"0","text":"待たせたな、エディー。"},{"face":"3","text":"ずいぶん遅いじゃないかよ。重役出勤ってやつかい？"},{"face":"0","text":"すまんな、輸送隊は無事か？"},{"face":"3","text":"ライセンの燃料を積んだタンクローリーがやばい。あれがやられたらみんな木っ端みじんだ。"},{"face":"0","text":"ライセン？あの戦艦の事か。まさか今度は宇宙にとばされるんじゃないだろうな。"},{"face":"3","text":"うわー考えたくないね。そんな事より今はお仕事。俺は後ろをくい止めるからタンクローリーは頼むぜ。"},{"face":"0","text":"OK、この先だな。"}],"6":[{"face":"0","text":"どうやらまにあったようだな。"},{"face":"4","text":"輸送隊隊長：カイル少尉、護衛感謝する。こちらはすでに装甲車を一台やられた。前方で地雷を仕掛けている奴を破壊してほしい。"},{"face":"0","text":"了解した。俺にまかせろ。"}],"7":[{"face":"0","text":"こいつら、以外と大部隊だな。","f":81},{"face":"1","text":"一匹も逃がすな。輸送隊が狙われるぞ。","f":132}],"8":[{"face":"2","text":"カイル、ヘリが落とす地雷に気をつけて。","f":132},{"face":"0","text":"やっかいだな。上からばらまいているのか。","f":132}],"9":[{"face":"1","text":"なんだこいつ、オートエイミングがきかないぞ。","f":132},{"face":"0","text":"アンチ・ロックか。めんどうなのを積んでるぜ。","f":132}]},"4.1":{"5":[{"face":"4","text":"敵機全滅、進路クリア！どうやら助かったようだ。諸君らの活躍に敬意を表する。"},{"face":"3","text":"どーいたしまして。"},{"face":"2b","text":"あんたに言ってんじゃないわよ。"},{"face":"1","text":"へまと遅刻者は活躍したとは言えんな。"},{"face":"0","text":"げっ…遅刻者って俺のことか。どうやら今夜はおごらされそうだぜ…エディー。"}]},"5":{"1":[{"face":"2","text":"？！何…あのA.Sは？"},{"face":"5","text":"デニス少佐：フフフ…なかなかの腕前だな。お前達の相手はこの私が引き受けよう！"},{"face":"1","text":"何だこいつは。たった1機だぞ、正気なのか？"}],"2":[{"face":"4","text":"オペレーター：敵A.S前方より接近。数はおよそ30です。"},{"face":"5","text":"ジョージ：よし、こちらもA.Sで迎え撃つ！12特機出撃！"},{"face":"3","text":"やれやれ、敵さんもうお出ましかい。こっちはまだ船酔いしてるってのによ。"},{"face":"2","text":"あんたそんなにデリケートじゃないでしょ。"},{"face":"1","text":"久しぶりの宇宙だ。準備運動しておくか。"},{"face":"5","text":"油断してはいかん。お前ら、たった4機なんだからな。"},{"face":"0","text":"4対30か…どう考えても勝ち目はないぜ。俺達じゃなければな！！"}],"3":[{"face":"0","text":"まだまだ来るぜ。あれはA.Sじゃないな。","f":72},{"face":"1","text":"同じ事だ。俺達の敵じゃねぇ。","f":51}],"4":[{"face":"0","text":"よし、かたずいたぜ。これより帰還する。","f":72},{"face":"3","text":"ずいぶん遠くまで来ちまったな。迷子になりそー。","f":153}],"5":[{"face":"4","text":"全機直ちに引き返して下さい！後方より別部隊が接近中です！！"},{"face":"0","text":"な…後方だと！？"},{"face":"2","text":"やられたわ。こっちのは陽動部隊だったのよ。"},{"face":"1","text":"くそぉぉぉぉぉっ！！なめやがって！！！"},{"face":"3","text":"うわっ、恐えー。魔人様のお怒りだ。"},{"face":"0","text":"冗談じゃねぇぜ。みんな、急いで戻るぞ！"}],"6":[{"face":"2","text":"カイル、新手よ！こちらを足止めさせる気だわ！","f":102},{"face":"0","text":"くそっ、蹴散らせ！！","f":81}],"7":[{"face":"0","text":"どうやら間にあったな。沈没したかと思ったぜ。"},{"face":"4","text":"カイル少尉、ライセンの砲撃を中止します。A.Sを迎撃して下さい。"},{"face":"3","text":"味方の弾になんか当たりゃしねぇよ。かまわないから砲撃はそのまま続けてちょーだい。"},{"face":"1","text":"ようし、うっぷん晴らしだ。全部蹴散らせ。"}],"8":[{"face":"3","text":"おいおい、どうなってんだよ！4対1だぞ！！","f":72},{"face":"1","text":"ぬぅおおっ！化け物めぇぇぇっ！！","f":72},{"face":"0","text":"もたもたしてるとライセンがやられちまう！！","f":72}],"9":[{"face":"5b","text":"ほぅ、なるほど…お前だったのか。あの時はいい試合をさせてもらった。…カイル…だったかな？"},{"face":"0","text":"な…お前は…！？"}],"10":[{"face":"5b","text":"そろそろエネルギー切れだな。ふふふ…楽しみは取っておくか。"}],"11":[{"face":"5b","text":"ふむぅ…4人揃ってすばらしい腕前だ。このガーウィンにダメージを与えるとはな。"}],"12":[{"face":"1","text":"うがああっ！！待ちやがれ、この野郎！！"},{"face":"2","text":"引き返したわ。どういうこと？"},{"face":"3","text":"ちくしょう、惜しいねぇ。もう一歩だったのに。"},{"face":"0","text":"本当か？…もう一歩で俺達がやられてたんじゃないか？"},{"face":"3","text":"へへっ、とりあえずライセンに戻ろうぜ。"}],"13":[{"face":"4","text":"後方より機動兵器1機が高速接近中！機種は不明です！"},{"face":"3","text":"機種不明だって？ま、まさか…さっきのすげえA.Sじゃないのか？"},{"face":"1","text":"なんだとぉ！今度こそぶっ潰してやる！！"},{"face":"2","text":"いや、これはもっと大きいわ。さっきのとは違うみたいよ。"},{"face":"0","text":"チッ…これ以上なめられてたまるか！返り討ちにしてやろうぜ！"}],"14":[{"face":"5c","text":"カレン：これがデニス少佐の言う4匹か。くっくっく…他愛もない！！"}],"15":[{"face":"0","text":"何だ？！このまとわりつくのは。","f":81},{"face":"3","text":"だー、うざってぇ！敵の本体にロックオンできねぇ！","f":183}],"16":[{"face":"5c","text":"ばかな！こ…んなはずは…！！"}],"17":[{"face":"4","text":"敵機撃墜。12特機帰鑑して下さい。"},{"face":"0","text":"やれやれ、やっとひと休みできるぜ。"},{"face":"2","text":"休めるのはほんの数時間よ。すぐに“ハーディア”に到着だわ。"},{"face":"1","text":"ゼネスの宇宙要塞か。ぶっ壊しがいがありそうだ。"},{"face":"3","text":"はいはい、せいぜい大暴れして下さいよ、ドルフさん。"}]},"6":{"1":[{"face":"3","text":"何だぁ？A.Sは俺達だけなのか。"},{"face":"2","text":"A.Sは2次部隊で出撃するらしいわ。"},{"face":"0","text":"おれたち4人じゃ心細いのか、エディー？"},{"face":"3","text":"へへっ、俺って小心者だからな。"}],"2":[{"face":"5","text":"全艦隊集結完了。これよりハーディア攻略を開始する。"},{"face":"4","text":"12特機出撃して下さい。"},{"face":"4","text":"進入ポイントを間違えないように。"},{"face":"0","text":"OK、確認済みだ。任せてくれ。"},{"face":"3","text":"おいおい、そんなこと言っていいのかよ。俺達、作戦どおりにいった事あったっけ？"},{"face":"2","text":"真っ先に作戦無視するのはいつもカイルじゃない。"},{"face":"4","text":"ふざけないで下さい！"},{"face":"4","text":"あなた達が1つ間違いを起こせば、軍の作戦全体の失敗につなが…"},{"face":"5","text":"……おい、よせ。こいつら、何を言っても無駄だ。さっさといかしてやれ。"},{"face":"4","text":"……。"},{"face":"3","text":"女性はやっぱ笑顔が一番！おねーさん、笑って笑って。"},{"face":"1","text":"おい、お前ら。待ちきれんから先に行くぞ。"},{"face":"0","text":"よし、とっとと終わらして地球に戻ろうぜ！"}],"3":[{"face":"0","text":"エディー！無事なのか！？マリア！ドルフ！ちっ、通じないか。しょうがねぇな…先へ進むしかないのか。"}],"4":[{"face":"4b","text":"ぐぁっ…！！カイル少尉、後は頼みま…"}],"5":[{"face":"1","text":"おい、さっきの“スズメバチ”だ。ぞろぞろ来るぞ。","f":102},{"face":"2","text":"新型どころじゃないわ。すでに量産化されているじゃないの。","f":102},{"face":"3","text":"こいつらを突破しないとハーディアに近づけないぜ。","f":102}],"6":[{"face":"3","text":"おいみんな、ようやく後続部隊の到着だぜ。"},{"face":"4b","text":"セキ：相変わらずすばらしい腕前ですね、12特機の皆さん！"},{"face":"0","text":"フッ…こないだのエリートさんか。“ビッグ・ウォール”攻め以来だな。"},{"face":"4b","text":"今回は最後までお供させていただきますよ。ハーディア進入ポイントは確認済みですか？"},{"face":"0","text":"そんなもの、いちいち覚えていられるか。好きな所から潜り込むさ。"},{"face":"4b","text":"ははははは！そう言うと思いましたよ！！"}],"7":[{"face":"0","text":"！？…ワイッケンか！！"},{"face":"5b","text":"くっくっく…面白い奴等だ。"},{"face":"5b","text":"たった4人で戦局を変えてしまうとはな。俺の本当の名はデニスだ。そろそろ決着をつけるぞ！！"}],"8":[{"face":"5b","text":"た、たった2回の戦闘で、もうこのガーウィンの動きを……。み…みごとだな！！"},{"face":"5b","text":"くっくっく…そうか…お前に…も奴等の…血が…ぐふっ…！！"}],"12":[{"face":"3","text":"おいみんな、ようやく後続部隊の到着だぜ。","f":102}],"13":[{"face":"5b","text":"くっくっく…面白い奴等だ。"},{"face":"5b","text":"たった4人で戦局を変えてしまうとはな。そろそろ決着をつけるぞ！！"}],"9":[{"face":"4c","text":"ブラッド司令官：ふふふふ…ここまで来たか。サンラール軍のエースよ。"},{"face":"4c","text":"我が要塞ハーディアにようこそ。このたびの戦いは君たちのめざましい活躍により、我が軍はサンラールに勝利を譲ることとなった。だがたった今より、世界は我々ゼネス軍の支配下に入る。世界中の猿どもが怯え、ひれ伏す時が来たのだ…。この究極兵器QZの脅威にな！！"},{"face":"0","text":"……！？"}],"10":[{"face":"5c","text":"Dr.ボリス：いけません！司令官！！QZはまだ完全では…！！","f":183},{"face":"4c","text":"わからんのか、ボリス。","f":81},{"face":"4c","text":"お前の役目はもう終わったのだ。","f":102},{"face":"5c","text":"し…司令！！！","f":81}],"11":[{"face":"2","text":"カイル、どこにいるの！返事をして！！"},{"face":"0","text":"マリア、みんな無事か？"},{"face":"1","text":"もうぶっ壊すもんがないぞ。そっちはどうだ。"},{"face":"0","text":"でかいご馳走を…逃がしてしまった！しょうがねぇから追いかける！！"},{"face":"3","text":"おい、カイル！待てよ！！またおいしいとこ独り占めかよ！"},{"face":"0","text":"フッ…できればみんなで頂きたかったけどな…。"}]},"7":{"1":[{"face":"4","text":"ぬわははははっ！！猿のやることはわからんな！A.Sたった1機でどうしようというのだ。","f":264},{"face":"0","text":"くそお…！！火力に差がありすぎる！！","f":132}],"2":[{"face":"4","text":"このまま一緒に地球へ行ってくれるのか。燃え尽きなければいいがな…ぬぅわっはっはっは！！！","f":234}],"3":[{"face":"4","text":"猿一匹に…全てが…？！ふ、ふざけるなぁぁぁっ！！"},{"face":"0","text":"やったぜ！！ざ、ざまぁみやがれ！！"}],"4":[{"face":"0","text":"ら、落下を止められない…！！こ、これまでか…。","f":162}],"5":[{"face":"3","text":"よう、気分はいかが？"},{"face":"0","text":"！！ははは…最悪。"},{"face":"2","text":"しっかり拾ってあげるから今夜のディナーはよろしくね。"},{"face":"1","text":"俺は酒でいいぞ。100年物のいいのがあるんだ。"},{"face":"0","text":"やっぱりこのまま燃え尽きるのもいいかもな…。"}],"6":[{"face":"5","text":"お…カイ…","f":81},{"face":"5","text":"おい、カイル…","f":81}]},"brief":{"1":[{"face":"","text":"森林地帯に潜んでいる敵残存兵力を一掃せよ"},{"face":"","text":"俺たちの最初の仕事は森林地帯に潜んでいる敵遊撃部隊を一掃する事だ。情報によると大した敵はいないらしい。"},{"face":"","text":"ま、久しぶりの実戦だからな、肩慣らしにはもってこいだぜ。"}],"2":[{"face":"","text":"山岳地帯を抜け、前線基地内の敵をせん滅せよ"},{"face":"","text":"情報部の奴らめ、いい加減なこと言いやがって。何が大した敵はいないだ。とんでもねえ奴が一匹いやがったじゃねえか。俺たちだったからよかったものの、他の部隊だったら全滅だったぜ。"},{"face":"","text":"思わぬ大物を撃破した俺たちの次の目標は、敵前線基地、通称ビッグウォール。ここは山岳地の上に造られた難攻不落の自然の要塞らしいが、今度ばかりは相手が悪いぜ。まあ運がなかったと思って諦めるんだな。"}],"3":[{"face":"","text":"トーナメントで腕試しだ！"},{"face":"","text":"敵前線基地を軽く（？）撃破した俺たちは、中立地帯コルフェンにやってきた。ここでの軍事行動は一切禁止されている。俺たちはここで補給部隊の到着を待ち、シャトルの発着基地まで護衛をかねて同行することになっている。"},{"face":"","text":"何やら町がにぎわっていると思ったら、\"アサルトファイツトーナメント\"が行われるかららしい。これは4年に一度開催されるアサルトスーツ乗りのオリンピックみたいなものらしく、腕に自信のあるやつ、プロの傭兵、各国の正規軍の兵士が国の威信を賭け、やってくる。それこそ世界中の強者達が集結し頂点を競い合うのだ。エディーの奴、出ろ、出ろってうるせえんだ。まあ、補給部隊が到着するまで、まだ時間があるしな。暇つぶしにはなるか。"}],"4":[{"face":"","text":"補給部隊をシャトル基地まで護衛せよ"},{"face":"","text":"緊急通信が入った。こちらに向かっている補給部隊が敵の奇襲を受けたらしい。第一撃は何とか退けたが次に攻撃を受けたら持ちこたえられそうにない。補給物資の中にはシャトルの大気圏離脱用燃料が含まれていて、もしこれをやられると俺たちが宇宙へ向かうのが大幅に遅れ、今後の作戦に多大な影響が出てしまう。"},{"face":"","text":"補給部隊は急遽ルートを変更しコルフェンには向かわず、シャトル基地に直接向かうことになった。"},{"face":"","text":"俺たちの任務は一刻も早く補給部隊と合流し、基地まで無事送り届けなければならない。他の連中は俺をおいてとっとと向かったらしい。"},{"face":"","text":"ちっ、俺としたことが後れをとったぜ。"}],"5":[{"face":"","text":"攻略ポイントまで進行せよ"},{"face":"","text":"無事軌道上にたどり着いた俺たちは、ここで初めて詳細を聞かされた。どうやら、奴らはハーディアでとんでもねえモノを造ってるらしい。ハーディアってのはラグランジュポイントにある宇宙要塞だ。閉鎖されたものとばかり思っていたが密かに第一級プロジェクトをすすめていたようで、G-SYSを開発したボリス博士が着任してるって話だ。"},{"face":"","text":"どうやらコロニー攻略に動き始めたらしく、このプロジェクトの進行具合で、コロニーサイドがゼネス連邦につく事にでもなるとかなり厄介な事になる。"},{"face":"","text":"この計画を阻止すべく、サンラール軌道艦隊が集結、ライセンもハーディア攻略ポイントに向かうことになった。"}],"6":[{"face":"","text":"ハーディア宇宙要塞に潜行せよ"},{"face":"","text":"コロニー強襲用と思われる大型機動兵器は仕留めた。後はハーディアを陥すだけだ。しかし、あのA.S.は....."},{"face":"","text":"それはともかく、軌道艦隊が動く前に、俺たちが先行してとりつくってことになった。しかし、全軌道艦隊の半数以上が集まるとは、壮観なこった。まったく、あとからノコノコやってきて出番なんか残しときゃしないぜ。"}],"7":[{"face":"","text":"超ド級機動兵器QZを追え!!!"},{"face":"","text":"なんてこった !!! こっちが本命だったのか！"},{"face":"","text":"奴のデータにアクセスしてみるがほとんど記録がない。しかし、ボリスが関わっていたとなるとかなりやっかいな奴に違いない。どっちみち俺がやるしかないってことか....."}]}};
@@ -20671,12 +26846,12 @@ if (typeof module !== 'undefined') module.exports = DATA;
 // 原作の文の表は作品ごと（ヴァルケン VKTEXT・レイノス LYTEXT・ガンハザード GHTEXT。tools/build.py が原作の絵の版にだけ入れる）。頁の取り出し方は作品の表 BOOKS の 1 行。
 const TALK = (function () {
   const node = typeof module !== 'undefined' && module.exports;
-  // 作品ごとの文の表と、番地 1 つから頁の並び［{ text 文, who 話し手 }］を取り出す決まり（レイノスの文は〔…〕の制御の印を取り除く）
+  // 作品ごとの文の表と、番地 1 つから頁の並び［{ text 文, who 話し手 }］を取り出す決まり。between：任務の前（before）と後（after）の会話の番地。面の外で話す作品だけにある（レイノスの文は〔…〕の制御の印を取り除く）
   const BOOKS = {
     v: { table: () => (typeof VKTEXT !== 'undefined' && VKTEXT) || null, pages: (T, id) => (T[id] || []).map(q => ({ text: q.text, who: q.face && 'v_' + q.face })),
          lists: sc => (typeof VKDLG !== 'undefined' && VKDLG ? VKDLG.filter(L => L.scene === sc).map(L => [L.var, L.pairs]) : []) },   // 場面ごとの会話の表（assets/original/romdata/valken/dlg_lists.json）
     l: { table: () => (typeof LYTEXT !== 'undefined' && LYTEXT) || null, pages: (T, id) => (T[id] || []).filter(q => !q.equip /* 装備を選ぶ窓を開くページ。試作は面の途中で装備を選ばない */).map(q => ({ text: q.text.replace(/〔[^〕]*〕/g, ''), who: 'l_' + q.speaker })) },
-    g: { table: () => (typeof GHTEXT !== 'undefined' && GHTEXT) || null, pages: (T, id) => (T[id] || []).map(q => ({ text: q.text, who: 'g_' + q.who })) },   // id は「面:会話の名前」
+    g: { table: () => (typeof GHTEXT !== 'undefined' && GHTEXT) || null, pages: (T, id) => (T[id] || []).map(q => ({ text: q.text, who: 'g_' + q.who })), between: (id, side) => id + ':' + side },   // id は「面:会話の名前」か「任務:before・after」（romtools/gunhazard_between.py）
     l2: { table: () => (typeof L2TALKS !== 'undefined' && L2TALKS) || null, pages: (T, id) => { const [k, n] = id.split(':'), m = k.split('.')[0]; return ((T[k] || {})[n] || T[m][n] || []).map(q => ({ text: q.text, who: 'l2_' + m + '_' + q.face, sec: q.f && q.f / 60 })); } },   // id は「組:会話の番号」。組は「任務」か「任務.区域か試合の番号」で、その組に無い会話は任務の組から引く（romtools/leynos2_faces.py の PARTS）。ボタンを待たない頁は、原作の長さ sec を持つ
   };
   // 会話の出方と音（作品ごと。プ＋実：romtools/scratch/verify/vtalksnd.py・lytalksnd.py・l2talksnd.py。試作 463）：
@@ -20687,6 +26862,7 @@ const TALK = (function () {
   function pagesOf(game, ids) { const b = BOOKS[game], T = b && b.table(); if (!T || !ids) return []; return [].concat(ids).reduce((a, id) => a.concat(b.pages(T, id)), []).map(q => ({ ...q, text: worded(game, q.text) })); }
   // 用語の読みかえ：作品 → ［元の言葉, 読みかえ］の並び（src/story.js の WORDS）。null なら原作の文のまま。頁を取り出すここ 1 か所だけで置きかえる
   let words = null; const reword = W => { words = W; }, worded = (game, t) => ((words && words[game]) || []).reduce((a, [from, to]) => a.split(from).join(to), t);
+  const between = (game, id, side) => BOOKS[game].between ? pagesOf(game, BOOKS[game].between(id, side)) : [];   // 任務の前後の会話の頁。無ければ空
   function put(s, t, sec, who) { s.msg = t; s.msgT = s.msgL = sec; s.who = who || null; }   // msgL：この文を出す長さ（下の shown が使う）
   function begin(s, game, pages, id) { s.told = id || null; s.convA = null; s.conv = game; s.convN = (s.convN || 0) + 1; if (pages.length) show(s, pages); }   // 原作の会話を始める。conv：会話の作品（こちらで書いた短い知らせの間は無い）、convN：何回目の会話か、told：原作の会話の番地（僚機が帰る時など、会話に合わせて動く物が見る。次の会話が始まるまで残る）
   function show(s, pages) { s.pages = pages.slice(1); put(s, pages[0].text, pageSec(pages[0]), pages[0].who); }
@@ -20718,7 +26894,7 @@ const TALK = (function () {
   const act = (s, A) => { if (talking(s)) s.convA = A; }, acting = s => (talking(s) && s.convA) || null;
   const has = game => !!(BOOKS[game] && BOOKS[game].table());
   const tell = begin;   // こちらで書いた会話を、原作の会話と同じ出し方（顔・字送り・音）で出す
-  const api = { HEAR, heard, say, act, acting, tell, step, next, talking, faceOf, shown, lists, listsOf, has, pagesOf, reword };
+  const api = { HEAR, heard, say, act, acting, tell, step, next, talking, faceOf, shown, lists, listsOf, has, pagesOf, between, reword };
   if (node) module.exports = api;
   return api;
 })();
@@ -27349,7 +33525,7 @@ const GH = (function () {
   const walker = (s, pic, x, y, o) => stroll(s, pic, x, y, { step: folkStep, pace: RUIN.pace, idle: 0, span: 0, ...o });
   const upTo = (w, s, e, gap) => { e.to = s.mx(w.m.x) + gap * (Math.sign(s.mx(e.x) - s.mx(w.m.x)) || 1); return arrived(s, e); };   // 自機の手前 gap px まで寄ったか
   const CITY = { ph: 'road', van: null,
-    first(w, s) { sight(s, [RUIN.left, RUIN.stop]); s.boy = walker(s, 'ghmihail', ...RUIN.boy); w.enemies.push(s.boy); say(s, ['order', 'start'], 'ヨハンセン：もう一度だけチャンスをやろう。エミルを殺すのだ', 6); },
+    first(w, s) { sight(s, [RUIN.left, RUIN.stop]); s.boy = walker(s, 'ghmihail', ...RUIN.boy); w.enemies.push(s.boy); say(s, 'start', 'ブレンダ：この街のどこかに、エミルがいるはずよ', 6); },
     goal: { road: ['右へ進み、エミルを探す', RUIN.boy[0]], near: ['右へ進み、エミルを探す', RUIN.boy[0]], meet: '少年と話す', follow: ['少年に付いて右へ進む', (w, s) => s.boy], call: '少年と話す', down: '立ち止まり、機体を降りる', walk: ['歩いて、少年に付いて行く', (w, s) => s.boy], bank: '銀行の前の様子を見る', raid: ['銀行の前の兵を倒す', nearest], lost: '少年と話す', dad: '少年の父と話す' },
     steps: {
       road(w, s) { if (s.camL < RUIN.stop - 1 || !quiet(s)) return; say(s, 'near', 'ブレンダ：エミルが隠れているとすれば、このあたりかな？'); s.ph = 'near'; },
@@ -28156,7 +34332,7 @@ const GH = (function () {
       meet(w, s) { if (!upTo(w, s, s.hose, MANOR.by)) return; say(s, 'mayor', 'ホセ：いやあ、よく来てくださいました。私が、市長のホセ・アバブです', 16); T.act(s, { look: s.hose }); s.ph = 'mayor'; },
       mayor(w, s) { if (!quiet(s)) return; s.song = { no: '09' }; say(s, 'raid', '警護兵：ゲリラたちの襲撃だっ！！', 8); sight(s, MANOR.view); for (const e of [s.hose, ...s.men]) Object.assign(e, { to: MANOR.flee, pace: MANOR.pace }); s.ph = 'raid'; },
       raid(w, s) { for (const e of [s.hose, ...s.men]) if (arrived(s, e)) e.hp = 0; if (!raided(w, s)) return; s.wait = MANOR.rest; s.ph = 'rest'; },
-      rest(w, s) { if (--s.wait > 0 || !quiet(s)) return; s.song = { no: '24' }; say(s, ['end', 'after'], 'アニタ：ホセの手先め！！　みんな、撤退よ！', 20); s.ph = 'end'; },
+      rest(w, s) { if (--s.wait > 0 || !quiet(s)) return; s.song = { no: '24' }; say(s, 'end', 'アニタ：ホセの手先め！！　みんな、撤退よ！', 20); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
   // 面 8-1 の 2 回目の訪問：市長の館 → 地下の兵器工場（上）→ 監房 → 工場（下）。段取りは表 $C7:6DE0 から（読・測。romtools/scratch/verify/ghlair.py）
   // 館：市長が待っていて、ジェノスが緑の機体 2 つを連れて現れる。3 人は原作の脚本（BC44・BC0A）のまま、段 s.phase を合図に動く。市長とジェノスが去ると、地下への扉を探す
@@ -28228,7 +34404,7 @@ const GH = (function () {
       order(w, s) { if (!quiet(s)) return; s.marks['1CE8'] = s.hurt; s.phase = BELOW.step.order; cue(s, s.gen, 'BEE4'); s.ph = 'shot'; },
       shot(w, s) { const Q = BELOW, e = s.hurt; if (s.phase < Q.step.shot) return; A.blastAdd(w, 'ghend', e.x, e.y); e.hp = 0; s.fallen = thing(s, 'ghlukd', Q.fallen[0], Q.fallen[1], { ...aloft }); w.enemies.push(s.fallen); Object.assign(s.hose, { to: Q.out }); s.ph = 'lift'; },
       lift(w, s) { if (s.hose.hp > 0 && !arrived(s, s.hose)) return; s.hose.hp = 0; if (s.gen.hp > 0) return; s.dock.up = 1; if (s.dock.hp > 0) return; s.ph = 'pick'; },
-      pick(w, s) { if (Math.abs(w.m.x - s.fallen.x) > BELOW.by * PX) return; s.fallen.hp = 0; say(s, ['end', 'after'], 'アルベルト：しまった、逃げられた！　……ジェノスの部下を救助した。すぐに回収してくれ', 40); s.ph = 'end'; },
+      pick(w, s) { if (Math.abs(w.m.x - s.fallen.x) > BELOW.by * PX) return; s.fallen.hp = 0; say(s, 'end', 'アルベルト：しまった、逃げられた！　……ジェノスの部下を救助した。すぐに回収してくれ', 40); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
   // 地図の [a, b] を、あと n 回くり返して並べる（面の表 segs）
   const laps = ([a, b], n, W) => [[0, b, 0], ...Array.from({ length: n }, (_, i) => [a, b, b + i * (b - a)]), [b, W, b + n * (b - a)]];
@@ -28538,7 +34714,7 @@ const GH = (function () {
     steps: {
       back(w, s) { const Q = GATE96; if (s.my(w.m.y) > 2 * Q.gen[1] || !pan(s, Q.stop)) return; s.gen = unit(s, 'merc', Q.gen[0], { face: -1, ally: 1, thru: 1, y: ground(s, ...Q.gen), pilot: mindPilot }); w.enemies.push(cue(s, s.gen, 'CC5E')); s.ph = 'gate'; },
       gate(w, s) { if (s.said === 0xD182 && quiet(s)) s.ph = 'gone'; },
-      gone(w, s) { if (!off(s, s.gen)) return; say(s, ['end', 'after'], 'ジェノス：（通信）いずれ、ソサエティの本部で会うことになろう。さらばだ！', 60); s.ph = 'end'; },
+      gone(w, s) { if (!off(s, s.gen)) return; say(s, 'end', 'ジェノス：（通信）いずれ、ソサエティの本部で会うことになろう。さらばだ！', 60); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
   // 面 9-5（空中戦艦リオデサンボ）：低く飛ぶ艦の横を走り、本体を撃って落とす。艦は止まらず、画面は艦から離れられない。甲板のジェノスは、話した後に去る。段取りは表 $C7:6D2E（読・測。romtools/scratch/verify/ghrio.py）
   //  ship：始めの位置、v：進む速さ px／f、view：画面の左端が行ける範囲（艦の位置から）、deck：甲板 [左, 右, 上, 厚さ]（艦の位置から。上は上向き）。乗れる【案】、hb：弾の当たる箱（読。定義 $C2:CE4A）、hp：本体の耐久【案。原作 19200】、merc：ジェノスの立つ横（艦の位置から）、meet：ジェノスが画面の右の端からこれだけ入ると話し始める
@@ -28720,7 +34896,7 @@ const GH = (function () {
   function kidStep(w, s, e) { const Q = CUSCO, [l, r] = Q.roam, [a, b] = Q.idle; if (!s.gone && arrived(s, e) && --e.idle < 0) { e.to = l + A.dice(w, r - l); e.idle = a + A.dice(w, b - a); } if (s.gone) Object.assign(e, { to: Q.out, pace: Q.run }); if (s.gone && arrived(s, e)) e.hp = 0; onFoot(w, s, e); }
   const onFoot = (w, s, e) => { strollStep(w, s, e); e.y = Math.max(A.groundAt(e.x, e.y) + MAN.h * PX, e.y - CUSCO.fall * PX); };   // 床に沿って歩く人。段の端から先では、下の床へ降りる
   const CUSCOS = { ph: 'road', van: null, wear: { spr: 'spr2' }, lines: CUSCO.lines, step: CUSCO.step,
-    first(w, s) { sight(s, CUSCO.view); say(s, ['order', 'start'], 'ホセ：この村を攻撃してください！　ゲリラたちがひそんでいるらしいのです', 14); },
+    first(w, s) { sight(s, CUSCO.view); say(s, 'start', 'アルベルト：リーダーを倒せば、やつらもおとなしくなるはずだ', 8); },
     goal: { road: ['村を東へ進む', CUSCO.seat], hold: '残った敵を退ける', come: '現れた機体と話す', grant: '現れた機体と話す', duel: ['グラントを倒す', (w, s) => s.grt], kids: '撃つのをやめ、子供たちから離れる', anita: '子供たちが逃げるのを待つ', stop: '子供たちが逃げるのを待つ', leave: 'アニタと話す', thanks: 'アニタと話す', go: 'アニタを見送る', end: 'アニタを見送る' },
     steps: {
       road(w, s) { const Q = CUSCO; posts(w, s, { posts: Q.posts, ahead: 242 }); waves(w, s); if (pan(s, Q.view[1])) s.ph = 'hold'; },
@@ -28733,14 +34909,14 @@ const GH = (function () {
       stop(w, s) { if (!quiet(s)) return; s.phase = CUSCO.step.leave; s.ph = 'leave'; },
       leave(w, s) { const Q = CUSCO; if (s.mx(s.grt.x) < Q.come - 40 || !upTo(w, s, s.anita, Q.talk)) return; s.grt.hp = 0; say(s, 'thanks', 'アニタ：子供たちを守ってくれて、ありがとう……', 8); s.anita.rest = 5; T.act(s, { look: s.anita }); s.ph = 'thanks'; },
       thanks(w, s) { if (!quiet(s)) return; const Q = CUSCO; Object.assign(s.anita, { rest: 0, to: Q.anita[2], pace: Q.pace }); s.ph = 'go'; },
-      go(w, s) { if (!arrived(s, s.anita)) return; s.anita.hp = 0; say(s, ['end', 'after'], 'アルベルト：いや……やつら、どうもただの人殺し集団ではないようだ……', 24); s.ph = 'end'; },
+      go(w, s) { if (!arrived(s, s.anita)) return; s.anita.hp = 0; say(s, 'end', 'アルベルト：いや……やつら、どうもただの人殺し集団ではないようだ……', 24); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
   // 面 8-3（遺跡のゲリラの基地）：廃墟を右へ登り、グラントともう一度戦う。耐久が尽きると、アニタが駆けこんで止め、正体を話す。その途中で爆撃が来て、2 人は右へ退く。段取りは表 $C7:6BD7（読・測。romtools/scratch/verify/ghruins.py）
   //  view：画面の左端の始まりと、戦う所で止まる横。arena：戦いの間に画面の左端が動ける範囲。call：呼びかける横、clear：敵が湧かなくなる横、lair：グラントが待つ横
   //  anita：アニタが現れる所（画面の左の外 px）・話す横、dash・pace：駆けこむ・退く速さ。raid：爆弾が落ちる間 f・自機の先の横の範囲・流れる速さと落ちる速さ px/f・傷・重さ。爆撃は、話が終わるまで続く
   const INCA = { view: [515, 4064], arena: [4064, 4160], call: 1792, clear: 3584, lair: 4360, hp: 3000, anita: [-24, 4280], dash: 0.96, pace: 1, raid: { every: 16, over: [90, 250], v: [-1.8, -3], kg: 250 } };
   const INCAS = { ph: 'road', van: null, wear: { spr: 'spr2' },
-    first(w, s) { sight(s, INCA.view); say(s, ['order', 'start'], 'ブレンダ：ゲリラの本拠地は、このマチュピチュ遺跡にあるらしいわ', 14); },
+    first(w, s) { sight(s, INCA.view); say(s, 'start', 'アルベルト：守りはかたいな。しかし、なんとしても突破しなければ', 6); },
     goal: { road: ['遺跡を東へ進む', INCA.lair], near: ['遺跡を東へ進む', INCA.lair], grant: '待っていた機体と話す', duel: ['グラントを倒す', (w, s) => s.grt], fell: 'グラントと話す', stop: '駆けこんできた女と話す', talk: 'アニタと話す', raid: '爆撃をしのぐ', leave: '2人の退却を見送る', end: '2人の退却を見送る' },
     steps: {
       road(w, s) { const Q = INCA; waves(w, s); if (!s.called && s.camL >= Q.call && quiet(s)) { s.called = 1; say(s, 'wait', 'アルベルト：まてっ！　おれは戦いにきたんじゃない！', 8); } if (s.camL < Q.clear) return; s.grt = unit(s, 'grt', Q.lair, { pad: stand, step: null, hard: 1, face: -1 }); w.enemies.push(s.grt); s.ph = 'near'; },
@@ -28751,7 +34927,7 @@ const GH = (function () {
       stop(w, s) { if (!arrived(s, s.anita) || !quiet(s)) return; s.anita.rest = 5; say(s, 'talk', 'アニタ：私たちはゲリラではありません。ガーディアンという組織の一員です', 30); T.act(s, { look: s.anita }); s.ph = 'talk'; },
       talk(w, s) { if (!quiet(s)) return; s.song = { no: '18' }; s.till = 0; say(s, 'raid', 'ブレンダ：まずいわ！　爆撃よ！', 16); s.ph = 'raid'; },
       raid(w, s) { const Q = INCA; if (--s.till < 0) { s.till = Q.raid.every; shell(w, s, Q.raid); } if (!quiet(s)) return; Object.assign(s.anita, { rest: 0, to: s.camL + VW + 24, pace: Q.pace }); s.grt.pad = eastward(1); s.ph = 'leave'; },
-      leave(w, s) { if (!arrived(s, s.anita) || s.mx(s.grt.x) < s.camL + VW + 60) return; s.anita.hp = s.grt.hp = 0; say(s, ['end', 'after'], 'アルベルト：ガーディアンか……彼らはいったい、何者なのだ？', 24); s.ph = 'end'; },
+      leave(w, s) { if (!arrived(s, s.anita) || s.mx(s.grt.x) < s.camL + VW + 60) return; s.anita.hp = s.grt.hp = 0; say(s, 'end', 'アルベルト：ガーディアンか……彼らはいったい、何者なのだ？', 24); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
   // 爆撃：見えない高さから落とされた爆弾が、画面の上から斜めに落ちてくる
   function shell(w, s, Q) { const [a, b] = Q.over; A.foeShot(w, s.X(s.mx(w.m.x) + a + A.dice(w, b - a)), s.Y(s.camT + 2), ...Q.v, harm('burst', 2), { ...BURST, art: 'ghdrop', by: null, grav: 1, life: 8, kg: Q.kg }); }
@@ -28763,7 +34939,7 @@ const GH = (function () {
   // 輸送艦：真上へ昇り、向きを変えずに右へ加速する。地面のふたの後ろに描く
   function liftStep(w, s, e) { const Q = DEPOT.lift, t = e.age = (e.age || 0) + 1, up = Math.min(Math.max(0, t - Q.go), Q.up / Q.ease), run = Math.max(0, t - Q.go); const x = Q.at[0] + Q.acc * run * run / 2; e.x = s.X(x); e.y = s.Y(Q.at[1] - Q.up * Math.min(t, Q.go + up) + Q.ease * up * up / 2); if (x > Q.out + 218) e.hp = 0; }
   const DEPOTS = { ph: 'road', van: null, wear: { bru: 'bru2', tub: 'tub2' },
-    first(w, s) { sight(s, DEPOT.view.slice(0, 2)); say(s, 'order', 'アルベルト：アニタたちが言っていたことは、本当だろうか？', 12); },
+    first(w, s) { sight(s, DEPOT.view.slice(0, 2)); },
     goal: { road: ['隠された工場を探す', DEPOT.view[1] + 100], base: '施設を調べる', lift: '飛び立つ艦を見る', ship: '施設を調べる', walk: ['施設の奥を調べる', DEPOT.men[0]], guards: '兵の話を聞く', found: '敵に備える', fight: '守りの部隊を退ける', end: '工場を離れる' },
     steps: {
       road(w, s) { if (s.camL < DEPOT.view[1] - 1 || !quiet(s)) return; sight(s, [DEPOT.view[1], DEPOT.view[1]]); say(s, 'base', 'アルベルト：なんだ、この施設は？', 16); T.act(s); s.ph = 'base'; },
@@ -28779,7 +34955,7 @@ const GH = (function () {
         const Q = DEPOT; if (!quiet(s)) return; if (!s.ran) { s.ran = 1; s.song = { no: '09' }; s.men.forEach((e, i) => { e.to = Q.suits[i]; }); return; }
         if (!s.men.every(e => arrived(s, e))) return; for (const e of s.men) e.hp = 0; for (const e of s.suits) rouse(s, e, 'B5A4'); sight(s, Q.arena); s.ph = 'fight';
       },
-      fight(w, s) { if (!raided(w, s)) return; say(s, ['after', 'radio'], 'アルベルト：もう後もどりはできまい。よし、アニタの所へ行ってみよう', 24); s.ph = 'end'; },
+      fight(w, s) { if (!raided(w, s)) return; s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
   const STAGE = { '4-6': BULWARKS, '9-9': STORMS, '11-4': SPINES, '11-4b': HUBS, '11-4c': HEARTS, '11-4d': ESCAPES, '11-4e': DUELS, '11-3': UPPERS, '11-2': SPIRES, '11-1': ATLAS, '10-3a': COCKPITS, '10-3b': COCKPITB, '10-3c': THRONES, '10-2': ENGINES, '10-1': ESCORTS, '9-6': BAHIAS, '9-6b': BAHIAB, '9-6c': BAHIAC, '9-6d': BAHIAD, '9-6e': BAHIAE, '9-5': RIOS, '9-4': DATAS, '9-4b': DATAB, '9-4c': DATAC, '9-4d': DATAD, '9-4e': DATAE, '9-3': GALZAS, '9-2': AIRRAIDS, '9-1': RALLIES, '8-5': PURSUIT, '8-1b': RETURNS, '8-1c': WORKS, '8-1d': PRISONS, '8-1e': BELOWS, '8-4': DEPOTS, '8-3': INCAS, '8-2': CUSCOS, '8-1': MANORS, '7-12': CARRIER, '7-9a': SNOWS, '7-9b': REDFORT, '7-9c': TRAPPED, '7-9d': AEGIS, '7-8': SEABED, '7-7': SUBWAY, '7-6': FERRY, '7-5': BEACH, '7-4': VAULT, '7-3': FLOTILLA, '7-2': CONVOY, '7-1': PLATFORM, '6-7': CONFERENCE, '6-6': CAVE, '6-5': RAVINE, '6-4': VILLAGE, '6-3a': CAMP63, '6-3b': DEN, '6-3c': DEPTH, '6-2': CHASE, '6-1': CRASHED, '5-5a': ROOFS, '5-5b': HALLWAY, '5-4': BASE5S, '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
 
@@ -30136,7 +36312,11 @@ const ART = {"e10thighn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAA
   const wordsSet = () => TALK.reword(pick.words === 'world' ? STORY.WORDS : null); wordsSet();
   // 頁を読む画面：題 t と頁 P を順に見せ、終わるか「飛ばす」で done へ。後ろの選ぶ画面は開いたままなので、ゲームは進まない
   function read(t, P, done) { if (!P.length) { done(); return; } reading = { P, i: 0, done }; $('readT').textContent = t; $('read').className = 'on'; readPut(); $('readN').focus(); }
-  function readPut() { $('readP').textContent = reading.P[reading.i]; }
+  //  頁は文か、会話 { log: 頁の並び }（TALK の頁。話し手が続く間を 1 つにまとめ、全部を 1 画面に並べる）
+  function readPut() { const p = reading.P[reading.i], L = $('readL'); $('readP').hidden = !!p.log; L.hidden = !p.log; $('readP').textContent = p.log ? '' : p; L.textContent = ''; let row = null;
+    for (const q of p.log || []) { const [, name, t] = /^(?:([^：]{1,14})：)?([^]*)$/.exec(q.text); if (name || !row) { const d = mk('div', L), im = IMG['face_' + q.who]; if (im && im.width) { const c = mk('canvas', d, { width: im.width, height: im.height }); c.getContext('2d').drawImage(im, 0, 0); } mk('b', d, { textContent: name || '' }); row = mk('span', d); } row.textContent += (row.textContent ? '\n' : '') + t; }
+    L.scrollTop = 0; }
+  const logOf = (m, side) => { const log = TALK.between(m.game, m.id, side); return log.length ? [{ log }] : []; };   // 任務の前後の会話（通信の記録）。無い任務では空
   function readNext(skip) { const r = reading; if (!r) return; if (!skip && ++r.i < r.P.length) { readPut(); return; } reading = null; $('read').className = ''; r.done(); }
   $('readN').addEventListener('click', () => readNext()); $('readX').addEventListener('click', () => readNext(true));
   // ── 任務の前の命令（src/order.js）── 図と項目を 1 画面に出し、「出撃」で go へ、「戻る」で選ぶ画面へ。命令の無い任務は、すぐ go へ
@@ -30160,7 +36340,8 @@ const ART = {"e10thighn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAA
   const recordOf = (id, all) => STORY.record(id, all, ORDER.meter(id, facts[id]));
   function stepGo(s) { if (s.kind !== 'play') { read(chTitle(s.ch), STORY.pages(s, TALK.pagesOf), () => stepEnd(s)); return; }
     Object.assign(GM.carry.flag, STORY.skipped(STEPS_ON, storyDone, s));   // 飛ばした寄り道の印
-    order(s.m, () => { startMission(s.m.id, (m, all) => { const r = recordOf(m.id, all); openMenu(); read(chTitle(s.ch) + '　／　' + m.name, r ? [r] : [], () => stepEnd(s)); }); closeMenu(); }); }
+    const T = chTitle(s.ch) + '　／　' + s.m.name;
+    read(T, logOf(s.m, 'before'), () => order(s.m, () => { startMission(s.m.id, (m, all) => { const r = recordOf(m.id, all); openMenu(); read(T, [...logOf(m, 'after'), ...(r ? [r] : [])], () => stepEnd(s)); }); closeMenu(); })); }
   let menuSel = MISSIONS.find(q => !cleared.has(q.id) && STAGES[q.st[0]].has !== false) || MISSIONS[0]; const mBtn = {}, gearBox = {}, gradeBox = {};
   for (const gm in GAMES) { const list = MISSIONS.filter(o => o.game === gm), col = list.length && mk('section', $('mList')); if (col) mk('h2', col, { textContent: GAMES[gm].name });
     if (hasFilm(GAMES[gm].film)) mk('button', col, { className: 'mi', textContent: '▶ 始まりの動画' }).addEventListener('click', () => filmPlay(GAMES[gm].film, () => {}));   // 題字とデモ（原作では、題字の画面で待つと流れる）
