@@ -242,7 +242,7 @@ const GH = (function () {
     for (const [f, ...p] of R.boom) if (t === f) A.blastAdd(w, 'ghburst', ...at(...p));
     if (t === R.limo) { A.blastAdd(w, 'ghend', s.limo.x, s.limo.y); drop(s.limo); for (const e of s.men) { drop(e); manDown(w, e); } }
     if (t === R.leros) { s.leros.hp = 0; A.felled(w, s.leros); A.seOut(w.m, '8d'); }
-    if (t === R.dome[0]) s.dome = { at: s.f, x: R.dome[1], y: R.dome[2], full: R.red - R.dome[0], fade: R.fade };
+    if (t === R.dome[0]) s.dome = { at: s.f, x: s.camL + R.dome[1], y: s.camT + R.dome[2], full: R.red - R.dome[0], fade: R.fade };
     if (t === R.red) { s.skin = 'ghred'; s.rain = { pic: 'ghember', step: [3, 8], pace: [1, 1] }; s.song = { no: '26' }; } }
   // 大統領：自機の進む先を、前へ lead px あけて走り、トレーラーまで導く（実：画面の送りと同じ速さで、箱は跳び越える。原作の間は 95〜130 px）
   const PRES = { lead: 110, slack: 10 };
@@ -973,17 +973,20 @@ const GH = (function () {
       out(w, s) { if (s.mx(w.m.x) > CELL.out) s.next = '4-3e'; } } };
   // 甲板：湧く敵を抜けて左へ進む。画面の左端が stop に来ると止まり、艦橋（上の砲塔）と 3 連の砲を両方壊すと終わる
   //  どちらの砲も beat f で一巡する拍で撃つ。at：弾の出る所（物の位置から前と上へ px）。main は拍の始めの 4 f に 1 発ずつ自機へ。自機が真下へ入ると、under f おきに撃ち続ける【間は仮】。tri は aim で自機へ、flat で水平に、3 発ずつ。自機が砲より後ろなら撃たない
-  const TOWER = { stop: 1118, beat: 256, v: 4, main: { at: [[0, -8], [16, 8], [32, 0], [-16, -24]], spot: [1185, 353], hb: [[0, 48, -24, 40], [-32, 48, 0, 32]], hp: 1800, under: 8 }, tri: { at: [[38, 0], [62, 8], [54, -8]], spot: [1153, 417], hb: [-16, 40, -16, 32], hp: 1200, aim: 64, flat: 192 } };
+  //  scar：壊れた所の絵 [置く枠, 絵]。両方壊れると、艦橋から光の球 dome が広がり、画面は 1 px／f で右の away まで離れる（読・測 $C4:4917 の段 11）
+  const TOWER = { stop: 1118, away: 1274, dome: [1185, 353, 52, 0.6, 'blast'], beat: 256, v: 4, main: { wide: [60, 40], scar: [[1152, 320, 1232, 400], 'ghruin45'], at: [[0, -8], [16, 8], [32, 0], [-16, -24]], spot: [1185, 353], hb: [[0, 48, -24, 40], [-32, 48, 0, 32]], hp: 1800, under: 8 }, tri: { wide: [40, 30], scar: [[1136, 400, 1184, 432], 'ghruin44'], at: [[38, 0], [62, 8], [54, -8]], spot: [1153, 417], hb: [-16, 40, -16, 32], hp: 1200, aim: 64, flat: 192 } };
   function towerShot(w, e, [dx, dy], flat, o) { const x = e.x + dx * PX, y = e.y + dy * PX, a = flat ? 0 : Math.atan2(mark(w, e).y - y, mark(w, e).x - x); A.foeShot(w, x, y, TOWER.v * Math.cos(a), TOWER.v * Math.sin(a), harm('burst'), { ...BURST, by: null, lit: 'ghmuz', ...o }); }
   function mainStep(w, s, e) { if (e.hard) return; const Q = TOWER.main, t = s.f % TOWER.beat, under = w.m.x < e.x; if (under ? t % Q.under === 0 : t < Q.at.length) towerShot(w, e, Q.at[under ? t / Q.under % Q.at.length : t], false, { art: 'ghtail' }); }
   function triStep(w, s, e) { if (e.hard || w.m.x < e.x) return; const Q = TOWER.tri, t = s.f % TOWER.beat; for (const at of [Q.aim, Q.flat]) if (t >= at && t < at + Q.at.length) towerShot(w, e, Q.at[t - at], at === Q.flat, { art: 'ghbar', se: '4c' }); }
   const DECK = { ph: 'deck', map: '4-3a', d: { start: [2176, 427] }, van: null,
-    first(w, s) { sight(s, [TOWER.stop, SHIP.stop]); sandy(s); litter(w, s); s.left = 2; const part = (Q, step, wide) => { const e = thing(s, null, ...Q.spot, { type: 'ghtower', hide: 1, hard: 1, hb: A.pxBoxes(Q.hb, PX), step, ...A.hpOf('g', Q.hp) }); e.after = burn(s, e, wide, () => { if (--s.left) return; say(s, ['won', 'ruven'], 'アルベルト：艦橋を破壊した！　ブレンダ、収容を頼む！', 7); s.ph = 'won'; }, null); w.enemies.push(e); return e; };
-      s.tower = [part(TOWER.main, mainStep, [60, 40]), part(TOWER.tri, triStep, [40, 30])]; say(s, 'start', 'アルベルト：やっと甲板までたどり着いたぞ。いや、この艦をたたく！'); },
-    goal: { deck: ['左へ進み、艦橋へ向かう', TOWER.stop + 160], fight: ['艦橋と、その下の砲を壊す', (w, s) => s.tower.find(e => !e.hard)], won: 'ブレンダを待つ' },
+    first(w, s) { sight(s, [TOWER.stop, SHIP.stop]); sandy(s); litter(w, s); s.left = 2; const part = (Q, step) => { const e = thing(s, null, ...Q.spot, { type: 'ghtower', hide: 1, hard: 1, hb: A.pxBoxes(Q.hb, PX), step, ...A.hpOf('g', Q.hp) }); const [box, pic] = Q.scar, end = burn(s, e, Q.wide, () => {}, null);
+        e.after = { quiet: 1, go: w2 => { s.patch({ cells: [box], pic: 'vx_shot_' + pic, at: box.slice(0, 2) }); end.go(w2); if (--s.left) return; for (const q of s.band) if (q.hp > 0) slain(w2, q); flash(s, TOWER, 0); s.glow = s.rain = null; s.ph = 'blast'; } }; w.enemies.push(e); return e; };
+      s.tower = [part(TOWER.main, mainStep), part(TOWER.tri, triStep)]; say(s, 'start', 'アルベルト：やっと甲板までたどり着いたぞ。いや、この艦をたたく！'); },
+    goal: { deck: ['左へ進み、艦橋へ向かう', TOWER.stop + 160], fight: ['艦橋と、その下の砲を壊す', (w, s) => s.tower.find(e => !e.hard)], blast: '艦橋が爆発する', won: 'ブレンダを待つ' },
     steps: {
       deck(w, s) { waves(w, s); if (s.camL > TOWER.stop + 1) return; sight(s, [TOWER.stop, TOWER.stop]); for (const e of s.tower) e.hard = 0; s.ph = 'fight'; },
       fight(w, s) { waves(w, s); },
+      blast(w, s) { if (!pan(s, TOWER.away, VW)) return; say(s, ['won', 'ruven'], 'アルベルト：艦橋を破壊した！　ブレンダ、収容を頼む！', 7); s.ph = 'won'; },
       won(w, s) { if (quiet(s)) s.clear = true; } } };
   // 面 4-4（ナヴァル要塞の崖）：天井の砲台を壊しながら足場を登り、頂上で要塞警備兵のヴァルチャーと戦う。段取りは $C7:6674 の行と脚本 AC6C（読・測。romtools/scratch/verify/ghnaval.py）
   //  ヴァルチャーは、背中の回転翼を回している間だけ飛べる。翼は体と別の物で、撃ち壊すと、もう飛べない
@@ -1519,7 +1522,7 @@ const GH = (function () {
   function pillarStep(w, s, e) { const Q = DESTROYER.pillar, [x, W, y, H] = Q.hb; if (++e.age >= Q.burn) { e.hp = 0; return; } e.fr = Math.floor(e.age / Q.burn * Q.cells); if (e.age % Q.beat === 0 && touched(w, e, [x, W, y, H])) A.hurt(w, Q.dmg); }
   // 船体が続けて爆発し、光の球が画面を白くする間に、壊れた絵へ替わる
   //  Q：hull 爆発の起きる枠、boom［数, 間 f］、dome 光の球［横, 縦, 白くなりきる f, 戻る速さ］、scar 絵の替わる枠と壊れた絵、cut 抜ける床。絵の替わる f に真を返す
-  const flash = (s, Q, wait) => { const [x, y, full, fade] = Q.dome; s.boom = 0; s.dome = { at: s.f + wait, x: x - s.camL, y: y - s.camT, full, fade }; };
+  const flash = (s, Q, wait) => { const [x, y, full, fade, kind] = Q.dome; s.boom = 0; s.dome = { at: s.f + wait, x, y, full, fade, kind }; };
   function scuttle(w, s, Q) { const [l, t, r, b] = Q.hull, [n, gap] = Q.boom, [box, pic] = Q.scar, k = s.boom++; if (k % gap === 0 && k < n * gap) A.blastAdd(w, k % (3 * gap) ? 'ghburst' : 'ghend', s.X(l + 32 + A.dice(w, r - l - 64)), s.Y(t + 32 + A.dice(w, b - t - 48)));
     if (k !== Q.dome[2]) return false; s.patch({ cells: [box], pic: 'vx_shot_' + pic, at: box.slice(0, 2), ...(Q.cut && { cut: Q.cut }) }); return true; }
   const BEACH = { ph: 'road', van: null, lines: SHORE.lines, step: SHORE.step,
