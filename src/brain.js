@@ -44,7 +44,7 @@ const BRAIN = (function () {
   // side：跳びかかる（読 $C1:ED09）：定義の跳ぶ速さの代わりに、leap の [横, 縦] 1/256 px／f で跳ぶ。横は相手の側へ、負なら反対の側へ。向きは、踏みこみ始めに決める
   const ACT = {
     skip() {}, move(b, o) { b.duck = 0; return settled(b, o, 1); }, stop: (b, o) => settled(b, o, 0), dash(b) { b.go = 1; } /* 体の係を、ダッシュの物に替える（読 $C1:F746）。止まっていても動きだす */, wait: (b, o, n) => (b.f < n ? STAY : 0),
-    jump(b, o) { b.jump = land(o) && b.f < LEG ? 1 : 0; const n = list(b).slice(b.i + 1).find(q => q[0] !== 'dirX' && q[0] !== 'toward'); if (n && n[0] === 'lift') b.up = -s16(n[1]); if (n && n[0] === 'leap' && (b.f === 1 || !b.leap)) (n.length > 3 ? hop : side)(b, o, ...n.slice(1)); if (b.jump) return STAY; }, falling: (b, o) => (!land(o) && o.vy > 0 ? STAY : 0),
+    jump(b, o) { b.jump = land(o) && !o.hover && b.f < LEG ? 1 : 0; const n = list(b).slice(b.i + 1).find(q => q[0] !== 'dirX' && q[0] !== 'toward'); if (n && n[0] === 'lift') b.up = -s16(n[1]); if (n && n[0] === 'leap' && (b.f === 1 || !b.leap)) (n.length > 3 ? hop : side)(b, o, ...n.slice(1)); if (b.jump) return STAY; }, falling: (b, o) => (!land(o) && o.vy > 0 ? STAY : 0),
     dirX(b) { b.go = 1; }, toward(b, o) { b.dir = Math.sign(o.tx - o.x) || b.dir; }, leap(b) { b.go = 1; b.hop = b.dir; } /* hop：跳びかかった向き。宙で向き直っても、体はそのまま飛ぶ */, lift() {},   // lift：定義の跳ぶ速さの代わりに、この速さで真上へ跳ぶ（読 $C1:ED35）。横は歩く速さのまま
     goal(b, o, v) { b.goal = s16(v); }, goalAny(b, o) { b.goal = o.dice(256); },
     range(b, o, far, slack) { b.goal = Math.max(16, Math.min(240, o.tx + (o.tx > o.x ? -far : far))); return head(b, o, b.goal) < slack ? 0 : STAY; },
