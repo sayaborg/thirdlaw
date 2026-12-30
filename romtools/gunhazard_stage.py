@@ -1518,4 +1518,17 @@ def shore():
     page = [Image.new('RGBA', (128, 128)) for q in pill.values() if q[2]]; [o.paste(q[1].crop((0, 0, 64, 128)), (32, 0)) for o, q in zip(page, [q for q in pill.values() if q[2]])]; paper(page, 'ghpill'); return pill
 
 
-if __name__ == '__main__': {'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+def sea():
+    """面 7-6：地図・揚陸艇（ghcraft.png：蓋の閉じた絵と開いた絵）・上空の艦隊（ghsky.png：無事な姿と、燃える姿 2 つ）・壊れた基地（ghruin19.png）。先に ghsea.py の run・hull（/tmp/hull_lo.png・hull_hi.png）・sky を終わりまでと、gunhazard_field.py を 7-6・核を壊した後の状態で：python3 gunhazard_stage.py sea 地図のフォルダ 核が出た後の状態 核を壊した後の地図.png"""
+    import bg; from ghplay import Play, u
+    src, after, broke = sys.argv[2:5]; Image.open(os.path.join(src, 'gh_7-6.png')).save(os.path.join(ROOT, 'bg', 'gh_7-6.png')); crop = Image.open(broke).convert('RGBA').crop((5040, 224, 5152, 464)); crop.save(os.path.join(OUT, 'ghruin19.png'))
+    shut = np.array(Image.open('/tmp/hull_hi.png')); low = np.array(Image.open('/tmp/hull_lo.png')); lack = shut[..., 3] == 0; shut[lack] = low[lack]; wide = np.zeros((480, 480, 4), np.uint8); wide[172:308] = shut[:136]; bare = wide.copy()
+    im = bg.bgmap(open(after, 'rb').read(), 0, 4)[0]
+    for x in (188, 252, 316): bare[172:230, x + 20 - 16:x + 20 + 16] = im[:58, min(x, 252) - 16 + np.arange(32) & 255]   # 蓋は、艇のまん中から −20・＋44・＋108。3 つ目は状態の画面の外に出るので、同じ形の 2 つ目から
+    paper([Image.fromarray(wide), Image.fromarray(bare)], 'ghcraft'); L, p = [], Play('/tmp/ghsea_sky_8973_E2F1.st', 'x')
+    for st, n in (('sky_8973_E2F1', 0), ('sky_899E_E31F', 0), ('sky_899E_E31F', 2)):
+        p.e.load(open(f'/tmp/ghsea_{st}.st', 'rb').read()); p.e.step([]); [p.step([]) for _ in range(n)]; w = p.w(); a = next(a for a in range(0xE40, 0x1340, 0x40) if 0x8956 <= u(w, a) < 0x89F6); L.append(sprite(p, a, 96, own=True)); print(st, L[-1].getbbox())
+    paper(L, 'ghsky')
+
+
+if __name__ == '__main__': {'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
