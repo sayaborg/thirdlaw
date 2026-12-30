@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 897）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 898）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -99,8 +99,8 @@
   #mSlots .gr > span { grid-column:1 / -1; }
   .gr select { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:4px; padding:8px; font:inherit; max-width:100%; }
   #mGo { position:sticky; bottom:0; display:flex; flex-wrap:wrap; gap:12px; align-items:center; background:var(--bg); padding:14px 0; margin-top:12px; border-top:1px solid var(--line); }
-  #mMech { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:2px 8px; align-items:center; flex:0 1 420px; min-width:0; } #mMech[hidden] { display:none; }
-  #mMech select { width:100%; min-width:0; background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:4px; padding:10px 8px; font:inherit; } #mMech small { grid-column:2; color:var(--dim); }
+  #mMech { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:2px 8px; align-items:center; flex:0 1 420px; min-width:0; } #mWing { display:flex; gap:8px; align-items:center; } #mMech[hidden], #mWing[hidden] { display:none; }
+  #mWing select { min-width:0; } #mMech select { width:100%; min-width:0; } #mMech select, #mWing select { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:4px; padding:10px 8px; font:inherit; } #mMech small { grid-column:2; color:var(--dim); }
   #mGo button { font:inherit; padding:10px 18px; border-radius:4px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
   #mGo #start { background:var(--acc); border-color:var(--acc); color:#1a1405; font-weight:700; padding:10px 32px; }
   .mi:focus-visible, #menu select:focus-visible, #mGo button:focus-visible, #mWay button:focus-visible, #readB button:focus-visible { outline:2px solid var(--cy); outline-offset:2px; }
@@ -124,7 +124,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 897 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 898 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -138,7 +138,7 @@
     <div id="mGear"><h2>装備</h2>
       <div class="gr"><label id="mOriginal" hidden><input type="checkbox" id="useOriginal">原作準拠の初期装備で試す</label>
         <span id="mSlots"></span></div><div class="gr" id="mGrade"></div></div>
-    <div id="mGo"><label id="mMech">機体 <select id="selMech"><option value="auto"></option></select><small id="mCross"></small></label><button id="start">出撃 <kbd>Enter</kbd></button><button id="mClose">閉じる <kbd>M</kbd></button></div>
+    <div id="mGo"><label id="mMech">機体 <select id="selMech"><option value="auto"></option></select><small id="mCross"></small></label><label id="mWing">僚機 <select id="selWing"></select></label><button id="start">出撃 <kbd>Enter</kbd></button><button id="mClose">閉じる <kbd>M</kbd></button></div>
   </div>
   <div id="read" role="dialog" aria-labelledby="readT"><div><h2 id="readT"></h2><p id="readP" aria-live="polite"></p><div id="readB"><button id="readN">次へ <kbd>Enter</kbd></button><button id="readX">飛ばす <kbd>Esc</kbd></button></div></div></div>
   <div id="order" role="dialog" aria-labelledby="orderT"><div><header><b id="orderK"></b><h2 id="orderT"></h2><span id="orderF"></span></header><div id="orderT0"><b id="orderH"></b><span id="orderZ"></span></div><div id="orderFig"><canvas id="orderC"></canvas></div><dl id="orderL"></dl><footer><button id="orderGo">了解 <kbd>Enter</kbd></button><button id="orderX">戻る <kbd>Esc</kbd></button></footer></div></div>
@@ -20830,6 +20830,7 @@ const RIDE = (function () {
     al: { name: 'アルベルト', pset: 'crew', hp: 220, arms: LV => A.ghArms(['pg' + LV]), pic: 'ghal', foot: 9 },
     bren: { name: 'ブレンダ', pset: 'crew', hp: 16, arms: LV => A.ghArms(['pg' + LV]), pic: 'ghbren', foot: 9 },
     clark: { name: 'クラーク', pset: 'crew', hp: 16, arms: () => null, pic: 'ghal', foot: 9 },   // 絵はアルベルトの物【仮】（原作は、脱出した後の姿を出さない）
+    emil: { name: 'エミル', pset: 'crew', hp: 16, arms: () => null, pic: 'ghemil', foot: 9, fr: { stand: 0, walk: 0, walks: 4, crouch: 0, up: 0, fall: 0, aim: 0, airAim: 0 } },
     kurtz: { name: 'カーツ', pset: 'crew', hp: 16, arms: () => null, cells: Array.from({ length: 6 }, (_, n) => ({ pic: 'v14man' + n })), foot: 8, fr: { stand: 0, walk: 0, walks: 6, crouch: 3, up: 4, fall: 4, aim: 0, airAim: 4 } } };   // 絵はヴァルケンの場面 14 の走る人
   const PILOT = { g: 'al' };   // 面の作品 → 自機から降りる人。行の無い作品では降りられない（人の絵がまだ無い）
   const SLOW = 1;   // 降りられる速さの上限 m/s【案】
@@ -20897,7 +20898,7 @@ const RIDE = (function () {
     if (m.y - A.footAt(m) < (P.hStand + P.hCrouch) / 2 - P.hip[1]) return F.crouch;
     return aim ? F.aim : F.stand;
   }
-  const api = { CREW, PILOT, still, crew, member, mech, hull, alight, afoot, board, canAlight, firm, step, hpRate, frameOf };
+  const api = { gunLv, CREW, PILOT, still, crew, member, mech, hull, alight, afoot, board, canAlight, firm, step, hpRate, frameOf };
   if (node) module.exports = api; return api;
 })();
 
@@ -20956,17 +20957,17 @@ const WING = (function () {
   const A = node ? require('./sim.js') : { solidAt, groundAt, haltX, isThru, planted, footAt, valkenArms, ghArms }, RD = node ? require('./ride.js') : RIDE, PL = node ? require('./pilot.js') : PILOTS, TK = node ? require('./talk.js') : TALK;
   // 役割：lead 戦う時に自機より敵の側へ出る長さ（負なら、いつも自機より後ろに居る）、gap 前に出ても、相手とこれだけは間を空ける、back 自機の後ろに居てよい長さ（敵がいない間は、後ろ back から前 lead までの中なら動かない）、half 残りの耐久がこの割合を切ると、戦う時も自機の後ろへ下がる、near 立ち止まる幅、far ここまで離れたら、撃ちながら追いつくのが先、sight 撃つ相手を探す広さ、rounds 持って出る弾の数、low 残りの耐久がこの割合を切ると引く（ガンハザードの原作の決まり）
   //  lead は使い捨ての試しで効き目が一番あった値、rounds は原作の並の僚機（段 1）の値。どちらも遊んで直す【案】
-  //  unit：弾の代わりに使う物の呼び名（画面の文）。mend：直す役（撃たない。sight 0）。docs/GUNHAZARD.md の「修理」。自機の耐久が at 以下になると寄り、reach まで来て、2 機とも止まっていれば、しゃがんで time 秒、1 秒に rate（耐久の単位）ずつ直す。離れている間は直らない。その後 rest 秒休む。rounds は直せる量の合計。値は原作（間・量・割合は読・測）、reach と lead・back（いつも自機の 2〜2.8 m 後ろ）は原作の 18 ± 2 px と 20〜25 px に近い値【案】
-  const ROLE = { line: { lead: 7, gap: 9, back: 6, near: 1.2, far: 13, sight: 28, rounds: 300, half: 0.5, low: 0.25 },
-    mend: { lead: -2, gap: 0, back: 2.8, near: 0.4, far: 13, sight: 0, rounds: 750, half: 0.5, low: 0.25, unit: '修理', mend: { at: 0.5, reach: 3.2, time: 3.8, rate: 60, rest: 10 } } };
-  // 乗る人：mech 機体（game.js の表 MECHS の名前）、skin 機体の色違い（絵の名前 skin_<skin>_…。無ければ自機と同じ色）、arms 武器の一式を作る（終わりに近い任務なので、VULCAN はレベル 2）、face 会話の顔、crew 脱出した時の人（src/ride.js の表 CREW）、lines 言うこと（こちらで書いた文【案】。無い行では何も言わない）
+  //  name：選ぶ欄に出す呼び名。unit：弾の代わりに使う物の呼び名（画面の文）。mend：直す役（撃たない。sight 0）。docs/GUNHAZARD.md の「修理」。自機の耐久が at 以下になると寄り、reach まで来て、2 機とも止まっていれば、しゃがんで time 秒、1 秒に rate（耐久の単位）ずつ直す。離れている間は直らない。その後 rest 秒休む。rounds は直せる量の合計。値は原作（間・量・割合は読・測）、reach と lead・back（いつも自機の 2〜2.8 m 後ろ）は原作の 18 ± 2 px と 20〜25 px に近い値【案】
+  const ROLE = { line: { name: '前衛', lead: 7, gap: 9, back: 6, near: 1.2, far: 13, sight: 28, rounds: 300, half: 0.5, low: 0.25 },
+    mend: { name: '修理', lead: -2, gap: 0, back: 2.8, near: 0.4, far: 13, sight: 0, rounds: 750, half: 0.5, low: 0.25, unit: '修理', mend: { at: 0.5, reach: 3.2, time: 3.8, rate: 60, rest: 10 } } };
+  // 乗る人：from 出撃前に選べるようになる最初の面（ガンハザード。原作で艦に乗る会話の次の面。読 `$C3:65A5` を呼ぶ所）、mech 機体（game.js の表 MECHS の名前）、skin 機体の色違い（絵の名前 skin_<skin>_…。無ければ自機と同じ色）、arms 武器の一式を作る（LV：自機の主武器の段。ヴァルケンは終わりに近い任務なので、VULCAN はレベル 2）、face 会話の顔、crew 脱出した時の人（src/ride.js の表 CREW）、lines 言うこと（こちらで書いた文【案】。無い行では何も言わない）
   const WHO = {
     harman: { name: 'ハーマン', mech: 'v', arms: () => A.valkenArms(), role: 'line', game: 'v', face: 'v_e6', lines: {} },   // 台詞は原作の会話だけ。任務 1 の面でだけ出て、失うことが無い（面の欄 home）ので、crew は要らない
     kurtz: { name: 'カーツ', mech: 'v', arms: () => A.valkenArms({ cur: 0, lv: [2, 0, 0, 1, 0], p: [8, 3, 4, 5, 5] }), role: 'line', crew: 'kurtz', game: 'v', face: 'v_e4', lines: { join: '隊長の前を受け持ちます', rest: '機体がまだ戻りません。今回は艦に残ります。隊長、お気をつけて', hurt: '機体がもちません。引きます。先へ行ってください', empty: '弾が尽きました。引きます。先へ行ってください', lost: '脱出しました。私は無事です。拾えなければ、先へ行ってください', saved: '助かりました。後ろに乗せてもらいます' } },
-    // クラーク：原作の並の機体（ハービーG の色違い。docs/GUNHAZARD.md の「僚機」）。言うことは原作の無線の文。rest と saved は、原作に無い場面なので、こちらの文【案】
-    clark: { name: 'クラーク', mech: 'g', arms: () => A.ghArms(['vg1']), role: 'line', crew: 'clark', skin: 'ghclark', game: 'g', face: 'g_clark', lines: { join: '自分が、進路を切り開きましょう', rest: '機体の修理が、まだ終わりません。今回は艦に残ります', hurt: '機体にかなりのダメージを受けてしまいました。撤退します', empty: '弾薬がつきたようです。撤退します', lost: 'これ以上は、機体がもちません。脱出します！', saved: '助かりました。後ろに乗せてもらいます' } } };
+    // クラーク：原作の並の機体（ハービーG の色違い。docs/GUNHAZARD.md の「僚機」）。言うことは、どの人も原作の無線の文（`$C5:E6FD`〜`$F134`）。rest と saved は、原作に無い場面なので、こちらの文【案】
+    clark: { name: 'クラーク', from: 'g:3-1', mech: 'g', arms: LV => A.ghArms(['vg' + LV]), role: 'line', crew: 'clark', skin: 'ghclark', game: 'g', face: 'g_clark', lines: { join: '自分が、進路を切り開きましょう', rest: '機体の修理が、まだ終わりません。今回は艦に残ります', hurt: '機体にかなりのダメージを受けてしまいました。撤退します', empty: '弾薬がつきたようです。撤退します', lost: 'これ以上は、機体がもちません。脱出します！', saved: '助かりました。後ろに乗せてもらいます' } } };
   // エミル：補給機。自機の機体の表には無いので、体と絵をここに持つ（body：game.js の MECHS と同じ形、pic・cy：1 枚の絵の機体の絵と、足もとから絵のまん中まで px。絵のコマは gunhazard.js の POSE）
-  WHO.emil = { name: 'エミル', body: { pset: 'ghmend', hp: 300 }, look: { type: 'ghmend', pic: 'ghmend', cy: 23 * 0.14 }, arms: () => null, role: 'mend', game: 'g', face: 'g_emil', lines: {} };
+  WHO.emil = { name: 'エミル', from: 'g:3-7', body: { pset: 'ghmend', hp: 300 }, look: { type: 'ghmend', pic: 'ghmend', cy: 23 * 0.14 }, arms: () => null, role: 'mend', crew: 'emil', game: 'g', face: 'g_emil', lines: { join: 'あぶなくなったら、ぼくが回復させます', rest: '機体の修理が、まだ終わりません。今回は艦に残ります', hurt: 'このままでは危ない……。す……すみません、先に戻ります', empty: 'リペアエネルギーが、底をつきました……', lost: 'コ、コクピットに火が！　脱出しますっ！', saved: 'ありがとうございます。後ろに乗せてください' } };
   // ビショップ：面 7-1 で味方につく傭兵。機体は敵として出る時と同じ（gunhazard.js の UNIT の bis）。言うことは面の会話にある
   WHO.bishop = { name: 'ビショップ', body: { pset: 'ghbis', hp: 300 }, look: { type: 'ghbis', pic: 'ghbis', cy: 19 * 0.14 }, arms: () => A.ghArms(['vg1']), role: 'line', game: 'g', face: 'g_bishop', lines: {} };
   const KEEP = 5, SAME = 15, HOLD = 1.5, OUT = 9, CALL = 8, REACH = 0.8;   // 相手選びの重み（m に直した損得）：KEEP 今の相手は替えない、SAME 自機がねらっている相手は譲る。HOLD：選び直すまでの秒。OUT：画面の外へこれだけ出たら、引き終わり。CALL：脱出した人が、止まった自機へ走り出す近さ。REACH：そこまで行けば乗れる近さ【案】
@@ -21004,9 +21005,13 @@ const WING = (function () {
   const tell = (w, e, k) => { e.say = e.who.lines[k]; }, speak = (w, K, text) => TK.tell(w.st, K.game, [{ who: K.face, text: K.name + '：' + text }]);
   // この任務を休んでいるか
   const resting = w => { const q = w.mates && w.carry.wing && w.carry.wing[w.mates.who]; return !!q && q.out === 'rest'; };
-  // 出る：機体を、地図の横 at px の床に置く。at の無い人は、面が欄 wingAt に所を書いた時に出る。MECHS：機体の表
+  // 出撃前に選べる人：面の並び order（任務の順）で、面 id までに艦に乗っている人
+  const aboard = (order, id) => Object.keys(WHO).filter(k => WHO[k].from && order.indexOf(WHO[k].from) >= 0 && order.indexOf(WHO[k].from) <= order.indexOf(id));
+  // 出る所（地図の横 px）：面の表か、面の欄 wingAt。選んで連れて来た人（欄 along）は、原作と同じで自機の居る所。自機が人として歩いている間と、飛んでいる間は出ない。後から出る時は、画面の左の外から来る
+  const spot = (w, Q) => { if (!Q.along) return Q.at ?? w.st.wingAt; if (w.fly || w.m.crew) { Q.late = 1; return null; } return Q.late ? w.st.camL - 24 : w.st.mx(w.m.x); };
+  // 出る：機体を、spot の床に置く。MECHS：機体の表
   function join(w, Q, q, MECHS) {
-    const K = WHO[Q.who], x = w.st.X(Q.at ?? w.st.wingAt), e = RD.mech(w, K.mech, K.body || MECHS[K.mech], K.arms(), x, A.groundAt(x, w.m.y + 3), { pilot, role: ROLE[K.role], who: K, wing: q, tag: K.name, ...K.look }); e.w.m.skin = K.skin;
+    const K = WHO[Q.who], x = w.st.X(spot(w, Q)), e = RD.mech(w, K.mech, K.body || MECHS[K.mech], K.arms(RD.gunLv(w.m)), x, A.groundAt(x, w.m.y + 3), { pilot, role: ROLE[K.role], who: K, wing: q, tag: K.name, ...K.look }); e.w.m.skin = K.skin;
     e.hp = e.hp0 * q.hp; if (!q.met) { q.met = 1; tell(w, e, 'join'); } return e;
   }
   // 脱出した人：伏せて待ち、自機がそばで止まると走ってくる。敵は人をねらわず、伏せた人の上を弾が通る（欄 thru）。名前のある仲間は、ここでは死なない（docs/WINGMAN.md）
@@ -21021,7 +21026,7 @@ const WING = (function () {
   function step(w, Q, MECHS) {
     if (!Q || !w.st || w.enter) return;   // 自機が動けるようになってから。先に艦から出る所は、始まりの動きの絵が見せる
     const all = w.carry.wing || (w.carry.wing = {}), q = all[Q.who] || (all[Q.who] = { hp: 1, rounds: ROLE[WHO[Q.who].role].rounds, out: '', at: w.carry.task });
-    if (!w.wing && (Q.at ?? w.st.wingAt) == null) return;
+    if (!w.wing && spot(w, Q) == null) return;
     if (!w.wing) { if (resting(w) && !q.met && !(w.st.msgT > 0)) { q.met = 1; speak(w, WHO[Q.who], WHO[Q.who].lines.rest); } if (q.out) return; w.wing = join(w, Q, q, MECHS); w.wing.fired = 0; }
     const e = w.wing, em = e.w.m; if (e.say && !(w.st.msgT > 0)) { speak(w, e.who, e.say); e.say = ''; }
     if (e.man && picked(w, e.man)) { w.enemies.splice(w.enemies.indexOf(e.man), 1); e.man = null; q.out = 'saved'; tell(w, e, 'saved'); w.m.ev.push(['ride']); }
@@ -21037,7 +21042,7 @@ const WING = (function () {
   const status = w => { const e = w.wing; if (!e) return resting(w) ? '　' + WHO[w.mates.who].name + '機 休み' : ''; const q = e.wing, d = Math.round((e.man || e).w.m.x - w.m.x); return '　' + e.who.name + '機 ' + (q.out === 'saved' ? '乗員を収容' : e.man ? '脱出。乗員は' + (d > 0 ? '前方 ' : '後方 ') + Math.abs(d) + ' m' : q.out === 'lost' ? '脱出' : e.gone ? '後退した' : q.out ? '後退中' : '耐久 ' + Math.ceil(q.hp * 100) + '%　' + (e.role.unit || '弾') + ' ' + Math.max(0, Math.ceil(q.rounds)) + (Math.abs(d) > e.role.far ? (d > 0 ? '　前方 ' : '　後方 ') + Math.abs(d) + ' m' : '')); };
   // 印を付ける物：戦っている僚機か、拾われるのを待つ人
   const shown = w => { const e = w.wing; return e && (e.man || !e.gone && e) || null; };
-  const api = { ROLE, WHO, CALL, step, status, shown, resting, muster, choose };
+  const api = { ROLE, WHO, CALL, step, status, shown, resting, muster, choose, aboard };
   if (node) module.exports = api; return api;
 })();
 
@@ -26824,12 +26829,12 @@ const GH = (function () {
   const SLEIP = { hp: 3200, g: QUAD.g, face: -1, load: 24, stride: 2.05, low: 25, hb: [-31, 72, -5, 25], leap: V => V.walk[0], salvo: [0, 15], wait: 20, turn: 0.045, v: 2.25, pad: [20, 21],
     lob: { at: [-26, 30], v: 2.75, up: [5, 80] }, touch: [-45, 90, -70, 100], dmg: 15, gap: 96, head: { up: 40, hb: [-24, 48, -24, 48], spin: [[7, 1], [14, 2], [15, 3]], gun: { pw: 'light', rank: 1, v: 3, at: [10, 11] } },
     fr(e, go) { const at = e.broken ? SLEIP.low : 0; if (e.vy) { e.set = 22; return at + (e.vy > 0 ? 22 : 23); } if (e.load) return at + 16 + Math.min(5, e.load >> 2); if (e.set > 0) return at + (--e.set > 19 ? 24 : 16 + (e.set >> 2)); return at + lap(Math.floor(-(e.roll || 0) / SLEIP.stride), 16); } };
-  function salvo(w, e) { if (e.broken) { const Q = SLEIP.lob, a = (Q.up[0] + A.dice(w, Q.up[1])) * Math.PI / 180, k = A.airK(); A.foeShot(w, e.x + Q.at[0] * PX, e.y + Q.at[1] * PX, k * Q.v * Math.cos(a), k * Q.v * Math.sin(a), harm('burst', e.rank), { ...BURST, art: 'ghmort', by: e, lit: 'ghmuz', grav: 1, life: 8, kg: 4 }); } else e.salvo = 1; }
+  function quadSalvo(w, e) { if (e.broken) { const Q = SLEIP.lob, a = (Q.up[0] + A.dice(w, Q.up[1])) * Math.PI / 180, k = A.airK(); A.foeShot(w, e.x + Q.at[0] * PX, e.y + Q.at[1] * PX, k * Q.v * Math.cos(a), k * Q.v * Math.sin(a), harm('burst', e.rank), { ...BURST, art: 'ghmort', by: e, lit: 'ghmuz', grav: 1, life: 8, kg: 4 }); } else e.salvo = 1; }
   function sleipStep(w, s, e) { const Q = SLEIP; quadStep(w, s, e); if (e.salvo) { if (Q.salvo.includes(e.salvo - 1)) A.foeShot(w, e.x + Q.pad[0] * PX, e.y + Q.pad[1] * PX, Q.v * Math.SQRT1_2, Q.v * Math.SQRT1_2, harm('heavy', e.rank), { ...BURST, se: '2a', art: 'ghmis', by: e, lit: 'ghmuz', kg: TUBE.kg, pm: 2, turn: Q.turn, homeAt: Q.wait / FPS }); e.salvo = e.salvo > Q.salvo[1] ? 0 : e.salvo + 1; }
     const on = touched(w, e, Q.touch); if (on && !e.struck && !e.hard) { blow(w, e, Math.sign(w.m.x - e.x) || 1, Math.abs(e.vx) / VPF, e.car.M); A.hurt(w, Q.dmg); } e.struck = on; }
   // 外れた頭：噴射で浮き、脚本の高さと横へ寄りながら、向いた側へまっすぐ撃つ。自機が背の側へ回ると、振り向く姿をはさんで向きを変える
   function headStep(w, s, e) { const Q = SLEIP.head; e.br.go = 1; const p = think(w, s, e); glide(s, e, p); soar(s, e, e.br); e.fr = turning(e, Q.spin) ?? 0; }
-  const sleip = (s, x, y, o) => ({ type: 'ghslp', pic: 'ghslp', def: 'C009', shoot: salvo, drive: sleipStep, keep: 1, rank: 1, ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: SLEIP.face, vx: 0, vy: 0, car: A.VCAR.ghslp, x: s.X(x), y: ground(s, x, y) + A.VCAR.ghslp.h * PX, hb: A.pxBoxes(SLEIP.hb, PX), kin: SLEIP, ...o, ...A.hpOf('g', SLEIP.hp) });
+  const sleip = (s, x, y, o) => ({ type: 'ghslp', pic: 'ghslp', def: 'C009', shoot: quadSalvo, drive: sleipStep, keep: 1, rank: 1, ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: SLEIP.face, vx: 0, vy: 0, car: A.VCAR.ghslp, x: s.X(x), y: ground(s, x, y) + A.VCAR.ghslp.h * PX, hb: A.pxBoxes(SLEIP.hb, PX), kin: SLEIP, ...o, ...A.hpOf('g', SLEIP.hp) });
   const quad = (s, x, y, o) => wakes(s, { type: 'ghquad', pic: 'ghquad', def: 'B144', mind: 'B462', shoot: toss, ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, car: A.VCAR.ghquad, x: s.X(x), y: ground(s, x, y) + A.VCAR.ghquad.h * PX, hb: A.pxBoxes(QUAD.hb, PX), kin: QUAD, step: quadStep, ...o, ...A.hpOf('g', tough({ def: 'B144', ...o })) }, x);
   const bug = (s, x, y, o) => wakes(s, { type: 'ghbug', pic: 'ghbug', def: 'B81C', mind: 'B382', shoot: fire, gun: BUG.gun, ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, car: A.VCAR.ghbug, x: s.X(x), y: ground(s, x, y) + A.VCAR.ghbug.h * PX, hb: A.pxBoxes(BUG.hb, PX), kin: BUG, step: quadStep, ...o, ...A.hpOf('g', tough({ def: 'B81C', ...o })) }, x);
   // 6 輪の装甲車（面 6-3。測：romtools/scratch/verify/ghtent.py）：車輪 2 コマ × 砲の向き 3 つ（水平・斜め上・斜め下）。自機が背の側へ回ると、振り向く姿をはさんで向きを変える。roll：車輪の 1 コマで進む px。質量は VCAR、斜め上の砲口 high は絵から【案】
@@ -28958,13 +28963,16 @@ const GM = (function () {
     next: w => ls.after[w.st.name] ? 'l:' + ls.after[w.st.name] : FIN, film: () => 'l_end' }));   // レイノスの残りの場面。成功したら次の面の最初の場面へ（試作 56）。無ければ結末
   // 使う機体（機体の表 MECHS の名前）：sel は画面の機体の欄の値。'auto' と知らない値（試験の仮の画面の空の値など）は面の作品の機体。試験場（作品なし）はいつもヴァルケン
   const mechOf = (stage, sel) => { const game = STAGES[stage].game; return sel === 'auto' || !MECHS[sel] || !game ? (game || 'v') : sel; };
-  // 世界を作る（面の表から）。opt：画面で選んだ値 { mech：機体の欄の値、g：重力の倍率（面の重力が 'sel' のとき）、tBack・tSho：噴射の強さ [kN]（面が thr のとき）、again：やり直しなら 1（艦に乗って入る所を飛ばす【案】。原作は始めから見せる）、enter：false なら始まりの動き（欄 enter）をせず、着いた所から始める（試験で使う） }。自機は機体の値の組の複製を持つ（newWorld）
+  // 出撃前に選ぶ僚機：面 stage に連れて行ける人の一覧と、選んだ値 pick（'none' は連れて行かない。無いか、まだ艦に居ない人なら、先に仲間になった人）で決まる人。面の表で人が決まっている面（欄 wing）では選ばない
+  const crewOf = stage => WG.aboard(MISSIONS.filter(q => q.game === STAGES[stage].game).flatMap(q => q.st), stage);
+  const along = (stage, pick) => { const L = crewOf(stage), who = L.includes(pick) ? pick : L[0]; return who && pick !== 'none' ? { who, along: 1 } : null; };
+  // 世界を作る（面の表から）。opt：wing 出撃前に選んだ僚機、画面で選んだ値 { mech：機体の欄の値、g：重力の倍率（面の重力が 'sel' のとき）、tBack・tSho：噴射の強さ [kN]（面が thr のとき）、again：やり直しなら 1（艦に乗って入る所を飛ばす【案】。原作は始めから見せる）、enter：false なら始まりの動き（欄 enter）をせず、着いた所から始める（試験で使う） }。自機は機体の値の組の複製を持つ（newWorld）
   function makeWorld(stage, opt) {
     const S = STAGES[stage]; S.start(carry);
     A.setWorld(S.g === 'sel' ? A.G0 * opt.g : A.G0, S.game || 'v'); if (S.g === 0) A.setGravity(0);
     A.setEnemies(S.enemies || []); if (S.solids) A.setSolids(S.solids);
     const mech = mechOf(stage, opt.mech), pset = MECHS[mech].pset, nw = A.newWorld(A.PSETS[pset]); Object.assign(nw.m, { mech, pset }); nw.carry = carry; nw.grade = GAMES[S.game] && GAMES[S.game].grade && opt.grade || 0; if (S.thr) { nw.m.P.tBack = (opt.tBack || 0) * 1000; nw.m.P.tSho = (opt.tSho || 0) * 1000; }   // 噴射の強さ（画面の入力）は自機の値の組へ
-    nw.stage = stage; nw.noIn = opt.enter === false; nw.mates = opt.wing === false ? null : S.wing; nw.drops = S.drops && { ...S.drops, i: 0, n: 0 }; if (S.init) S.init(nw); if (S.enter && opt.enter !== false) enterStage(nw, S.enter, opt.again); if (opt.enter !== false && S.mod && S.mod.view) S.mod.view(nw); return nw;
+    nw.stage = stage; nw.noIn = opt.enter === false; nw.mates = opt.wing === false ? null : S.wing || along(stage, opt.wing); nw.drops = S.drops && { ...S.drops, i: 0, n: 0 }; if (S.init) S.init(nw); if (S.enter && opt.enter !== false) enterStage(nw, S.enter, opt.again); if (opt.enter !== false && S.mod && S.mod.view) S.mod.view(nw); return nw;
   }
   // ── 作品の表：武器の一式（面の単位は sim.js の GAME_U と setGame）──
   //  arms：武器の一式。ヴァルケンの武器は面をまたいで持ち越し、ミッションの始めに弾と力の残りが満ちる（$80:9CEC。検証 363.2。プ＋実）。レイノスは得点 0 で持つ品（LG-GUN・25-SC・D-D）（始めの組。装備の枠で替えられる）で、弾の数はミッションの始めの場面で満タンになり、中の場面へは残りを持ち越す（原作は面の始めの 8 か所だけで満たす。$1346A。プ。試作 361）
@@ -29131,7 +29139,7 @@ const GM = (function () {
   // 任務を終えた時の計器の値：sec H 時からの秒、hp 残った耐久の割合 %、saved 連れ帰った人数 [人, 乗っていた人]（無い任務は null）。文にするのは src/order.js の meter
   const facts = w => { const md = STAGES[w.stage].mod; return { sec: Math.floor(w.carry.clock), hp: Math.round(100 * clamp(RD.hpRate(w), 0, 1)), saved: md && md.saved && w.st ? md.saved(w.st) : null }; };
   const PLAYED = Object.keys(GAMES).filter(g => MISSIONS.some(q => q.game === g));   // 遊ぶ面のある作品。曲・動画・失敗の見せ方の欄は、この作品だけが持つ（面の無い作品は、機体と装備だけ）
-  return { FIN, STAGES, MECHS, GAMES, PLAYED, MISSIONS, carry, keep, back, leave, songReq, menuSong, songVol, seOf, seTake, chartOf, mechJ, makeWorld, lead, mapOf, applyMech, DT, tick, facts, judge, after, dimOf, white, loud, pace, offScreen, range, gearOf, gearList, gearPut, gearOk, FIELD, LYGROUND };
+  return { FIN, STAGES, MECHS, GAMES, PLAYED, MISSIONS, carry, keep, back, leave, songReq, menuSong, songVol, seOf, seTake, chartOf, mechJ, makeWorld, lead, mapOf, crewOf, along, applyMech, DT, tick, facts, judge, after, dimOf, white, loud, pace, offScreen, range, gearOf, gearList, gearPut, gearOk, FIELD, LYGROUND };
 })();
 if (typeof module !== 'undefined') module.exports = GM;
 
@@ -29897,7 +29905,7 @@ const ART = {"e10thighn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAA
   const STAGES = GM.STAGES;
   const BG = { s1: () => bgS1(), s2: () => drawBg2(), s3: () => drawBg3(), vs: () => bgVS(), ls: () => bgLS(), zerog: () => bgZeroG(), flat: () => bgFlat() };
   for (const n in STAGES) if (!BG[STAGES[n].look]) throw new Error(n + '：背景の描き方が無い（' + STAGES[n].look + '）');
-  const worldOpt = (again, id = stage) => ({ again, mech: pick.mech, grade: (pick.grade || {})[STAGES[id].game], g: parseFloat($('selG').value), tBack: parseFloat($('inBack').value), tSho: parseFloat($('inSho').value) });
+  const worldOpt = (again, id = stage) => ({ again, mech: pick.mech, wing: pick.wing, grade: (pick.grade || {})[STAGES[id].game], g: parseFloat($('selG').value), tBack: parseFloat($('inBack').value), tSho: parseFloat($('inSho').value) });
   function makeWorld(again, id = stage) { return GM.makeWorld(id, worldOpt(again, id)); }   // 面の世界を作る（決まりは src/game.js。ここは画面で選んだ値を渡すだけ）
   let w = null;
   const keys = {}, edge = { jump: false, cannon: false, hit: false, lock: false, ride: false, talk: false };
@@ -30025,9 +30033,12 @@ const ART = {"e10thighn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAA
   function waySet(v) { pick.way = v; save('pick', pick); if (v === 'story' && stepSel.m) menuSel = stepSel.m; menuDraw(); }
   $('wayStory').addEventListener('click', () => waySet('story')); $('wayFree').addEventListener('click', () => waySet('free'));
   $('selWords').addEventListener('change', e => { pick.words = e.target.value; save('pick', pick); wordsSet(); menuDraw(); });
+  // 僚機を選ぶ欄：任務の始めの面から決める（src/game.js の crewOf）。面が人を決めている任務では、その名前だけを見せる
+  function wingDraw(text) { const id = menuSel.st[0], own = STAGES[id].wing, L = own ? [own.who] : GM.crewOf(id), W = WING.WHO, sel = $('selWing'); $('mWing').hidden = text || !L.length; sel.disabled = !!own; sel.textContent = '';
+    for (const k of L) mk('option', sel, { value: k, textContent: W[k].name + '（' + WING.ROLE[W[k].role].name + '）' }); if (!own) mk('option', sel, { value: 'none', textContent: '連れて行かない' }); const now = own || GM.along(id, pick.wing); sel.value = now ? now.who : 'none'; }
   function menuDraw() { const inStory = pick.way === 'story'; setP($('wayStory'), inStory); setP($('wayFree'), !inStory); $('selWords').value = pick.words; $('mStory').hidden = !inStory; $('mList').hidden = inStory;
     for (const s of STEPS) { const [b, mark] = sBtn[s.id]; b.setAttribute('aria-pressed', s === stepSel ? 'true' : 'false'); mark.textContent = storyDone.has(s.id) ? '✓' : ''; }
-    const text = inStory && stepSel.kind !== 'play'; $('mGear').hidden = $('mMech').hidden = text; $('start').firstChild.textContent = text ? '読む ' : '出撃 ';
+    const text = inStory && stepSel.kind !== 'play'; $('mGear').hidden = $('mMech').hidden = text; wingDraw(text); $('start').firstChild.textContent = text ? '読む ' : '出撃 ';
     for (const q of MISSIONS) { const [b, mark] = mBtn[q.id]; b.setAttribute('aria-pressed', q === menuSel ? 'true' : 'false'); mark.textContent = (cleared.has(q.id + '+') ? '★' : cleared.has(q.id) ? '✓' : '') + (ranks[q.id] || ''); }
     $('selMech').options[0].textContent = '主人公機（' + MECHS[menuSel.game].name + '）'; $('selMech').value = pick.mech; const now = pick.mech === 'auto' ? menuSel.game : MECHS[pick.mech].game;
     $('mCross').textContent = now === menuSel.game ? 'どの作品の機体でも出撃できます' : GAMES[now].name + 'の機体で、' + GAMES[menuSel.game].name + 'へ';
@@ -30067,6 +30078,7 @@ const ART = {"e10thighn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAA
     $('mBrief').textContent = text ? '' : TALK.pagesOf(menuSel.game, menuSel.brief).map(q => q.text).concat(inStory && storyDone.has(menuSel.id) ? ['', recordOf(menuSel.id, cleared.has(menuSel.id + '+')) || ''] : []).join('\n');   // 説明の文がある作品だけ（原作の絵の無い版では空）。物語で終えた任務は、その記録も
     $('mNote').textContent = missionMsg || (inStory ? (STORY.next(STEPS_ON, storyDone) ? '一つの物語として、2064年から2124年までを順に遊びます。選んである所が続きです' : '物語を最後まで終えました。どの段でも、もう一度選べます') : 'ミッションを選んで出撃してください'); $('mTally').textContent = tallyMsg; }
   $('useOriginal').addEventListener('change', e => { pick.original = e.target.checked; save('pick', pick); menuDraw(); });
+  $('selWing').addEventListener('change', e => { pick.wing = e.target.value; save('pick', pick); });
   $('selMech').addEventListener('change', e => { pick.mech = e.target.value; save('pick', pick); menuDraw(); });
   let menuOn = true; $('menu').addEventListener('pointerdown', () => { doneOf = ''; if (typeof BGMLIST !== 'undefined' && BGMLIST) audio(); });
   function openMenu(q) { if (q) menuSel = q; menuOn = true; noKeys(); $('menu').style.display = ''; menuDraw(); }
