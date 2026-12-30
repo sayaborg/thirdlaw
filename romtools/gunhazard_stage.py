@@ -1882,8 +1882,25 @@ def vessel():
     guns(p.e, lambda a, n: sprite(p, a, n), [('meet', GUNS[2], range(256), lambda: p.e.load(open('/tmp/ghbrio_meet.st', 'rb').read()))], 'ghrgun')
 
 
+def bahia():
+    """面 9-6（バイアブランカ基地）：撃って開ける隔壁の壊れた跡（ghruin25〜29）と灯りの跡（ghruin30）、床からせり上がるミサイルの台（ghpad.png）。先に ghstage.py start で bah6B、scratch/verify/ghbahia.py で壊した後の地図"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, SUIT, two, u; from ghgalza import near
+    for n, (k, x, y, w, h) in enumerate((('B', 1040, 384, 48, 96), ('A', 1520, 736, 48, 96), ('A', 2224, 112, 48, 96), ('B', 768, 1056, 128, 48), ('C', 2448, 1072, 128, 48), ('A', 1504, 96, 16, 32))): paper([Image.open(os.path.join(sys.argv[2], f'gh_ghbr{k}.png')).convert('RGBA').crop((x, y, x + w, y + h))], f'ghruin{25 + n}')
+    p = Play('/tmp/ghbah6B_in.st', 'ghbahia_art'); p.save = lambda *a: None; born, got = None, {}
+    for f in range(900):
+        p.guard(); t = p.talk(); w = p.w()
+        if t is None: near(p, w, SUIT + 0x16, 400, two(w, 0x89)); near(p, w, SUIT + 0x1A, 400, two(w, 0x8B)); p.put(SUIT + 0x10, 0)
+        p.step(t or []); w = p.w()
+        for a in range(0xE80, 0x1340, 0x40):
+            if u(w, a) and u(w, a + 0x30) == 0xBA0D and two(w, a + 0x16) + two(w, 0x89) == 468:
+                born = f if born is None else born; p.put(a + 0x24, 1280)
+                if f - born in PAD: im = np.array(sprite(p, a, 40)); im[41:] = 0; got[f - born] = Image.fromarray(im)   # 床から下は、床に隠れる
+    paper([got[k] for k in PAD], 'ghpad'); p.e.em = None
+
+
+PAD = (50, 132, 138, 144, 150, 156, 161, 166, 170, 174, 178, 182, 185, 190, 200)   # 置かれてからの f：閉じた姿、開いてせり上がる 13 枚、構えた姿
 MORTAR = [(0xB566 + 0x12 * i, 2) for i in range(8)]   # 歩く 8 枚
 CANNON = [(0xB7A5 + 0x23 * i, 2) for i in range(8)] + [(0xBA1B, 2), (0xB80E, 0), (0xB7A5, 8)]   # 歩く 8 枚・腰を落とす・斜め下と斜め上へ構える
 
 
-if __name__ == '__main__': {'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
