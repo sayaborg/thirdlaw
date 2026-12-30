@@ -9,6 +9,7 @@
 原作の機体・敵・弾は、どれも優先 2 の物で描かれ、8 px の絵の札の優先の bit（$2000）が立った升の後ろに隠れる。
   python3 romtools/gunhazard_field.py sky 状態.st 面の名前…    → 奥の景色の絵 gh_<面>_far.png（assets/original/bg/）の空を、画面の行ごとの色に塗り直す
   python3 romtools/gunhazard_field.py wide 状態.st 面の名前 [名前の終わり]    → 横に長い奥の景色 gh_<面>_far.png（画面を動かさずに、主記憶の表から）
+  python3 romtools/gunhazard_field.py pane 状態.st 色の番号 面の名前 色の絵の名前 [左]    → 空の映る窓の型紙 gh_<面>_pane.png と、画面の行ごとの色（assets/original/sprites/gunhazard/）
   python3 romtools/gunhazard_field.py veil 状態.st 光の名前 粒の名前    → 地面へ足される行ごとの光（画面の大きさ）と、同じ背景で流れる粒の模様（assets/original/sprites/gunhazard/）
 奥の景色は、始めの画面の 1 枚だけを出す。横へ送る面の奥の景色と、画面の行ごとの塗りは gunhazard_map.py。"""
 import collections
@@ -38,10 +39,12 @@ def parts(ram):
     return ram[low + room * 256 + y * 16 + x].astype(int) | (ram[high + room * 64 + y * 4 + x // 4].astype(int) >> (6 - 2 * (x % 4)) & 3) << 8
 
 
-def picture(state, ram, grid):
+def picture(state, ram, grid, only=None):
+    """地図の絵。only は、色の番号のうち描く物（無ければ全部）"""
     b = blocks(state)
     colors = np.array([(*rgb555(v), 255) for v in struct.unpack('>256H', b['PPU'][63:63 + 512])], np.uint8)
     colors[::16] = 0
+    if only: colors[[i for i in range(256) if i not in only]] = 0
     out = np.zeros((*(16 * n for n in grid.shape), 4), np.uint8)
     for p in np.unique(grid):
         tile = np.zeros((16, 16, 4), np.uint8)
@@ -162,20 +165,21 @@ def front(stage, name, left=0):
 
 
 def tints(state):
-    """画面の行ごとに替わる色 {色の番号: [224 行の (赤, 緑, 青)。替わらない行は None]}。HDMA（$2121・$2122 へ 4 バイトずつ）の表から読む。表の始めは、計器の下の画面の行 23 に当たる（測）"""
+    """画面の行ごとに替わる色 {色の番号: [224 行の (赤, 緑, 青)。替わらない行は None]}。HDMA（$2121・$2122 へ 4 バイトずつ。続く回路が $2122 へ 2 バイトずつ足すと、次の番号の色になる）の表から読む。表の始めは、計器の下の画面の行 23 に当たる（測）"""
     b, out = blocks(state), {}; ram, d = b['RAM'], b['DMA']
     rom = lambda bank, a: data[((bank & 0x3F) << 16 | a & 0xFFFF) % len(data)]
     at = lambda bank, a: ram[(bank - 0x7E) << 16 | a & 0xFFFF] if bank in (0x7E, 0x7F) else rom(bank, a)
+    last = [0] * 224   # 行ごとに、いま書いた色の番号
     for i in range(8):
-        r = d[19 * i:19 * i + 19]
-        if r[5] != 3 or r[6] != 0x21: continue
+        r = d[19 * i:19 * i + 19]; size = {(3, 0x21): 4, (2, 0x22): 2}.get((r[5], r[6]))
+        if not size: continue
         bank, a, y = r[9], r[7] << 8 | r[8], 23
         while y < 224 and (n := at(bank, a)):
             each, rows = n > 128, n & 127 if n > 128 else n
             src, q = (r[12], at(bank, a + 1) | at(bank, a + 2) << 8) if r[1] else (bank, a + 1)
-            for k in range(rows):
-                if y + k < 224: v = [at(src, q + 4 * k * each + t) for t in range(4)]; out.setdefault(v[0], [None] * 224)[y + k] = rgb555(v[2] | v[3] << 8)
-            y += rows; a += 3 if r[1] else 1 + 4 * (rows if each else 1)
+            for k in range(min(rows, 224 - y)):
+                v = [at(src, q + size * k * each + t) for t in range(size)]; c = last[y + k] = v[0] if size == 4 else last[y + k] + 1; out.setdefault(c, [None] * 224)[y + k] = rgb555(v[-2] | v[-1] << 8)
+            y += rows; a += 3 if r[1] else 1 + size * (rows if each else 1)
     return out
 
 
@@ -200,6 +204,16 @@ def sky(state, *names):
         f = os.path.join(ROOT, 'bg', f'gh_{n}_far.png'); im = np.array(Image.open(f).convert('RGBA')); flat = (im[..., :3] == have[-1]).all(2)
         for y in range(min(end, len(im))): im[y][flat[y]] = (*rows[y], 255)
         Image.fromarray(im).save(f); print(n, '塗った点', int(flat[:end].sum()), rows[0], '→', rows[-1])
+
+
+def pane(state, number, name, light, left=0):
+    """空の映る窓（1-2 など）：地図の点のうち、画面の行ごとに替わる色の番号 number（16 進）の所を型紙 gh_<name>_pane.png（地図と同じ大きさで、その点だけ白）に、行ごとの色を light.png（横 1 × 縦 224 px）に出す"""
+    st, n = open(state, 'rb').read(), int(number, 16); b = blocks(st); ram = np.frombuffer(bytes(b['RAM']), np.uint8); grid = parts(ram); path = os.path.join(ROOT, 'bg', f'gh_{name}'); size = np.asarray(Image.open(path + '.png')).shape
+    on = picture(st, ram, grid, [n])[:size[0], int(left):int(left) + size[1], 3] > 0; print(name, '窓の点', int(on.sum()))
+    Image.fromarray((np.dstack([on] * 4) * 255).astype(np.uint8)).save(path + '_pane.png')
+    rows, last = [], next(v for v in tints(st)[n] if v)
+    for v in tints(st)[n]: last = v or last; rows.append(last)
+    Image.fromarray(np.array(rows, np.uint8)[:, None]).save(os.path.join(ROOT, 'sprites', 'gunhazard', f'{light}.png'))
 
 
 def veil(state, light, grain):
@@ -227,4 +241,4 @@ def main(stage, out, *span):
 
 
 if __name__ == '__main__':
-    {'chip': chips, 'flow': flow, 'front': front, 'sky': sky, 'wide': wide, 'veil': veil}.get(sys.argv[1], lambda *a: main(sys.argv[1], *a))(*sys.argv[2:])
+    {'chip': chips, 'flow': flow, 'front': front, 'sky': sky, 'wide': wide, 'veil': veil, 'pane': pane}.get(sys.argv[1], lambda *a: main(sys.argv[1], *a))(*sys.argv[2:])

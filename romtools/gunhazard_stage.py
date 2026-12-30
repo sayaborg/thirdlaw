@@ -24,6 +24,8 @@
   python3 romtools/gunhazard_stage.py items   → ghitem.png（箱から出る 7 種の品）
   python3 romtools/gunhazard_stage.py quay    → 面 1-1 の襲撃：ghcru.png（巡航ミサイル）・ghlimo.png（大統領の車）・ghsec.png（付きの者）・ghember.png（火の粉）
   python3 romtools/gunhazard_stage.py sun     → ghsun.png（面 1-2 の太陽と、レンズに入る光）
+  python3 romtools/gunhazard_stage.py dusk    → ghdusk.png（面 4-2 の夕日の光）。先に romtools/scratch/verify/ghbarak.py
+  python3 romtools/gunhazard_stage.py lamp    → ghbeam.png（面 4-5c の、上から差す灯）。先に romtools/scratch/verify/ghcore.py
   python3 romtools/gunhazard_stage.py ray     → ghray.png（面 2-1 の光の帯。先に ghsankt.py）
   python3 romtools/gunhazard_stage.py horn    → 面 2-3：ghmine.png（地雷）・ghcase2.png（箱）・ghcard.png（ID カードの箱）・ghcan2.png（大砲の機体）・ghcsh.png・ghbit.png（割れる砲弾と、割れた弾）。先に romtools/scratch/verify/ghhorn.py
   python3 romtools/gunhazard_stage.py brenda  → faces/g_brenda….png
@@ -384,8 +386,8 @@ PORTER = (162, 178, 148, 134, 170)   # ポッドを運ぶ機体：立つ・歩�
 ALP = {'gue': 19, 'gue2': 21}   # 会話の頁 → 顔（鉢巻きと、鉄かぶとのゲリラ兵）
 
 
-def veil(state, name, only=(1, 2, 3)):
-    """画面に足し算で重なる 3 枚目の背景（地図は VRAM の $5400 語、字は $3000 語。PPU の状態にある $44・$03 の設定は計器の行の物）を、そのまま 256×256 の絵にする。only：絵にする色の番号"""
+def veil(state, name, only=(1, 2, 3), rows=None):
+    """画面に足し算で重なる 3 枚目の背景（地図は VRAM の $5400 語、字は $3000 語。PPU の状態にある $44・$03 の設定は計器の行の物）を、そのまま 256×256 の絵にする。only：絵にする色の番号、rows：画面の行ごとに替わる色（gunhazard_field.py の tints）。縦に動かない絵だけに使う"""
     import struct
     from snesgfx import blocks, rgb555
     b = blocks(state); V = np.frombuffer(b['VRA'], np.uint8); cg = np.frombuffer(b['PPU'][63:575], '>u2'); im = np.zeros((256, 256, 4), np.uint8)
@@ -394,7 +396,22 @@ def veil(state, name, only=(1, 2, 3)):
         if e & 0x4000: t = t[:, ::-1]
         if e & 0x8000: t = t[::-1]
         for c in only: im[y * 8:y * 8 + 8, x * 8:x * 8 + 8][t == c] = (*rgb555(int(cg[(e >> 10 & 7) * 4 + c])), 255)
+        for c, L in (rows or {}).items():
+            if c >> 2 != (e >> 10 & 7) or c & 3 not in only: continue
+            first = next(v for v in L if v)
+            for k in range(8): im[y * 8 + k, x * 8:x * 8 + 8][t[k] == c & 3] = (*((L[y * 8 + k] or first) if y < 28 else (0, 0, 0)), 255)
     im[im[..., :3].max(2) == 0] = 0; Image.fromarray(im).save(os.path.join(OUT, name + '.png'))
+
+
+def dusk():
+    """面 4-2 の夕日の光。面 1-2 の太陽と同じ決まりで照る（光源の点だけが違う。scratch/verify/ghsun.py）"""
+    veil(open('/tmp/ghbarak_ph2.st', 'rb').read(), 'ghdusk')
+
+
+def lamp():
+    """面 4-5c の、上から差す灯。原作は、地図の送りの横 6/5 で動かす。明るさは画面の行で決まり、下へ行くほど暗い"""
+    from gunhazard_field import tints
+    st = open('/tmp/ghcore_boss.st', 'rb').read(); veil(st, 'ghbeam', rows=tints(st))
 
 
 def ray():
@@ -2153,4 +2170,4 @@ def heart():
     im, solid, far = field('/tmp/ghcD_in.st'); Image.fromarray(im[:, :512]).save(os.path.join(ROOT, 'bg', 'gh_11-4e.png')); Image.fromarray(far).save(os.path.join(ROOT, 'bg', 'gh_11-4e_far.png'))
 
 
-if __name__ == '__main__': {'face': face, 'mates': mates, 'aegis': aegis, 'meteor': meteor, 'heart': heart, 'summit': summit, 'spire': spire, 'ascent': ascent, 'bridge': bridge, 'engines': engines, 'sentinel': sentinel, 'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'dusk': dusk, 'lamp': lamp, 'face': face, 'mates': mates, 'aegis': aegis, 'meteor': meteor, 'heart': heart, 'summit': summit, 'spire': spire, 'ascent': ascent, 'bridge': bridge, 'engines': engines, 'sentinel': sentinel, 'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
