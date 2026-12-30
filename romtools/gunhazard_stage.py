@@ -1479,4 +1479,43 @@ def vault():
     P = np.load('/tmp/ghvault_talk.npy'); [Image.fromarray(np.median([P[i][7:47, 16:48] for i in L], axis=0).astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, L in {'sab': [0], 'sab2': range(7, 12), 'sab3': [15]}.items()]   # 通信の乱れの線は、何頁かの中央の値で落とす
 
 
-if __name__ == '__main__': {'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+def shore():
+    """面 7-5：地図・奥の景色（空は止まり、画面の 103 行目から下の崖と海は横 1/16）・甲板の砲台（ghport.png）・駆逐艦（ghdd.png）・近づくほど大きくなる砲弾（ghnear.png）・火柱（ghpill.png）・壊れた艦橋の窓（ghruin16.png）・砲台の跡（ghruin17.png）・壊れた船体（ghruin18.png）。先に ghshore.py を終わりまでと、gunhazard_field.py を 7-5・段 16・1C で：python3 gunhazard_stage.py shore 取り出し先
+    この面は手前の地図が BG2（送り $89・$8B）、奥の景色が BG1 なので、gunhazard_field.py の _far は使わない"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import SUIT, Play, two, u; import bg
+    from snesgfx import blocks, rgb555
+    src, BG = sys.argv[2], os.path.join(ROOT, 'bg'); pic = lambda n: Image.open(os.path.join(src, n + '.png')).convert('RGBA'); pic('gh_7-5').save(os.path.join(BG, 'gh_7-5.png'))
+    broke, wreck = pic('gh_ghshore_16'), pic('gh_ghshore_1C'); paper([broke.crop((3424, 560, 3488, 592))], 'ghruin16'); paper([broke.crop((3296, 592, 3328, 624))], 'ghruin17'); paper([wreck.crop((3216, 560, 3552, 672))], 'ghruin18')
+    p = Play('/tmp/ghshore_in.st', 'ghshore_art'); p.save = lambda *a: None; far = np.zeros((224, 512, 4), np.uint8); seen = np.zeros(512, bool)
+    for q in ('in', '3', '14'):   # 奥の地図は 256 px で一巡し、送った先だけを書き足していく：見えている 256 px をつなぐ
+        p.e.load(open(f'/tmp/ghshore_{q}.st', 'rb').read()); [p.step(p.talk() or []) for _ in range(700 if q == 'in' else 2)]; im, x = bg.bgmap(p.e.save(), 0, 4)[0], u(p.w(), 0x8D); print(q, x)
+        for c in range(x, (x + 256) // 8 * 8):
+            far[103:, c] = im[103:224, c % 256]; seen[c] = True
+        far[:103] = np.concatenate([im[:103, :256]] * 2, axis=1)
+    n = int(np.flatnonzero(seen).max()) + 1; far[103:, n:] = far[103:, n - 64:n][:, np.arange(512 - n) % 64]; far[103:, :33] = far[103:, 128:161]; print('奥', n); Image.fromarray(far).save(os.path.join(BG, 'gh_7-5_far.png'))
+    def fire():   # 火柱は BG3（地図 $5400 語、字 $3000 語）
+        b = blocks(p.e.save()); V = np.frombuffer(b['VRA'], np.uint8); cg = np.frombuffer(b['PPU'][63:575], '>u2'); im = np.zeros((256, 256, 4), np.uint8)
+        for i, e in enumerate(V.view('<u2')[0x5400:0x5800].tolist()):
+            q = np.unpackbits(V[0x6000 + (e & 0x3FF) * 16:][:16].reshape(8, 2, 1), axis=2); t = q[:, 0] + 2 * q[:, 1]; y, x = divmod(i, 32); t = t[:, ::-1] if e & 0x4000 else t; t = t[::-1] if e & 0x8000 else t
+            for c in range(1, 4): im[y * 8:y * 8 + 8, x * 8:x * 8 + 8][t == c] = (*rgb555(int(cg[(e >> 10 & 7) * 4 + c])), 255)
+        return Image.fromarray(im)
+    gun = {}   # 甲板の砲台：コマは、真下から反時計回りに 22.5° ずつ（ghgun と同じ）。左の砲台の、上から左までを取り、右はその裏返し。下へは向かないので、真横の絵を入れておく
+    for k in range(8, 13):
+        p.e.load(open('/tmp/ghshore_14.st', 'rb').read())
+        for _ in range(14): p.put(0x1180 + 0x36, (8 - k) * 0x1000 & 0xFFFF); p.put(0x1140 + 0x36, 0x4000); p.put(0xF40, 0); p.guard(); p.step([])
+        im = Image.new('RGBA', (128, 128)); im.paste(alone(sprite(p, 0x1180, 46)), (18, 18)); gun[k] = im; gun[16 - k] = im.transpose(Image.FLIP_LEFT_RIGHT)
+    print('砲口', gun[12].getbbox(), gun[8].getbbox()); paper([gun[k if 4 <= k <= 12 else 4 if k < 4 else 12] for k in range(16)], 'ghport')
+    p.e.load(open('/tmp/ghshore_D.st', 'rb').read()); p.e.step([]); paper([sprite(p, 0x1280, 48)], 'ghdd'); shell, pill = {}, {}
+    for f in range(230):   # 始めの 20 f は自機をその場に立たせて狙わせ、弾が出たら離す
+        w = p.w()
+        if f < 20: p.put(SUIT + 0x16, 65); p.put(SUIT + 0x1A, (540 - u(w, 0x8B)) & 0xFFFF)
+        if f >= 68: p.put(SUIT + 0x16, 226); p.put(SUIT + 0x1A, 136)
+        if u(w, 0x1240) in (0x8B43, 0x8B4D): shell.setdefault(u(w, 0x1248), []).append((f, alone(sprite(p, 0x1240, 16, own=True)))); end = f
+        elif shell and f - end < 90: im = fire(); pill.setdefault(im.tobytes(), [f - end, im, im.getbbox()])
+        p.guard(); p.step(p.talk() or [])
+    print('弾', [(q[0][0], '%X' % a, q[0][1].getbbox()) for a, q in shell.items()]); print('火柱', [(q[0], q[2]) for q in pill.values()])
+    paper([q[len(q) // 2][1] for a, q in shell.items() if 0xF651 <= a <= 0xF696], 'ghnear')
+    page = [Image.new('RGBA', (128, 128)) for q in pill.values() if q[2]]; [o.paste(q[1].crop((0, 0, 64, 128)), (32, 0)) for o, q in zip(page, [q for q in pill.values() if q[2]])]; paper(page, 'ghpill'); return pill
+
+
+if __name__ == '__main__': {'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
