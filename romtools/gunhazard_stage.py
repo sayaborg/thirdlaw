@@ -2030,8 +2030,22 @@ def held(p, state, foe, n, f_max, gun=None, stand=None, pick=lambda im, n: n):
     return {k: max(v.values(), key=lambda z: pick(*z))[0] for k, v in seen.items()}
 
 
+def lunge(p):
+    """槍を構えて駆ける姿：自機を動かさずに待つと、1000 f から駆けだす（$A9:D280）。絵が替わって 3 f より後の、砂ぼこりのいちばん少ないコマ"""
+    from ghplay import u
+    got, run = {}, [0, 0]; size = lambda im: (np.array(im)[..., 3] > 0).sum()
+    for f in range(1060):
+        p.e.step([]); w = p.w(); p.put(0xE24, 200); a = next((a for a in range(0xE80, 0x1340, 0x40) if u(w, a) and u(w, a + 0x30) == 0xC308), None)
+        if a is None: continue
+        p.put(a + 0x24, max(200, u(w, a + 0x24))); k = u(w, a + 8)
+        run = [k, run[1] + 1 if k == run[0] else 0]
+        if k not in (0xB57F, 0xB4C9) or run[1] < 4: continue
+        im = alone(sprite(p, a, 64, True)); im = im if u(w, a + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT); got[k] = min(got.get(k, im), im, key=size)
+    return got
+
+
 def bridge():
-    """面 10-3（センチネルの機内）：近衛兵の機体（ghroy.png）、4 本足の機体（ghspd.png）、近衛隊長の機体（ghedl.png。槍を回す 16 枚は 17〜32 コマ）、乗員（ghcrew.png）、総統の座（ghseat.png）と映る顔（ghlord.png）、会話の顔 9 枚。
+    """面 10-3（センチネルの機内）：近衛兵の機体（ghroy.png）、4 本足の機体（ghspd.png）、近衛隊長の機体（ghedl.png。槍を回す 16 枚は 17〜32 コマ、槍を構えて駆ける 2 枚は 33・34）、乗員（ghcrew.png）、総統の座（ghseat.png）と映る顔（ghlord.png）、会話の顔 9 枚。
     先に scratch/verify/ghbridge.py で原作を通す（状態 /tmp/ghbri_<場面>_<段>.st）。地図は gunhazard_field.py（場面 a /tmp/ghsen3_in.st、b /tmp/ghsen3b_in.st、c /tmp/ghbri_2_2.st。出力は引数のフォルダ）"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, two, u
     for st, k in (('ghsen3_in', 'a'), ('ghsen3b_in', 'b'), ('ghbri_2_2', 'c')): Image.open(os.path.join(sys.argv[2], f'gh_{st}.png')).save(os.path.join(ROOT, 'bg', f'gh_10-3{k}.png'))
@@ -2045,7 +2059,8 @@ def bridge():
         a = next((a for a in range(0xE80, 0x1340, 0x40) if u(p.w(), a + 0x30) == 0xC308), None); a and p.put(a + 0x24, 20000)
         if f >= 660 and f % 2 == 0: spin.append(sprite(p, a, 64, True))
         p.put(0xE16, 120); p.guard(); p.step(p.talk() or [])
-    paper([*(v[k] for k in (0xAA46, 0xAAD2, 0xAB5B, 0xABE4, 0xAC6D, 0xACF6, 0xAD7F, 0xAE08, 0xB088, 0xAFE4, 0xAE91, 0xB137, 0xB1E6, 0xB295, 0xB350, 0xB40B)), *spin[:16]], 'ghedl')
+    p.e.load(open('/tmp/ghbri_2_5.st', 'rb').read()); rush = lunge(p)
+    paper([*(v[k] for k in (0xAA46, 0xAAD2, 0xAB5B, 0xABE4, 0xAC6D, 0xACF6, 0xAD7F, 0xAE08, 0xB088, 0xAFE4, 0xAE91, 0xB137, 0xB1E6, 0xB295, 0xB350, 0xB40B)), *spin[:16], *(rush[k] for k in (0xB57F, 0xB4C9))], 'ghedl')
     p.e.load(open('/tmp/ghbri_0_70.st', 'rb').read()); p.e.step([]); a = next(a for a in range(0xE80, 0x1340, 0x40) if u(p.w(), a + 0x30) == 0xD4C2 and 16 < two(p.w(), a + 0x16) < 240); st, men = p.e.save(), []
     for k in (0xE484, 0xE48A, 0xE490, 0xE496, 0xE49C):
         p.e.load(st)

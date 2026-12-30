@@ -79,7 +79,7 @@ const GH = (function () {
     roy: { type: 'ghroy', def: 'C498', mind: 'F680', pset: 'ghroy', pic: 'ghroy', cy: 27 * PX, rank: 3, col: '#5a4a7a', gun: { at: [21, 9], slant: Math.atan(0.5) } },
     uni: { type: 'ghuni', def: 'C454', mind: 'F5D6', pset: 'ghroy', pic: 'ghuni', cy: 26 * PX, hp: 1080, rank: 4, col: '#3a5a80', gun: { pw: 'mid', at: [21, -1], slant: Math.atan(0.5), art: 'ghlaz' } },   // アトラスの無人機（面 11-2）。体の速さは近衛兵と同じ。耐久は原作（4320）の 1/4【案】
     spd: { type: 'ghspd', def: 'C138', pset: 'ghspd', pic: 'ghspd', cy: 33 * PX, keep: 1, rank: 3, col: '#3a4644', gun: { at: [21, 9], slant: Math.atan(0.5) }, shoot: podFire },
-    edl: { type: 'ghedl', def: 'C308', pset: 'ghedl', pic: 'ghedl', cy: 32 * PX, keep: 1, rank: 3, col: '#7aa09a', kin: { gap: 26 }, shoot: lance, drive: lanceStep },   // kin.gap：定義の武器の間は 0（近接だけ）なので、槍を振る間 f を置く【案】
+    edl: { type: 'ghedl', def: 'C308', pset: 'ghedl', pic: 'ghedl', cy: 32 * PX, keep: 1, rank: 3, col: '#7aa09a', free: 1, shoot: lance, drive: lanceStep },
     grt: { type: 'ghgrt', def: 'C17E', mind: 'A704', pset: 'ghgrt', pic: 'ghgrt', cy: 47 * PX, keep: 1, rank: 2, col: '#7a7a4a', gun: { at: [41, -8], low: [37, -17], high: [41, -1], slant: Math.atan(0.5) } },
     bro: { type: 'ghbro', def: 'BE3B', pset: 'ghbro', pic: 'ghbro', cy: 45 * PX, keep: 1, rank: 2, col: '#4a6aa0', gun: { rank: 1, pw: 'mid', v: 4, at: [43, 10] } },
     ruv: { type: 'ghsprt', pset: 'ghsprt', pic: 'ghsprt', cy: 19 * PX, hp: 375, ally: 1, thru: 1, col: '#c0a030' },
@@ -125,14 +125,16 @@ const GH = (function () {
     e.fly = m && (b.burn > 1 || b.burn && (air || m.wet)) ? 1 : 0; if (e.fly) return hold(w, s, e, b, m); e.path = null; const lunge = m && !air && b.jump && b.leap, sheer = m && !air && b.jump && b.up, set = !sheer || m.jump || Math.abs(m.vx) < FOE.set * m.P.vWalk, mx = b.go && !b.duck && !sheer ? (air ? bound(b) : b.dir) * (lunge ? Math.min(1, leapV(b) / m.P.vWalk) : air && m && m.P.dashJet ? airGo(b, e, m) : 1) : 0, push = m && air && mx && m.vy <= 0 && !beside(e, y, mx) && m.vx * bound(b) < FOE.push * (m.P.dashJet ? Math.abs(mx) * m.P.dashJet : b.fast ? m.P.vDash : m.P.vWalk);   // 真上へ跳ぶ命令（b.up）は、決まった所から跳ぶ。溜める間は脚の力を抜いて止まれないので、先に止まってから（set）溜める。原作は跳ぶと横の速さがすぐ付く。ここでは、壁を越えた所で、噴射で横へ押す。すぐ横に壁がある間は押さない（押しつけたまま浮き続ける）。降りて、跳び直す
     if (m && !air) e.top = b.jump ? y + rise(b, e) : null; else if (m && m.vy <= 0) e.top = null;   // 跳び：脚だけで原作の高さ top に届かない時（壁に当たった直後など）は、足りない分を主噴射で昇る
     const lift = m && air && e.top != null && y + m.vy ** 2 / (2 * A.getG()) < e.top;
-    if (e.act != null) return { ...stand, ax: e.x + (e.face || -1) * VW * PX, ay: e.y };
+    if (e.act != null && !e.free) return { ...stand, ax: e.x + (e.face || -1) * VW * PX, ay: e.y };
     return { mx, dash: !!b.fast && !lunge, jump: !!(b.jump && set || b.down || b.sink || push || lift), ...((push || lift) && { throttle: 1 }), ...(b.jump && (b.leap || b.up) && { rise: rise(b, e) }), crouch: b.down || b.sink || b.duck && !(m && m.P.guardDuck), ...(b.turn ? { ax: e.x + b.turn * VW * PX, ay: e.y } : b.look || !mx ? { ax: q.x, ay: e.y } : {}) }; }   // turn：脚本が決めた向き。歩く向きや相手の側と関わらず、その向きのまま動く
   // 脚本の外の動き（係を替える命令 task。原作の絵の番地ごと。測：romtools/scratch/verify/ghzern.py の後の一騎打ち）
   //  frames：[この f まで, 絵のコマ]。len：長さ f。hit：当たる間 [始めの f, 終わりの f] の並び（1 つの間に当たるのは 1 度）、reach：腕の届く箱［前へ, 幅, 上の端, 高さ］（物の位置から px）、dmg 傷、punch：拳の速さ px／f（当たった相手は、この速さへ押される。重さの比で、打った側も押し返される）
   //  shot：銃を 1 発撃つ f。spray：[始めの f, 終わりの f, 間 f, 角の散り（上下に、この角まで）] で撃ち続ける。wait：構える f、thrust：噴射で体を投げ出す速さ［前, 下］px／f を burn f で付ける。体ごとぶつかって傷を与え、床に着くか len で終わる
   const MOVES = {
-    thrust: { len: 26, hit: [[9, 20]], reach: [16, 46, -20, 24], dmg: 94, punch: 5, frames: [[4, 13], [8, 14], [22, 15], [26, 8]] },   // 面 10-3 の近衛隊長：先に鎚の付いた槍を突く。以下 2 つ、絵と回る速さは測（romtools/scratch/verify/ghbridge.py）、傷は、ほかの隊長の拳と同じ程度とする【案】
-    spin: { len: 32, hit: [[1, 16], [17, 32]], reach: [-38, 76, -38, 76], dmg: 62, punch: 4, frames: Array.from({ length: 16 }, (_, i) => [2 * i + 2, 16 + i]) },   // 槍を回す（1 周 32 f）
+    // 面 10-3 の近衛隊長の、先に鎚の付いた槍：しゃがんで突き出す・構えて駆けこむ・回す（1 周 32 f）。from：撃ち続ける間は、終わりからこの f へ戻る。絵と回る速さは測（romtools/scratch/verify/ghbridge.py）、傷は、ほかの隊長の拳と同じ程度とする【案】
+    thrust: { len: 64, from: 5, hit: [[6, 64]], reach: [16, 46, -20, 24], dmg: 94, punch: 5, frames: [[2, 13], [5, 14], [64, 15]] },
+    charge: { len: 64, from: 9, hit: [[1, 64]], reach: [16, 46, -20, 24], dmg: 94, punch: 5, frames: [[9, 32], [64, 33]] },
+    spin: { len: 32, from: 0, hit: [[1, 16], [17, 32]], reach: [-38, 76, -38, 76], dmg: 62, punch: 4, frames: Array.from({ length: 16 }, (_, i) => [2 * i + 2, 16 + i]) },
     '93EC': { len: 66, hit: [[21, 26], [32, 37], [43, 48]], reach: [18, 30, -16, 18], dmg: 22, punch: 3, frames: [[3, 0], [7, 13], [11, 14], [17, 15], [21, 16], [22, 17], [26, 18], [32, 16], [33, 17], [37, 18], [43, 16], [44, 17], [48, 18], [54, 16], [58, 15], [62, 14], [66, 13]] },   // 面 7-7 のブロンテス：上の拳の 3 突き（以下 4 つ、測：romtools/scratch/verify/ghtunnel.py fight）
     '9421': { len: 49, hit: [[12, 17], [21, 26], [30, 35]], reach: [18, 28, -30, 20], dmg: 22, punch: 3, frames: [[4, 19], [8, 20], [12, 21], [13, 22], [17, 23], [21, 21], [22, 22], [26, 23], [30, 21], [31, 22], [35, 23], [39, 21], [43, 20], [47, 19], [49, 0]] },   // 下の拳の 3 突き
     '9450': { len: 68, hit: [[31, 59]], reach: [30, 80, -20, 20], dmg: 158, punch: 5, frames: [[5, 28], [13, 29], [20, 30], [27, 31], [31, 32], [34, 33], [37, 34], [40, 35], [42, 36], [44, 37], [48, 38], [55, 39], [57, 36], [59, 34], [61, 33], [63, 32], [68, 31]] },   // 鎖でつながった腕を飛ばす
@@ -150,16 +152,19 @@ const GH = (function () {
     '83D9': { len: 20, hit: [[3, 11]], reach: [10, 40, -10, 20], dmg: 30, punch: 5, frames: [[3, 12], [4, 13], [6, 14], [7, 15], [11, 16], [14, 14], [16, 13], [20, 12]] },   // 面 6-3 の機体（測：romtools/scratch/verify/ghden.py foe）
     'C514': { len: 60, wait: 0, thrust: [4, 4], burn: 4, dmg: 62, frames: [[60, 14]] },
     '95E7': { len: 40, wait: 16, thrust: [4.8, 5.8], burn: 6, dmg: 62, frames: [[40, 0]] } };
-  function move(w, s, e, m, V, f) { if ('hatch' in V) { e.hatch = V.hatch; return false; } const d = e.face || -1, low = m ? !A.inAir(m) : e.y - e.car.h * PX <= A.groundAt(e.x, e.y) + PX; if (f === 1) { e.struck = 0; e.way = e.br.dir = d; } e.act = V.frames.find(q => f <= q[0])[1]; e.br.push = 0; if (f === V.shot && !off(s, e)) fire(w, e); if (V.spray) { const [a, b, gap, wide] = V.spray; if (f >= a && f <= b && (f - a) % gap === 0 && !off(s, e)) fire(w, e, undefined, wide * (A.dice(w, 256) / 128 - 1)); }
+  function move(w, s, e, m, V, f) { if ('hatch' in V) { e.hatch = V.hatch; return false; } const d = e.face || -1, low = m ? !A.inAir(m) : e.y - e.car.h * PX <= A.groundAt(e.x, e.y) + PX; if (f === 1) { e.struck = 0; if (!e.free) e.way = e.br.dir = d; } e.act = V.frames.find(q => f <= q[0])[1]; e.br.push = 0; if (f === V.shot && !off(s, e)) fire(w, e); if (V.spray) { const [a, b, gap, wide] = V.spray; if (f >= a && f <= b && (f - a) % gap === 0 && !off(s, e)) fire(w, e, undefined, wide * (A.dice(w, 256) / 128 - 1)); }
     if (V.thrust && f > V.wait) { const t = f - V.wait; if (t <= V.burn) A.shove(e, e.x, m ? m.y : e.y, ...V.thrust.map((v, i) => (i ? -1 : d) * v * VPF * (m ? A.trunkM(m) : e.car.M) / V.burn)); if (t === 1) A.seOut(w.m, '67');
       if (!e.struck && (m ? A.meetMe(w, m) : touched(w, e, BODY))) { e.struck = 1; if (m) A.reboundMe(w, m); else blow(w, e, d, V.thrust[0], e.car.M); A.hurt(w, V.dmg); return end(e); } if (t > V.burn && low) return end(e); }
     const n = V.hit ? V.hit.findIndex(([a, b]) => f >= a && f <= b) + 1 : 0; if (n && e.struck !== n) { const [x, W, y, H] = V.reach, y0 = e.y + (m ? e.cy : 0), a = e.x + d * x * PX, b = a + d * W * PX;
       if (A.touchMe(w, [Math.min(a, b), y0 - (y + H) * PX, Math.max(a, b), y0 - y * PX])) { e.struck = n; blow(w, e, d, V.punch, m ? A.trunkM(m) : e.car.M); A.seOut(w.m, '67'); A.hurt(w, V.dmg); } }
     if (V.part && f === V.len) e.parted = 1;
     return f < V.len || end(e); }
-  // 近衛隊長の槍：脚本が「撃つ」と命じると突き、構えている間なら回す。振り終わるまで次は出ない
-  function lance(w, e) { e.swing ||= { move: e.br.duck ? 'spin' : 'thrust', f: 0 }; }
-  function lanceStep(w, s, e) { mindStep(w, s, e); const q = e.swing; if (q && !(e.w && e.w.m && move(w, s, e, e.w.m, MOVES[q.move], ++q.f))) e.swing = null; }
+  // 近衛隊長の槍：脚本が「撃ち続ける」と命じている間、体の姿で決まる形で振る。振る間も、脚本どおりに動く（free）。1 発だけの命令は、槍を 1 度出す f だけ続く
+  const LANCE = 8;
+  function lance(w, e) { e.wield = LANCE; }
+  function lanceStep(w, s, e) { mindStep(w, s, e); const b = e.br, m = e.w && e.w.m, on = m && (b.auto[0] || e.wield-- > 0), kind = b.duck ? 'thrust' : b.fast && b.go && !A.inAir(m) ? 'charge' : 'spin';
+    if (!on) { if (e.swing) { e.swing = null; end(e); } return; } if (!e.swing || e.swing.move !== kind) e.swing = { move: kind, f: 0 };
+    const q = e.swing, V = MOVES[kind]; if (q.f >= V.len - 1) { q.f = V.from; e.struck = 0; } move(w, s, e, m, V, ++q.f); }
   const BODY = [-24, 48, -28, 56];   // 飛ぶ上半身の、体当たりの箱
   const end = e => { e.act = null; e.way = 0; return false; };
   function blow(w, e, d, v, M) { const m = w.m, k = A.trunkM(m), j = d * Math.max(0, v * VPF - d * m.vx) * M * k / (M + k); A.shove({ w }, m.x, m.y, j, 0); A.shove(e, e.x, e.w && e.w.m ? e.w.m.y : e.y, -j, 0); }   // 打った勢い：押した分だけ、打った側も押し返される
