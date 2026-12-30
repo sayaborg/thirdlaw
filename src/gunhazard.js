@@ -935,15 +935,25 @@ const GH = (function () {
     e.lid = A.clamp((e.lid || 0) + (e.hatch ? 1 : -1), 0, Q.lid); if (!e.hatch && !e.lid) b.still = 0; e.hard = e.lid < Q.lid ? 1 : 0; e.fr = e.lid ? 3 + e.lid : flame(e.t); skiffGun(w, e); }
   function skiff(w, s) { const Q = DUNE, e = wakes(s, { type: 'ghcam', pic: 'ghcam', ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, keep: 1, free: 1, rank: 1, hover: 1, shut: 1, hard: 1, def: 'BE7F', mind: 'A920', car: A.VCAR.ghcam, x: s.X(s.camL + Q.from[0]), y: s.Y(s.camT + Q.from[1]), hb: A.pxBoxes(Q.hb, PX), step: skiffStep, shoot: skiffFire,
       say: () => say(s, 'boss', 'カミーラ：また、おろかな獲物がやってきたようだね'), ...A.hpOf('g', Q.hp) }, 0);
-    e.br.gap = [Q.gun.gap - 5, 0]; e.br.burn = 1; e.after = burn(s, e, Q.fall, () => { s.song = { no: '10' }; say(s, 'won', 'カミーラ：ち、ちくしょう！　さあ、殺しな！', 7); s.ph = 'won'; }); w.enemies.push(s.boss = e); }
+    e.br.gap = [Q.gun.gap - 5, 0]; e.br.burn = 1; e.after = burn(s, e, Q.fall, () => { s.song = { no: '10' }; s.ph = 'come'; }); w.enemies.push(s.boss = e); }
+  // 砲艦から飛び出すカミーラ（読 A9:8E2A・測：romtools/scratch/verify/ghcamil.py）：落とされて pop f で、自機と反対の側へ up［横, 上］px／f で跳ぶ。火が消えると near px まで歩いて来て話し、その後、画面の横 back まで離れ、rest f で最後の一言。痛むので、休む間は ache f ごとにうつむく
+  const CAMIL = { pop: 20, up: [1, 3.5], near: 67, back: 208, rest: 140, ache: 13, bow: 7 };
+  function camilStep(w, s, e) { if (e.vy) { e.vy -= A.getG() / FPS; e.x = Math.min(e.x + e.vx / FPS, s.X(s.W - 8)); e.y += e.vy / FPS; e.fr = 1; const low = A.groundAt(e.x, e.y) + MAN.h * PX; if (e.vy < 0 && e.y <= low) { e.y = low; e.vy = 0; e.to = s.mx(e.x); } return; }
+    onFoot(w, s, e); if (e.sore && arrived(s, e)) e.fr = Math.floor(e.t / CAMIL.ache) & 1 ? CAMIL.bow : 1; }
+  function bail(w, s, b) { const k = A.airK() * VPF, way = Math.sign(b.x - w.m.x) || 1; w.enemies.push(s.camil = stroll(s, 'ghcamil', s.mx(b.x), s.my(b.y), { step: camilStep, gait: 6, rest: 1, sore: 1, face: -way, vx: way * CAMIL.up[0] * k, vy: CAMIL.up[1] * k })); }
   const DESERT = { ph: 'road', van: null,
     first(w, s) { sight(s, [DUNE.left, DUNE.stop]); s.rain = { pic: 'ghdusk', lit: [128, 144] }; say(s, 'start', 'アルベルト：ここは主戦場だったらしい。敵の部隊は、圧倒的な数だ！'); },
-    goal: { road: ['右の端まで進む', DUNE.stop + 128], view: '残った敵を倒す', fight: [(w, s) => s.boss.hard ? 'カミーラの砲艦が、上の筒を開くのを待つ' : '筒が開いている間に、砲艦を撃つ', (w, s) => s.boss], burn: '砲艦が落ちる', won: 'カミーラと話す' },
+    goal: { road: ['右の端まで進む', DUNE.stop + 128], view: '残った敵を倒す', fight: [(w, s) => s.boss.hard ? 'カミーラの砲艦が、上の筒を開くのを待つ' : '筒が開いている間に、砲艦を撃つ', (w, s) => s.boss], burn: '砲艦が落ちる', come: ['カミーラと話す', (w, s) => s.camil], won: 'カミーラと話す', part: 'カミーラと別れる', spare: 'カミーラと別れる' },
     steps: {
       road(w, s) { if (s.camL < DUNE.stop - 1) { waves(w, s); return; } sight(s, [DUNE.stop, DUNE.stop]); say(s, 'meet', 'アルベルト：おい、これが見えるか？　ひどいありさまだ', 6); s.ph = 'view'; },
       view(w, s) { if (waving(w) || !quiet(s)) return; skiff(w, s); s.ph = 'fight'; },
-      fight() {}, burn() {},
-      won(w, s) { if (quiet(s)) s.clear = true; } } };
+      fight() {},
+      burn(w, s) { if (s.boss.pyre.t === FAC.fire - CAMIL.pop) bail(w, s, s.boss); },
+      come(w, s) { const e = s.camil; if (e.vy) return; const x = s.mx(w.m.x), way = Math.sign(e.x - w.m.x) || 1; e.to = A.clamp(x + way * CAMIL.near, s.camL + 16, s.camL + VW - 16); if (!arrived(s, e)) return;
+        e.sore = 0; e.face = -way; say(s, 'won', 'カミーラ：ち、ちくしょう！　さあ、殺しな！', 7); T.act(s, { look: e }); s.ph = 'won'; },
+      won(w, s) { if (!quiet(s)) return; const e = s.camil; e.sore = 1; e.to = s.camL + (e.x > w.m.x ? CAMIL.back : VW - CAMIL.back); s.alone = 0; s.ph = 'part'; },
+      part(w, s) { if (!arrived(s, s.camil) || ++s.alone < CAMIL.rest) return; s.camil.face = Math.sign(w.m.x - s.camil.x) || 1; say(s, 'spare', 'カミーラ：なぜ、あたしを殺さない？', 5); s.ph = 'spare'; },
+      spare(w, s) { if (quiet(s)) s.clear = true; } } };
   const face2 = (s, e) => T.act(s, { to: s.X(LAIR.stand), look: e });   // 会話の場面：決まった所に立ち、相手を見る
   // 面 4-3（砂漠を走る陸上戦艦ガレオン）：後ろから走って追いつき、艦首の足場を登って、甲板のハッチを破って入る。中を抜けて監房のルヴェンと会い、甲板へ戻って艦橋を壊す。段取りは $C4:5717・$C4:4917（読・測。romtools/scratch/verify/ghgale.py）
   //  面は艦に固定。外の砂は、艦の走る速さ v px／f で後ろへ流れる床（field.js の belt）で、奥の景色も同じ速さで流れる。原作は砂を止めたまま画面を 1 px／f 送り、草と岩だけを流して、走って見せている

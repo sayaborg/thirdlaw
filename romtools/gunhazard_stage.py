@@ -888,6 +888,7 @@ def zern():
     P = np.load('/tmp/ghzern_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in OFFICER.items()]
 
 
+CAMIL = (0xEA1D, 0xEA23, 0xEA29, 0xEA2F, 0xEA29, 0xEA23, 0xEA1D, 0xEA35)   # カミーラ：立つ・歩く 6 枚・痛みにうつむく
 BIRD = (0x92F3, 0x916D, 0x9198, 0x91C3, 0x91EE, 0x9219, 0x9244, 0x926F, 0x929A, 0x93D9, 0x9704, 0x937D)   # 銃の機体：立つ・歩く 8 枚・宙・斜め下と斜め上へ構える（絵の番地）
 LEVEL = {0x92F3: 2, 0x926F: 4, 0x929A: 6, 0x93D9: 0, 0x9704: 0, 0x937D: 2}   # 銃の向きの欄（＋28 の下の字）。無い物は 0x46（水平）
 TUBE = (0x9AEE, 0x99AA, 0x99CE, 0x99F2, 0x9A16, 0x9A3A, 0x9A5E, 0x9A82, 0x9986, 0x9B5A)   # ミサイルの機体：立つ・歩く 8 枚・宙
@@ -1173,6 +1174,12 @@ def people(p, state, slot, foe, L):
         for _ in range(4): p.put(slot + 8, k); p.put(slot + 0xC, 0); p.step([])
         im = alone(sprite(p, slot, 16)); out.append(im if u(p.w(), slot + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT))
     return out
+
+
+def camil():
+    """面 4-2：砲艦から飛び出したカミーラ（ghcamil.png）。先に ghcamil.py"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play
+    p = Play('/tmp/ghcamil_f300.st', 'ghcamil_art'); p.save = lambda *a: None; q = poses(p, '/tmp/ghcamil_f300.st', 0xD9B0, 16, 1150, own=True); paper([q[k] for k in CAMIL], 'ghcamil')
 
 
 def palace():
@@ -2207,4 +2214,4 @@ def heart():
     im, solid, far = field('/tmp/ghcD_in.st'); Image.fromarray(im[:, :512]).save(os.path.join(ROOT, 'bg', 'gh_11-4e.png')); Image.fromarray(far).save(os.path.join(ROOT, 'bg', 'gh_11-4e_far.png'))
 
 
-if __name__ == '__main__': {'crack': crack, 'tower': tower, 'dusk': dusk, 'lamp': lamp, 'face': face, 'mates': mates, 'aegis': aegis, 'meteor': meteor, 'heart': heart, 'summit': summit, 'spire': spire, 'ascent': ascent, 'bridge': bridge, 'engines': engines, 'sentinel': sentinel, 'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'crack': crack, 'tower': tower, 'dusk': dusk, 'lamp': lamp, 'face': face, 'mates': mates, 'aegis': aegis, 'meteor': meteor, 'heart': heart, 'summit': summit, 'spire': spire, 'ascent': ascent, 'bridge': bridge, 'engines': engines, 'sentinel': sentinel, 'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'camil': camil, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
