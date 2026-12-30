@@ -3,6 +3,7 @@
   python3 romtools/gunhazard_script.py 面 [進めるフレーム数（始めの値 300）]    面の名前の代わりに、エミュレータの状態 .st でもよい
   python3 romtools/gunhazard_script.py talk 面 [進めるフレーム数]   … 段ごとに始まる会話だけを、始まり方・番地・頭の文で並べる
   python3 romtools/gunhazard_script.py said                     … 物の行動の脚本（バンク $A9）が始める会話を、全部の面の分、番地の順に並べる
+  python3 romtools/gunhazard_script.py points 番地 数            … 地域の地図の点の表（$C7。5 の地域は 3524 10、6 の地域は 3624 13）。点ごとに、条件の違う行と、着いた時・倒した時などの会話の頭を並べる。「共通」だけの点は、稼ぎだけの面
 進める係の物（枠 $0E40〜$1340 のうち、処理の番地が $EAA7 の物）の ＋8〜＋A が表の場所（$C7 の中）。表は 2 バイトの番地の並びで 0 で終わり、今の段は主記憶 $1CE4。
 番地は $C4 の処理。段は毎フレーム呼ばれ、$1CE4 を 1 つ増やすと次へ進む。処理が続く語（待つ画面の位置など）を取る段があり、その語は番地ではない。
 会話は $C4:556E（A＝文の番地、Y＝始め方）で予約する。Y の上 2 bit が窓の種類（KIND）、下 14 bit が始まるまでの間（f）。予約は 4 つまで重なり、$C4:54D6 が毎フレーム数えて始める。"""
@@ -28,6 +29,16 @@ def says(v, after):
         p = 0x40000 | pc; q = p - 6   # すぐ前に LDA #文 と LDY #Y が並ぶ形だけ（順はどちらもある）
         if data[p:p + 4] == CALL and {data[q], data[q + 3]} == {0xA9, 0xA0}: got = {data[i]: data[i + 1] | data[i + 2] << 8 for i in (q, q + 3)}; out.append((got[0xA9], got[0xA0]))
     return out
+
+
+def points(at, n):
+    """点 n 個の表：点ごとに行（会話の表の番地・条件・旗。6 バイト）が続き、次の点の番地で終わる。会話の表は $C5 の文の番地が 7 つ"""
+    import gunhazard_text as T
+    w = lambda a: data[0x70000 | a] | data[0x70001 + a] << 8; at, n = int(at, 16), int(n); P = [w(at + 2 * i) for i in range(n)]
+    head = lambda p: ''.join(T.read(0x50000 | p)[0].split())[:50] if p else ''
+    for i, p in enumerate(P):
+        for q in range(p, P[i + 1] if i + 1 < n else p + 12, 6):
+            r = w(q); print(f'点 {i + 1}  条件 {w(q + 2):04X} {w(q + 4):04X}  ' + ({0x3B06: '共通', 0x3B14: '共通（後の訪問）'}.get(r) or ' ｜ '.join(head(w(r + 2 * j)) for j in range(7))))
 
 
 def talk(stage, frames=300):
@@ -72,4 +83,4 @@ def main(stage, frames=300):
 
 
 if __name__ == '__main__':
-    {'talk': talk, 'said': said}.get(sys.argv[1], main)(*sys.argv[1 + (sys.argv[1] in ('talk', 'said')):])
+    {'points': points, 'talk': talk, 'said': said}.get(sys.argv[1], main)(*sys.argv[1 + (sys.argv[1] in ('points', 'talk', 'said')):])

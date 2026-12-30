@@ -3,6 +3,7 @@
 2. 音の高さの並び（0.25 秒ごとに 12 個の強さ）が、L だけ後ろとどこでも合うかを見る。合わなければ 2L、3L… と延ばす。合い始める所が、くり返しの始め。
 3. つなぎ目は、始めの所から 12 秒の中で波の形がいちばん合う所にし、20 ms で混ぜてつなぐ。
   python3 romtools/song_loop.py 入力.wav [出力.mp3 名前]   名前を書くと assets/original/sound/loops.json の行も書く
+  python3 romtools/song_loop.py 入力.wav 出力.mp3 名前 5   元の長さの 5 倍から試す。拍だけがくり返す曲（ガンハザードの曲 3D）で、1 倍が合って見える時に使う
   python3 romtools/song_loop.py 入力.wav 出力.mp3 名前 once   くり返さずに終わる曲（レイノスの曲 3・4）：音が消えるまでを切り出し、loops.json には 0 と書く
   python3 romtools/song_loop.py 入力.wav 出力.mp3 名前 noise   くり返しの無い、むらの無い雑音（ガンハザードの曲 2E の雨）：20 秒を切り出し、つなぎ目を 1 秒かけて混ぜる"""
 import sys, os, wave, json, subprocess, tempfile
@@ -32,7 +33,8 @@ def like(L):   # 1 秒ごとに、続く 4 秒の音の高さの並びが、L �
     B = pitch(d[int(round(L * R)):]); A = pitch(d)[:len(B)]; A, B = A - A.mean(0), B - B.mean(0); o = []
     for i in range(0, len(B) - 16, 4): p, z = A[i:i + 16].ravel(), B[i:i + 16].ravel(); o.append(float(p @ z / (np.linalg.norm(p) * np.linalg.norm(z) + 1e-9)))
     return np.array(o)
-for base, k in ((b, k) for b in bases for k in range(1, 9) if b * k + 24 < dur):
+least = int(sys.argv[4]) if len(sys.argv) > 4 else 1
+for base, k in ((b, k) for b in bases for k in range(least, max(9, least + 1)) if b * k + 24 < dur):
     L = base * k; o = like(L); usual = float(np.percentile(o[len(o) // 2:], 10)); bad = np.nonzero(o[:60] < 0.75 * usual)[0]   # usual：後ろ半分の、9 割の所がこれより似る値。くり返しの始めは、頭の 60 秒の中で探す
     s = float(bad[-1] + 5 if len(bad) else 0)   # 合わない最後の所の後ろから
     if usual > 0.5 and s + L + 14 < dur: break

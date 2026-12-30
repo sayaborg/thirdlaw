@@ -31,6 +31,7 @@
   python3 romtools/gunhazard_stage.py base    → 面 5-4：ghgun2.png（色違いの砲台）。先に romtools/scratch/verify/ghbase.py
   python3 romtools/gunhazard_stage.py capital → 面 5-8：ghbru.png（殴る機体）と、アーク・ジェノス・フェルダー・ルークの顔。先に romtools/scratch/verify/ghcap.py
   python3 romtools/gunhazard_stage.py palace  → 面 5-7：ghgrd.png（官邸の守備隊の機体）・ghfake.png（偽の大統領）・ghfel.png（フェルダー）・ghsol.png（官邸の兵）と、その顔。先に romtools/scratch/verify/ghpal.py
+  python3 romtools/gunhazard_stage.py crash B2AA・B056・face、続けて slug → 面 6-1：ghchf.png（隊長機）・ghjun.png（迷彩の機体）・隊長の顔・ghslug.png（大砲の弾）。先に romtools/scratch/verify/ghcrash.py
   python3 romtools/gunhazard_stage.py command → 面 5-5：ghslp.png・ghslh.png（スレイプニルと、その頭）・ghcol.png（機体を降りたアーク）。先に romtools/scratch/verify/ghcommand.py
 このあと tools/add_gunhazard_art.py と tools/add_faces_art.py が art.json に入れる。
 物の枠は $0E00 から 0x40 おき（+16 横・+1A 縦、画面の px）。絵の置き場は VRAM の $C000（バイト）。"""
@@ -579,9 +580,9 @@ def recolor(p, src, name, hp, step, n):
     Image.fromarray(out).save(os.path.join(OUT, name + '.png'))
 
 
-def sprite(p, a, n):   # 枠 a の物を、位置をまん中にした一辺 2n px に切る
+def sprite(p, a, n, own=False):   # 枠 a の物を、位置をまん中にした一辺 2n px に切る。own：同じ色の組（枠の ＋0A の bit 9〜11）の絵だけ
     from ghplay import two
-    w = p.w(); x, y = two(w, a + 0x16) + 100, two(w, a + 0x1A) + 100; im = Image.new('RGBA', (500, 500)); im.paste(Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000)), (100, 100)); return im.crop((x - n, y - n, x + n, y + n))
+    w = p.w(); x, y = two(w, a + 0x16) + 100, two(w, a + 0x1A) + 100; pal = (int(w[a + 0xB]) >> 1) & 7; im = Image.new('RGBA', (500, 500)); im.paste(Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000, sel=(lambda o: o['pal'] == pal) if own else None)), (100, 100)); return im.crop((x - n, y - n, x + n, y + n))
 
 
 def clark():
@@ -849,8 +850,8 @@ def barak():
     P = np.load('/tmp/ghbarak_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in WOMAN.items()]
 
 
-def poses(p, state, foe, n, f_max, room=26, keys=lambda f: [], often=False, hp=70):
-    """状態 state から f_max f 待つ間の、定義 foe の姿を絵の番地ごとに（左向きにそろえる）。よその物の重ならない、画素のいちばん少ないコマ（often：いちばん多く出た、まったく同じ絵。手前の欄干に脚が隠れたコマや、火の玉の重なったコマを除く）。keys：f から押す釦。room：自機が離れているべき px。大きい物では、自機を反対の端へ、まだ取れていない姿の物を画面のまん中へ置き直す"""
+def poses(p, state, foe, n, f_max, room=26, keys=lambda f: [], often=False, hp=70, span=None, own=False):
+    """状態 state から f_max f 待つ間の、定義 foe の姿を絵の番地ごとに（左向きにそろえる）。よその物の重ならない、画素のいちばん少ないコマ（often：いちばん多く出た、まったく同じ絵。手前の欄干に脚が隠れたコマや、火の玉の重なったコマを除く）。keys：f から押す釦。room：自機が離れているべき px。大きい物では、自機を反対の端へ、まだ取れていない姿の物を画面のまん中へ置き直す。span：置き直さずに待つ、物の横の範囲（置き直すと姿が替わる物。前と後ろの長さが違う大きい機体）。own：同じ色の組の絵だけを取る（砲口の火や、重なったほかの機体を除く）"""
     from ghplay import SUIT, two, u
     p.e.load(open(state, 'rb').read()); p.e.step([]); got, seen = {}, {}
     for f in range(f_max):
@@ -859,10 +860,10 @@ def poses(p, state, foe, n, f_max, room=26, keys=lambda f: [], often=False, hp=7
             x, y = two(w, a + 0x16), two(w, a + 0x1A)
             if not u(w, a) or u(w, a + 0x30) != foe: continue
             p.put(a + 0x24, hp)
-            if room > 26: p.put(SUIT + 0x16, 236 if x < 118 else 20 if x > 138 else two(w, SUIT + 0x16))
-            if room > 26 and u(w, a + 8) not in got and not n <= x <= 256 - n: p.put(a + 0x16, 128)
-            if not (n <= x <= 256 - n and n < y < 208 and max(abs(x - two(w, SUIT + 0x16)), abs(y - two(w, SUIT + 0x1A)) - 20) > room): continue
-            im = sprite(p, a, n)
+            if room > 26 and not span: p.put(SUIT + 0x16, 236 if x < 118 else 20 if x > 138 else two(w, SUIT + 0x16))
+            if room > 26 and not span and u(w, a + 8) not in got and not n <= x <= 256 - n: p.put(a + 0x16, 128)
+            if not ((span or (n, 256 - n))[0] <= x <= (span or (n, 256 - n))[1] and n < y < 208 and max(abs(x - two(w, SUIT + 0x16)), abs(y - two(w, SUIT + 0x1A)) - 20) > room): continue
+            im = sprite(p, a, n, own)
             if im.getbbox() is None: continue
             im = alone(im); im = im if u(w, a + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT); m = int((np.array(im)[..., 3] > 0).sum()); k = u(w, a + 8)
             if often and m: q = seen.setdefault(k, {}); z = q.setdefault(im.tobytes(), [im, 0]); z[1] += 1; got[k] = max(q.values(), key=lambda v: v[1])[0], m
@@ -1165,4 +1166,30 @@ def command():
     paper([got[k] for k in WOUND], 'ghcol')
 
 
-if __name__ == '__main__': {'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+CRASH = {0xB2AA: [0xAAA1, 0xAAC4, 0xAAE7, 0xAB0A, 0xAB2D, 0xAB50, 0xAB73, 0xAB96, 0xABFF, 0xAC22, 0xAC4C, 0xAC6F, 0xAC92, 0xACB5, 0xACD8, 0xACFB, 0xAD1E, 0xAD41, 0xAD64, 0xAD87, 0xADAA],   # 隊長機：歩く 8 枚・上の銃を斜め上へ向ける・大砲を撃つ 12 枚
+         0xB056: [0x8C19, 0x8C32, 0x8C4B, 0x8C64, 0x8C7D, 0x8C96, 0x8CAF, 0x8CC8, 0x8D41, 0x8D01, 0x8D21]}   # 迷彩の機体：歩く 8 枚・踏みこむ・昇る・落ちる
+
+
+def crash(k):
+    """面 6-1：隊長機（ghchf.png）と迷彩の機体（ghjun.png）。先に ghcrash.py を終わりまで。k＝定義。face なら、隊長の会話の顔"""
+    if k == 'face': P = np.load('/tmp/ghcrash_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{n}.png')) for n, i in {'merc': 12, 'merc2': 16}.items()]; return
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, u
+    foe, name, n, room, hp, f_max = {'B2AA': (0xB2AA, 'ghchf', 72, 80, 700, 1100), 'B056': (0xB056, 'ghjun', 28, 26, 130, 1500)}[k]; p = Play('/tmp/ghcrash_17.st', 'ghcrash_art'); p.save = lambda *a: None
+    for a in range(0xE80, 0x1340, 0x40):   # 隊長機は、一緒にいる機体を消してから
+        if foe == 0xB2AA and u(p.w(), a) and u(p.w(), a + 0x30) == 0xB056: p.put(a, 0)
+    p.e.step([]); at = f'/tmp/ghcrash_{k}.st'; open(at, 'wb').write(p.e.save())
+    q = poses(p, at, foe, n, f_max, room, span=(72, 214) if foe == 0xB2AA else None, keys=lambda f: ['LEFT'] if foe == 0xB2AA else (['RIGHT'] if f // 160 % 2 else ['LEFT']) + ['B'] * (f % 230 < 30) + ['Y'] * (f % 300 < 20), own=True, hp=hp)   # 隊長機は、自機が左の端に離れている時に大砲を撃つ
+    print('無い', [hex(i) for i in CRASH[foe] if i not in q]); paper([q[i] for i in CRASH[foe] if i in q], name)
+
+
+def slug():
+    """面 6-1：隊長機の大砲の弾（ghslug.png）。砲口の火から離れた所で切る。先に crash B2AA"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, two, u
+    p = Play('/tmp/ghcrash_B2AA.st', 'ghcrash_art'); p.save = lambda *a: None
+    while True:
+        w = p.w(); p.guard(); a = next((a for a in range(0x8C0, 0xE00, 0x40) if u(w, a) == 0xD8D3 and two(w, a + 0x16) < 120), None)
+        if a: paper([sprite(p, a, 16)], 'ghslug'); return
+        t = p.talk(); p.step(t if t is not None else ['LEFT'])
+
+
+if __name__ == '__main__': {'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
