@@ -1601,6 +1601,7 @@ def visage(no, name):
     p = Play('/tmp/ghmanor_3.st', 'ghface'); p.save = lambda *a: None; gunhazard.data[at] = was
     while not p.pages: p.guard(); p.step(p.talk() or [])
     Image.fromarray(p.pages[0][0][7:47, 16:48]).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{name}.png'))
+    p.e.em = None   # エミュレーターは 1 つしか動かせない
 
 
 def manor():
@@ -1620,7 +1621,48 @@ def manor():
             if len(x): dark[y] = np.median(shot[y - 1, x] - base, 0)
     for y, d in dark.items(): on = (far[y, :, :3] == base).all(1); far[y, on, :3] = np.clip(base + d, 0, 255)
     Image.fromarray(far).save(bg + '_far.png')
-    visage(0x1F, 'anita')
     p.e.load(open('/tmp/ghmanor_7.st', 'rb').read()); recolor(p, 'ghspr', 'ghspr2', 336, lambda: (p.guard(), p.step(p.talk() or (['LEFT'] if p.f % 700 < 330 else []))), 1500)
+    p.e.em = None; visage(0x1F, 'anita')
 
-if __name__ == '__main__': {'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+def village():
+    """面 8-2（クスコ村）：グラントの機体（ghgrt.png。歩く 16 コマ）、アニタ（ghanita.png。立つ・歩く 4 枚・身ぶり）、足場の下の砲台（ghstal2.png。面 4-4 の ghstal の色違いで、全部の向き）、グラントの会話の顔、奥の景色（gh_8-2_far.png）。先に ghvillage.py
+    奥の景色は画面に止まっている。地図のままだと実際の画面より 8 行上に出るので、下へずらす"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplant import glide; from ghplay import SUIT, Play, cam, two, u
+    p = Play('/tmp/ghvillage_11.st', 'ghvillage_art'); p.save = lambda *a: None; best = {}; seen = {}
+    for f in range(4200):   # 自機や弾の重ならない姿として、番地ごとに 3 枚のうち、画素のいちばん少ない物を採る
+        p.guard(); t = p.talk(); p.step(t if t is not None else ['B'] if f % 240 < 40 else []); w = p.w(); a = next((q for q in range(0xE80, 0x1340, 0x40) if u(w, q) and u(w, q + 0x30) == 0xC17E), None)
+        if a is None: continue
+        p.put(a + 0x24, 3000); k, x = u(w, a + 8), two(w, a + 0x16)
+        if f % 60 == 0 and f % 240 >= 40: p.put(SUIT + 0x16, 232 if x < 128 else 24)
+        if seen.get(k, 0) >= 3 or not 54 < x < 202 or abs(x - two(w, SUIT + 0x16)) < 66: continue
+        im = sprite(p, a, 56); im = im.transpose(Image.FLIP_LEFT_RIGHT) if u(w, a + 0xA) & 0x4000 else im; n = int((np.array(im)[..., 3] > 0).sum()); seen[k] = seen.get(k, 0) + 1
+        if k not in best or n < best[k][0]: best[k] = (n, im)
+    paper([best[k][1] for k in sorted(best)], 'ghgrt'); print('グラントの姿', [hex(k) for k in sorted(best)])
+    got = {}; p.e.load(open('/tmp/ghvillage_28.st', 'rb').read())   # アニタは人の枠 $0180 にいる。会話の後、自機へ歩み寄る所で写す
+    for f in range(1000):
+        p.guard(); p.step(p.talk() or []); w = p.w(); k = u(w, 0x188)
+        if f > 560 and u(w, 0x1B0) == 0xD7DA and k in ANITA and k not in got and (k != ANITA[0] or f > 690) and 16 < two(w, 0x196) < 240: im = alone(sprite(p, 0x180, 16)); got[k] = im if u(w, 0x18A) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT)
+    paper([got[k] for k in ANITA], 'ghanita')
+    got = {}; p.e.load(open('/tmp/ghvillage_24.st', 'rb').read()); p.still = 0   # 走り回る子供（面 6-4 の ghmihail と同じ絵で、色が違う）。ほかの物と重ならない時に写す
+    while len(got) < 4:
+        p.guard(); p.step(p.talk() or []); w = p.w(); L = [q for q in range(0xE00, 0x1340, 0x40) if u(w, q)]
+        for q in L:
+            if u(w, q + 0x30) == 0xD694 and u(w, q + 8) in KIDS and 16 < two(w, q + 0x16) < 240 and all(abs(two(w, q + 0x16) - two(w, r + 0x16)) > (70 if u(w, r + 0x30) == 0xC17E else 26) for r in L if r != q): im = alone(sprite(p, q, 16)); got.setdefault(u(w, q + 8), im if u(w, q + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT))
+    paper([got[k] for k in KIDS], 'ghkid')
+    p.e.load(open('/tmp/ghvillage_in.st', 'rb').read())
+    for f in range(700): p.guard(); t = p.talk(); (glide(p, 1080, 300, 9) if t is None and f > 240 else None); p.step(t if t is not None else [])
+    a = next(q for q in range(0xE80, 0x1340, 0x40) if u(p.w(), q) and u(p.w(), q + 0x30) == 0xB966 and 40 < two(p.w(), q + 0x16) < 216); s, gun = p.e.save(), []
+    for k in range(16):   # コマ k は、真下から反時計回りに 22.5° ずつ
+        p.e.load(s)
+        for _ in range(4): [p.e.data.memory.assign(0x7E0000 + a + q, '|u1', (128 - 16 * k) % 256) for q in AIM]; p.e.step([])
+        gun.append(alone(sprite(p, a, 40)))
+    for k in range(5, 12): gun[k] = gun[(8 - k) % 16].transpose(Image.FLIP_TOP_BOTTOM)   # 上向きは砲身が画面の上の端に隠れるので、下向きを返す
+    paper(gun, 'ghstal2'); p.e.em = None
+    for no, name in ((0x31, 'grant'), (0x32, 'grant2'), (0x33, 'grant3'), (0x1E, 'anita2')): visage(no, name)
+    f = os.path.join(ROOT, 'bg', 'gh_8-2_far.png'); im = np.array(Image.open(f).convert('RGBA')); Image.fromarray(np.concatenate([np.repeat(im[:1], 8, 0), im[:-8]])).save(f)
+
+
+KIDS = [0xE634, 0xE628, 0xE62E, 0xE634, 0xE63A]   # 子供：立つ・歩く 4 枚
+ANITA = [0xE849, 0xE843, 0xE849, 0xE84F, 0xE855, 0xE874]
+
+if __name__ == '__main__': {'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
