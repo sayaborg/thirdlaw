@@ -989,6 +989,7 @@ function hitEn(en, x, y) { if (isThru(en)) return false; const PS = en.w && en.w
 function boxOver(en, b) { if (isThru(en)) return false; const PS = en.w && en.w.m && PSETS[en.pset || en.type]; return PS ? !!shapeBox(en.w.m, PS, b) : enBoxes(en).some(e => boxMeet([en.x + e[0], en.y + e[1], en.x + e[2], en.y + e[3]], b)); }
 // 機体の当たりの形は 1 つ：胴体（値の組 PS の box と頭の点 head。胴体座標）と、脚（legPose の関節の線に太さ legR を付けた物）。自機も、物理の体を持つ敵も、弾にも触れる物にも同じ形を使う。
 //  胴体の形から：ユーザーの方針 2026-12-16（試作 218）。脚まで：ユーザーの決定 2026-12-22（検証 309 章：原作は 3 作品とも足もとまで当たる。設計の見直し 62）。しゃがむ・跳ぶの姿勢は、関節からそのまま出る
+const firm = m => !inAir(m) && !m.fallen && !m.jump && Math.abs(m.vx) < FIRM, FIRM = 1;   // 止まって立っているか（乗り降り・修理）。FIRM：止まっているとみる速さの上限 m/s【案】
 const inAir = m => m.feet.every(f => f.st === 'AIR');   // 足が全部浮いている（原作の「空中」の印。操縦者が見る）
 function toBody(mm, x, y) { const c = Math.cos(mm.th), s = Math.sin(mm.th), rx = x - mm.x, ry = y - mm.y; return [mm.facing * (c * rx + s * ry), -s * rx + c * ry]; }   // 世界の点を胴体座標（前・上）へ
 function trunkHit(mm, PS, x, y) { const [lx, ly] = toBody(mm, x, y), b = PS.box; return lx > b[0] && lx < b[2] && ly > b[1] && ly < Math.max(b[3], PS.head); }
@@ -1184,7 +1185,7 @@ const preyOf = en => en.hp > 0 && !en.ally && !en.hard && !isThru(en) && !kindOf
 // 照準の先の敵（装置 ENEMY D-ANALYZER）：画面の中で、銃の向きから 32 方向の 1 つ分（11.25 度）の中にいる、いちばん近い物。原作は自動の照準がねらっている敵。試作の照準は手で動かすので、銃の向きで決める【案】
 function aimedAt(w) { const m = w.m, off = en => { const d = Math.atan2(en.y - m.y, en.x - m.x) - m.aim; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); }, far = en => Math.hypot(en.x - m.x, en.y - m.y);
   return w.enemies.filter(en => preyOf(en) && !(w.sight && !w.sight(en)) && off(en) <= Math.PI / 16).reduce((a, en) => a && far(a) <= far(en) ? a : en, null); }
-function seekOf(w, s) { if (!s.own) return w.m; if (s.seek && s.tgt && s.tgt.hp > 0 && w.enemies.includes(s.tgt)) return s.tgt;
+function seekOf(w, s) { if (!s.own) return lureOf(w, s) || w.m; if (s.seek && s.tgt && s.tgt.hp > 0 && w.enemies.includes(s.tgt)) return s.tgt;
   const ok = en => preyOf(en) && !(s.seek && w.sight && !w.sight(en));
   if (s.seek && s.seek.ring) { const R = s.seek.reach * PXM, q = w.enemies.filter(en => ok(en) && Math.abs(en.x - s.x) <= R && Math.abs(en.y - s.y) <= R); return (s.tgt = q.length ? q[s.k % q.length] : null); }
   const J = s.seek ? s.seek.jit * L2_PX : 0, j = () => J ? (rnd(w) * 2 - 1) * J : 0; let best = null, bd = Infinity;
@@ -1376,7 +1377,7 @@ const BOUNCE = { e: 0.83, mu: 0.6 };
 //  弾の重さ（バルカン・ショットガン）：段 1 の威力がそのまま運動エネルギーになる重さ。上の段も同じ口径なので重さは同じで、威力の残りは炸薬とみる【案】（ヴァルケンの VULCAN が、段によらず同じ反動なのと同じ）
 //  熟練度の倍率を掛ける：待ち時間は、数え終わるまでの lag f（無ければ 1）が足される（実：ghmag.py・ghspgap.py）。育成は入れない（docs/GUNHAZARD.md）。段は出撃の前に選ぶ
 const ghFit = T => { const each = (Q, k, f) => Q[k] && { [k]: Q[k].map(f) };
-  return Object.fromEntries(Object.entries(T).map(([k, Q]) => [k, Q.crew ? Q : { ...Q, ...each(Q, 'pw', GHSKILL.pow), ...each(Q, 'drone', GHSKILL.pow), ...each(Q, 'jolt', GHSKILL.pow), ...each(Q, 'mag', GHSKILL.more), ...each(Q, Q.wait ?? 'cd', v => GHSKILL.less(v) + (Q.lag ?? 1)) }])); };
+  return Object.fromEntries(Object.entries(T).map(([k, Q]) => [k, Q.crew ? Q : { ...Q, ...['pw', 'drone', 'jolt', 'lure', 'last'].reduce((o, k) => ({ ...o, ...each(Q, k, GHSKILL.pow) }), {}), ...each(Q, 'mag', GHSKILL.more), ...each(Q, Q.wait ?? 'cd', v => GHSKILL.less(v) + (Q.lag ?? 1)) }])); };
 const GHWPN = ghFit({
   vg: { name: '25mm バルカン', mag: [40, 50, 60, 70, 80], pw: [16, 32, 64, 128, 256], cd: [14, 12, 10, 8, 6], fill: [25, 25, 23, 21, 19], v: [13, 13, 13.25, 13.5, 13.75], art: 'ghvul', shell: 4, bl: ['ghhit', 'ghspark', 'ghspark'], se: '19' },
   sg: { name: '35mm ショットガン', mag: [20, 25, 30, 35, 40], pw: [24, 72, 120, 216, 408], wait: 'rel', cd: [33, 30, 27, 24, 21], rel: [128, 122, 117, 112, 106], v: [13, 13, 13, 13, 13], dirs: [[12, 0, -12], [12, 0, -12], [16, 4, -4, -16], [16, 4, -4, -16], [16, 8, 0, -8, -20]], art: 'ghsg', bl: ['ghhit', 'ghflash', 'ghflash'], se: '1d' },
@@ -1401,7 +1402,9 @@ const GHWPN = ghFit({
   mi: { sub: 1, name: 'マインスプリンクラー', mag: [15, 20, 25, 30, 35], pw: [80, 240, 400, 720, 1360], wait: '', cd: [37, 37, 37, 37, 37], v: [5, 5, 5, 5, 5], lob: 1, lay: { f: [180, 180, 240, 240, 240], art: 'ghminb' }, kg: 8, art: 'ghmina', same: 1, bl: 'ghgren', blast: [14, 14, 14, 14, 14], se: '2b' },   // 床に着いてから f 目に爆発する（段 1 は実、ほかは読）。触れた敵には、その場で爆発する。着いた面に食い込んで止まる【案】（原作は、その場で止まる）。kg【案】
   sk: { sub: 1, name: 'グラウンドシーカー', mag: [40, 40, 40, 40, 40], pw: [48, 96, 192, 384, 768], cd: [28, 26, 24, 22, 20], v: [3, 3, 3, 3, 3], lob: 1, run: { r: 4, v: 3 }, life: 360, kg: 40, art: 'ghseek', same: 1, bl: ['ghfire', 'ghhit', 'ghhit'], se: '2b' },   // 車輪の付いたミサイル。床に着くと、噴いて面に沿って run.v px／f で走り、45°より急な面にぶつかると爆発する【案】（原作は、壁を登って越える）。r（車輪までの半径 px）・kg【案】
   fb: { sub: 1, name: 'ファイアーバーナー', mag: [100, 90, 80, 70, 60], pw: [24, 48, 96, 192, 384], wait: '', cd: [5, 5, 5, 5, 6], v: [2.75, 2.75, 2.75, 2.75, 2.75], life: 17, flow: 1, kg: 0.5, art: 'ghflam', same: 1, bl: ['ghfire', 'ghglow', 'ghglow'], se: '2d' },   // 燃える霧を短く吹く。面に当たると、面に沿って流れる（flowOn）。続けて撃つと 5 f おき・17 f で消える（実）。kg【案】
-  dr: { sub: 1, name: 'ワイアレスガンポッド', mag: [8, 10, 12, 14, 16], pw: [24, 48, 96, 192, 384], cd: Array(5).fill(1), v: [2, 2, 2, 2, 2], drone: [960, 1080, 1200, 1320, 1440], from: 'top', kg: 2, art: 'ghdroneb', same: 1, bl: ['ghflash', 'ghhit', 'ghhit'], se: '2b', seShot: '34' },   // 銃を積んで飛ぶ小型の無人機を上へ放す（下の POD）。drone：飛んでいられる f で、そのまま耐久（読＋実：ghpod.py）。押すたびに 1 機。v・kg・bl・seShot は、無人機が撃つ弾の物。kg【案】：遅い擲弾なので反動は小さく、威力は炸薬とみる
+  dr: { sub: 1, name: 'ワイアレスガンポッド', mag: [8, 10, 12, 14, 16], pw: [24, 48, 96, 192, 384], cd: Array(5).fill(1), v: [2, 2, 2, 2, 2], drone: [960, 1080, 1200, 1320, 1440], out: podOut, max: 2, kg: 2, art: 'ghdroneb', same: 1, bl: ['ghflash', 'ghhit', 'ghhit'], se: '2b', seShot: '34' },   // 銃を積んで飛ぶ小型の無人機を上へ放す（下の POD。同時に 2 機まで）。drone：飛んでいられる f で、そのまま耐久（読＋実：ghpod.py）。押すたびに 1 機。v・kg・bl・seShot は、無人機が撃つ弾の物。kg【案】：遅い擲弾なので反動は小さく、威力は炸薬とみる
+  dc: { sub: 1, name: 'デコイ', mag: [15, 15, 15, 15, 15], pw: [96, 192, 384, 768, 1536], cd: Array(5).fill(1), out: decoyOut, lure: [720, 840, 960, 1080, 960], se: '2b' },   // pw：囮の耐久。下の DECOY
+  rp: { sub: 1, name: 'リペアフィールド', mag: [1, 2, 2, 3, 4], pw: Array(5).fill(0), cd: Array(5).fill(1), out: swarmOut, heal: [1, 2, 6, 12, 32], last: [1000, 1000, 666, 666, 500], se: '32' },   // 下の SWARM
   // arc：放電。照準から cone（1/256 周。段ごと）の内に居る敵へ走り、撃つ間つながる。gap f に 1 回、傷を与えて弾が減る。間に地形があれば届かない【案】（原作は抜ける）
   sp: { sub: 1, name: 'スパークショット', mag: [150, 210, 240, 270, 300], pw: [8, 20, 48, 120, 296], wait: '', gap: 8, arc: [16, 19, 22, 25, 28], art: 'ghsps', hum: '22' },
   // jolt：刺さった電極が、この f の間、電流で操縦を止める（下の joltOn）。傷は無い（実）
@@ -1409,25 +1412,48 @@ const GHWPN = ghFit({
   // 腕の武器（arm）。撃たずに、機体の表 GHBODY の swing の動きで殴る。押すたびに 1 回（押し続けても 1 回）。弾の数は限りなし。拳の広さは ±r px（$C2:FC40）、1 回に 1 体（$C1:DC91）。seH：当たった音
   //  押す勢いと、殴った側の押し返しは、3 作品の PUNCH と同じ（欄 punch → VWPN.puImp）。原作は相手を横 2・上 2 px/f で飛ばし、間の時間をゆっくりにする（実）
   hn: { sub: 1, arm: 1, name: 'ハードナックル', mag: Array(5).fill(Infinity), pw: [44, 88, 176, 352, 704], r: 4, bl: 'ghknock', se: '26', seH: '27' } });
-// 特殊武器ワイアレスガンポッドの無人機（$C1:BBFB・BC63・$C4:31C3。読＋実：ghpod.py）。噴いて宙に浮き、持ち主のまわりを飛んで、画面の中の敵を撃つ。種類の表 KINDS の ghdrone で、味方の物 ally として w.enemies に居る（敵の弾が当たる）
-//  max 同時に飛べる数、toss 放す速さ px／f、acc 重さを支えたうえで速さを変える力 px／f²（原作の上がる間の減速。原作の寄る時は限りが無いが、ここではこの力まで。約 7.6 G で、ホーミングミサイルの噴射より弱い）、lag 行く先への寄り方（速さの目標 ＝ 残り ÷ lag）
-//  beat f ごとに、行く先を [左, 右]・[低い, 高い]（持ち主のまん中から px）の中からくじで選び直し、向きがそろっていれば撃つ。持ち主がしゃがむ間は、銃の側の low に並ぶ（何機目かで決まる）。turn 1 f に回る角（1/256 周）、warn 耐久がこの割合を切ると点滅する
-//  地形は抜けない【案】（原作は抜ける）。kg・box【案】（ミサイルと同じ重さ、絵と同じ大きさ）
-const POD = { max: 2, toss: 5, acc: 0x2600 / 65536, lag: 16, beat: 32, x: [-32, 32], y: [17, 144], low: [[28, 0], [28, -13]], turn: 8, warn: 1 / 8, kg: 40, box: [8, 8] };
+// 放して使う特殊武器（武器の行の欄 out：出す関数。押すたびに 1 つ、max 同時に出せる数）。種類の表 KINDS の物で、味方の物 ally として w.enemies に居る
+// 宙に浮く物の共通の形：放した速さで昇り、上がりきった所で噴いて止まる（up が 0 になる）。その後は、行く先 go へ寄る
+//  acc 重さを支えたうえで速さを変える力 px／f²（原作の上がる間の減速。原作の寄る時は限りが無いが、ここではこの力まで。約 7.6 G で、ホーミングミサイルの噴射より弱い）、lag 行く先への寄り方（速さの目標 ＝ 残り ÷ lag）、kg・box【案】（ミサイルと同じ重さ、絵と同じ大きさ）
+//  地形は抜けない【案】（原作は抜ける）
+const HOVER = { acc: 0x2600 / 65536, lag: 16, kg: 40, box: [8, 8] };
+const ghHp = (w, n) => n * GAME_U.g.hit * DMGJ / w.dmgJ;   // ガンハザードの耐久 n を、今の作品の単位に
+function release(w, m, Q, L, [x, y], [vx, vy], hp, o) { const v = pxf(1, GAME_U.g.px); impulse(m, x, y, -vx * v * HOVER.kg, -vy * v * HOVER.kg); armOut(m, Q.se);
+  w.enemies.push({ ally: 1, own: 1, mom: m, Q, L, hp, hp0: hp, hb: pxBoxes(HOVER.box, GAME_U.g.px), pointKg: HOVER.kg, x, y, vx: m.vx / v + vx, vy: -m.vy / v - vy, n: 0, up: 1, go: null, col: '#9a9aa8', ...o }); }
+function stepHover(e, dt) { const K = HOVER, px = GAME_U.g.px, f = 60 * dt, v = pxf(1, px);
+  if (e.up) { e.vy += K.acc * f; if (e.vy >= 0) { e.up = 0; e.go = [e.x, e.y]; } }
+  if (e.go) { let ax = (e.go[0] - e.x) / px / K.lag - e.vx, ay = (e.y - e.go[1]) / px / K.lag - e.vy; const L = Math.hypot(ax, ay), k = Math.min(f / 2, L ? K.acc * f / L : 0); e.vx += ax * k; e.vy += ay * k; }
+  const x = e.x + e.vx * v * dt, y = e.y - e.vy * v * dt; if (solidAt(x, e.y)) e.vx = 0; else e.x = x; if (solidAt(e.x, y)) e.vy = 0; else e.y = y; }
+// ワイアレスガンポッドの無人機（$C1:BBFB・BC63・$C4:31C3。読＋実：ghpod.py）。持ち主のまわりを飛んで、画面の中の敵を撃つ
+//  toss 上へ放す速さ px／f。beat f ごとに、行く先を [左, 右]・[低い, 高い]（持ち主のまん中から px）の中からくじで選び直し、向きがそろっていれば撃つ。持ち主がしゃがむ間は、銃の側の low に並ぶ（何機目かで決まる）。turn 1 f に回る角（1/256 周）、warn 耐久がこの割合を切ると点滅する
+const POD = { toss: 5, beat: 32, x: [-32, 32], y: [17, 144], low: [[28, 0], [28, -13]], turn: 8, warn: 1 / 8 };
 const podsOf = (w, m) => w.enemies.filter(e => e.type === 'ghdrone' && e.mom === m && e.hp > 0);
-function podOut(w, m, Q, L, x, y) { const n = Q.drone[L] * GAME_U.g.hit * DMGJ / w.dmgJ, i = podsOf(w, m).some(e => e.i === 0) ? 1 : 0;
-  w.enemies.push({ type: 'ghdrone', vart: 'shot_ghdrone', ally: 1, own: 1, mom: m, i, Q, L, hp: n, hp0: n, wear: n / Q.drone[L], hb: pxBoxes(POD.box, GAME_U.g.px), pointKg: POD.kg, x, y, vx: m.vx / pxf(1, GAME_U.g.px), vy: -POD.toss - m.vy / pxf(1, GAME_U.g.px), n: 0, up: 1, go: null, artAng: Math.PI / 2, seek: SEEK.g, k: 0, col: '#9a9aa8' }); }
-function stepPod(w, e, dt) { const K = POD, px = GAME_U.g.px, m = e.mom, c = clockOf(w), f = 60 * dt, v = pxf(1, px);
+function podOut(w, m, fr, Q, L) { const n = ghHp(w, Q.drone[L]); release(w, m, Q, L, fr.loc([0, m.P.head]), [0, POD.toss], n, { type: 'ghdrone', vart: 'shot_ghdrone', i: podsOf(w, m).some(e => e.i === 0) ? 1 : 0, wear: n / Q.drone[L], artAng: Math.PI / 2, seek: SEEK.g, k: 0 }); }
+function stepPod(w, e, dt) { const K = POD, px = GAME_U.g.px, m = e.mom, c = clockOf(w);
   let t = null, set = false; if (c !== e.c) { e.c = c; e.n++; e.hp -= e.wear; e.hide = e.hp < e.hp0 * K.warn && e.n & 2 ? 1 : 0; if (e.hp <= 0) { e.hide = 0; felled(w, e); return; }
     if (!e.up) { t = seekOf(w, e); if (t) { const d = wrap(Math.atan2(t.y + (t.cy || 0) - e.y, t.x - e.x) - e.artAng), a = K.turn * Math.PI / 128; e.artAng += clamp(d, -a, a); set = Math.abs(d) <= a; }
       const beat = e.n % K.beat === 0, at = m.wv.low ? [K.low[e.i][0] * m.facing, K.low[e.i][1]] : beat && [K.x, K.y].map(([a, b]) => a + rnd(w) * (b - a)); if (at) e.go = [m.x + at[0] * px, m.y + at[1] * px];
       if (beat && set && shotRoom(w, true)) podFire(w, e); } }
-  if (e.up) { e.vy += K.acc * f; if (e.vy >= 0) { e.up = 0; e.go = [e.x, e.y]; } }
-  if (e.go) { let ax = (e.go[0] - e.x) / px / K.lag - e.vx, ay = (e.y - e.go[1]) / px / K.lag - e.vy; const L = Math.hypot(ax, ay), k = Math.min(f / 2, L ? K.acc * f / L : 0); e.vx += ax * k; e.vy += ay * k; }
-  const x = e.x + e.vx * v * dt, y = e.y - e.vy * v * dt; if (solidAt(x, e.y)) e.vx = 0; else e.x = x; if (solidAt(e.x, y)) e.vy = 0; else e.y = y; }
-function podFire(w, e) { const { Q, L } = e, V = pxf(1, GAME_U.g.px), v = Q.v[L] * V, dx = Math.cos(e.artAng), dy = Math.sin(e.artAng), r = POD.box[0] * GAME_U.g.px, p = Q.kg * v, x = e.x + dx * r, y = e.y + dy * r;
-  w.shots.push({ x, y, vx: dx * v, vy: dy * v, life: 8, big: 0, own: 1, art: Q.art, wd: Q.pw[L], lv: L, bl: Q.bl, p }); e.vx -= dx * p / POD.kg / V; e.vy += dy * p / POD.kg / V; muzLit(w, x, y, 'ghmuz'); armOut(e.mom, Q.seShot); }
+  stepHover(e, dt); }
+function podFire(w, e) { const { Q, L } = e, V = pxf(1, GAME_U.g.px), v = Q.v[L] * V, dx = Math.cos(e.artAng), dy = Math.sin(e.artAng), r = HOVER.box[0] * GAME_U.g.px, p = Q.kg * v, x = e.x + dx * r, y = e.y + dy * r;
+  w.shots.push({ x, y, vx: dx * v, vy: dy * v, life: 8, big: 0, own: 1, art: Q.art, wd: Q.pw[L], lv: L, bl: Q.bl, p }); e.vx -= dx * p / HOVER.kg / V; e.vy += dy * p / HOVER.kg / V; muzLit(w, x, y, 'ghmuz'); armOut(e.mom, Q.seShot); }
 KINDS.ghdrone = { form: 'body', step: stepPod, box: pxBox([-8, 16, -8, 16], PXM), barY: 10 };
+// デコイ（$C1:BE08・BE28・C423。読＋実：弧・続く長さ）：噴いて宙に浮き、強い熱と電波を出して、機体に見せかける。浮いている間、敵の照準と誘導弾は、自機でなくこれを狙う【案】（原作は、飛んでいる敵の弾を引き寄せる。真っすぐ飛ぶ弾を曲げる力は無いので、狙う側をだます形にした）
+//  toss 放す速さ［前, 上］px／f。lure（武器の行）浮いていられる f。尽きると噴射が止まって落ちる。fr：1 f ごとの絵（0 本体、1・2 光）
+const DECOY = { toss: [3, 5], fr: [1, 0, 2, 0], se: '30' };
+const lureOf = (w, q) => w.enemies.reduce((a, e) => e.type !== 'ghdecoy' || e.up || !(e.hp > 0) || a && Math.hypot(a.x - q.x, a.y - q.y) <= Math.hypot(e.x - q.x, e.y - q.y) ? a : e, null);
+function decoyOut(w, m, fr, Q, L) { release(w, m, Q, L, [m.x, m.y], [DECOY.toss[0] * m.facing, DECOY.toss[1]], ghHp(w, Q.pw[L]), { type: 'ghdecoy', pic: 'ghdcy', fr: 0 }); }
+function stepDecoy(w, e, dt) { const c = clockOf(w), v = pxf(1, GAME_U.g.px); if (c !== e.c && !e.up) { if (!e.n) armOut(e.mom, DECOY.se); e.n++; e.fr = DECOY.fr[e.n % 4]; if (e.n > e.Q.lure[e.L]) { e.hp = 0; e.fr = 0; wreckOf(w, e, e.vx * v, -e.vy * v); return; } } e.c = c; stepHover(e, dt); }
+KINDS.ghdecoy = { form: 'body', step: stepDecoy, box: pxBox([-8, 16, -8, 16], PXM), barY: 10 };
+// リペアフィールド（$C1:BE9D・03C1。読＋実）：溶接の道具を積んだ、ごく小さい無人機の群れ【案】。放した所に留まり、その中で止まって立っている自機か味方の機体 1 体を、beat f に 1 回、heal ずつ直す（原作は動いていても戻る。直すのは機体だけで、人には効かない）。last（武器の行）電池の続く f
+//  near 群れの届く広さ px（機体のまん中まで）。fr：1 f ごとの絵（0〜2 輪、3 溶接の光、4 無し）、spark f ごとに、直している所へ火花が出る
+const SWARM = { near: 24, beat: 2, spark: 8 };
+function swarmOut(w, m, fr, Q, L) { armOut(m, Q.se); w.enemies.push({ type: 'ghswarm', pic: 'ghrep', fr: 0, fore: 1, ally: 1, own: 1, thru: 1, hard: 1, hp: 1, hp0: 1, x: m.x, y: m.y, vx: 0, vy: 0, n: 0, Q, L }); }
+function stepSwarm(w, e) { const K = SWARM, c = clockOf(w), px = GAME_U.g.px; if (c === e.c) return; e.c = c; const n = e.n++; e.fr = [Math.floor(n / 4) % 3, 4, Math.floor(n / 4) % 3, 3][n % 4]; if (n >= e.Q.last[e.L]) { e.hp = 0; return; } if (n % K.beat) return;
+  const here = m => firm(m) && !m.crew && Math.abs(m.x - e.x) < K.near * px && Math.abs(m.y - e.y) < K.near * px, q = [w.m, ...w.enemies.filter(q => q.ally && q.w && q.hp > 0 && q.hp < q.hp0)].find(q => q === w.m ? q.hp > 0 && q.hp < q.hpMax && here(q) : here(q.w.m)); if (!q) return;
+  const h = ghHp(w, e.Q.heal[e.L]); if (q === w.m) q.hp = Math.min(q.hpMax, q.hp + h * w.dmgJ); else q.hp = Math.min(q.hp0, q.hp + h);
+  if (n % K.spark === 0) blastAdd(w, 'ghspark', e.x + (rnd(w) - 0.5) * K.near * px, e.y + (rnd(w) - 0.5) * K.near * px); }
+KINDS.ghswarm = { form: 'body', step: stepSwarm, box: pxBox([-16, 32, -16, 32], PXM), barY: 20 };
 const ghWpn = id => [GHWPN[id.slice(0, 2)], id[2] - 1];   // 武器の名前（種類 ＋ 段。'vg1' など）→ [行, 段 0〜4]
 // 遠くの砲からの弾（支援砲撃）：画面の外の左上から、45°で真っすぐ落ちて来る（読 $C4:400C。威力は表 $E5:FE05）。callFrom：的 (x, y) へ届く弾の出る所。途中に地形があれば届かないので null。view：画面の [左, 上]（m）
 function callFrom(x, y, view) { const n = Math.max(0, Math.min(x - view[0], view[1] - y)) + 1; for (let d = 0.5; d < n; d += 0.25) if (solidAt(x - d, y + d)) return null; return [x - n, y + n]; }
@@ -1435,9 +1461,11 @@ function callShot(w, id, [x, y]) { const [Q, L] = ghWpn(id), v = pxf(Q.v[L], GAM
 const ghKg = Q => Q.kg || 2 * Q.pw[0] * GAME_U.g.hit * DMGJ / pxf(Q.v[0], GAME_U.g.px) ** 2;
 // 自機の盾 4 種（主記憶 $7E7547。読＋実）：size 0 短い・1 長い（板は機体の表 GHBODY の plate）、fast 1 構えるのが速い（機体の表の guardF）。耐久は無く、止めた弾の傷は 0。原作は構える間、止まる。ここでは動ける（K の決定 2026-11-29。3 作品と同じ）
 const GHSHIELD = { sh1: { name: 'シールド（短い）', size: 0, fast: 0 }, sh2: { name: 'シールド（長い）', size: 1, fast: 0 }, sh3: { name: 'シールド（短い・速い）', size: 0, fast: 1 }, sh4: { name: 'シールド（長い・速い）', size: 1, fast: 1 } };
+// アーマープレート（特殊武器の欄に入れる品。耐久の計算は $C4:0CAB。読）：機体に付ける板。耐久 hp を足す。重さは、増えた耐久の割合の 1/8（レイノスの ARMOR と同じ割合。LARMOR の mass）【案】。原作に重さは無い
+const GHPLATE = Object.fromEntries([96, 192, 384, 768, 1536].map((hp, i) => ['pl' + (i + 1), { name: 'アーマープレート ' + (i + 1), hp }])), PLATE_KG = 1 / 8;
 // 殴っている機体の、今の動きの行（機体の表 swing）。殴っていなければ null
 const ghSwing = m => { const q = m.wv?.kit === 'g' && m.wv.ws.find(q => q.sw != null); if (!q) return null; let f = Math.floor(q.sw * 60 + 1e-6); return m.P.swing.find(r => (f -= r[0]) < 0) || null; };
-function ghArms(gear = ['vg1']) { const slots = gear.filter(id => id && !GHSHIELD[id]), sh = GHSHIELD[gear.find(id => GHSHIELD[id])]; return { kit: 'g', slots, sh: sh ? { ...sh, hp: Infinity } : { hp: 0 }, cur: 0, use: 0, ws: slots.map(id => { const [Q, L] = ghWpn(id); return { n: Q.mag[L], cd: 0, rel: 0, back: 0 }; }) }; }
+function ghArms(gear = ['vg1'], base = 0) { const slots = gear.filter(id => id && !GHSHIELD[id] && !GHPLATE[id]), sh = GHSHIELD[gear.find(id => GHSHIELD[id])], more = base && gear.reduce((n, id) => n + (GHPLATE[id] ? GHPLATE[id].hp : 0), 0) / base; return { kit: 'g', fit: { hp: 1 + more, load: 1 + more * PLATE_KG }, slots, sh: sh ? { ...sh, hp: Infinity } : { hp: 0 }, cur: 0, use: 0, ws: slots.map(id => { const [Q, L] = ghWpn(id); return { n: Q.mag[L], cd: 0, rel: 0, back: 0 }; }) }; }
 const keMG = () => 0.5 * MG.j * MG.v;   // バルカン 1 発の運動エネルギー [J]（47.0 kJ）。3 作の武器のエネルギーの物差し（試作 182）
 //  反動（試作 182。ユーザーの決定 2026-12-04：威力は弾の運動エネルギーで決める。J で比べ、ゲームの数への換算は最後）
 //   弾の運動エネルギー ＝ 原作の威力 × バルカン 1 発の運動エネルギー（威力 1 ＝ バルカンの威力 18 として）。反動の力積 ＝ 2 × 運動エネルギー ÷ 弾の速さ（運動量の保存）。散弾は 3 発ぶん
@@ -2214,7 +2242,7 @@ const KITS = {
       const each = f => A_.ws.forEach((q, i) => f(q, ...ghWpn(A_.slots[i])));   // 間・込め直し・補充は、持っていない方の武器でも進む（原作は主武器と特殊武器を別のボタンで撃つ）
       each((q, R, l) => { q.cd -= dt; if (R.rel && q.n <= 0 && dueOut(q, 'rel', dt)) q.n = R.mag[l]; });
       const press = inp.fire && !A_.pf; A_.pf = !!inp.fire; A_.low = !!inp.crouch;
-      const want = inp.fire && a.n > 0, on = want && a.cd < HALF_F && (Q.drone ? press && podsOf(w, m).length < POD.max : Q.gap || shotRoom(w, true)) && (!Q.salvo || press && !w.shots.some(q => q.own && q.salvo)); if (Q.hum && Q.se && a.lit && !want) armOut(m, Q.se); a.lit = want;   // lit：光が出ているか。消えた時に終わりの音
+      const want = inp.fire && a.n > 0, on = want && a.cd < HALF_F && (Q.out ? press && !(podsOf(w, m).length >= Q.max) : Q.gap || shotRoom(w, true)) && (!Q.salvo || press && !w.shots.some(q => q.own && q.salvo)); if (Q.hum && Q.se && a.lit && !want) armOut(m, Q.se); a.lit = want;   // lit：光が出ているか。消えた時に終わりの音
       each((q, R, l) => { if (R.fill && !(want && q === a) && q.n < R.mag[l] && (q.back += dt) >= R.fill[l] * F - HALF_F) { q.back = 0; q.n++; } });
       const fist = A_.ws.find(q => q.sw != null);
       if (fist) { if ((fist.sw += dt) >= P.swing.reduce((t, r) => t + r[0], 0) * F - HALF_F) fist.sw = null; return; }   // 殴っている間は、ほかの武器を撃てない
@@ -2227,7 +2255,7 @@ const KITS = {
         const [[en, len] = []] = beamCast(w, m, fr, laserEnd(w), Q.art + (L + 1), 0, Q.r[L] * px, undefined, true), [, , x, y] = m.beam.p;
         if (now - (a.beat ?? -Q.gap) >= Q.gap && (en || solidAt(x, y))) { a.beat = now; if (en && !en.hard) harmEn(w, en, enDmg(w, { wd: len ? pw : pw / 4, lv: L, eJ: kitJ(m) }, en)); blastAdd(w, Q.bl[!en ? 1 : len ? 0 : 2], x, y); } }
       if (!on) return; a.shot = 1; a.cd = Q.cd[L] * F; a.back = 0; if (--a.n <= 0 && Q.rel) a.rel = Q.rel[L] * F + dt; m.ev.push('mg'); if (Q.gap) return;
-      if (Q.drone) { const [x, y] = fr.loc([0, P.head]); podOut(w, m, Q, L, x, y); impulse(m, x, y, 0, -POD.kg * pxf(POD.toss, px)); armOut(m, Q.se); return; }
+      if (Q.out) { Q.out(w, m, fr, Q, L); return; }
       // lob：山なりに落ちる弾。出る速さを airK 倍にして、本物の重力で原作と同じ弧を描く。fall：原作では落ちない弾を、速さはそのままで、本物の重力で落とす
       const lob = !!Q.lob, Y = Q.fly, v = pxf(Q.v[L], px) * (lob ? airK() : 1), p = Y ? 0 : ghKg(Q) * v, dirs = (Q.dirs ? Q.dirs[L] : [0]).slice(0, shotFree(w, true)), turn = Y && Y.turn && Y.turn[L] * Math.PI / 128;
       const [x, y] = Q.from === 'body' ? [m.x, m.y] : Q.from === 'top' ? fr.loc([0, P.head]) : fr.muz, to = Q.way === 'front' ? (m.facing > 0 ? 0 : Math.PI) : Q.way === 'up' ? Math.PI / 2 : m.aim;
@@ -3739,5 +3767,5 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
   CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, mkOf, PDEF, VK_WALK,
-  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, ghWpn, ghArms, callFrom, callShot, casing, footPuff, clearField, dieStep, trunkM, subSlots, origY,
+  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, GHPLATE, ghWpn, ghArms, lureOf, firm, callFrom, callShot, casing, footPuff, clearField, dieStep, trunkM, subSlots, origY,
 };
