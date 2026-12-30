@@ -1735,4 +1735,37 @@ BISHOP = [0xAE2D, 0xAE50, 0xAE73, 0xAE96, 0xAEB9]
 KIDS = [0xE634, 0xE628, 0xE62E, 0xE634, 0xE63A]   # 子供：立つ・歩く 4 枚
 ANITA = [0xE849, 0xE843, 0xE849, 0xE84F, 0xE855, 0xE874]
 
-if __name__ == '__main__': {'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+def chase():
+    """面 8-5：ナイトゴーント（ghgaunt.png）、市長の脱出艇（ghescap.png）、ソサエティのナンバー5 の機体（ghfive.png）、砲台が壊れた後の輸送機の 3 か所（ghbow・ghfin・ghaft）、手前を流れる雲（ghcloud.png）、輸送機の地図と空（gh_8-5*.png）、会話の顔。先に ghchase.py"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); import bg; import gunhazard_field as F; from ghplay import SUIT, Play, two, u
+    p = Play('/tmp/ghchase_10.st', 'ghchase_art'); p.save = lambda *a: None; best = {}
+    for f in range(520):   # 自機は左の上に置く。砲を起こした姿は画面の外でしか出ないので、まん中へ寄せる
+        w = p.w(); a = next((a for a in range(0xE40, 0x1340, 0x40) if u(w, a) and u(w, a + 0x30) == 0xC0F4), None); k = u(w, a + 8)
+        if 70 < two(w, a + 0x16) < 186:
+            im = alone(sprite(p, a, 64, True)); m = int((np.array(im)[..., 3] > 0).sum())
+            if m > 900 and (k not in best or m < best[k][0]): best[k] = m, im
+        p.put(a + 0x24, 20000); p.put(SUIT + 0x16, 20); p.put(SUIT + 0x1A, 44); p.guard()
+        if k != GAUNT[0]: p.put(a + 0x16, 128)
+        p.step(p.talk() or [])
+    print({hex(k): v[0] for k, v in best.items()}); paper([best[k][1] for k in GAUNT], 'ghgaunt')
+    for state, foe, n, name, at in (('/tmp/ghchase_36.st', 0xD8A2, 40, 'ghescap', (230, 190)), ('/tmp/ghchase_45.st', 0xC308, 56, 'ghfive', (230, 190))):
+        p.e.load(open(state, 'rb').read()); p.e.step([]); got = {}
+        for f in range(330):
+            w = p.w(); a = next((a for a in range(0xE40, 0x1340, 0x40) if u(w, a) and u(w, a + 0x30) == foe), None)
+            if a and n < two(w, a + 0x16) < 160 and n < two(w, a + 0x1A) < 220 - n: im = alone(sprite(p, a, n, True)); im = im if u(w, a + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT); q = got.setdefault(im.tobytes(), [0, im]); q[0] += 1
+            for o, v in zip((0x16, 0x1A), at): p.put(SUIT + o, v)
+            p.guard(); p.step(p.talk() or [])
+        paper([max(got.values(), key=lambda q: q[0])[1]], name)
+    maps = []
+    for state in ('/tmp/ghchase_10.st', '/tmp/ghchase_36.st'): p.e.load(open(state, 'rb').read()); p.e.step([]); ram = np.frombuffer(bytes(p.w()), np.uint8); maps.append(Image.fromarray(F.picture(p.e.save(), ram, F.parts(ram))))
+    out = os.path.join(ROOT, 'bg', 'gh_8-5'); maps[0].save(out + '.png'); Image.fromarray(bg.bgmap(p.e.save(), 1)[0]).crop((0, 0, 256, 256)).save(out + '_far.png'); veil(p.e.save(), 'ghcloud')
+    for name, box in WRECKED.items(): maps[1].crop(box).save(os.path.join(OUT, name + '.png'))
+    d = np.argwhere((np.array(maps[0]) != np.array(maps[1])).any(2)); print('壊れて替わる所', {n: [int(v) for v in (*q.min(0)[::-1], *(q.max(0) + 1)[::-1])] for n, q in (('nose', d[d[:, 1] < 780]), ('fin', d[(d[:, 1] >= 780) & (d[:, 0] > 250)]), ('tail', d[(d[:, 1] >= 780) & (d[:, 0] <= 250)])) if len(q)})
+    p.e.em = None
+    for no, name in ((0x55, 'five'), (0x6E, 'pilot5')): visage(no, name)
+
+
+GAUNT = [0xE17F, 0xE1C8, 0xE219, 0xE26A, 0xE2BB]   # 砲を下ろした姿と、起こす 4 枚
+WRECKED = {'ghbow': (592, 176, 720, 288), 'ghfin': (832, 288, 896, 336), 'ghaft': (912, 176, 976, 224)}   # 輸送機の、砲台ごとに壊れる所（地図の px）
+
+if __name__ == '__main__': {'chase': chase, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()

@@ -45,11 +45,12 @@ const BRAIN = (function () {
     dirX(b) { b.go = 1; }, toward(b, o) { b.dir = Math.sign(o.tx - o.x) || b.dir; }, leap(b) { b.go = 1; }, lift() {},   // lift：定義の跳ぶ速さの代わりに、この速さで真上へ跳ぶ（読 $C1:ED35）。横は歩く速さのまま
     goal(b, o, v) { b.goal = s16(v); }, goalAny(b, o) { b.goal = o.dice(256); },
     range(b, o, far, slack) { b.goal = Math.max(16, Math.min(240, o.tx + (o.tx > o.x ? -far : far))); return head(b, o, b.goal) < slack ? 0 : STAY; },
-    reach(b, o, n = 8, test, v) { const now = SEEN[test] && SEEN[test](o, s16(v)), here = head(b, o, b.goal) <= n; if (test !== PHASE) return now || here ? 0 : STAY; b.go = now || !here ? 1 : 0; return now ? 0 : STAY; },   // test：行き先に着く前でも、これが成り立てば次へ（読 $C1:F372）。段を待つ PHASE は、着いたらそこに居て、段が来るまで次へ移らない（測：面 7-4 の戦車）
+    // 目標へ動く。着けば次へ。test：これが成り立つまでは、着いてもそこで止まって待ち、次へ移らない（読 $C1:F372）
+    reach(b, o, n = 8, test, v) { const here = head(b, o, b.goal) <= n; if (!test) { b.go = 1; return here ? 0 : STAY; } const now = SEEN[test](o, s16(v), b); b.go = now || !here ? 1 : 0; return now ? 0 : STAY; },
     reachAt(b, o, n) { const gap = b.goal - o.cam - o.x; if (b.f === 1) b.side = Math.sign(gap); b.dir = Math.sign(gap) || b.dir; return Math.abs(gap) < n || Math.sign(gap) !== b.side ? 0 : STAY; },   // 目標が、画面ではなく世界の横 px の時（読 $C1:F315）。通りすぎても着いたと見る
     beside(b, o, far, n) { b.goal = o.tx + (o.tx > o.x ? -far : far); return head(b, o, b.goal) < n ? 0 : STAY; },   // 相手の、自分に近い側の far px 横まで寄る（読 $C1:F1AF）
     near(b, o) { const x = Math.abs(o.tx - o.x); return x >= NEAR[0] && x < NEAR[1] && Math.abs(o.ty - o.y) < NEAR[2] ? 0 : STAY; },   // 相手がすぐそばへ来るまで待つ（読 $C1:F1DE）
-    reachIn: (b, o, n) => (b.f >= n || head(b, o, b.goal) <= 8 ? 0 : STAY),
+    reachIn(b, o, n) { const now = b.f >= n; b.go = now || head(b, o, b.goal) > 8 ? 1 : 0; return now ? 0 : STAY; },   // 目標の辺りに n f 居る。早く着いても、そこで止まって待つ（読 $C1:F3D3。測：面 8-5 のボス）
     sway(b, o, n) { if (!(b.f - 1 & 8)) b.goal = o.tx - o.tface * n; return head(b, o, b.goal) < 16 ? 0 : STAY; },   // 相手の後ろへ回りこむ
     auto(b) { b.auto[0] = 1; }, cease(b) { b.auto[0] = 0; }, auto2(b) { b.auto[1] = 1; }, cease2(b) { b.auto[1] = 0; },
     set(b, o, v) { mark(b, v, 1); if (v & 0x8000) o.shoot(0); if (v & 0x4000) o.shoot(1); }, unset(b, o, v) { mark(b, v, 0); }, level(b, o, v) { b.level = (v & 255) * 4 - 768; },   // 欄 $2E：0200・0100 は撃ち続ける（主・副）、8000・4000 は 1 発（主・副）。level：床から浮く高さ px（$C1:EC61）
@@ -84,7 +85,7 @@ const BRAIN = (function () {
     rank: (b, o, id) => { if (o.over) return swap(b, id); }, script: (b, o, id) => swap(b, id), goto: (b, o, at) => go(b, at),   // rank：自機の主武器の段が、この敵の段より上なら、強い脚本に替わる（読 $C1:F089）
     lot(b, o, ...L) { let r = o.dice(256); for (const [t, at] of L) if ((r -= t) < 0) return go(b, at); } };
   const PHASE = 0xF3BE, NEAR = [8, 72, 40];   // near：横の近い・遠い限りと、縦の限り px
-  const SEEN = { 0xF398: (o, v) => o.at + o.cam < v, 0xF3A5: (o, v) => o.at + o.cam >= v, 0xF3C5: (o, v) => o.sy >= v && o.sy < 192, [PHASE]: (o, v) => o.phase >= v };   // reach の test：面の横が v より左・右、画面の縦が v〜192
+  const SEEN = { 0xF398: (o, v) => o.at + o.cam < v, 0xF3A5: (o, v) => o.at + o.cam >= v, 0xF3C5: (o, v) => o.sy >= v && o.sy < 192, 0xF3B2: () => false, 0xF3B4: (o, v, b) => b.f >= v, 0xF3BE: (o, v) => o.phase >= v };   // reach の test：面の横が v より左・右、画面の縦が v〜192、いつまでも成り立たない（割りこみで抜ける）、v f たつ、面の段が v
   const list = b => B.scripts[b.id || b.back.id][2][b.at];
   function think(b, o) {
     let n = 0; if (b.id) for (let L = B.scripts[b.id][1], i = 0; i < L.length;) { if (++n >= b.till) break; const [op, ...a] = L[i++]; if (!COND[op](b, o, ...a)) { i++; continue; }
