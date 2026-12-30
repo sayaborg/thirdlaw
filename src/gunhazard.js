@@ -24,36 +24,38 @@ const GH = (function () {
 
   const stand = { mx: 0, jump: false };
   // ── 機体の種類 ── cy：絵のまん中（原作の物の位置）が足もとから何 px 上か。hp：耐久（原作の値）。def・mind：原作の定義と行動の脚本の番地（src/brain.js。置き場や湧く敵の表に脚本があれば、そちら）
+  // 回りながら飛ぶ、当たると火の玉になる弾（原作の弾の係 $C1:DAD0）。v は段ごとの速さ（$C2:FCF0 の ＋14 から）
+  const SPIT = { pw: 'burst', v: [2.5, 2.75, 3, 3.25], art: 'ghspit', se: '2b', bl: 'ghfire' };
   const UNIT = {
     foe: { type: 'ghfoe', def: 'DF7A', mind: 'B074', pset: 'ghfoe', pic: 'ghfoe', cy: 19 * PX, col: '#5f7a3a' },
-    shd: { type: 'ghshd', def: 'AF46', mind: 'B0FA', pset: 'ghshd', pic: 'ghshd', cy: 26 * PX, col: '#b0a080' },
-    arc: { type: 'gharc', def: 'BB33', pset: 'gharc', pic: 'gharc', cy: 29 * PX, keep: 1, hp: 2868, col: '#8a4a48' },
-    raid: { type: 'ghraid', def: 'AF8A', mind: 'B120', pset: 'ghraid', pic: 'ghraid', cy: 25 * PX, col: '#7a7058', gun: { at: [18, 11], slant: Math.atan(0.5) } },
-    gru: { type: 'ghgru', def: 'B0D0', mind: 'B0E2', pset: 'ghgru', pic: 'ghgru', cy: 26 * PX, col: '#8a8a76', gun: { at: [11, 14], low: [6, 0], slant: Math.PI / 4, se: '4e' } },
-    gru2: { type: 'ghgru2', def: 'B0D0', mind: 'B438', pset: 'ghgru', pic: 'ghgru2', cy: 26 * PX, col: '#5a6a3a', rank: 1, gun: { at: [11, 14], low: [6, 0], slant: Math.PI / 4, se: '4e' } },
-    ldr: { type: 'ghldr', def: 'AF8A', mind: 'CE42', pset: 'ghldr', pic: 'ghldr', cy: 25 * PX, rank: 1, col: '#c07a3a', gun: { rank: 0, at: [14, 11], low: [17, 0], slant: Math.atan(0.5) } },
+    shd: { type: 'ghshd', def: 'AF46', mind: 'B0FA', pset: 'ghshd', pic: 'ghshd', cy: 26 * PX, col: '#b0a080', gun: { at: [17, 9] } },
+    arc: { type: 'gharc', def: 'BB33', pset: 'gharc', pic: 'gharc', cy: 29 * PX, keep: 1, hp: 2868, col: '#8a4a48', gun: { at: [8, 9] } },
+    raid: { type: 'ghraid', def: 'AF8A', mind: 'B120', pset: 'ghraid', pic: 'ghraid', cy: 25 * PX, col: '#7a7058', gun: { at: [14, 11] } },
+    gru: { type: 'ghgru', def: 'B0D0', mind: 'B0E2', pset: 'ghgru', pic: 'ghgru', cy: 26 * PX, col: '#8a8a76', gun: { at: [11, 14], se: '4e' } },
+    gru2: { type: 'ghgru2', def: 'B0D0', mind: 'B438', pset: 'ghgru', pic: 'ghgru2', cy: 26 * PX, col: '#5a6a3a', rank: 1, gun: { at: [11, 14], se: '4e' } },
+    ldr: { type: 'ghldr', def: 'AF8A', mind: 'CE42', pset: 'ghldr', pic: 'ghldr', cy: 25 * PX, rank: 1, col: '#c07a3a', gun: { rank: 0, at: [14, 11] } },
     por: { type: 'ghpor', def: 'C34E', mind: '86A6', pset: 'ghpor', pic: 'ghpor', cy: 33 * PX, col: '#7a7a5a' },
     big: { type: 'ghbig', def: 'B230', mind: 'B438', pset: 'ghbig', pic: 'ghbig', cy: 25 * PX, col: '#7a6a5a' },
-    lavv: { type: 'ghlav', def: 'BB33', mind: 'A550', pset: 'gharc', pic: 'ghlavv', cy: 29 * PX, rank: 1, col: '#7a6a90', gun: { at: [8, 9], slant: Math.atan(0.5) } },   // 色違い（面 9-5）
+    lavv: { type: 'ghlav', def: 'BB33', mind: 'A550', pset: 'gharc', pic: 'ghlavv', cy: 29 * PX, rank: 1, col: '#7a6a90', gun: { at: [8, 9] } },   // 色違い（面 9-5）
     kel: { type: 'ghkel', def: 'B39C', mind: 'B35A', pset: 'ghkel', pic: 'ghkel', cy: 19 * PX, col: '#6a5a80', gun: { at: [-3, 18] } },   // 面 9-4 の臼砲の機体
-    csr: { type: 'ghcsr', def: 'B40E', mind: 'A172', pset: 'ghcsr', pic: 'ghcsr', cy: 32 * PX, col: '#6a5a80', gun: { at: [28, 2], high: [22, 13], slant: Math.atan(0.5) } },   // 面 9-4 の背に砲を積んだ機体
-    gruv: { type: 'ghgru', def: 'B0D0', mind: 'B0E2', pset: 'ghgru', pic: 'ghgruv', cy: 26 * PX, col: '#6a5a80', gun: { at: [11, 14], low: [6, 0], slant: Math.PI / 4, se: '4e' } },   // 色違い（面 9-4）
+    csr: { type: 'ghcsr', def: 'B40E', mind: 'A172', pset: 'ghcsr', pic: 'ghcsr', cy: 32 * PX, col: '#6a5a80', gun: { at: [28, 2] } },   // 面 9-4 の背に砲を積んだ機体
+    gruv: { type: 'ghgru', def: 'B0D0', mind: 'B0E2', pset: 'ghgru', pic: 'ghgruv', cy: 26 * PX, col: '#6a5a80', gun: { at: [11, 14], se: '4e' } },   // 色違い（面 9-4）
     bigv: { type: 'ghbig', def: 'B230', mind: 'B438', pset: 'ghbig', pic: 'ghbigv', cy: 25 * PX, col: '#6a5a80' },   // 色違い（面 9-3）
-    shdv: { type: 'ghshd', def: 'AF46', mind: 'B0FA', pset: 'ghshd', pic: 'ghshdv', cy: 26 * PX, col: '#8a6aa0' },   // 色違い（面 9-2）
-    shdb: { type: 'ghshd', def: 'AF46', mind: 'B0FA', pset: 'ghshd', pic: 'ghshdb', cy: 26 * PX, col: '#8aa0b0' }, hovm: { type: 'ghhov', def: 'B482', mind: 'B522', pset: 'ghhov', pic: 'ghhovm', cy: 24 * PX, col: '#4a4a6a', gun: { at: [23, -4], slant: Math.atan(0.5) } },   // 色違い（面 9-9）
-    raidv: { type: 'ghraid', def: 'AF8A', mind: 'B146', pset: 'ghraid', pic: 'ghraidv', cy: 25 * PX, col: '#6a4a7a', gun: { at: [18, 11], slant: Math.atan(0.5) } }, canv: { type: 'ghcan2', def: 'B1F6', mind: 'B214', pset: 'ghcan2', pic: 'ghcanv', cy: 28 * PX, col: '#3a2a4a' }, rokv: { type: 'ghrok', def: 'B090', mind: 'B4E0', pset: 'ghrok', pic: 'ghrokv', cy: 18 * PX, rank: 1, col: '#4a6a9a', gun: { at: [8, 0] } },   // 色違い（面 9-1 の国防軍）
+    shdv: { type: 'ghshd', def: 'AF46', mind: 'B0FA', pset: 'ghshd', pic: 'ghshdv', cy: 26 * PX, col: '#8a6aa0', gun: { at: [17, 9] } },   // 色違い（面 9-2）
+    shdb: { type: 'ghshd', def: 'AF46', mind: 'B0FA', pset: 'ghshd', pic: 'ghshdb', cy: 26 * PX, col: '#8aa0b0', gun: { at: [17, 9] } }, hovm: { type: 'ghhov', def: 'B482', mind: 'B522', pset: 'ghhov', pic: 'ghhovm', cy: 24 * PX, col: '#4a4a6a', gun: { at: [22, 6] } },   // 色違い（面 9-9）
+    raidv: { type: 'ghraid', def: 'AF8A', mind: 'B146', pset: 'ghraid', pic: 'ghraidv', cy: 25 * PX, col: '#6a4a7a', gun: { at: [14, 11] } }, canv: { type: 'ghcan2', def: 'B1F6', mind: 'B214', pset: 'ghcan2', pic: 'ghcanv', cy: 28 * PX, col: '#3a2a4a' }, rokv: { type: 'ghrok', def: 'B090', mind: 'B4E0', pset: 'ghrok', pic: 'ghrokv', cy: 18 * PX, rank: 1, col: '#4a6a9a', gun: { at: [8, 0] } },   // 色違い（面 9-1 の国防軍）
     gdn: { type: 'ghgrd', def: 'E002', pset: 'ghgdn', pic: 'ghgdn', cy: 24 * PX, col: '#6a8aa8', gun: { at: [14, 7] } },   // 味方のガーディアンの機体（面 9-1）
     can: { type: 'ghcan2', def: 'B1F6', mind: 'B438', pset: 'ghcan2', pic: 'ghcan2', cy: 28 * PX, col: '#7a6a5a' },
     can3: { type: 'ghcan3', def: 'B1F6', mind: 'B438', pset: 'ghcan2', pic: 'ghcan3', cy: 28 * PX, rank: 1, col: '#5a6a3a' },
-    hop: { type: 'ghhop', def: 'B012', mind: 'B236', pset: 'ghhop', pic: 'ghhop', cy: 15 * PX, col: '#6a7a4a' },
+    hop: { type: 'ghhop', def: 'B012', mind: 'B236', pset: 'ghhop', pic: 'ghhop', cy: 15 * PX, col: '#6a7a4a', gun: { at: [5, 3] } },
     low: { type: 'ghlow', def: 'B10A', mind: 'B120', pset: 'ghlow', pic: 'ghlow', cy: 21 * PX, col: '#8a7a62' },
-    hov: { type: 'ghhov', def: 'B482', mind: 'B522', pset: 'ghhov', pic: 'ghhov', cy: 24 * PX, col: '#7a7266', gun: { at: [23, -4], slant: Math.atan(0.5) } },
-    hov2: { type: 'ghhov2', def: 'B482', mind: 'B522', pset: 'ghhov', pic: 'ghhov2', cy: 24 * PX, col: '#5a6a3a', rank: 1, gun: { at: [23, -4], slant: Math.atan(0.5) } },
+    hov: { type: 'ghhov', def: 'B482', mind: 'B522', pset: 'ghhov', pic: 'ghhov', cy: 24 * PX, col: '#7a7266', gun: { at: [22, 6] } },
+    hov2: { type: 'ghhov2', def: 'B482', mind: 'B522', pset: 'ghhov', pic: 'ghhov2', cy: 24 * PX, col: '#5a6a3a', rank: 1, gun: { at: [22, 6] } },
     zer: { type: 'ghzer', def: 'C28E', mind: 'AAD4', pset: 'ghzer', pic: 'ghzer', cy: 43 * PX, keep: 1, rank: 1, col: '#7a8a4a', gun: { rank: 0, pw: 'mid', v: 2, at: [34, 5], art: 'ghtail' } },
-    brd: { type: 'ghbrd', def: 'AFCE', mind: 'B120', pset: 'ghbrd', pic: 'ghbrd', cy: 27 * PX, col: '#8a7a68', gun: { at: [22, 14], low: [30, -8], slant: Math.PI / 4 } },
-    brdg: { type: 'ghbrd', def: 'AFCE', mind: 'B120', pset: 'ghbrd', pic: 'ghbrdg', cy: 27 * PX, col: '#5a7a4a', gun: { at: [22, 14], low: [30, -8], slant: Math.PI / 4 } }, aeg: { type: 'ghaeg', def: 'B2E8', mind: 'D024', pset: 'ghaeg', pic: 'ghaeg', cy: 27 * PX, col: '#6a8a5a' },   // 面 4-6：色違いと、大きな盾の機体
+    brd: { type: 'ghbrd', def: 'AFCE', mind: 'B120', pset: 'ghbrd', pic: 'ghbrd', cy: 27 * PX, col: '#8a7a68', gun: { at: [22, 14] } },
+    brdg: { type: 'ghbrd', def: 'AFCE', mind: 'B120', pset: 'ghbrd', pic: 'ghbrdg', cy: 27 * PX, col: '#5a7a4a', gun: { at: [22, 14] } }, aeg: { type: 'ghaeg', def: 'B2E8', mind: 'D024', pset: 'ghaeg', pic: 'ghaeg', cy: 27 * PX, col: '#6a8a5a' },   // 面 4-6：色違いと、大きな盾の機体
     how: { type: 'ghhow', def: 'B17E', mind: 'B462', pset: 'ghhow', pic: 'ghhow', cy: 21 * PX, col: '#9a8878', gun: { at: [9, 18] } },
-    vlt: { type: 'ghvlt', def: 'BDBF', mind: 'AC6C', pset: 'ghvlt', pic: 'ghvlt', cy: 50 * PX, keep: 1, rank: 1, col: '#70789a', gun: { rank: 0, at: [47, -1], low: [47, -12], high: [46, 18], slant: Math.atan(0.5) } },
+    vlt: { type: 'ghvlt', def: 'BDBF', mind: 'AC6C', pset: 'ghvlt', pic: 'ghvlt', cy: 50 * PX, keep: 1, rank: 1, col: '#70789a', gun: { rank: 0, at: [47, -1] } },
     spr2: { type: 'ghspr', def: 'B506', mind: 'A45A', pset: 'ghspr', pic: 'ghspr2', cy: 17 * PX, col: '#a8b8c8', gun: { at: [16, 4] } },
     spr: { type: 'ghspr', def: 'B506', mind: 'A45A', pset: 'ghspr', pic: 'ghspr', cy: 17 * PX, col: '#8a8070', gun: { at: [16, 4] } },
     tub: { type: 'ghtub', def: 'B1B8', mind: 'B2EE', pset: 'ghtub', pic: 'ghtub', cy: 26 * PX, col: '#8a7a68' },
@@ -62,25 +64,25 @@ const GH = (function () {
     grd: { type: 'ghgrd', def: 'DF36', mind: 'B82A', pset: 'ghgrd', pic: 'ghgrd', cy: 21 * PX, col: '#6a8a3a', gun: { at: [10, 7] } },
     bru2: { type: 'ghbru', def: 'B4CE', mind: 'B634', pset: 'ghbru', pic: 'ghbru2', cy: 24 * PX, col: '#5a9a5a' }, tub2: { type: 'ghtub', def: 'B1B8', mind: 'B2EE', pset: 'ghtub', pic: 'ghtub2', cy: 26 * PX, col: '#6a88a0' },   // 色違い（面 8-4）
     bru: { type: 'ghbru', def: 'B4CE', mind: 'B634', pset: 'ghbru', pic: 'ghbru', cy: 24 * PX, col: '#8a7a4a' },
-    ark: { type: 'ghlav', def: 'BB33', pset: 'gharc', pic: 'gharc', cy: 29 * PX, keep: 1, rank: 1, col: '#8a4a48', gun: { at: [8, 9], slant: Math.atan(0.5) } },
-    merc: { type: 'ghgen', def: 'C202', mind: 'B73A', pset: 'ghgen', pic: 'ghgen', cy: 27 * PX, keep: 1, rank: 1, col: '#c0452a', gun: { at: [20, 0], slant: Math.atan(0.5) } },
+    ark: { type: 'ghlav', def: 'BB33', pset: 'gharc', pic: 'gharc', cy: 29 * PX, keep: 1, rank: 1, col: '#8a4a48', gun: { at: [8, 9] } },
+    merc: { type: 'ghgen', def: 'C202', mind: 'B73A', pset: 'ghgen', pic: 'ghgen', cy: 27 * PX, keep: 1, rank: 1, col: '#c0452a', gun: { at: [20, 9] } },
     luke: { type: 'ghluk', def: 'DC3E', pset: 'ghluk', pic: 'ghluk', cy: 24 * PX, keep: 1, rank: 1, col: '#a0482a', gun: { rank: 2, pw: 'burst', v: 9, at: [35, 11], art: 'ghbolt', se: '38', bl: 'ghfire' } },
     bom: { type: 'ghbom', def: 'BBBD', mind: 'AF8C', pset: 'ghbom', pic: 'ghbom', cy: 12 * PX, col: '#8a7a3a' },
-    jun: { type: 'ghjun', def: 'B056', mind: 'DBD4', pset: 'ghjun', pic: 'ghjun', cy: 18 * PX, rank: 1, col: '#7a7a4a', gun: { rank: 2, at: [8, 3], slant: Math.atan(0.5) } },
-    bis: { type: 'ghbis', def: 'BBFD', pset: 'ghbis', pic: 'ghbis', cy: 19 * PX, keep: 1, rank: 1, col: '#a03a28', gun: { v: 3, at: [21, 6], slant: Math.atan(0.5) } },
+    jun: { type: 'ghjun', def: 'B056', mind: 'DBD4', pset: 'ghjun', pic: 'ghjun', cy: 18 * PX, rank: 1, col: '#7a7a4a', gun: { rank: 2, at: [8, 3] } },
+    bis: { type: 'ghbis', def: 'BBFD', pset: 'ghbis', pic: 'ghbis', cy: 19 * PX, keep: 1, rank: 1, col: '#a03a28', gun: { v: 3, at: [21, 6] } },
     bal: { type: 'ghbal', def: 'BC85', pset: 'ghbal', pic: 'ghbal', cy: 27 * PX, keep: 1, rank: 1, col: '#4a7a72', gun: { pw: 'burst', v: 5, at: [38, 0], art: 'ghfist', se: '2f' } },
-    sch: { type: 'ghsch', def: 'B74A', pset: 'ghsch', pic: 'ghsch', cy: 29 * PX, keep: 1, rank: 1, col: '#3a7a72', gun: { v: 2.8, at: [25, 11], slant: 0.4 } },
-    schv: { type: 'ghsch', def: 'B74A', pset: 'ghsch', pic: 'ghschv', cy: 29 * PX, keep: 1, rank: 3, col: '#6a5a80', gun: { at: [25, 11], slant: 0.4 } },   // 色違い（面 10-1）
-    mar: { type: 'ghmar', def: 'BAE7', mind: 'EB74', pset: 'ghmar', pic: 'ghmar', cy: 25 * PX, rank: 2, col: '#5a78c0', gun: { rank: 1, pw: 'burst', v: 2.75, at: [21, 5], low: [13, -8], slant: Math.atan(0.5), art: 'ghspit', se: '2b', bl: 'ghfire' } },
-    div: { type: 'ghdiv', def: 'BA9B', mind: 'A5E6', pset: 'ghdiv', pic: 'ghdiv', cy: 27 * PX, rank: 1, col: '#5a7ab0', gun: { at: [20, 4] } },
+    sch: { type: 'ghsch', def: 'B74A', pset: 'ghsch', pic: 'ghsch', cy: 29 * PX, keep: 1, rank: 1, col: '#3a7a72', gun: { v: 2.8, at: [25, 11] } },
+    schv: { type: 'ghsch', def: 'B74A', pset: 'ghsch', pic: 'ghschv', cy: 29 * PX, keep: 1, rank: 3, col: '#6a5a80', gun: { at: [25, 11] } },   // 色違い（面 10-1）
+    mar: { type: 'ghmar', def: 'BAE7', mind: 'EB74', pset: 'ghmar', pic: 'ghmar', cy: 25 * PX, rank: 2, col: '#5a78c0', gun: { rank: 1, ...SPIT, at: [21, 5] } },
+    div: { type: 'ghdiv', def: 'BA9B', mind: 'A5E6', pset: 'ghdiv', pic: 'ghdiv', cy: 27 * PX, rank: 1, col: '#5a7ab0', gun: { ...SPIT, at: [22, 3] } },
     rok: { type: 'ghrok', def: 'B090', mind: 'B4E0', pset: 'ghrok', pic: 'ghrok', cy: 18 * PX, rank: 1, col: '#8a6a2a', gun: { at: [8, 0] } },
     chf: { type: 'ghchf', def: 'B2AA', mind: '908A', pset: 'ghchf', pic: 'ghchf', cy: 32 * PX, keep: 1, rank: 2, col: '#4a6a8a', gun: { bl: 'ghfire', pw: 'heavy', v: 6, at: [57, 10], art: 'ghslug', se: '38' }, shoot: charge, drive: chargeStep },
-    lav: { type: 'ghlav', def: 'BB33', pset: 'gharc', pic: 'ghlav', cy: 29 * PX, keep: 1, rank: 1, col: '#5a6a3a', gun: { at: [8, 9], slant: Math.atan(0.5) } },
-    roy: { type: 'ghroy', def: 'C498', mind: 'F680', pset: 'ghroy', pic: 'ghroy', cy: 27 * PX, rank: 3, col: '#5a4a7a', gun: { at: [21, 9], slant: Math.atan(0.5) } },
-    uni: { type: 'ghuni', def: 'C454', mind: 'F5D6', pset: 'ghroy', pic: 'ghuni', cy: 26 * PX, hp: 1080, rank: 4, col: '#3a5a80', gun: { pw: 'mid', at: [21, -1], slant: Math.atan(0.5), art: 'ghlaz' } },   // アトラスの無人機（面 11-2）。体の速さは近衛兵と同じ。耐久は原作（4320）の 1/4【案】
-    spd: { type: 'ghspd', def: 'C138', pset: 'ghspd', pic: 'ghspd', cy: 33 * PX, keep: 1, rank: 3, col: '#3a4644', gun: { at: [21, 9], slant: Math.atan(0.5) }, shoot: podFire },
+    lav: { type: 'ghlav', def: 'BB33', pset: 'gharc', pic: 'ghlav', cy: 29 * PX, keep: 1, rank: 1, col: '#5a6a3a', gun: { at: [8, 9] } },
+    roy: { type: 'ghroy', def: 'C498', mind: 'F680', pset: 'ghroy', pic: 'ghroy', cy: 27 * PX, rank: 3, col: '#5a4a7a', gun: { at: [20, 11] } },
+    uni: { type: 'ghuni', def: 'C454', mind: 'F5D6', pset: 'ghroy', pic: 'ghuni', cy: 26 * PX, hp: 1080, rank: 4, col: '#3a5a80', gun: { pw: 'mid', at: [21, 7], art: 'ghlaz' } },   // アトラスの無人機（面 11-2）。体の速さは近衛兵と同じ。耐久は原作（4320）の 1/4【案】
+    spd: { type: 'ghspd', def: 'C138', pset: 'ghspd', pic: 'ghspd', cy: 33 * PX, keep: 1, rank: 3, col: '#3a4644', gun: { at: [21, 9] }, shoot: podFire },
     edl: { type: 'ghedl', def: 'C308', pset: 'ghedl', pic: 'ghedl', cy: 32 * PX, keep: 1, rank: 3, col: '#7aa09a', free: 1, shoot: lance, drive: lanceStep },
-    grt: { type: 'ghgrt', def: 'C17E', mind: 'A704', pset: 'ghgrt', pic: 'ghgrt', cy: 47 * PX, keep: 1, rank: 2, col: '#7a7a4a', gun: { at: [41, -8], low: [37, -17], high: [41, -1], slant: Math.atan(0.5) } },
+    grt: { type: 'ghgrt', def: 'C17E', mind: 'A704', pset: 'ghgrt', pic: 'ghgrt', cy: 47 * PX, keep: 1, rank: 2, col: '#7a7a4a', gun: { at: [41, -8] } },
     bro: { type: 'ghbro', def: 'BE3B', pset: 'ghbro', pic: 'ghbro', cy: 45 * PX, keep: 1, rank: 2, col: '#4a6aa0', gun: { rank: 1, pw: 'mid', v: 4, at: [43, 10] } },
     ruv: { type: 'ghsprt', pset: 'ghsprt', pic: 'ghsprt', cy: 19 * PX, hp: 375, ally: 1, thru: 1, col: '#c0a030' },
     leros: { type: 'ghfoe', pset: 'ghfoe', pic: 'ghleros', cy: 19 * PX, hp: 600, ally: 1, col: '#9aa6a0' } };
@@ -91,12 +93,16 @@ const GH = (function () {
   const unit = (s, k, x, o) => { const { hp, cy, ...U } = UNIT[k], n = (o && o.hp || hp || tough({ ...U, ...o })) * (k === 'arc' ? ARMOR : 1); return wakes(s, { ...U, ...(U.mind ? { pilot: mindPilot, step: mindStep } : {}), cy, ly: 1, ext: true, t: 0, x: s.X(x), y: ground(s, x), ...o, ...A.hpOf('g', n) }, x); };
   // 弾の威力（$C2:FD10〜FD2E。種類ごとに、撃つ側の段 0・1 …）と、軽い弾の速さ px／f（$C2:FCF0 の 1/4）。自機の傷は、装甲（$1C66。段 0 で 1）を引いた分（$C1:E1BE）
   const PW = { light: [8, 17, 34, 68, 136], mid: [12, 24, 48, 96, 192], heavy: [16, 32, 64, 128, 256], burst: [24, 48, 96, 192, 384] }, QUICK = [2.25, 3, 3.25, 3.5, 3.75], ARM = 1, HARSH = 2, harm = (k, rank = 0) => PW[k][Math.min(rank, HARSH)] - ARM;   // HARSH：原作は、店で装甲を強くする前提で段 3・4 の威力を使う。店と育成を入れないので、傷は段 2 で頭打ちにする【案】
-  // 敵の銃（機体の欄 gun。無ければこれ）：v 速さ px／f（無ければ、段の軽い弾の速さ）、pw 威力の種類（無ければ light）、at 弾の出る所（物の位置から前と上へ px）、low・high 斜め下・斜め上へ撃つ時の弾の出る所（無ければ at）、slant 斜めに撃つ角（無ければ、いつも水平）、aim いつもこの角へ撃つ、art 弾の絵（無ければバルカン）、se 撃つ音（無ければバルカン）、bl 当たった時の形（無ければ作品のふつうの形）、shard 空中で割れる弾（下の SHARD）。撃つ間は行動の脚本と武器の間（BR.foes の gap）が決める
+  // 敵の銃（機体の欄 gun。無ければこれ）：v 速さ px／f（並びなら段ごと。無ければ、段の軽い弾の速さ）、pw 威力の種類（無ければ light）、at 弾の出る所（物の位置から前と上へ px）、low・high 斜め下・斜め上へ撃つ時の弾の出る所（無ければ at）、slant 斜めに撃つ角（無ければ、いつも水平）、aim いつもこの角へ撃つ、art 弾の絵（無ければバルカン）、se 撃つ音（無ければバルカン）、bl 当たった時の形（無ければ作品のふつうの形）、shard 空中で割れる弾（下の SHARD）。撃つ間は行動の脚本と武器の間（BR.foes の gap）が決める
   const GUN = { at: [12, 0] }, DIAG = { ...GUN, slant: Math.PI / 4 }, MANGUN = { ...DIAG, bl: ['ghhit', 'ghflash', 'ghflash'] }, BURST = { se: '2b', bl: 'ghfire' };   // DIAG：面 1-3 の敵（実）。MANGUN：歩兵の銃（$C2:FCA8）。BURST：当たると火の玉になる弾（$C2:FCAC・C5F2）
   // 味方（欄 ally）の弾は、自機の弾と同じく敵にだけ当たる。敵がねらう相手：欄 prey（(w, e) から相手を返す関数）があればその相手、無ければ自機。囮（特殊武器のデコイ）が浮いている間は、囮
   const mark = (w, e) => !e.ally && A.lureOf(w, e) || e.prey && e.prey(w, e) || w.m;
   const tilt = (w, e, { slant, at }) => { const q = mark(w, e), dy = q.y - e.y - e.cy - at[1] * PX; return slant && Math.abs(dy) > Math.abs(q.x - e.x) * Math.tan(slant / 2) ? Math.sign(dy) : 0; };   // 斜めに狙う向き（上 1・下 −1・水平 0）
-  const fire = (w, e, kg, aim) => { const f = e.face || -1, G = e.gun || GUN, k = tilt(w, e, G), a = aim ?? G.aim ?? k * (G.slant || 0), R = G.rank ?? (e.rank || 0), v = G.v || QUICK[R], [ax, ay] = k < 0 && G.low || k > 0 && G.high || G.at; A.foeShot(w, e.x + f * ax * PX, e.y + e.cy + ay * PX, f * v * Math.cos(a), v * Math.sin(a), harm(G.pw || 'light', R), { by: e, ...(e.ally && { own: 1, free: 1, wd: harm(G.pw || 'light', R), lv: R }), art: G.art || 'ghvul1', lit: 'ghmuz', kg, se: G.se, bl: G.bl, shard: G.shard && { ...G.shard, wait: G.shard.at } }); };
+  // 砲の向き：原作の、撃てる角度の表（BR.foes の aim）がある敵は、砲の付け根から相手への向きを、表の範囲の中で、表の角の 1 つにする。弾の出る所も角ごとに表にある（gun.at は水平に撃つ時の所）。表の無い敵と、銃に角 slant・aim を持つ敵は tilt。返す { k 上 1・下 −1・水平 0、a 角、at 弾の出る所 }
+  function bore(w, e, G) { const D = e.def && BR.foes[e.def] && BR.foes[e.def].aim; if (!D || G.slant || G.aim != null) { const k = tilt(w, e, G); return { k, a: k * (G.slant || 0), at: k < 0 && G.low || k > 0 && G.high || G.at }; }
+    const [lo, hi, ...R] = D, [, , x0, y0] = R.find(r => r[1] === 0), bx = G.at[0] - x0, by = G.at[1] - y0, q = mark(w, e), dx = Math.abs(q.x - e.x) - bx * PX, dy = q.y - e.y - e.cy - by * PX, th = A.clamp(64 - Math.atan2(dy, Math.max(dx, 0)) * 128 / Math.PI, lo, hi), [, up, x, y] = R.find(r => th <= r[0]);
+    return { k: Math.sign(up), a: up * Math.PI / 128, at: [bx + x, by + y] }; }
+  const fire = (w, e, kg, aim) => { const f = e.face || -1, G = e.gun || GUN, B = bore(w, e, G), a = aim ?? G.aim ?? B.a, R = G.rank ?? (e.rank || 0), v = G.v ? [].concat(G.v)[Math.min(R, [].concat(G.v).length - 1)] : QUICK[R], [ax, ay] = aim == null ? B.at : G.at; A.foeShot(w, e.x + f * ax * PX, e.y + e.cy + ay * PX, f * v * Math.cos(a), v * Math.sin(a), harm(G.pw || 'light', R), { by: e, ...(e.ally && { own: 1, free: 1, wd: harm(G.pw || 'light', R), lv: R }), art: G.art || 'ghvul1', lit: 'ghmuz', kg, se: G.se, bl: G.bl, shard: G.shard && { ...G.shard, wait: G.shard.at } }); };
   // 敵の頭：原作の行動の脚本（src/brain.js）が「どこへ・跳ぶか・撃つか」を決め、体は自機と同じ物理が動かす
   const FOE = { sight: 190, thin: 3, push: 0.4, set: 0.2, gap: 8 };   // set：真上へ跳ぶ溜めに入る横の速さ（歩きの速さとの比）。gap：宙で、体の箱の先の何 px までを、横の壁と見るか。push：宙で上りきっても、行きたい速さのこの割合より遅ければ、横へ噴く。thin：足もとがすり抜け足場かを見る深さ px
   const off = (s, e) => Math.abs(s.mx(e.x) - s.camL - VW / 2) > VW / 2;   // 画面の外にいるか。外からは撃たずに、画面の中へ寄る
@@ -174,7 +180,7 @@ const GH = (function () {
   const end = e => { e.act = null; e.way = 0; return false; };
   function blow(w, e, d, v, M) { const m = w.m, k = A.trunkM(m), j = d * Math.max(0, v * VPF - d * m.vx) * M * k / (M + k); A.shove({ w }, m.x, m.y, j, 0); A.shove(e, e.x, e.w && e.w.m ? e.w.m.y : e.y, -j, 0); }   // 打った勢い：押した分だけ、打った側も押し返される
   // 脚本の操作を体に渡す。勝手に進む画面の床では、横の操作は画面に対する速さ（自機の keepUp と同じ決まり。src/cam.js）
-  const mindPilot = (w, e) => { const p = e.pad || stand, s = w.st, m = e.w.m; return s.auto && !A.inAir(m) ? { ...p, ...A.pacePad(m, s.scroll + p.mx * BR.foes[e.def].walk[0] / 256 * VPF) } : p; }, mindStep = (w, s, e) => { if (!(e.jolt > 0)) e.look = tilt(w, e, e.gun || GUN); e.pad = think(w, s, e); };
+  const mindPilot = (w, e) => { const p = e.pad || stand, s = w.st, m = e.w.m; return s.auto && !A.inAir(m) ? { ...p, ...A.pacePad(m, s.scroll + p.mx * BR.foes[e.def].walk[0] / 256 * VPF) } : p; }, mindStep = (w, s, e) => { if (!(e.jolt > 0)) e.look = bore(w, e, e.gun || GUN).k; e.pad = think(w, s, e); };
   // 目標の行く先（下の aim）になる物：アーク、いちばん近い敵
   const arcAt = (w, s) => s.arc, nearest = w => w.enemies.filter(e => !e.ally && !e.hard && e.hp > 0).sort((p, q) => Math.abs(p.x - w.m.x) - Math.abs(q.x - w.m.x))[0];
   // 噴射で高さを保って飛ぶ：行く向きへ、原作の宙の加速と速さの限り（BR.foes の acc・walk・dash の 0 番）で動く点を追う（点の速さは画面に対して。画面が送られれば一緒に動く）。体が離されたら、点を体の近くへ置き直す（sim.js の pullPlan）。縦は、体の中心を、画面の上から level px の高さへ、差の 1/LIFT.ease の速さで寄せる（読 $C1:EC61・E8C0。原作は、浮く間は重さで下がらない）
@@ -420,7 +426,7 @@ const GH = (function () {
   function turretStep(w, s, e) { const Q = e.Q; if (e.t < Q.rise) { e.y += PX; ballAt(e); return; } const dx = mark(w, e).x - e.x, dy = mark(w, e).y - e.y, a = Math.atan2(dy, dx) - e.base, to = e.base + A.clamp(A.wrap(a), -Q.swing, Q.swing); e.th += A.clamp(A.wrap(to - e.th), -Q.turn, Q.turn); ballAt(e); const n = Q.snap && Math.round(A.wrap(e.th - e.base) / Q.snap), th = Q.snap ? e.base + n * Q.snap : e.th; if (Q.snap) e.fr = 2 - e.face * n;
     if (e.cd > 0) e.cd--; if (e.cd || Math.max(Math.abs(dx), Math.abs(dy)) > Q.sight * PX || Math.abs(A.wrap(e.base + a - e.th)) > Q.near) return; e.cd = Q.beat; const [c, q] = [Math.cos(th), Math.sin(th)], r = Q.out * PX; A.foeShot(w, e.x + c * r, e.y + q * r, c * Q.v, q * Q.v, Q.dmg, { by: null, lit: 'ghmuz', ...Q.shot }); }
   // 重い機体：拳の形の弾を、いつも斜め下へ撃つ。arm 腕を伸ばしている f
-  const BIG = { arm: 10, gun: { ...BURST, v: Math.hypot(2.46, 1.24), aim: Math.atan2(-1.24, 2.46), pw: 'heavy', at: [6, 6], art: 'ghnade' } };
+  const BIG = { arm: 10, gun: { ...BURST, v: [2.75, 3.25, 3.5, 4], pw: 'heavy', at: [7, 13], art: 'ghnade' } };   // v：段 0 と 3 は実、間の 2 つは【案】
   const bigStep = (w, s, e) => { mindStep(w, s, e); if (e.arm > 0) e.arm--; e.fr = e.arm > 0 ? 1 : 0; }, bigFire = (w, e) => { e.arm = BIG.arm; fire(w, e); };
   // 浮く車両：行動の脚本が決めた向きへ、床から脚本の高さ（b.level）を保って進む。砲弾は 1 G の放物線で、time f 後に自機の居た所へ落ちる【案】（原作は初速 4 px／f の山なりで、落ちるまでが 55〜60 f）
   //  acc・lift：横と縦の加速の限り px／f²。look：この f だけ先の地面を見て、高さを合わせる
