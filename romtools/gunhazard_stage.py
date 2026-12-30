@@ -47,7 +47,7 @@ from PIL import Image, ImageDraw
 import bg
 from gunhazard import WRAM, Game, data
 from gunhazard_map import ROUTE, cam, guard, right, tap
-from snesgfx import parse2, render2, rgb555
+from snesgfx import obj_list, parse2, render2, rgb555
 from valken_shots import ROOT
 
 VAN, FRIEND, ARK, FOE, BOX = 0x0E80, 0x0EC0, 0x0F40, 0x0F80, 0x1180   # 枠：トレーラー・レロス・アーク・緑の敵機・壊せる箱
@@ -2053,4 +2053,43 @@ def summit():
     p.e.em = None
 
 
-if __name__ == '__main__': {'summit': summit, 'spire': spire, 'ascent': ascent, 'bridge': bridge, 'engines': engines, 'sentinel': sentinel, 'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+def backlight(state, at):
+    """3 枚目の背景（2 bit、256×256 px）を、画面へ足す色のまま取る。at：地図の札の置き場（VRAM の語）。字は $3000 語"""
+    b = bg.blocks(state); vram, cg = b['VRA'], np.frombuffer(b['PPU'][63:63 + 512], '>u2'); out = np.zeros((256, 256, 4), np.uint8)
+    for y in range(32):
+        for x in range(32):
+            k = 2 * (at + y * 32 + x); e = vram[k] | vram[k + 1] << 8; t = np.array(bg.tile2(vram, (0x3000 + (e & 0x3FF) * 8) * 2)); t = t[::-1 if e & 0x8000 else 1, ::-1 if e & 0x4000 else 1]
+            out[y * 8:y * 8 + 8, x * 8:x * 8 + 8] = np.array([(0, 0, 0, 0)] + [(*rgb555(int(cg[(e >> 10 & 7) * 4 + c])), 255) for c in (1, 2, 3)], np.uint8)[t]
+    return out
+
+
+def heart():
+    """面 11-4 の後半：割れた殻の中の炉（ghreactor.png）、コアの光（ghheart.png。画面に足す色。3 枚）、回る遮蔽板（ghvane.png。1 f に 1 枚、16 枚で一巡）、雷の粒・火花・球（ghmote.png 4 枚・ghzap.png 5 枚・ghplas.png）、
+    黒い小型機（ghmidge.png）、脱出ポッドの体と上の部分（ghcradle.png・ghcowl.png）、決闘の部屋の地図（bg/gh_11-4e.png）。状態は scratch/verify/ghshaft.py の後に、コア（/tmp/k3_out.st・r1_10.st・r1_300.st・r1_out.st）と決闘（/tmp/ghcD_in.st・dv_s12_3.st）まで進めた物"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, two, u; from gunhazard_field import field
+    load = lambda n: (p.e.load(open(f'/tmp/{n}.st', 'rb').read()), p.e.step([])); objs = lambda sel=None: Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000, sel=sel))
+    p = Play('/tmp/k3_out.st', 'c'); p.save = lambda *a: None; load('k3_out'); vane, glow = [], {}
+    for f in range(16):
+        w = p.w(); x, y = two(w, 0xF56), two(w, 0xF5A); im = Image.new('RGBA', (500, 500)); im.paste(objs(lambda o: o['pal'] == 3), (100, 100)); vane.append(im.crop((x + 20, y + 20, x + 180, y + 180))); a = backlight(p.e.save(), 0x5400)[64:192, 64:192]; glow[a.tobytes()] = a; p.guard(); p.step([])
+    paper(vane, 'ghvane'); light = [a.copy() for a in glow.values()]; light = [light[i] for i in (0, 1, 3)]   # ほかの組は、札を書きかえる途中の物
+    for a in light: a[(a[..., :3] == a[0, 0, :3]).all(-1)] = 0   # 四隅の暗い色は、足しても見えない
+    paper([Image.fromarray(a) for a in light], 'ghheart')
+    want = {(328 + i, 16): ('ghmote', i // 2) for i in (0, 2, 4, 6)} | {(356 + i, 16): ('ghzap', i // 2) for i in range(0, 10, 2)} | {(452, 32): ('ghplas', 0)}; got = {}
+    for n, span in (('k3_out', 440), ('r1_10', 200)):
+        load(n)
+        for f in range(span):
+            P = parse2(p.e.save()) if f > (380 if n == 'k3_out' else 60) else None
+            for o in obj_list(P, 3) if P else []:
+                k = want.get((o['name'], o['size']))
+                if o['pal'] != 6 or not k or k in got or not 0 <= o['x'] < 220 or o['y'] > 180: continue
+                z = o['size']; im = Image.fromarray(render2(P, 3, 0x6000, sel=lambda q: all(q[c] == o[c] for c in ('name', 'pal', 'x', 'y')))).crop((o['x'], o['y'] + 1, o['x'] + z, o['y'] + 1 + z)); got[k] = im.transpose(Image.FLIP_LEFT_RIGHT) if o['hf'] else im
+            p.guard(); p.step([])
+    for name in ('ghmote', 'ghzap', 'ghplas'): paper([got[k] for k in sorted(got) if k[0] == name], name)
+    q = poses(p, '/tmp/r1_300.st', 0xBF97, 20, 700, own=True); paper([q[k] for k in sorted(q)], 'ghmidge')
+    load('dv_s12_3'); im = objs(); body, cowl = im.crop((26, 108, 26 + 64, 108 + 104)), im.crop((40, 0, 40 + 60, 80))
+    for part, name in ((body, 'ghcradle'), (cowl, 'ghcowl')): o = Image.new('RGBA', (112, 112)); o.paste(part, ((112 - part.width) // 2, (112 - part.height) // 2)); paper([o], name)
+    p.e.em = None; im, solid, far = field('/tmp/r1_300.st'); r = im[96:352, 960:1216].copy(); y, x = np.mgrid[0:256, 0:256]; r[((x - 127.5) / 118) ** 2 + ((y - 127.5) / 129) ** 2 > 1] = 0; Image.fromarray(r).save(os.path.join(OUT, 'ghreactor.png'))
+    im, solid, far = field('/tmp/ghcD_in.st'); Image.fromarray(im[:, :512]).save(os.path.join(ROOT, 'bg', 'gh_11-4e.png')); Image.fromarray(far).save(os.path.join(ROOT, 'bg', 'gh_11-4e_far.png'))
+
+
+if __name__ == '__main__': {'heart': heart, 'summit': summit, 'spire': spire, 'ascent': ascent, 'bridge': bridge, 'engines': engines, 'sentinel': sentinel, 'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
