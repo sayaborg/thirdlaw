@@ -276,6 +276,7 @@ PDEF.ghmar = { from: 'ghbig', walk: [1.75, PXM], dash: [2.63, PXM], jump: [5, 0.
 PDEF.ghdiv = { from: 'ghbig', walk: [1.75, PXM], dash: [2.63, PXM], jump: [5, 0.105] };   // 面 7-1 の水中用の機体（47 px）：絵の高さ 52 px。速さと跳ぶ速さは定義 $C2:BA9B
 PDEF.ghrok = { from: 'ghspr', o: ghPlate([11, 17, -15, 23], 18), walk: [1.4, PXM], dash: [2.1, PXM], jump: [10.1, 0.15] };   // 面 6-3 の肩にロケット砲の機体（35 px）：速さは定義 $C2:B090、腕の盾の箱は $C2:98B5。形と跳ぶばねは ghjun と同じ【案】
 PDEF.ghsprt = { from: 'ghspr', walk: [1.2, PXM] };   // 面 7-7 のルヴェンの機体：絵の高さ 38 px、走る速さは実測。形と跳ぶばねは、背の高さの近い ghspr と同じとする【案】
+PDEF.ghgrt = { from: 'ghbig', o: () => ({ ...grown(92, () => ({}), PXM) }), walk: [2.37, PXM], dash: [3.56, PXM], jump: [5.5, 0.105] };   // 面 8-2 のグラントの機体（92 px）：背の高さ・速さ・跳ぶ速さは定義 $C2:C17E。形は ghbig を大きくした物とする【案】
 PDEF.ghbro = { from: 'ghbig', o: () => ({ ...grown(85, () => ({}), PXM) }), walk: [2.37, PXM], dash: [3.56, PXM], jump: [5, 0.105] };   // 面 7-7 のブロンテス（88 px）：絵の高さ 85 px。速さと跳ぶ速さは定義 $C2:BE3B。形は ghbig を大きくした物とする【案】
 PDEF.ghjun = { from: 'ghspr', walk: [1.4, PXM], dash: [2.1, PXM], jump: [10.1, 0.15] };   // 面 6-1 の迷彩の機体（31 px）：絵の高さ 38 px。速さは定義 $C2:B056。形と跳ぶばねの強さは、同じ背の高さの ghspr と同じとする【案】
 PDEF.ghchf = { from: 'gh5', ...foeJet(2.625), o: () => ({ ...grown(63, () => ({}), PXM) }), walk: [1, PXM], dash: [1.4, PXM] };   // 面 6-1 の隊長機（63 px）：形は 5 番の機体を大きくした物とする【案】。速さは定義 $C2:B2AA
