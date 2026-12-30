@@ -3,13 +3,14 @@
 import bisect, pathlib, re, statistics, sys; sys.path[:0]=[__file__.rsplit('/', 3)[0]]
 import gunhazard as H
 g=H.Game(); st,want,foe,N=sys.argv[1],int(sys.argv[2]),int(sys.argv[3],16),int(sys.argv[4]); e=g.e; g.e.load(open(st,'rb').read()) if st.endswith('.st') else g.start(1,st)
+for _ in range(int(sys.argv[5]) if len(sys.argv)>5 else 0): e.step([])   # 始める前に待つ f：敵のくじが替わる
 u=lambda w,a:int(w[a])|int(w[a+1])<<8
 s16=lambda v:v-65536 if v>32767 else v
 text=(pathlib.Path(__file__).resolve().parents[3]/'assets/original/gunhazardbrain.js').read_text(); text=text[text.find('scripts: {'):]; LABELS=sorted({int(x,16) for x in re.findall(r'"([0-9A-F]{4})": \[\["[a-z]',text)})   # 段の始まる番地
 hold={}; steps={}; out=left=0
-n=0; gap=[0]*8; go=fast=air=duck=shot=0; last={}; f=0; ids=set()
+n=0; on=False; gap=[0]*8; go=fast=air=duck=shot=0; last={}; f=0; ids=set()
 while n<N and f<9000:
-    w=e.ram()[0x7E0000]; cam=u(w,0x89); on=cam>=want
+    w=e.ram()[0x7E0000]; on=on or u(w,0x89)>=want   # 一度着いたら止まる（押されて画面が戻っても、歩き直さない）
     e.step([] if on else (['RIGHT','Y'] if f%40<34 else ['RIGHT','B'])); f+=1; w=e.ram()[0x7E0000]
     if on:
         for a in range(0xBC0,0xE00,0x40):   # 弾の枠：前の f に空だったか、年齢が戻った物を 1 発と数える
