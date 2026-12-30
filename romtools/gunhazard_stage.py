@@ -1569,4 +1569,26 @@ def gate():
     for i, (x, y, l, t, r, b) in ((20, (856, 424, -40, -56, 8, 40)), (21, (1352, 488, -8, -56, 40, 40)), (22, (4472, 696, -40, -72, 8, 56))): paper([broke.crop((x + l, y + t, x + r, y + b))], f'ghruin{i}')
 
 
-if __name__ == '__main__': {'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+def midg():
+    """面 7-9：地図と奥（gh_7-9a〜c・_far.png）、ミドガルズオルムの車体（ghmid：小さい砲の向き 3 つ × 履帯 2 つ）と頭（ghmidh：口を閉じた姿から開いた姿まで 10）。先に ghmid.py mouth と、gunhazard_field.py 7-9・7-9B・7-9C（/tmp へ）"""
+    from ghplay import SUIT, u
+    from ghmid import boss, open_, step
+    BG = os.path.join(ROOT, 'bg')
+    for a, b in (('7-9', '7-9a'), ('7-9B', '7-9b'), ('7-9C', '7-9c')):
+        for n in ('', '_far'): Image.open(f'/tmp/gh_{a}{n}.png').save(os.path.join(BG, f'gh_{b}{n}.png'))
+    p = open_('/tmp/ghmid_mouth.st'); a = boss(p.w()); st = p.e.save(); heads, hulls = {}, {}; C = 96, 97, 60   # 位置から左右へ C、頭と車体の境の行、紙の一辺の半分
+
+    def look(y, f_max, each):
+        p.e.load(st)
+        for f in range(f_max):
+            for b in range(0xE80, 0x1340, 0x40):
+                if b != a and u(p.w(), b + 0x30) in (0xB056, 0xDBB6): p.put(b, 0)
+            p.put(SUIT + 0x16, 20); p.put(SUIT + 0x1A, y); p.put(a + 0x16, 150 + f // 8 % 2); step(p); each(f, np.array(sprite(p, a, C[0])))
+
+    def fit(im, top, bottom): o = np.zeros_like(im); o[top:bottom] = im[top:bottom]; return Image.fromarray(o).crop((C[0] - C[2], C[0] - C[2], C[0] + C[2], C[0] + C[2]))
+    look(40, 66, lambda f, im: f > 3 and heads.setdefault(u(p.w(), a + 8), fit(im, 0, C[1])))
+    for g, y in enumerate((30, 110, 168)): look(y, 400, lambda f, im: f > 330 and (h := fit(im, C[1], 192)).getbbox() and hulls.setdefault((g, h.crop((20, 60, 120, 120)).tobytes()), h))
+    print([hex(k) for k in sorted(heads)], [k[0] for k in hulls]); paper([heads[k] for k in sorted(heads)], 'ghmidh'); paper([h for k, h in sorted(hulls.items(), key=lambda q: q[0][0])], 'ghmid')
+
+
+if __name__ == '__main__': {'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
