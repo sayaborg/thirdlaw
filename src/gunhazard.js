@@ -2330,7 +2330,7 @@ const GH = (function () {
   // 潜れる水（面のデータの欄 sea がある面）：機体の重さの lift 倍だけ軽くし、水の抵抗 drag（1 m あたり）で止める【案】。沈む速さの限り 1.75 px／f が原作と同じになる組。原作は噴射を使わずに泳ぐ（$C4:5256）が、ここでは噴射で動く
   const WATER = { lift: 0.75, drag: 0.0125, pic: 'ghsplash' };
   function init(w, id) { const Q = STAGE[id], g = w.carry.gate, at = g && g.to === id && Q.gates && Q.gates[g.n], d = { ...D[Q.map || id], ...Q.d, ...(at && { start: at }) }; A.setGame(w, 'g');
-    const s = w.st = { name: id, d, fg: d.fg, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false, ph: Q.ph, skin: null, skinTo: null };
+    const s = w.st = { name: id, d, fg: d.fg, camL: 0, camT: 0, t: 0, msg: '', msgT: 0, clear: false, lost: false, ph: Q.ph, skin: null, skinTo: null, kill: downs };
     FL.ground(s, d, PX, { segs: Q.segs }); if (d.belt) s.belt(d.belt, -SHIP.v * VPF); CV.view(s, VW, VH); s.van = Q.van ? van(w, s, ...Q.van) : null; if (Q.floor) Q.floor(w, s); FL.start(w, d.start); s.lim[0] = Math.max(0, d.start[0] - 78); s.bound = [s.lim[0], s.W, 0, s.H]; s.lim[2] = Q.roof || RIM; s.lim[3] = Math.ceil(s.H / 256) * 256 - RIM - 256 + VH; w.sea = d.sea && { y: s.Y(d.sea.y), at: [[-Infinity, Infinity]], ...WATER }; cam(w);
     w.sight = e => { const x = s.mx(e.x) - s.camL, y = s.my(e.y) - s.camT; return x >= 0 && x < VW && y >= 0 && y < VH; };   // ホーミングが追うのは、画面の中の敵だけ（$C1:C447）
     return s; }
@@ -2350,7 +2350,9 @@ const GH = (function () {
   const aim = (w, s) => { const [text, to] = [].concat(STAGE[s.name].goal[s.ph] || ''); if (!text) return null; const p = typeof to === 'function' ? to(w, s) : to && { x: s.X(to) }; return { text: (typeof text === 'function' ? text(w, s) : text) + (s.ph === 'duel' && s.arc && s.arc.hp > 0 ? '　アークの耐久 ' + A.hpText(s.arc) : ''), ...(p && { to: { x: p.x, y: p.y } }) }; };
   // pos：原作の計器にある、湧く敵の残り（点の合計のうち、まだ倒していない割合）
   const hud = w => { const s = w.st; return { msg: T.shown(s), goal: aim(w, s), pos: s.quota === undefined ? '' : '　敵の残り ' + Math.ceil(100 * s.quota / BR.quota(s.name)) + '%' }; };   // 湧く敵の段に入るまでは、残りを出さない
-  const api = { init, step, input: (w, inp) => (w.st.low = !!inp.crouch, w.st.numb ? stand : RUN.keepUp(w.st, w, inp)), cam, hud, PX, VW, VH, has: id => !!(D && D[STAGE[id].map || id]), saved: s => STAGE[s.name].saved ? STAGE[s.name].saved(s) : null, goal: (id, carry) => STAGE[id].saved ? !!carry.won[id] : null,   // map：ほかの面の地図を使う面（d：その上で変える欄）。saved：連れ帰った人数 [人, 居た人]。goal：その全員を連れ帰ったか（人を連れて帰る面だけ）
+  const downs = (w, e) => { if (!e.ally && BR.foes[e.def]) w.carry.count++; };   // 壊した敵の数（任務の終わりの画面）。原作の表にある敵だけを数え、箱や扉は入れない
+  const tally = w => ({ rows: [['▼破壊した敵', w.carry.count + ' 機'], ['作戦時間', Math.floor(w.carry.clock / 60) + ' 分 ' + Math.floor(w.carry.clock % 60) + ' 秒']] });
+  const api = { init, step, tally, input: (w, inp) => (w.st.low = !!inp.crouch, w.st.numb ? stand : RUN.keepUp(w.st, w, inp)), cam, hud, PX, VW, VH, has: id => !!(D && D[STAGE[id].map || id]), saved: s => STAGE[s.name].saved ? STAGE[s.name].saved(s) : null, goal: (id, carry) => STAGE[id].saved ? !!carry.won[id] : null,   // map：ほかの面の地図を使う面（d：その上で変える欄）。saved：連れ帰った人数 [人, 居た人]。goal：その全員を連れ帰ったか（人を連れて帰る面だけ）
     STAGE, kit: { A, T, RD, PX, FPS, say, unit, man, stroll, strollStep, thing, quiet, nearest, sight, leadPilot, ground, MAN } };   // 面を別のファイルから足す時に使う（src/ghcut.js）
   if (node) { module.exports = api; require('./ghcut.js'); } return api;
 })();
