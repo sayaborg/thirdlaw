@@ -4,7 +4,7 @@
 機体：立ち姿（面 5-1、バルカン）の部品ごとに 1 枚。g<番号>_arm 手前の腕と武器・_torso 体・_legn 手前の脚・_legf 奥の脚・_guards と _guardl 短い盾と長い盾を構えた上半身・_punch ハードナックルで殴る上半身（表 PUNCH の順に横へ並べた物）。番号は src/sim.js の表 GHBODY。
   body.json：部品の左上の、床に立つ足の裏のまん中から見た置き場 [右, 下]（px）
 弾：ghvul・ghsg（バルカン・ショットガンの弾。段ごと、右向き）、ghla（レーザーの始めの形と線の切り口。段ごと）、ghnap（ナパームの弾）、ghmuz（銃口の光）、ghcase（薬莢）
-特殊武器の弾：ghsps（スパークショットの放電の粒 4 枚と、両端の光）、ghprl（パラライザー）・ghprz（刺さった後）、ghmis（ホーミングとポッド。右向き）、ghbaz（バズーカと後ろの炎。右向き。炎 2 枚と無しの 3 f の繰り返し）、ghring（その後ろに広がる煙の輪。8 f）、ghlob（グレネード。右向きから時計回りに 1 周する 22 f）、ghup（アッパーバルカン。上向き）、ghpuff（ホーミングの煙。12 f）、ghbnc・ghbnt（バウンスの球と、残る跡 8 f）、ghmina・ghminb（投げた地雷と、床で開いた形 24 f）、ghflam（火炎。16 f）、ghseek（シーカー。右向き）
+特殊武器の弾：ghsps（スパークショットの放電の粒 4 枚と、両端の光）、ghdcy（デコイ。本体・小さい光・大きい光）、ghrep（リペアフィールド。輪 3 枚・光・無し）、ghprl（パラライザー）・ghprz（刺さった後）、ghmis（ホーミングとポッド。右向き）、ghbaz（バズーカと後ろの炎。右向き。炎 2 枚と無しの 3 f の繰り返し）、ghring（その後ろに広がる煙の輪。8 f）、ghlob（グレネード。右向きから時計回りに 1 周する 22 f）、ghup（アッパーバルカン。上向き）、ghpuff（ホーミングの煙。12 f）、ghbnc・ghbnt（バウンスの球と、残る跡 8 f）、ghmina・ghminb（投げた地雷と、床で開いた形 24 f）、ghflam（火炎。16 f）、ghseek（シーカー。右向き）
 足もとの土ぼこり：ghstep（着地とダッシュ。升の中の置き場のまま 3・4・7 f。煙と同じ字）
 スプライトの絵の置き場は VRAM の $C000（バイト）。"""
 import json, os
@@ -102,9 +102,14 @@ def special(g, save, strip):
         hold(i)
         for k in range(f): g.e.step(['A'] if k < 3 else [])
         return parse2(g.e.save())
+    def four(q):   # 4 分の 1 の絵を、左右と上下に返して 1 つの円にする（紙のまん中が円の中心）
+        im = Image.new('RGBA', (32, 32))
+        for a in range(4): c = q.transpose(Image.FLIP_LEFT_RIGHT) if a & 1 else q; im.alpha_composite(c.transpose(Image.FLIP_TOP_BOTTOM) if a & 2 else c, (16 * (a & 1), 16 * (a >> 1)))
+        return im
     hold = g.special(0); P = at(hold, 0, 5); save('ghmis', middle(tile(P, 0x2288), 16)); P = at(hold, 0, 13)
     save('ghpuff', strip([middle(tile(P, v), 16) for v in (0x22AA, 0x22AC, 0x22AE) for _ in range(4)]))
     save('ghstep', strip([tile(P, v) for v, n in ((0x22AA, 3), (0x22AC, 4), (0x22AE, 7)) for _ in range(n)]))
+    P = at(hold, 3, 50); ball = Image.new('RGBA', (32, 32)); ball.alpha_composite(tile(P, 0x2280), (8, 8)); save('ghdcy', strip([ball, four(tile(P, 0x2284)), four(tile(P, 0x2282))]))
     P = at(hold, 2, 5); body, frames = tile(P, 0x2280), []
     for v in (0x2284, 0x2286, None):
         im = Image.new('RGBA', (40, 40)); im.alpha_composite(body, (12, 12))   # 炎は弾の 12 px 後ろ
@@ -128,6 +133,8 @@ def special(g, save, strip):
     def lie(v): im = Image.new('RGBA', (32, 32)); im.paste(tile(P, v), (8, 0)); return im   # 置き場は絵の下の端（床）
     save('ghmina', lie(0x2280)); save('ghminb', strip([lie(v) for v in (0x2286, 0x2288) for _ in range(12)])); P = at(hold, 3, 14)
     save('ghflam', strip([tile(P, v | (f & 1) << 14) for f, v in enumerate(v for v in (0x2288, 0x2286, 0x2284, 0x2282) for _ in range(4))]))   # 1 f おきに左右を裏返す
+    rep = at(hold, 0, 12)
+    save('ghrep', strip([four(tile(rep, v)) for v in (0x2282, 0x2284, 0x2286, 0x2280)] + [Image.new('RGBA', (32, 32))]))
     P = at(hold, 1, 4); save('ghsps', strip([tile(P, 0x2280 + 2 * i) for i in range(5)]))
     hold = g.special(3); save('ghseek', middle(tile(at(hold, 0, 5), 0x2284), 16)); P = at(hold, 1, 4); orb = [tile(P, 0x2280 + 2 * i) for i in range(5)]
     def lit(i, *arc):

@@ -4,7 +4,7 @@
 //  降りた機体：考えを持たない物（欄 hull）として、降りた所に残る。立つ・押される・撃たれるのは、ほかの機体と同じ物理。人が触れると乗る（原作と同じ）。乗っている人は、機体の体の欄 rider に居る。
 const RIDE = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { PSETS, newWorld, suitWorld, placeBody, ghArms, ghWpn, bodyBox, inAir, footAt, groundAt, haltX, kindOf, getG: () => G };
+  const A = node ? require('./sim.js') : { PSETS, newWorld, suitWorld, placeBody, ghArms, ghWpn, bodyBox, inAir, firm, footAt, groundAt, haltX, kindOf, getG: () => G };
   // 人の表：name 名前、pset 値の組、hp 耐久（作品の単位。原作の値）、arms 武器の一式を作る、pic 絵（コマの並びは fr。無ければ FR）、cells コマごとに別の絵の人の、絵の並び、foot 紙のまん中から足の裏まで px
   const CREW = {
     al: { name: 'アルベルト', pset: 'crew', hp: 220, arms: LV => A.ghArms(['pg' + LV]), pic: 'ghal', foot: 9 },
@@ -15,7 +15,6 @@ const RIDE = (function () {
     anita: { name: 'アニタ', pset: 'crew', hp: 16, arms: () => null, pic: 'ghanita', foot: 9, fr: { stand: 0, walk: 0, walks: 6, crouch: 0, up: 0, fall: 0, aim: 0, airAim: 0 } },
     kurtz: { name: 'カーツ', pset: 'crew', hp: 16, arms: () => null, cells: Array.from({ length: 6 }, (_, n) => ({ pic: 'v14man' + n })), foot: 8, fr: { stand: 0, walk: 0, walks: 6, crouch: 3, up: 4, fall: 4, aim: 0, airAim: 4 } } };   // 絵はヴァルケンの場面 14 の走る人
   const PILOT = { g: 'al' };   // 面の作品 → 自機から降りる人。行の無い作品では降りられない（人の絵がまだ無い）
-  const SLOW = 1;   // 降りられる速さの上限 m/s【案】
   const FR = { stand: 0, walk: 1, walks: 4, crouch: 5, up: 6, fall: 7, aim: 8, airAim: 9 }, STRIDE = 0.55, HOLD = 0.35;   // STRIDE：歩く絵 1 コマで進む長さ m（原作の 8 f × 0.469 px）。HOLD：撃ったあと構えている秒【案】
 
   const bodyOf = host => (host.w ? host.w.m : host.m);
@@ -40,8 +39,7 @@ const RIDE = (function () {
   const member = (w, key, x, y, o) => { const m = crew(w, key); A.placeBody(m, x, y); return thing(w, m, { pset: m.pset, ...o }); };
 
 
-  const firm = m => !A.inAir(m) && !m.fallen && !m.jump && Math.abs(m.vx) < SLOW;
-  const canAlight = (w, host = w) => { const m = bodyOf(host); return !m.crew && !!(m.rider || PILOT[w.game]) && A.getG() > 0 && !w.fly && firm(m); };
+  const canAlight = (w, host = w) => { const m = bodyOf(host); return !m.crew && !!(m.rider || PILOT[w.game]) && A.getG() > 0 && !w.fly && A.firm(m); };
   const alight = (w, host = w) => (canAlight(w, host) ? out(w, host) : null);
   function out(w, host) {
     keepHp(w, host); const mech = bodyOf(host), man = mech.rider || crew(w, PILOT[w.game], gunLv(mech)); mech.rider = null;
@@ -80,6 +78,6 @@ const RIDE = (function () {
     if (m.y - A.footAt(m) < (P.hStand + P.hCrouch) / 2 - P.hip[1]) return F.crouch;
     return aim ? F.aim : F.stand;
   }
-  const api = { gunLv, CREW, PILOT, still, crew, member, mech, hull, alight, afoot, board, canAlight, firm, step, hpRate, frameOf };
+  const api = { gunLv, CREW, PILOT, still, crew, member, mech, hull, alight, afoot, board, canAlight, firm: A.firm, step, hpRate, frameOf };
   if (node) module.exports = api; return api;
 })();
