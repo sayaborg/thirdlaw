@@ -1386,6 +1386,7 @@ const GHWPN = ghFit({
   cm: { name: '僚機の機関砲', crew: 1, mag: Array(5).fill(Infinity), pw: [12, 36, 96, 240, 576], cd: [34, 34, 34, 34, 34], v: [6, 6, 6, 6, 6], kg: 1, art: 'ghvul', bl: ['ghhit', 'ghspark', 'ghspark'], se: '19' },
   ca: { name: '僚機の機関砲', crew: 1, mag: Array(5).fill(Infinity), pw: [12, 36, 96, 240, 576], cd: [58, 58, 58, 58, 58], v: [6, 6, 6, 6, 6], kg: 1, art: 'ghvul', bl: ['ghhit', 'ghspark', 'ghspark'], se: '19' },
   cd: { name: '僚機の爆弾', crew: 1, mag: Array(5).fill(Infinity), pw: [16, 48, 128, 320, 768], cd: [58, 58, 58, 58, 58], v: [0.5, 0.5, 0.5, 0.5, 0.5], lob: 1, kg: 40, art: 'ghlob', same: 1, bl: 'ghgren', se: '2b' },
+  cs: { name: '艦の砲', crew: 1, mag: Array(5).fill(Infinity), pw: [72, 216, 576, 1440, 3456], cd: [58, 58, 58, 58, 58], v: [7.5, 7.5, 7.5, 7.5, 7.5], kg: 40, art: 'ghshell', same: 1, bl: 'ghfire', se: '38' },
   cb: { name: '僚機の爆雷', crew: 1, mag: Array(5).fill(Infinity), pw: [24, 48, 96, 192, 384], cd: [48, 48, 48, 48, 48], v: [2.83, 2.83, 2.83, 2.83, 2.83], lob: 1, ric: [2, 2, 2, 2, 2], rest: 0.5, kg: 40, art: 'ghlob', same: 1, bl: 'ghgren', blast: [18, 20, 22.5, 24.5, 27], se: '2b', ricSe: '2c' },
   pg: { name: '拳銃', man: 1, mag: Array(5).fill(Infinity), pw: [8, 16, 32, 48, 64], cd: [22, 20, 18, 16, 14], lag: 8 /* 構える f */, v: [4, 4, 4, 4, 4], kg: 0.12, art: 'ghvul', bl: ['ghhit', 'ghspark', 'ghspark'], se: '5b' },   // 機体を降りた人の銃（表 $C2:EDA3 の 25 番から。読＋実：ghman.py）。弾は限りなし。kg【案】：遅い弾なので反動は小さく、威力は炸薬とみる
   ng: { name: 'ナパームガン', mag: [20, 24, 28, 32, 36], pw: [56, 140, 280, 504, 1008], cd: [48, 46, 44, 42, 40], fill: [81, 81, 65, 65, 65], v: [7, 7, 7, 7, 7], lob: 1, ric: [2, 2, 2, 2, 2], rest: 0.5, kg: 40, art: 'ghnap', same: 1, bl: 'ghfire', se: '97', ricSe: '2c' },
@@ -1424,6 +1425,9 @@ function podFire(w, e) { const { Q, L } = e, V = pxf(1, GAME_U.g.px), v = Q.v[L]
   w.shots.push({ x, y, vx: dx * v, vy: dy * v, life: 8, big: 0, own: 1, art: Q.art, wd: Q.pw[L], lv: L, bl: Q.bl, p }); e.vx -= dx * p / POD.kg / V; e.vy += dy * p / POD.kg / V; muzLit(w, x, y, 'ghmuz'); armOut(e.mom, Q.seShot); }
 KINDS.ghdrone = { form: 'body', step: stepPod, box: pxBox([-8, 16, -8, 16], PXM), barY: 10 };
 const ghWpn = id => [GHWPN[id.slice(0, 2)], id[2] - 1];   // 武器の名前（種類 ＋ 段。'vg1' など）→ [行, 段 0〜4]
+// 遠くの砲からの弾（支援砲撃）：画面の外の左上から、45°で真っすぐ落ちて来る（読 $C4:400C。威力は表 $E5:FE05）。callFrom：的 (x, y) へ届く弾の出る所。途中に地形があれば届かないので null。view：画面の [左, 上]（m）
+function callFrom(x, y, view) { const n = Math.max(0, Math.min(x - view[0], view[1] - y)) + 1; for (let d = 0.5; d < n; d += 0.25) if (solidAt(x - d, y + d)) return null; return [x - n, y + n]; }
+function callShot(w, id, [x, y]) { const [Q, L] = ghWpn(id), v = pxf(Q.v[L], GAME_U.g.px) * Math.SQRT1_2, s = { x, y, vx: v, vy: -v, life: 8, big: 0, own: 1, art: Q.art, wd: Q.pw[L], lv: L, bl: Q.bl, p: Q.kg * v * Math.SQRT2 }; w.shots.push(s); armOut(w.m, Q.se); return s; }
 const ghKg = Q => Q.kg || 2 * Q.pw[0] * GAME_U.g.hit * DMGJ / pxf(Q.v[0], GAME_U.g.px) ** 2;
 // 自機の盾 4 種（主記憶 $7E7547。読＋実）：size 0 短い・1 長い（板は機体の表 GHBODY の plate）、fast 1 構えるのが速い（機体の表の guardF）。耐久は無く、止めた弾の傷は 0。原作は構える間、止まる。ここでは動ける（K の決定 2026-11-29。3 作品と同じ）
 const GHSHIELD = { sh1: { name: 'シールド（短い）', size: 0, fast: 0 }, sh2: { name: 'シールド（長い）', size: 1, fast: 0 }, sh3: { name: 'シールド（短い・速い）', size: 0, fast: 1 }, sh4: { name: 'シールド（長い・速い）', size: 1, fast: 1 } };
@@ -3715,5 +3719,5 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
   CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, mkOf, PDEF, VK_WALK,
-  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, ghWpn, ghArms, casing, footPuff, clearField, dieStep, trunkM, subSlots, origY,
+  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, ghWpn, ghArms, callFrom, callShot, casing, footPuff, clearField, dieStep, trunkM, subSlots, origY,
 };
