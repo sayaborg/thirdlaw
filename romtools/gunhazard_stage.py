@@ -1451,4 +1451,32 @@ def fleet():
     for i, (x, y) in ((12, (744, 184)), (13, (1112, 392))): paper([broke.crop((x - 24, y - 40, x + 24, y + 24))], f'ghruin{i}')
 
 
-if __name__ == '__main__': {'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+SPLIT = (0x3400, 0x4400, 0x5000, 0x6000)   # 兵士の戦車の砲の向き（欄 ＋36）：上 22.5°・水平・下 22.5°・下 45°
+
+
+def vault():
+    """面 7-4：普通の街と燃える街の地図・兵士の戦車（ghsap.png）と弾（ghspit.png）・崩れた道（ghgap.png）・壊れた柱と床（ghruin14・15.png）・ルークをはさむ柱（ghrub.png）・兵士の顔。先に ghvault.py を終わりまでと、gunhazard_field.py を 7-4・段 2A・end・broke の状態で（出力は引数のフォルダ）"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import SUIT, Play, cam, two, u
+    src, BG = sys.argv[2], os.path.join(ROOT, 'bg'); pic = lambda n: Image.open(os.path.join(src, n + '.png')).convert('RGBA')
+    for a, b in (('gh_7-4', 'gh_7-4'), ('gh_7-4_far', 'gh_7-4_far'), ('gh_ghvault_end_far', 'gh_7-4_far_red')): pic(a).save(os.path.join(BG, b + '.png'))
+    broke, gap = pic('gh_ghvault_broke'), pic('gh_ghvault_end')
+    full, red = np.array(pic('gh_7-4')), np.array(gap); y0, y1, solid, fell = 416, 528, (3008, 3600), ((1728, 2992), (3616, 4064), (4640, 5456))   # 赤くなりきった状態では、道の一部がもう崩れている。残った道で「元の色 → 赤い色」の表を作り、崩れた所を元の絵から塗る
+    dye = {tuple(a): b for a, b in zip(full[y0:y1, slice(*solid)].reshape(-1, 4), red[y0:y1, slice(*solid)].reshape(-1, 4))}
+    for l, r in fell: red[432:y1 - 16, l:r] = [[dye.get(tuple(c), c) for c in row] for row in full[432:y1 - 16, l:r]]
+    Image.fromarray(red).save(os.path.join(BG, 'gh_7-4_red.png'))
+    paper([broke.crop((2752, 384, 2768, 432))], 'ghruin14'); paper([broke.crop((2256, 352, 2320, 368))], 'ghruin15'); gap.crop((2048, 432, 2176, 512)).save(os.path.join(OUT, 'ghgap.png'))
+    p = Play('/tmp/ghvault_fight.st', 'ghvault_art'); p.save = lambda *a: None; at = p.e.save(); body, shot = [], {}
+    for aim in SPLIT:   # 自機を右の端に置き、走ってくる戦車の砲の向きだけを替える
+        p.e.load(at); p.e.step([])
+        for f in range(400):
+            w = p.w(); p.put(0xF76, aim); p.put(SUIT + 0x16, (5234 - cam(w)[0]) & 0xFFFF); p.put(SUIT + 0x1A, 20); p.put(SUIT + 0x24, 6970)
+            for a in range(0x8C0, 0xE00, 0x40):
+                if u(w, a) in (0xDAD0, 0xDAD3) and 40 < two(w, a + 0x16) < 216 and aim == 0x4400: im = sprite(p, a, 12); z = shot.setdefault(f % 12, {}).setdefault(im.tobytes(), [im, 0]); z[1] += 1
+            if f > 30 and 90 < two(w, 0xF56) < 170 and len(body) <= SPLIT.index(aim): body.append(alone(sprite(p, 0xF40, 80)))
+            p.step([])
+    paper(body, 'ghsap'); paper([max(shot[i].values(), key=lambda v: v[1])[0] for i in sorted(shot)], 'ghspit')
+    p.e.load(open('/tmp/ghvault_2B.st', 'rb').read()); p.e.step([]); paper([alone(sprite(p, next(a for a in range(0xE80, 0x1340, 0x40) if u(p.w(), a + 0x30) == 0xD2FB), 48, own=True))], 'ghrub')
+    P = np.load('/tmp/ghvault_talk.npy'); [Image.fromarray(np.median([P[i][7:47, 16:48] for i in L], axis=0).astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, L in {'sab': [0], 'sab2': range(7, 12), 'sab3': [15]}.items()]   # 通信の乱れの線は、何頁かの中央の値で落とす
+
+
+if __name__ == '__main__': {'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
