@@ -246,7 +246,7 @@ const ART = /*ART*/;
   const STAGES = GM.STAGES;
   const BG = { s1: () => bgS1(), s2: () => drawBg2(), s3: () => drawBg3(), vs: () => bgVS(), ls: () => bgLS(), zerog: () => bgZeroG(), flat: () => bgFlat() };
   for (const n in STAGES) if (!BG[STAGES[n].look]) throw new Error(n + '：背景の描き方が無い（' + STAGES[n].look + '）');
-  const worldOpt = (again, id = stage) => ({ again, mech: pick.mech, wing: pick.wing, grade: (pick.grade || {})[STAGES[id].game], g: parseFloat($('selG').value), tBack: parseFloat($('inBack').value), tSho: parseFloat($('inSho').value) });
+  const worldOpt = (again, id = stage) => ({ again, mech: pick.mech, wing: pick.wing, grade: (pick.grade || {})[STAGES[id].game], g: parseFloat($('selG').value), tBack: parseFloat($('inBack').value), tSho: parseFloat($('inSho').value), enArms: $('selEnArms').value === 'kit', gear: activeGear() });
   function makeWorld(again, id = stage) { return GM.makeWorld(id, worldOpt(again, id)); }   // 面の世界を作る（決まりは src/game.js。ここは画面で選んだ値を渡すだけ）
   let w = null;
   const keys = {}, edge = { jump: false, cannon: false, hit: false, lock: false, ride: false, talk: false };
@@ -291,7 +291,7 @@ const ART = /*ART*/;
   for (const k in pick.gear) if (!GM.gearOk(k, pick.gear[k])) delete pick.gear[k];   // 表に無い武器を覚えていたら始めの組へ
   // 原作の装備を試す間も、自分で選んだ装備は書き換えない。
   const activeGear = () => pick.original ? { ...pick.gear, l2: l2Original(MECHS[pick.mech]?.body) } : pick.gear;
-  function applyMech() { GM.applyMech(w, stage, { mech: pick.mech, enArms: $('selEnArms').value === 'kit', gear: activeGear() }); }   // 機体を入れる（決まりは src/game.js）
+  function applyMech() { GM.applyMech(w, stage, worldOpt()); }   // 機体を入れる（決まりは src/game.js）
   $('selEnArms').addEventListener('change', () => reset());
   function reset(again) { const ly = STAGES[stage].ly; if (GM.carry.clock <= 0) GM.carry.clock = -GM.lead(stage, worldOpt(again)); ({ ow: OW, oh: OH, px: PX } = gameUnits(STAGES[stage].view)); VW = OW; VH = OH; fit(); w = makeWorld(again); applyMech(); rest = null; setP($('bPause'), false); $('wrap').className = ''; parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = ''; msgPut('', null); }
   w = makeWorld();
