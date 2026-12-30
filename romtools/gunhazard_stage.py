@@ -385,6 +385,7 @@ ALP = {'gue': 19, 'gue2': 21}   # 会話の頁 → 顔（鉢巻きと、鉄か�
 
 def veil(state, name, only=(1, 2, 3)):
     """画面に足し算で重なる 3 枚目の背景（地図は VRAM の $5400 語、字は $3000 語。PPU の状態にある $44・$03 の設定は計器の行の物）を、そのまま 256×256 の絵にする。only：絵にする色の番号"""
+    import struct
     from snesgfx import blocks, rgb555
     b = blocks(state); V = np.frombuffer(b['VRA'], np.uint8); cg = np.frombuffer(b['PPU'][63:575], '>u2'); im = np.zeros((256, 256, 4), np.uint8)
     for i, e in enumerate(V.view('<u2')[0x5400:0x5800].tolist()):
@@ -1440,6 +1441,7 @@ def rail():
 
 def fleet():
     """面 7-3：空（gh_7-3sky_far.png。画面に止まっている雲。VRAM の $5000 語の地図）・海面の裏（gh_7-3_far.png。地図と同じ縦の 512 px）・壊れたノズル 2 種（ghruin12・13.png）。先に ghfleet.py・ghfleet.py run と、gunhazard_field.py 7-3・gunhazard_field.py /tmp/ghfleet_n17.st（どちらも /tmp へ）"""
+    import struct
     from snesgfx import blocks, rgb555
     BG = os.path.join(ROOT, 'bg'); b = blocks(open('/tmp/ghfleet_n5.st', 'rb').read()); V = np.frombuffer(b['VRA'], np.uint8); cg = np.frombuffer(b['PPU'][63:575], '>u2'); im = np.zeros((256, 256, 4), np.uint8)
     for i, e in enumerate(V.view('<u2')[0x5000:0x5400].tolist()):
@@ -1483,6 +1485,7 @@ def shore():
     """面 7-5：地図・奥の景色（空は止まり、画面の 103 行目から下の崖と海は横 1/16）・甲板の砲台（ghport.png）・駆逐艦（ghdd.png）・近づくほど大きくなる砲弾（ghnear.png）・火柱（ghpill.png）・壊れた艦橋の窓（ghruin16.png）・砲台の跡（ghruin17.png）・壊れた船体（ghruin18.png）。先に ghshore.py を終わりまでと、gunhazard_field.py を 7-5・段 16・1C で：python3 gunhazard_stage.py shore 取り出し先
     この面は手前の地図が BG2（送り $89・$8B）、奥の景色が BG1 なので、gunhazard_field.py の _far は使わない"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import SUIT, Play, two, u; import bg
+    import struct
     from snesgfx import blocks, rgb555
     src, BG = sys.argv[2], os.path.join(ROOT, 'bg'); pic = lambda n: Image.open(os.path.join(src, n + '.png')).convert('RGBA'); pic('gh_7-5').save(os.path.join(BG, 'gh_7-5.png'))
     broke, wreck = pic('gh_ghshore_16'), pic('gh_ghshore_1C'); paper([broke.crop((3424, 560, 3488, 592))], 'ghruin16'); paper([broke.crop((3296, 592, 3328, 624))], 'ghruin17'); paper([wreck.crop((3216, 560, 3552, 672))], 'ghruin18')
@@ -1531,4 +1534,32 @@ def sea():
     paper(L, 'ghsky')
 
 
-if __name__ == '__main__': {'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+BRONTES = [0xCD6C, 0xCFE6, 0xD011, 0xD03C, 0xCD97, 0xCE2F, 0xCE09, 0xCDE3, 0xD0BD, 0xD0E8, 0xD113, 0xD13E, 0xD169, 0xCEAB, 0xCE80, 0xCE55, 0xCFBB, 0xCF2C, 0xCF5E, 0xCF01, 0xCED6, 0xD194, 0xCF89, 0xD1BF, 0xD225, 0xD262, 0xD29F, 0xD2E3, 0xD1FA, 0xD327, 0xD34D, 0xD373, 0xD399, 0xD3C6, 0xD3FF, 0xD442, 0xD48A, 0xD4D7, 0xD524, 0xD576]   # 歩く 8 枚・踏みこむ 4 枚・昇る・拳（上段 6 枚、下段 5 枚）・胸の機銃 4 枚・鎖の腕 12 枚
+SAPPERS = [0xE8F2, 0xE926, 0xE95A, 0xE98E, 0xE9C2, 0xE9F6, 0xEA2A, 0xEA5E, 0xED02, 0xED36, 0xED6A, 0xED96, 0xEDC2, 0xEDEE, 0xEE1A, 0xEE46, 0xEE80, 0xEEB3]   # ルヴェンの機体：走る 8 枚・踏みこむ・宙・背を向けて爆弾を仕掛ける 8 枚
+
+
+def tunnel():
+    """面 7-7：ブロンテス（ghbro.png）・ルヴェンの機体（ghsprt.png）・列車（ghwagon.png）・爆弾（ghcharge.png）・奥の部屋（3 枚目の背景。横 256 px で一巡し、画面の送りの半分で動く）・ブロンテスの操縦者の顔。先に ghtunnel.py の fight（0・1 と 4 つの係の表）・wagon・mate・bomb・ride・run"""
+    import pickle
+    import bg
+    A = {}; area = lambda im: int((np.array(im)[..., 3] > 0).sum())
+    for at in ('0', '1', '93EC', '9421', '9450', '9485'):
+        for k, L in pickle.load(open(f'/tmp/ghtun_bro_{at}.pkl', 'rb')).items(): A.setdefault(k, []).extend(L)
+    for k, L in A.items(): L = [q for q in L if q[1] > 1] or L; A[k] = max(L, key=(lambda q: area(q[0])) if k >= 0xD3FF else (lambda q: q[1]))[0]   # 鎖の腕は、画面の端で切れていないコマ
+    print('無い', [hex(k) for k in BRONTES if k not in A]); paper([A[k] for k in BRONTES], 'ghbro')
+    Q = pickle.load(open('/tmp/ghtun_mate.pkl', 'rb')); paper([Q[k] for k in SAPPERS], 'ghsprt')
+    im = Image.open('/tmp/ghtun_wagon.png'); page = Image.new('RGBA', (288, 288)); page.paste(im, (0, 92)); paper([page], 'ghwagon')
+    B = []
+    for a, _ in pickle.load(open('/tmp/ghtun_bomb.pkl', 'rb'))[:2]: page = Image.new('RGBA', (24, 24)); page.paste(Image.fromarray(a[1:17, :12]), (6, 4)); B.append(page)
+    paper(B, 'ghcharge')
+    import struct
+    from snesgfx import blocks, rgb555
+    b = blocks(open('/tmp/ghtun_a_end.st', 'rb').read()); V, cg = b['VRA'], struct.unpack('>256H', b['PPU'][63:575]); far = np.zeros((224, 256, 4), np.uint8)
+    for i in range(28 * 32):
+        e = V[0xA800 + 2 * i] | V[0xA801 + 2 * i] << 8; t = bg.tile2(V, 0x6000 + (e & 0x3FF) * 16)[::-1 if e & 0x8000 else 1, ::-1 if e & 0x4000 else 1]
+        far[i // 32 * 8:i // 32 * 8 + 8, i % 32 * 8:i % 32 * 8 + 8] = np.array([(*rgb555(cg[(e >> 10 & 7) * 4 + c if c else 0]), 255) for c in t.ravel()], np.uint8).reshape(8, 8, 4)
+    Image.fromarray(far).save(os.path.join(ROOT, 'bg', 'gh_7-7_far.png'))
+    for tag, i, n in (('boss', 6, 'bront'), ('down', 0, 'bront2'), ('down', 2, 'bront3')): Image.fromarray(np.load(f'/tmp/ghtun_{tag}_talk.npy')[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{n}.png'))
+
+
+if __name__ == '__main__': {'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
