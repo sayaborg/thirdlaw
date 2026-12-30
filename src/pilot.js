@@ -3,7 +3,7 @@
 //  どこに居るか、だれを、いつ撃つかは、それぞれの操縦者が決める。長さは、書いてない限り m。
 const PILOTS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { solidAt, haltX, walled, inAir, footAt, getG: () => G, foeShot, gameUnits, chaseWay, planted, thinAt };
+  const A = node ? require('./sim.js') : { solidAt, haltX, walled, inAir, footAt, getG: () => G, foeShot, gameUnits, chaseWay, planted, thinAt, brakeAcc };
   const SEE = 0.56;   // 間の地形を見る細かさ（ヴァルケンの地図の 4 px）
   const bodyOf = e => (e.w ? e.w.m : e);   // 物の体。体の無い物（車など）は、その物の所
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -21,6 +21,11 @@ const PILOTS = (function () {
   function walk(em, to, { near, run = Infinity, foe, look = em.facing }) {
     const d = to - A.haltX(em), go = Math.abs(d) < near ? 0 : Math.sign(d);
     return { mx: go, dash: Math.abs(d) > run, ...rise(em, A.walled(em, go), climbing(em, go)), ax: foe ? foe.x : em.x + (go || look) * 10, ay: foe ? foe.y : em.y };
+  }
+  // 点 to [x, y] へ飛ぶ入力（噴射で浮く機体。sim.js の欄 flies）。v：横・縦の速さの上限 m/s。めざす点を、その速さから止まりきれる長さより先へは置かないので、上限を超えない。地形は避ける（chaseWay）。foe・look は walk と同じ
+  function fly(em, to, v, { foe, look = em.facing }) {
+    const at = i => { const c = [em.x, em.y][i], d = to[i] - c, r = v[i] ** 2 / A.brakeAcc(em.P, i, Math.sign(d) || 1); return c + Math.max(-r, Math.min(r, d)); }, go = to[0] - em.x;
+    return { ...A.chaseWay(em, [0, 0], [at(0), at(1)]), ax: foe ? foe.x : em.x + (Math.abs(go) > 1 ? Math.sign(go) : look) * 10, ay: foe ? foe.y : em.y };
   }
   // 1 f ごとに呼ぶ：撃つ間を数え、相手 q が居て間が空けば撃つ。K：muz 体のまん中から弾の出る所まで px、v 弾の速さ px/f、dmg 威力、gap 撃つ間 f。弾は、撃った物が味方なら味方の弾
   function gun(w, e, q, K) {
@@ -41,6 +46,6 @@ const PILOTS = (function () {
     if (q.y < em.y - STEP / 2 && A.planted(em) && em.feet.every(f => f.st === 'AIR' || A.thinAt(f.x, f.y, 1))) return { mx: 0, crouch: true, jump: true, ax: em.x + em.facing * 10, ay: em.y };   // 道が下へ続く：すり抜ける足場から降りる
     const u = k < n ? v / d : 0; return { ...A.chaseWay(em, [(q.x - em.x) * u, (q.y - em.y) * u], [q.x, q.y]), ax: em.x + (Math.sign(q.x - em.x) || em.facing) * 10, ay: em.y };
   }
-  const api = { bodyOf, dist, nearest, open, walk, mark, trace, gun };
+  const api = { bodyOf, dist, nearest, open, walk, fly, mark, trace, gun };
   if (node) module.exports = api; return api;
 })();
