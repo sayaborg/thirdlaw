@@ -99,8 +99,8 @@
   #mSlots .gr > span { grid-column:1 / -1; }
   .gr select { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:4px; padding:8px; font:inherit; max-width:100%; }
   #mGo { position:sticky; bottom:0; display:flex; flex-wrap:wrap; gap:12px; align-items:center; background:var(--bg); padding:14px 0; margin-top:12px; border-top:1px solid var(--line); }
-  #mMech { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:2px 8px; align-items:center; flex:0 1 420px; min-width:0; } #mMech[hidden] { display:none; }
-  #mMech select { width:100%; min-width:0; background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:4px; padding:10px 8px; font:inherit; } #mMech small { grid-column:2; color:var(--dim); }
+  #mMech { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:2px 8px; align-items:center; flex:0 1 420px; min-width:0; } #mWing { display:flex; gap:8px; align-items:center; } #mMech[hidden], #mWing[hidden] { display:none; }
+  #mWing select { min-width:0; } #mMech select { width:100%; min-width:0; } #mMech select, #mWing select { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:4px; padding:10px 8px; font:inherit; } #mMech small { grid-column:2; color:var(--dim); }
   #mGo button { font:inherit; padding:10px 18px; border-radius:4px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
   #mGo #start { background:var(--acc); border-color:var(--acc); color:#1a1405; font-weight:700; padding:10px 32px; }
   .mi:focus-visible, #menu select:focus-visible, #mGo button:focus-visible, #mWay button:focus-visible, #readB button:focus-visible { outline:2px solid var(--cy); outline-offset:2px; }
@@ -138,7 +138,7 @@
     <div id="mGear"><h2>装備</h2>
       <div class="gr"><label id="mOriginal" hidden><input type="checkbox" id="useOriginal">原作準拠の初期装備で試す</label>
         <span id="mSlots"></span></div><div class="gr" id="mGrade"></div></div>
-    <div id="mGo"><label id="mMech">機体 <select id="selMech"><option value="auto"></option></select><small id="mCross"></small></label><button id="start">出撃 <kbd>Enter</kbd></button><button id="mClose">閉じる <kbd>M</kbd></button></div>
+    <div id="mGo"><label id="mMech">機体 <select id="selMech"><option value="auto"></option></select><small id="mCross"></small></label><label id="mWing">僚機 <select id="selWing"></select></label><button id="start">出撃 <kbd>Enter</kbd></button><button id="mClose">閉じる <kbd>M</kbd></button></div>
   </div>
   <div id="read" role="dialog" aria-labelledby="readT"><div><h2 id="readT"></h2><p id="readP" aria-live="polite"></p><div id="readB"><button id="readN">次へ <kbd>Enter</kbd></button><button id="readX">飛ばす <kbd>Esc</kbd></button></div></div></div>
   <div id="order" role="dialog" aria-labelledby="orderT"><div><header><b id="orderK"></b><h2 id="orderT"></h2><span id="orderF"></span></header><div id="orderT0"><b id="orderH"></b><span id="orderZ"></span></div><div id="orderFig"><canvas id="orderC"></canvas></div><dl id="orderL"></dl><footer><button id="orderGo">了解 <kbd>Enter</kbd></button><button id="orderX">戻る <kbd>Esc</kbd></button></footer></div></div>
@@ -244,7 +244,7 @@ const ART = /*ART*/;
   const STAGES = GM.STAGES;
   const BG = { s1: () => bgS1(), s2: () => drawBg2(), s3: () => drawBg3(), vs: () => bgVS(), ls: () => bgLS(), zerog: () => bgZeroG(), flat: () => bgFlat() };
   for (const n in STAGES) if (!BG[STAGES[n].look]) throw new Error(n + '：背景の描き方が無い（' + STAGES[n].look + '）');
-  const worldOpt = (again, id = stage) => ({ again, mech: pick.mech, grade: (pick.grade || {})[STAGES[id].game], g: parseFloat($('selG').value), tBack: parseFloat($('inBack').value), tSho: parseFloat($('inSho').value) });
+  const worldOpt = (again, id = stage) => ({ again, mech: pick.mech, wing: pick.wing, grade: (pick.grade || {})[STAGES[id].game], g: parseFloat($('selG').value), tBack: parseFloat($('inBack').value), tSho: parseFloat($('inSho').value) });
   function makeWorld(again, id = stage) { return GM.makeWorld(id, worldOpt(again, id)); }   // 面の世界を作る（決まりは src/game.js。ここは画面で選んだ値を渡すだけ）
   let w = null;
   const keys = {}, edge = { jump: false, cannon: false, hit: false, lock: false, ride: false, talk: false };
@@ -372,9 +372,12 @@ const ART = /*ART*/;
   function waySet(v) { pick.way = v; save('pick', pick); if (v === 'story' && stepSel.m) menuSel = stepSel.m; menuDraw(); }
   $('wayStory').addEventListener('click', () => waySet('story')); $('wayFree').addEventListener('click', () => waySet('free'));
   $('selWords').addEventListener('change', e => { pick.words = e.target.value; save('pick', pick); wordsSet(); menuDraw(); });
+  // 僚機を選ぶ欄：任務の始めの面から決める（src/game.js の crewOf）。面が人を決めている任務では、その名前だけを見せる
+  function wingDraw(text) { const id = menuSel.st[0], own = STAGES[id].wing, L = own ? [own.who] : GM.crewOf(id), W = WING.WHO, sel = $('selWing'); $('mWing').hidden = text || !L.length; sel.disabled = !!own; sel.textContent = '';
+    for (const k of L) mk('option', sel, { value: k, textContent: W[k].name + '（' + WING.ROLE[W[k].role].name + '）' }); if (!own) mk('option', sel, { value: 'none', textContent: '連れて行かない' }); const now = own || GM.along(id, pick.wing); sel.value = now ? now.who : 'none'; }
   function menuDraw() { const inStory = pick.way === 'story'; setP($('wayStory'), inStory); setP($('wayFree'), !inStory); $('selWords').value = pick.words; $('mStory').hidden = !inStory; $('mList').hidden = inStory;
     for (const s of STEPS) { const [b, mark] = sBtn[s.id]; b.setAttribute('aria-pressed', s === stepSel ? 'true' : 'false'); mark.textContent = storyDone.has(s.id) ? '✓' : ''; }
-    const text = inStory && stepSel.kind !== 'play'; $('mGear').hidden = $('mMech').hidden = text; $('start').firstChild.textContent = text ? '読む ' : '出撃 ';
+    const text = inStory && stepSel.kind !== 'play'; $('mGear').hidden = $('mMech').hidden = text; wingDraw(text); $('start').firstChild.textContent = text ? '読む ' : '出撃 ';
     for (const q of MISSIONS) { const [b, mark] = mBtn[q.id]; b.setAttribute('aria-pressed', q === menuSel ? 'true' : 'false'); mark.textContent = (cleared.has(q.id + '+') ? '★' : cleared.has(q.id) ? '✓' : '') + (ranks[q.id] || ''); }
     $('selMech').options[0].textContent = '主人公機（' + MECHS[menuSel.game].name + '）'; $('selMech').value = pick.mech; const now = pick.mech === 'auto' ? menuSel.game : MECHS[pick.mech].game;
     $('mCross').textContent = now === menuSel.game ? 'どの作品の機体でも出撃できます' : GAMES[now].name + 'の機体で、' + GAMES[menuSel.game].name + 'へ';
@@ -414,6 +417,7 @@ const ART = /*ART*/;
     $('mBrief').textContent = text ? '' : TALK.pagesOf(menuSel.game, menuSel.brief).map(q => q.text).concat(inStory && storyDone.has(menuSel.id) ? ['', recordOf(menuSel.id, cleared.has(menuSel.id + '+')) || ''] : []).join('\n');   // 説明の文がある作品だけ（原作の絵の無い版では空）。物語で終えた任務は、その記録も
     $('mNote').textContent = missionMsg || (inStory ? (STORY.next(STEPS_ON, storyDone) ? '一つの物語として、2064年から2124年までを順に遊びます。選んである所が続きです' : '物語を最後まで終えました。どの段でも、もう一度選べます') : 'ミッションを選んで出撃してください'); $('mTally').textContent = tallyMsg; }
   $('useOriginal').addEventListener('change', e => { pick.original = e.target.checked; save('pick', pick); menuDraw(); });
+  $('selWing').addEventListener('change', e => { pick.wing = e.target.value; save('pick', pick); });
   $('selMech').addEventListener('change', e => { pick.mech = e.target.value; save('pick', pick); menuDraw(); });
   let menuOn = true; $('menu').addEventListener('pointerdown', () => { doneOf = ''; if (typeof BGMLIST !== 'undefined' && BGMLIST) audio(); });
   function openMenu(q) { if (q) menuSel = q; menuOn = true; noKeys(); $('menu').style.display = ''; menuDraw(); }
