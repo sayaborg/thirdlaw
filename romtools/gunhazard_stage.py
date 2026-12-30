@@ -31,6 +31,7 @@
   python3 romtools/gunhazard_stage.py base    → 面 5-4：ghgun2.png（色違いの砲台）。先に romtools/scratch/verify/ghbase.py
   python3 romtools/gunhazard_stage.py capital → 面 5-8：ghbru.png（殴る機体）と、アーク・ジェノス・フェルダー・ルークの顔。先に romtools/scratch/verify/ghcap.py
   python3 romtools/gunhazard_stage.py palace  → 面 5-7：ghgrd.png（官邸の守備隊の機体）・ghfake.png（偽の大統領）・ghfel.png（フェルダー）・ghsol.png（官邸の兵）と、その顔。先に romtools/scratch/verify/ghpal.py
+  python3 romtools/gunhazard_stage.py den → 面 6-3 の地下の基地：ghrok.png（肩にロケット砲の機体）。先に romtools/scratch/verify/ghden.py
   python3 romtools/gunhazard_stage.py crash B2AA・B056・face、続けて slug → 面 6-1：ghchf.png（隊長機）・ghjun.png（迷彩の機体）・隊長の顔・ghslug.png（大砲の弾）
   python3 romtools/gunhazard_stage.py wood     → 面 6-2：ghbom.png（自爆する機体）と、副首相・パイロットの顔。先に romtools/scratch/verify/ghcrash.py
   python3 romtools/gunhazard_stage.py command → 面 5-5：ghslp.png・ghslh.png（スレイプニルと、その頭）・ghcol.png（機体を降りたアーク）。先に romtools/scratch/verify/ghcommand.py
@@ -1218,7 +1219,17 @@ def tent():
     for i, (x, y, l, t, r, b) in enumerate([(872, 232, -8, -8, 8, 8), (1512, 376, -24, -24, 8, 8), (2952, 360, -24, -24, 8, 8)]): paper([broke.crop((x + l, y + t, x + r, y + b))], f'ghruin{i + 4}')
 
 
+ROCKETEER = [0x8DF6, 0x8E14, 0x8E32, 0x8E50, 0x8E6E, 0x8E8C, 0x8EAA, 0x8EC8, 0x8EE6, 0x8F30, 0x8F71, 0x9086, 0x90CB, 0x90EC, 0x9114, 0x9164, 0x913C]   # 肩にロケット砲の機体：歩く 8 枚・昇る・宙・踏みこむ・構える・殴る 5 枚
+
+
+def den():
+    """面 6-3 の地下の基地：肩にロケット砲の機体（ghrok.png）。先に ghden.py"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play
+    p = Play('/tmp/ghden_foe.st', 'ghden_art'); p.save = lambda *a: None; q = poses(p, '/tmp/ghden_foe.st', 0xB090, 40, 2600, keys=lambda f: (['RIGHT'] if (f + 75) // 150 % 2 == 0 else ['LEFT']) + ['B'] * ((f + 75) % 230 < 30), own=True, hp=150)
+    print('無い', [hex(i) for i in ROCKETEER if i not in q]); paper([q[i] for i in ROCKETEER if i in q], 'ghrok')
+
+
 WALKBOMB = [0x9DAF, 0x9DBF, 0x9DCF, 0x9DDF, 0x9DEF, 0x9DFF, 0x9E0F, 0x9E1F, 0x9E2F, 0x9E3F, 0x9E4F, 0x9E8F, 0x9E9F]   # 自爆する機体：歩く 8 枚、座りこむ 1 枚と震える 2 枚、落ちる 2 枚
 
 
-if __name__ == '__main__': {'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
