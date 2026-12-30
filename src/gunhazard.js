@@ -363,8 +363,10 @@ const GH = (function () {
   const BUG = { hb: [-11, 22, -11, 20], leap: V => V.dash[1], fr: e => lap(Math.floor(e.roll / 2.25), 8), gun: { pw: 'mid', v: 2, slant: 31 * Math.PI / 180, at: [20, 10], high: [18, 22] } };
   // 車の体を、頭の決めた向き p へ、原作の速さの表（平地と坂。速い動きの間は dash）で走らせる
   const roll = (e, p) => { const V = BR.foes[e.def]; e.car = { ...e.car, walk: (p.dash ? V.dash : V.walk).slice(1).map(q => q / 256) }; A.carStep(e, p.mx, 1 / FPS); };
+  // 振り向く姿（spin：[この f まで, 絵のコマ]）。脚本の命令 about で始まり、終わると向きが変わる。振り向いていなければ null
+  function turning(e, spin) { if (!e.spin) return null; const q = spin.find(z => e.spin <= z[0]); if (q) { e.spin++; return q[1]; } e.spin = 0; e.face = -e.face; return null; }
   function quadStep(w, s, e) { const V = BR.foes[e.def], p = think(w, s, e), x = e.x; e.load = p.jump && !p.crouch && !e.vy ? (e.load || 0) + 1 : 0; if (e.load > (e.kin.load || 0)) { const k = Math.sqrt(PX * A.getG() / QUAD.g); e.vy = V.up / 256 * k; e.vx = p.mx * e.kin.leap(V) / 256 * k; }
-    roll(e, p); const n = Math.abs(e.x - x) / PX; e.stuck = p.mx && A.solidAt(e.x + p.mx * (e.car.half + 1) * PX, e.y); e.wk = (e.wk || 0) + n; e.face = e.kin.face || Math.sign(w.m.x - e.x) || 1; e.roll = (e.roll || 0) + (e.x - x) / PX * e.face; e.fr = e.kin.fr(e, p.mx && n); }
+    roll(e, p); const n = Math.abs(e.x - x) / PX; e.stuck = p.mx && A.solidAt(e.x + p.mx * (e.car.half + 1) * PX, e.y); e.wk = (e.wk || 0) + n; const K = e.kin, turn = K.spin && turning(e, K.spin); if (!K.spin) e.face = K.face || Math.sign(w.m.x - e.x) || 1; e.roll = (e.roll || 0) + (e.x - x) / PX * e.face; e.fr = turn ?? K.fr(e, p.mx && n, w); }
   function toss(w, e) { const Q = QUAD, x = e.x + e.face * Q.at[0] * PX, y = e.y + Q.at[1] * PX; A.foeShot(w, x, y, ...lob(w, x, y, Q.time), Q.dmg, { ...BURST, art: 'ghgren', by: e, lit: 'ghmuz', grav: 1, life: 8, kg: 4 }); }
   // スレイプニル（面 5-5 の 4 本足の大型機。測：romtools/scratch/verify/ghcommand.py の後の広間）：動きは 4 本足と同じ係。向きは変えず、後ろへも同じ脚で歩く
   //  load：しゃがんでから跳ぶまで f、stride：1 コマで進む px、low：頭の外れた絵の始まり。salvo：ミサイルを放す f（右上 45° へ放し、wait f 後から自機へ曲がる）
@@ -376,10 +378,14 @@ const GH = (function () {
   function sleipStep(w, s, e) { const Q = SLEIP; quadStep(w, s, e); if (e.salvo) { if (Q.salvo.includes(e.salvo - 1)) A.foeShot(w, e.x + Q.pad[0] * PX, e.y + Q.pad[1] * PX, Q.v * Math.SQRT1_2, Q.v * Math.SQRT1_2, harm('heavy', e.rank), { ...BURST, se: '2a', art: 'ghmis', by: e, lit: 'ghmuz', kg: TUBE.kg, pm: 2, turn: Q.turn, homeAt: Q.wait / FPS }); e.salvo = e.salvo > Q.salvo[1] ? 0 : e.salvo + 1; }
     const on = touched(w, e, Q.touch); if (on && !e.struck && !e.hard) { blow(w, e, Math.sign(w.m.x - e.x) || 1, Math.abs(e.vx) / VPF, e.car.M); A.hurt(w, Q.dmg); } e.struck = on; }
   // 外れた頭：噴射で浮き、脚本の高さと横へ寄りながら、向いた側へまっすぐ撃つ。自機が背の側へ回ると、振り向く姿をはさんで向きを変える
-  function headStep(w, s, e) { const Q = SLEIP.head; e.br.go = 1; const p = think(w, s, e); glide(s, e, p); soar(s, e, e.br); if (!e.spin) { e.fr = 0; return; } const q = Q.spin.find(z => e.spin <= z[0]); if (q) { e.fr = q[1]; e.spin++; } else { e.spin = 0; e.fr = 0; e.face = -e.face; } }
+  function headStep(w, s, e) { const Q = SLEIP.head; e.br.go = 1; const p = think(w, s, e); glide(s, e, p); soar(s, e, e.br); e.fr = turning(e, Q.spin) ?? 0; }
   const sleip = (s, x, y, o) => ({ type: 'ghslp', pic: 'ghslp', def: 'C009', shoot: salvo, drive: sleipStep, keep: 1, rank: 1, ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: SLEIP.face, vx: 0, vy: 0, car: A.VCAR.ghslp, x: s.X(x), y: ground(s, x, y) + A.VCAR.ghslp.h * PX, hb: A.pxBoxes(SLEIP.hb, PX), kin: SLEIP, ...o, ...A.hpOf('g', SLEIP.hp) });
   const quad = (s, x, y, o) => wakes(s, { type: 'ghquad', pic: 'ghquad', def: 'B144', mind: 'B462', shoot: toss, ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, car: A.VCAR.ghquad, x: s.X(x), y: ground(s, x, y) + A.VCAR.ghquad.h * PX, hb: A.pxBoxes(QUAD.hb, PX), kin: QUAD, step: quadStep, ...o, ...A.hpOf('g', tough({ def: 'B144', ...o })) }, x);
   const bug = (s, x, y, o) => wakes(s, { type: 'ghbug', pic: 'ghbug', def: 'B81C', mind: 'B382', shoot: fire, gun: BUG.gun, ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, car: A.VCAR.ghbug, x: s.X(x), y: ground(s, x, y) + A.VCAR.ghbug.h * PX, hb: A.pxBoxes(BUG.hb, PX), kin: BUG, step: quadStep, ...o, ...A.hpOf('g', tough({ def: 'B81C', ...o })) }, x);
+  // 6 輪の装甲車（面 6-3。測：romtools/scratch/verify/ghtent.py）：車輪 2 コマ × 砲の向き 3 つ（水平・斜め上・斜め下）。自機が背の側へ回ると、振り向く姿をはさんで向きを変える。roll：車輪の 1 コマで進む px。質量は VCAR、斜め上の砲口 high は絵から【案】
+  const APC = { hb: [-34, 66, -15, 27], leap: V => V.dash[1], roll: 3, spin: [[6, 6], [12, 7], [18, 8]], gun: { pw: 'light', rank: 1, v: 3, slant: Math.atan(0.5), at: [18, 17], high: [15, 27], low: [16, 11] },
+    fr: (e, go, w) => { const k = tilt(w, e, APC.gun); return (k > 0 ? 2 : k < 0 ? 4 : 0) + lap(Math.floor(e.roll / APC.roll), 2); } };
+  const apc = (s, x, y, o) => wakes(s, { type: 'ghapc', pic: 'ghapc', def: 'B5EE', shoot: fire, gun: APC.gun, ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, car: A.VCAR.ghapc, x: s.X(x), y: ground(s, x, y) + A.VCAR.ghapc.h * PX, hb: A.pxBoxes(APC.hb, PX), kin: APC, step: quadStep, ...o, ...A.hpOf('g', tough({ def: 'B5EE', ...o })) }, x);
   // 大砲の機体：空中で割れる砲弾を撃つ
   const CANNON = { gun: { ...BURST, se: '1d', v: 1.5, at: [24, 7], art: 'ghcsh', shard: SHARD } };
   // 地雷：自機が近づくと爆発する。撃って壊せる。傷は砲台の弾の 4 倍（実）。box は物の位置から [左, 幅, 上の端, 高さ]
@@ -404,7 +410,8 @@ const GH = (function () {
   // ID カード：黄色い箱。自機が触れると取る
   const cardStep = (w, s, e) => { if (touched(w, e)) { s.card = 1; e.hp = 0; } };
   // 地図に描かれた壊せる物（原作の係 CBA0）：壊れると、絵が壊れた姿 pic に替わり、上の床 cut が抜ける。at・size：絵の左上（物の位置から px）と大きさ。hp は耐久。duct：壊れた所が入り口になる（s.ducts に足す）
-  const WRECK = { vent: { at: [-41, -41], size: [80, 80], hp: 288, pic: 'ghruin1', duct: 1 }, drum: { at: [-17, -33], size: [32, 40], hp: 96, pic: 'ghruin2', cut: 16 }, tank: { at: [-17, -40], size: [32, 56], hp: 96, pic: 'ghruin3', cut: 16 } };   // cut：抜ける床の厚さ（絵の上の端から px）
+  const WRECK = { vent: { at: [-41, -41], size: [80, 80], hp: 288, pic: 'ghruin1', duct: 1 }, drum: { at: [-17, -33], size: [32, 40], hp: 96, pic: 'ghruin2', cut: 16 }, tank: { at: [-17, -40], size: [32, 56], hp: 96, pic: 'ghruin3', cut: 16 },
+    cask: { at: [-8, -8], size: [16, 16], hp: 128, pic: 'ghruin4' }, chest: { at: [-24, -24], size: [32, 32], hp: 384, pic: 'ghruin5' }, stack: { at: [-24, -24], size: [32, 32], hp: 384, pic: 'ghruin6' } };   // cut：抜ける床の厚さ（絵の上の端から px）
   function wreck(w, s, k, x, y) { const Q = WRECK[k], [W, H] = Q.size, l = x + Q.at[0], t = y + Q.at[1]; w.enemies.push(thing(s, null, x, y, { type: 'ghwreck', hide: 1, hb: A.pxBoxes([Q.at[0], W, Q.at[1], H], PX), ...A.hpOf('g', Q.hp),
     onFell: () => { s.patch({ ...(Q.cut && { cut: [[l, t, l + W, t + Q.cut]] }), cells: [[l, t, l + W, t + H]], pic: 'vx_shot_' + Q.pic, at: [l, t] }); A.blastAdd(w, 'ghend', s.X(l + W / 2), s.Y(t + H / 2)); if (Q.duct) (s.ducts ||= []).push([x, y]); } })); }
   // 置いてある物：[何, 横, 縦] を並べた表 posts から、自機が ahead px まで近づいた物を置く（どちら側からでも）。縦にも広い面は、縦の近さの限りも tall に書く
@@ -418,7 +425,7 @@ const GH = (function () {
   const KINDS = { bom: { step: bombStep }, low: { shoot: lowFire }, how: { shoot: lowFire }, tub: { shoot: tubFire }, big: { shoot: bigFire, step: bigStep, gun: BIG.gun }, can: CANNON, can3: CANNON, por: { step: porterStep } }, NEAR = [24, 48];   // KINDS：種類ごとの銃と係。NEAR：同じ所とみなす横・縦の幅 px
   const script = (s, def, x, y) => { const q = (BR.posts[s.name] || []).find(([px, py, d]) => d === def && Math.abs(px - x) < NEAR[0] && Math.abs(py - y) < NEAR[1]); return q ? { mind: q[3], rank: q[4] } : {}; };
   const foe = k => (w, s, x, y) => w.enemies.push(unit(s, k, x, { ...KINDS[k], ...script(s, UNIT[k].def, x, y), face: -1, y: ground(s, x, y) }));
-  const POST = { chop: (w, s, x, y) => chop(w, s, x, y), how: foe('how'), stal: (w, s, x, y) => turret(w, s, x, y, -Math.PI / 2, STAL), gru: foe('gru'), gru2: foe('gru2'), raid: foe('raid'), brd: foe('brd'), tub: foe('tub'), bug: (w, s, x, y) => w.enemies.push(bug(s, x, y, script(s, 'B81C', x, y))), ldr: foe('ldr'), can: foe('can'), can3: foe('can3'), hop: foe('hop'), quad: (w, s, x, y) => w.enemies.push(quad(s, x, y, script(s, 'B144', x, y))), big: foe('big'),
+  const POST = { jun: foe('jun'), chop: (w, s, x, y) => chop(w, s, x, y), how: foe('how'), stal: (w, s, x, y) => turret(w, s, x, y, -Math.PI / 2, STAL), gru: foe('gru'), gru2: foe('gru2'), raid: foe('raid'), brd: foe('brd'), tub: foe('tub'), apc: (w, s, x, y) => w.enemies.push(apc(s, x, y, script(s, 'B5EE', x, y))), bug: (w, s, x, y) => w.enemies.push(bug(s, x, y, script(s, 'B81C', x, y))), ldr: foe('ldr'), can: foe('can'), can3: foe('can3'), hop: foe('hop'), quad: (w, s, x, y) => w.enemies.push(quad(s, x, y, script(s, 'B144', x, y))), big: foe('big'),
     roof: (w, s, x, y) => turret(w, s, x, y, -Math.PI / 2), floor: (w, s, x, y) => turret(w, s, x, y, Math.PI / 2, FLOOR), roof1: (w, s, x, y) => turret(w, s, x, y, -Math.PI / 2, { ...TUR, ...RANK1 }), floor1: (w, s, x, y) => turret(w, s, x, y, Math.PI / 2, { ...FLOOR, ...RANK1 }), bike: (w, s, x, y) => w.enemies.push(bike(s, x, y, script(s, 'B7D0', x, y))), man: (w, s, x, y) => w.enemies.push(man(s, x, y)), gue: (w, s, x, y) => w.enemies.push(man(s, x, y, 'gue')), sen: (w, s, x, y) => w.enemies.push(man(s, x, y, 'sen')),
     mine: (w, s, x, y) => w.enemies.push(mine(s, x, y)), pop: (w, s, x, y) => w.enemies.push(thing(s, 'ghleap', x, y, { step: popStep })),
     stub: (w, s, x, y) => turret(w, s, x, y, Math.PI / 2, STAL), sock: (w, s, x, y, way) => turret(w, s, x, y, way < 0 ? Math.PI : 0, SOCKET), ...Object.fromEntries(Object.keys(WRECK).map(k => [k, (w, s, x, y) => wreck(w, s, k, x, y)])),
@@ -439,7 +446,7 @@ const GH = (function () {
   function prize(w, s, x, y, kind, n) { const e = thing(s, 'ghitem', x, y - PRIZE.up, { ally: 1, thru: 1, fr: kind, vy: PRIZE.pop, kind, n, step: prizeStep }); e.low = e.y; w.enemies.push(e); }
   function prizeStep(w, s, e) { e.vy -= A.getG() / FPS; e.y = Math.max(e.low, e.y + e.vy / FPS); if (e.y === e.low) e.vy = 0; if (e.vy > 0 || !touched(w, e)) return;
     const take = TAKE[e.kind], text = take ? take(w.m, e.n) : ''; if (text === null) return;
-    e.hp = 0; A.seOut(w.m, take ? '0a' : '0b'); if (text) say(s, [], text, 3); }
+    e.hp = 0; (s.got ||= []).push(`${e.kind}:${e.n}`); A.seOut(w.m, take ? '0a' : '0b'); if (text) say(s, [], text, 3); }   // s.got：この面で取った品（何:量）。面の段取りが見る
   for (const k in CRATE) POST[k] = (w, s, x, y) => { const q = boxAt(s, x, y); crate(w, s, k, x, y, q && (() => prize(w, s, x, y, q[2], q[3]))); };
   function posts(w, s, Q) { const x0 = s.mx(w.m.x), y0 = s.my(w.m.y); s.todo = (s.todo || Q.posts.map(at => ({ at }))).filter(q => { const [k, x, y, way] = q.at; if (Math.abs(x - x0) >= Q.ahead || Q.tall && Math.abs(y - y0) >= Q.tall) return true;
     const n = w.enemies.length; POST[k](w, s, x, y, way); for (const e of w.enemies.slice(n)) { e.post = k; if (q.mind) wakes(s, Object.assign(e, { mind: q.mind, hp: q.hp }), x); } }); }
@@ -1012,6 +1019,15 @@ const GH = (function () {
   const CHARGE = { wind: 73, up: 41, pose: 8, kick: [[1, 9], [2, 10], [4, 11], [18, 12], [24, 13], [28, 14], [32, 15], [36, 16], [40, 17], [45, 18], [50, 19], [56, 20]] };
   function charge(w, e) { e.wind ??= 0; }
   function chargeStep(w, s, e) { mindStep(w, s, e); if (e.wind == null) return; const Q = CHARGE, t = ++e.wind - Q.wind; if (t === 0) fire(w, e); const k = Q.kick.find(q => t <= q[0]); e.act = t >= 0 ? (k ? k[1] : null) : e.wind >= Q.up ? Q.pose : 0; if (!k) e.wind = null; }
+  // 面 6-3（野営地）：雨の中、足場に樽と木箱を積んだ野営地を東へ抜ける。箱の一つに赤外線の暗視装置（品 4:56）がある。取らずに抜けてもよい。段取りの係は無い（読・測。romtools/scratch/verify/ghtent.py）
+  const TENT = { left: 515, end: 3069, out: 3301, ahead: 242, scope: { at: 2760, id: '4:56' }, posts: [...[[776, 312], [872, 296], [1544, 424], [1656, 360], [2008, 408], [2472, 520], [3064, 408]].map(p => ['jun', ...p]), ...[[1320, 520], [2040, 408], [2648, 504]].map(p => ['apc', ...p]),
+    ...[[856, 232], [888, 232], [1384, 536], [1896, 424], [2760, 520], [2920, 360]].map(p => ['ghcase2', ...p]), ...[[872, 232], [856, 392], [1528, 440], [1608, 488], [1704, 440]].map(p => ['cask', ...p]),
+    ...[[776, 360], [808, 360], [872, 472], [1032, 568], [1064, 568], [1512, 376], [1688, 440], [2952, 424]].map(p => ['chest', ...p]), ...[[664, 392], [1512, 440], [1688, 376], [2952, 360]].map(p => ['stack', ...p])] };
+  const tentStep = (w, s) => { posts(w, s, TENT); waves(w, s); if (s.mx(w.m.x) > TENT.out) { say(s, 'done', 'アルベルト：これで、少しは敵の戦力も落ちただろう。艦に戻る', 5); s.ph = 'won'; } };
+  const CAMP63 = { ph: 'camp', van: null,
+    first(w, s) { sight(s, [TENT.left, TENT.end]); s.rain = { pic: 'ghrain', step: [66, -4] }; },
+    goal: { camp: ['野営地の箱を調べ、敵の手がかりを探す', TENT.scope.at], back: ['野営地を東へ抜ける', TENT.out] },
+    steps: { camp(w, s) { tentStep(w, s); if (s.ph === 'camp' && (s.got || []).includes(TENT.scope.id)) { say(s, 'scope', 'アルベルト：赤外線の暗視装置だ。何かの役に立つかもしれない。もらっておこう', 6); s.ph = 'back'; } }, back: tentStep, won(w, s) { if (quiet(s)) s.clear = true; } } };
   // 面 6-2（密林の追跡）：丘の続く森を東へ抜ける。小型の自爆機を放すヘリが、画面に合わせて付いてくる。落とさずに抜けてもよい。段取りは $C7:753D（読・測。romtools/scratch/verify/ghwood.py）
   const WOOD62 = { left: 515, end: 6144, out: 6376, ahead: 242, wide: [80, 50], posts: [['chop', 1032, 280], ...[[2520, 344], [2936, 248], [3480, 360], [3912, 408], [4488, 488], [4616, 520], [5192, 520], [5256, 488], [5832, 456]].map(p => ['hop', ...p])] };
   function chopStep(w, s, e) { const b = e.br; if (!e.hard) { b.go = b.still ? 0 : 1; glide(s, e, think(w, s, e)); soar(s, e, b); e.fr = e.t >> 1 & 1; } }
@@ -1082,7 +1098,7 @@ const GH = (function () {
       won(w, s) { if (!quiet(s)) return; s.song = { no: '25' }; say(s, 'won', 'ブレンダ：やったわ、アルベルト！', 7); s.ph = 'back'; },
       back(w, s) { const Q = HALL; if (!quiet(s)) return; const x = Math.min(s.camL + VW + 20, 560); s.pres = stroll(s, 'ghpres', x, s.my(ground(s, x, Q.boss[1])) - MAN.h, { to: Math.max(s.mx(w.m.x) + Q.back / 2, 60) }); w.enemies.push(s.pres); s.ph = 'thanks'; },
       thanks(w, s) { if (!s.met) { if (!arrived(s, s.pres)) return; s.met = 1; say(s, 'thanks', 'アルベルト：首相、無事でしたか！', 20); T.act(s, { look: s.pres }); return; } if (quiet(s)) s.clear = true; } } };
-  const STAGE = { '6-2': CHASE, '6-1': CRASHED, '5-5a': ROOFS, '5-5b': HALLWAY, '5-4': BASE5S, '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
+  const STAGE = { '6-3': CAMP63, '6-2': CHASE, '6-1': CRASHED, '5-5a': ROOFS, '5-5b': HALLWAY, '5-4': BASE5S, '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
 
   // 画面の縦の限り（主記憶 $012C・$012E。実。romtools/scratch/verify/ghview.py：20 の面の全部）：左上は、上は 3、下は地図の高さ（256 の倍数）− 259 まで。上の限りの違う面は、面の係の欄 roof
   const RIM = 3;
