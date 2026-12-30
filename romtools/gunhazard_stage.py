@@ -567,18 +567,21 @@ def lowgun():
         if len(keg) == 8: paper(keg, 'ghkeg'); break
 
 
-def recolor(p, src, name, hp, step, n):
-    """形が同じで色だけの違う敵：同じ姿のコマを見つけて色の対を集め、src の絵の色を置きかえる。hp は、その敵の耐久。step() で n f 進める"""
+GLOW = {(248, 232, 112, 255), (248, 176, 72, 255), (248, 248, 248, 255)}   # 銃口の炎の色。機体の色が違っても同じ
+
+
+def recolor(p, src, name, mark, step, n):
+    """形が同じで色だけの違う敵：同じ姿のコマを見つけて色の対を集め、src の絵の色を置きかえる。mark は、その敵の耐久か、定義の番地（$8000 以上）。step() で n f 進める"""
     from ghplay import two, u
     G = np.array(Image.open(os.path.join(OUT, src + '.png')).convert('RGBA')); H = G.shape[0]; cells = [G[:, i:i + H] for i in range(0, G.shape[1], H)]; pair = {}
     for f in range(n):
-        step(); w = p.w(); a = next((q for q in range(0xE80, 0x1240, 0x40) if u(w, q) and two(w, q + 0x24) == hp), None)
+        step(); w = p.w(); a = next((q for q in range(0xE80, 0x1240, 0x40) if u(w, q) and (u(w, q + 0x30) if mark >= 0x8000 else two(w, q + 0x24)) == mark), None)
         if a is None: continue
-        im = np.array(sprite(p, a, H // 2))
+        im = np.array(sprite(p, a, H // 2, True))
         for c in cells:
             for q in (im, im[:, ::-1]):
                 if np.array_equal(q[..., 3] > 0, c[..., 3] > 0): pair.update(zip(map(tuple, c[c[..., 3] > 0]), map(tuple, q[c[..., 3] > 0])))
-    out = G.copy(); lack = {tuple(c) for c in G[G[..., 3] > 0]} - set(pair); assert not lack, lack
+    out = G.copy(); lack = {tuple(c) for c in G[G[..., 3] > 0]} - set(pair) - GLOW; assert not lack, lack
     for c, d in pair.items(): out[(G == c).all(-1)] = d
     Image.fromarray(out).save(os.path.join(OUT, name + '.png'))
 
@@ -1673,7 +1676,37 @@ def ruins():
     f = os.path.join(ROOT, 'bg', 'gh_8-3_far.png'); Image.fromarray(np.roll(np.array(Image.open(f).convert('RGB')), 8, 0)).save(f)
 
 
+def depot():
+    """面 8-4（遺跡の下の兵器工場）：輸送艦（ghlift.png。画面を横切る間の絵を、艦の場所にそろえて重ねる）、緑の機体と青い機体（ghbru2・ghtub2）。見張りの兵は、官邸の兵 ghsol と同じ絵。先に ghdepot.py go で段ごとの状態を作る"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplant import glide; from ghplay import SUIT, Play, cam, two, u
+    p = Play('/tmp/ghdepot_9.st', 'ghdepot_art'); p.save = lambda *a: None; W, H, ox, oy = 436, 436, 218, 218; tint, on, seen = np.zeros((H, W, 3)), np.zeros((H, W)), np.zeros((H, W)); back = open('/tmp/ghdepot_9.st', 'rb').read()
+    for high in (470, 385):   # 画面を低くして艦の下半分、高くして上半分を写す。画面に出るのは 1 f 前の場所
+        p.e.load(back); far = last = None
+        for f in range(445):
+            w = p.w(); c = cam(w); a = next((q for q in range(0xE80, 0x1340, 0x40) if u(w, q) and u(w, q + 0x30) == 0xCE4A), None); now = a and (c, two(w, a + 0x16) + c[0], two(w, a + 0x1A) + c[1])
+            p.guard(); glide(p, 3430 if f < 250 else 3395, high, 8); sx, sy = two(w, SUIT + 0x16), two(w, SUIT + 0x1A); im = np.array(p.e.img().convert('RGB').crop((0, 0, 256, 224))).astype(int); p.step([])
+            if f == 55: far = im
+            if f >= 70 and last and now:
+                (cx, cy), x, y = last; m = np.zeros((224, 256), bool); m[24:min(218, 511 - cy), 9:247] = True; m[max(0, sy - 34):sy + 44, max(0, sx - 36):sx + 40] = False
+                ys, xs = np.nonzero(m); gy, gx = ys + cy - y + oy, xs + cx - x + ox; k = (gy >= 0) & (gy < H) & (gx >= 0) & (gx < W); ys, xs, gy, gx = ys[k], xs[k], gy[k], gx[k]
+                d = (im[ys, xs] != far[ys, xs]).any(1); seen[gy, gx] += 1; on[gy, gx] += d; tint[gy[d], gx[d]] += im[ys[d], xs[d]]
+            last = now
+    solid = (on > 0.55 * np.maximum(seen, 1)) & (on > 2); im = Image.fromarray(np.dstack([np.round(tint / np.maximum(on, 1)[..., None]), solid * 255]).astype(np.uint8))
+    alone(im).transpose(Image.FLIP_LEFT_RIGHT).save(os.path.join(OUT, 'ghlift.png'))
+    for src, foe, n in (('ghbru', 0xB4CE, 900), ('ghtub', 0xB1B8, 1100)):   # 重ならないよう、写す種類の 1 体だけを残す
+        p.e.load(open('/tmp/ghdepot_22.st', 'rb').read()); p.f = 0
+
+        def lone():
+            w = p.w(); L = [q for q in range(0xE80, 0x1240, 0x40) if u(w, q) and u(w, q + 0x30) in (0xB4CE, 0xB1B8)]; keep = [q for q in L if u(w, q + 0x30) == foe][:1]
+            for q in L: (None if q in keep else p.put(q + 0x24, 0))
+            p.guard(); glide(p, two(w, keep[0] + 0x16) + cam(w)[0] + (90 if p.f % 400 < 200 else -90) if keep else 4000, 420, 4); p.step([])
+        recolor(p, src, src + '2', foe, lone, n)
+    f = os.path.join(ROOT, 'bg', 'gh_8-4_far.png'); Image.fromarray(np.roll(np.array(Image.open(f).convert('RGB')), 8, 0)).save(f)
+    p.e.em = None
+    for no, name in ((0x65, 'guard'), (0x08, 'brenda5'), (0x22, 'richard'), (0x23, 'richard2')): visage(no, name)
+
+
 KIDS = [0xE634, 0xE628, 0xE62E, 0xE634, 0xE63A]   # 子供：立つ・歩く 4 枚
 ANITA = [0xE849, 0xE843, 0xE849, 0xE84F, 0xE855, 0xE874]
 
-if __name__ == '__main__': {'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
