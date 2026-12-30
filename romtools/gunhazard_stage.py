@@ -1980,4 +1980,39 @@ def bridge():
     for no, name in ((0x45, 'felder5'), (0x46, 'felder6'), (0x47, 'felder7'), (0x48, 'felder8'), (0x49, 'felder9'), (0x56, 'five2'), (0x57, 'lord'), (0x58, 'lord2'), (0x66, 'crew')): visage(no, name)
 
 
-if __name__ == '__main__': {'bridge': bridge, 'engines': engines, 'sentinel': sentinel, 'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+
+def ascent():
+    """面 11-1（アトラスの外壁）：母艦（ghcarr.png。画面に固定した 1 枚目の背景）、外壁の砲台（ghprong.png。真下から反時計回りに 22.5° ずつ 16 枚）、横穴の天井から下がる爪（ghtalon.png）、地図 gh_11-1.png と空の色 gh_11-1_far.png（画面の行ごとの色）
+    先に scratch/verify/ghatlas.py で原作を通す（状態 /tmp/ghatl1_<場面>_<段>.st）。地図は gunhazard_field.py（出力は引数のフォルダ）"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, two, u; import bg
+    Image.open(os.path.join(sys.argv[2], 'gh_ghatl1_in.png')).save(os.path.join(ROOT, 'bg', 'gh_11-1.png'))
+    p = Play('/tmp/ghatl1_0_14.st', 'c'); p.save = lambda *a: None; p.e.step([])
+
+    def hull(st): im = bg.bgmap(st, 0); return np.array(im[0] if isinstance(im, tuple) else im)
+    im = hull(p.e.save()); p.e.load(open('/tmp/ghatl1_0_3.st', 'rb').read()); p.e.step([]); right = hull(p.e.save()); im[:, 128:] = right[:, 128:]; paper([Image.fromarray(im)], 'ghcarr')   # 昇る間の地図には艦の左の 48 px が無く、突入の後の地図には右の端の 8 px が無い
+    p.e.load(open('/tmp/ghatl1_0_14.st', 'rb').read()); p.e.step([])
+    a = next(a for a in range(0xE80, 0x1340, 0x40) if u(p.w(), a + 0x30) == 0xD3A6 and 100 < two(p.w(), a + 0x16) < 220); q = sprite(p, a, 128, True).crop((108, 44, 148, 92)); o = Image.new('RGBA', (48, 48)); o.paste(q, (4, 0)); paper([o], 'ghtalon')
+    p.e.load(open('/tmp/ghatl1_0_3.st', 'rb').read()); w = p.w(); a = next(a for a in range(0xE80, 0x1340, 0x40) if u(w, a + 0x30) == 0xB9E0 and 100 < two(w, a + 0x16) < 150); mates = [q for q in range(0xE80, 0x1340, 0x40) if u(w, q + 0x30) == 0xB9E0 and q != a]   # 隣の砲台は、画面の外へどけて写す
+    st, gun = p.e.save(), []
+    for k in range(16):
+        p.e.load(st)
+        for _ in range(4): [p.e.data.memory.assign(0x7E0000 + a + q, '|u1', (128 - 16 * k) % 256) for q in AIM]; [p.put(q + 0x16, 400) for q in mates]; p.e.step([])
+        q = np.array(sprite(p, a, 48)); V, U = np.mgrid[:96, :96] - 47.5; th = -np.pi / 2 + k * np.pi / 8; d = np.angle(np.exp(1j * (np.arctan2(-V, U) - th))); q[(np.abs(d) > 0.7) & (np.hypot(V, U) > 8)] = 0; gun.append(Image.fromarray(q))   # 砲の向きから 40° より外は、よその物
+    paper(gun, 'ghprong')
+    p.e.load(open('/tmp/ghatl1_0_0.st', 'rb').read()); y = 60   # 光弾：自機を砲台と同じ高さに置き、水平に撃たせる。1 f おきに消える
+    while True:
+        w = p.w(); L = {q: u(w, q + 0x30) for q in range(0xE80, 0x1340, 0x40)}; [p.put(q, 0) for q in L if L[q] in (0xB74A, 0xBB7F)]; y = next((two(w, q + 0x1A) for q in L if L[q] == 0xB9E0), y)
+        if 0xD814 <= u(w, 0xBC0) <= 0xD817 and two(w, 0xBD6) < 140 and abs(two(w, 0xBDA) - y) < 40:
+            q = sprite(p, 0xBC0, 16)
+            if q.getbbox(): break
+        p.put(0xE24, 3000); 0xB9E0 in L.values() and (p.put(0xE1A, max(0, y)), p.put(0xE16, 40)); p.step(p.talk() or [])
+    paper([q, Image.new('RGBA', q.size)], 'ghlaz')
+    p.e.load(open('/tmp/ghatl1_in.st', 'rb').read()); L = []
+    while len(L) < 100:   # 艦と塔の間の空。雨の線を除くため、行ごとにいちばん多い色を取る
+        t = p.talk(); p.guard(); p.step(t or [])
+        if t is None and 4180 < u(p.w(), 0x8B) < 4315: p.e.shot('/tmp/ghatl1_sky.png'); L.append(np.asarray(Image.open('/tmp/ghatl1_sky.png').convert('RGB'))[:, 202:216].copy())
+    A = np.stack(L); g = np.array([[np.bincount(A[:, y, :, c].ravel()).argmax() for c in range(3)] for y in range(224)], np.uint8); g[:25] = g[25]; g[215:] = g[214]; o = np.zeros((256, 256, 4), np.uint8); o[..., 3] = 255; o[:224, :, :3] = g[:, None]; o[224:] = o[223]
+    Image.fromarray(o).save(os.path.join(ROOT, 'bg', 'gh_11-1_far.png')); p.e.em = None
+
+
+if __name__ == '__main__': {'ascent': ascent, 'bridge': bridge, 'engines': engines, 'sentinel': sentinel, 'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
