@@ -1793,7 +1793,7 @@ def lair():
     paper([im if u(p.w(), a + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT)], 'ghlukd')
     p.e.load(open('/tmp/ghlast_0_1_34.st', 'rb').read()); p.e.step([]); Image.fromarray(bg.bgmap(p.e.save(), 0)[0]).crop((0, 0, 192, 192)).save(os.path.join(OUT, 'ghdock.png'))   # 世界の [1600, 2800] から
     p.e.load(open('/tmp/ghfree_end.st', 'rb').read()); p.e.step([]); ram = np.frombuffer(bytes(p.w()), np.uint8)
-    im = Image.fromarray(F.picture(p.e.save(), ram, F.parts(ram))); im.crop((192, 64, 208, 144)).save(os.path.join(OUT, 'ghruin23.png')); p.e.em = None
+    im = Image.fromarray(F.picture(p.e.save(), ram, F.parts(ram))); im.crop((176, 64, 208, 144)).save(os.path.join(OUT, 'ghruin23.png')); p.e.em = None
 
 
 BISHOP = [0xAE2D, 0xAE50, 0xAE73, 0xAE96, 0xAEB9]

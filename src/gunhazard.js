@@ -502,7 +502,8 @@ const GH = (function () {
     gateL: { at: [-40, -56], size: [48, 96], hp: 512, pic: 'ghruin20' }, gateR: { at: [-8, -56], size: [48, 96], hp: 512, pic: 'ghruin21' }, gateB: { at: [-40, -72], size: [48, 128], hp: 512, pic: 'ghruin22' },   // 面 7-8 のゲート：左に口・右に口・いちばん奥の大きい口
     // 面 7-4 の燃える街の、ひびの入った柱と床。床の抜ける所 gap は、絵の左の端から px
     prop: { at: [-8, -24], size: [16, 48], hp: 96, pic: 'ghruin14', cut: [0, 48] }, slab: { at: [-40, -8], size: [64, 16], hp: 96, pic: 'ghruin15', cut: [0, 16], gap: [16, 48] },
-    bars: { at: [-8, -40], size: [16, 80], hp: 400, pic: 'ghruin23', cut: [0, 80] },   // 面 8-1 の監房の柱
+    // 監房と廊下を仕切る柱：同じ形の部屋が 2 つある（grate 面 4-3・bars 面 8-1）
+    ...Object.fromEntries([['grate', 128], ['bars', 400]].map(([k, hp]) => [k, { at: [-24, -40], size: [32, 80], hp, pic: 'ghruin23', cut: [0, 80], gap: [16, 32], hb: [-8, 16, -40, 80] }])),
     // 面 9-3 の妨害電波の装置：まわりを青い球の光が囲む（測。まん中は物の 32 px 上、半径 104 px）。耐久は原作 512 × 20【案】。hb：当たる箱（読）。絵より小さい
     jam: { at: [-56, -56], size: [112, 96], hp: 1500, pic: 'ghruin24', hb: [-24, 48, -40, 80], beam: { at: [0, -32], r: 104, col: '#0c0c80' } },
     // 面 9-6 の基地の中：道をふさぐ隔壁（たて 3 枚・よこ 2 枚。壁の模様ごとに、壊れた跡の絵が違う）と灯り
@@ -519,7 +520,8 @@ const GH = (function () {
   // 揚陸艇（面 7-5）の甲板の砲台。玉のまん中は置き場の 8 px 左・12 px 上。壊すと、台の升 [左, 上, 右, 下] が跡の絵に替わる
   const DECK75 = { ...FLOOR, ...RANK1, beat: 146, v: 3, dmg: 22, hp: 174, out: 37, ball: 0, r: 16, pic: 'ghport' }, TRACE = { at: [-24, -24], size: [32, 32], pic: 'ghruin17' };
   function deckGun(w, s, x, y) { turret(w, s, x - 8, y - 12, Math.PI / 2, DECK75); const l = x + TRACE.at[0], t = y + TRACE.at[1]; Object.assign(w.enemies.at(-1), { fore: 1, onFell: () => s.patch({ cells: [[l, t, l + TRACE.size[0], t + TRACE.size[1]]], pic: 'vx_shot_' + TRACE.pic, at: [l, t] }) }); }
-  function wreck(w, s, k, x, y) { const Q = WRECK[k], [W, H] = Q.size, l = x + Q.at[0], t = y + Q.at[1]; w.enemies.push(thing(s, null, x, y, { type: 'ghwreck', kind: k, hide: 1, beam: Q.beam, hb: A.pxBoxes(Q.hb || [Q.at[0], W, Q.at[1], H], PX), ...A.hpOf('g', Q.hp),
+  //  inWall：床や壁になっている物も、その中に入った弾で傷つく（src/sim.js）
+  function wreck(w, s, k, x, y) { const Q = WRECK[k], [W, H] = Q.size, l = x + Q.at[0], t = y + Q.at[1]; w.enemies.push(thing(s, null, x, y, { type: 'ghwreck', kind: k, hide: 1, inWall: 1, beam: Q.beam, hb: A.pxBoxes(Q.hb || [Q.at[0], W, Q.at[1], H], PX), ...A.hpOf('g', Q.hp),
     onFell: () => { (s.wrecks ||= {})[k] = (s.wrecks[k] || 0) + 1; s.patch({ ...(Q.cut && { cut: [[l + (Q.gap || [0])[0], t + Q.cut[0], l + (Q.gap || [0, W])[1], t + Q.cut[1]]] }), cells: [[l, t, l + W, t + H]], pic: 'vx_shot_' + Q.pic, at: [l, t] }); A.blastAdd(w, 'ghend', s.X(l + W / 2), s.Y(t + H / 2)); if (Q.duct) (s.ducts ||= []).push([x, y]); } })); }
   // 置いてある物：[何, 横, 縦] を並べた表 posts から、自機が ahead px まで近づいた物を置く（どちら側からでも）。縦にも広い面は、縦の近さの限りも tall に書く
   //  敵の脚本は、原作の置き場の表 BR.posts の、同じ所の行から取る。無ければ種類の mind
@@ -955,15 +957,20 @@ const GH = (function () {
       ...[[408, 184], [1016, 264], [2712, 328], [2104, 552], [1912, 440], [2232, 440], [392, 360]].map(p => ['bug', ...p]), ...[[2088, 120], [2648, 536], [2952, 536], [1384, 808], [2152, 696], [3032, 248]].map(p => ['brd', ...p])] });
   const WARD = toDoor({ view: [0], door: [1232, 112], to: '4-3d', goal: 'ルヴェンの監房を探す',
     posts: [...[[456, 104], [1096, 536], [808, 248]].map(p => ['roof', ...p]), ...[[1032, 280], [1176, 280], [1112, 424], [728, 136], [1032, 136], [280, 136], [168, 280], [696, 600], [1128, 680], [392, 280]].map(p => ['man', ...p])] });
-  // 監房：柵ごしにルヴェンと話す。話し終えると、ルヴェンは自分の機体を取り返しに行く
-  const LOCKUP = { ph: 'meet', van: null,
-    first(w, s) { sight(s, [3, 3]); s.ruv = stroll(s, 'ghruv', 72, 131, { face: 1, gait: 6 }); w.enemies.push(s.ruv); s.wait = 60; },
-    goal: { meet: ['ルヴェンと話す', (w, s) => s.ruv] },
+  // 監房：柱を撃って壊すと、ルヴェンと話せる。話し終えると、ルヴェンは右の廊下へ走って逃げる。自機も右の端から出る
+  //  ruven：始めの所、by：話しに寄って来る所、away・pace：逃げて行く所と速さ、rest：寄ってから話すまで f
+  const LOCK43 = { view: 3, bars: [200, 104], ruven: [72, 131], by: 131, away: 270, pace: 1, rest: 80 };
+  const LOCKUP = { ph: 'bars', van: null,
+    first(w, s) { const Q = LOCK43; sight(s, [Q.view, Q.view]); s.ruv = stroll(s, 'ghruv', ...Q.ruven, { face: 1, gait: 6 }); w.enemies.push(s.ruv); wreck(w, s, 'grate', ...Q.bars); s.bars = w.enemies.at(-1); s.song = { no: '4B' }; w.m.facing = w.m.lf = -1; },
+    goal: { bars: ['監房の柱を撃って壊す', (w, s) => s.bars], meet: 'ルヴェンと話す', near: 'ルヴェンと話す', plan: 'ルヴェンと話す', part: 'ルヴェンと話す', run: 'ルヴェンを逃がす', out: ['右の端から甲板へ出る', CELL.out] },
     steps: {
-      meet(w, s) { if (--s.wait > 0) return; s.song = { no: '44' }; say(s, 'meet', 'アルベルト：お前が「ボマー」だな？　お前を救出にきた', 6); s.ph = 'near'; },
-      near(w, s) { if (!quiet(s)) return; s.ruv.to = 128; if (!arrived(s, s.ruv)) return; say(s, 'plan', 'アルベルト：おれが敵を引き付ける。その間に逃げ出すんだ', 6); s.ph = 'plan'; },
-      plan(w, s) { if (!quiet(s)) return; s.ruv.to = 48; say(s, 'part', 'ルヴェン：おれは自分のヴァンツァーを取りもどす。外で落ち合おうぜ！'); s.ph = 'part'; },
-      part(w, s) { if (quiet(s)) s.next = '4-3e'; } } };
+      bars(w, s) { if (s.bars.hp > 0) return; s.song = { no: '44' }; say(s, 'meet', 'アルベルト：お前が「ボマー」だな？　お前を救出にきた', 6); T.act(s, { look: s.ruv }); s.ph = 'meet'; },
+      meet(w, s) { if (!quiet(s)) return; Object.assign(s.ruv, { to: LOCK43.by, pace: LOCK43.pace }); s.wait = LOCK43.rest; s.ph = 'near'; },
+      near(w, s) { if (!arrived(s, s.ruv) || --s.wait > 0) return; say(s, 'plan', 'アルベルト：おれが敵を引き付ける。その間に逃げ出すんだ', 6); s.ph = 'plan'; },
+      plan(w, s) { if (!quiet(s)) return; say(s, 'part', 'ルヴェン：おれは自分のヴァンツァーを取りもどす。外で落ち合おうぜ！'); s.ph = 'part'; },
+      part(w, s) { if (!quiet(s)) return; s.ruv.to = LOCK43.away; s.ph = 'run'; },
+      run(w, s) { if (!arrived(s, s.ruv)) return; s.ruv.hp = 0; s.ph = 'out'; },
+      out(w, s) { if (s.mx(w.m.x) > CELL.out) s.next = '4-3e'; } } };
   // 甲板：湧く敵を抜けて左へ進む。画面の左端が stop に来ると止まり、艦橋（上の砲塔）と 3 連の砲を両方壊すと終わる
   //  どちらの砲も beat f で一巡する拍で撃つ。at：弾の出る所（物の位置から前と上へ px）。main は拍の始めの 4 f に 1 発ずつ自機へ。自機が真下へ入ると、under f おきに撃ち続ける【間は仮】。tri は aim で自機へ、flat で水平に、3 発ずつ。自機が砲より後ろなら撃たない
   const TOWER = { stop: 1118, beat: 256, v: 4, main: { at: [[0, -8], [16, 8], [32, 0], [-16, -24]], spot: [1185, 353], hb: [[0, 48, -24, 40], [-32, 48, 0, 32]], hp: 1800, under: 8 }, tri: { at: [[38, 0], [62, 8], [54, -8]], spot: [1153, 417], hb: [-16, 40, -16, 32], hp: 1200, aim: 64, flat: 192 } };
