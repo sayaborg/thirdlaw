@@ -32,6 +32,9 @@ if __name__ == '__main__':
     for f in sorted(glob.glob(D + 'gh*.png')):
         name, *skin = os.path.basename(f)[:-4].split('_'); end = NAMES[name.rstrip('0123456789')]   # 色の組の替わった後の絵は、地図と同じく <名前>_<組>.png
         for e in ('_in', '_loop') if end == '_in' else (end,): art[('skin_gh%s_' % skin[0] if skin else '') + 'vx_shot_' + name + e] = uri(Image.open(f).convert('RGBA'))
+    for f in sorted(glob.glob(D + 'aim_*.png')):   # 砲の角ごとの姿（romtools/gunhazard_arms.py）：横は姿の表と同じコマ、縦は角の番号
+        who = os.path.basename(f)[4:-4]; im, n = Image.open(f).convert('RGBA'), op(who).height
+        for k in range(im.height // n): art[f'vx_shot_{who}_aim{k}'] = uri(im.crop((0, k * n, im.width, k * n + n)))
     for f in sorted(glob.glob(os.path.join(ROOT, 'assets/original/bg/gh_*.png'))):
         stage, *way = os.path.basename(f)[3:-4].split('_'); kind = next((q for q in way if q in KIND), ''); skin = [q for q in way if q not in KIND]
         art[('skin_gh%s_' % skin[0] if skin else '') + KIND.get(kind, 'ghfg_') + stage] = uri(Image.open(f).convert('RGBA'))
