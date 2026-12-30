@@ -15,6 +15,8 @@ const WING = (function () {
     ward: { name: '盾', lead: 4.6, gap: 0, back: -4, near: 0.4, far: 13, sight: 28, rounds: 240, half: 0, low: 0.25, guard: 1, unit: '盾' },
     // 航空：噴いて浮いたまま付いてくる（fly：up 自機より上に居る高さ、v 横・縦の速さの上限 m/s）。相手の真上（drop：横の幅）に来ると、2 つ目の武器に替えて落とす。高さと速さは原作で測った値（自機の 55 px 上、2・1 px/f）
     air: { name: '航空', lead: 7.4, gap: 0, back: 7, near: 1.2, far: 16, sight: 28, rounds: 180, half: 0.4, low: 0.25, fly: { up: 7.7, v: [16.8, 8.4] }, drop: 1.5 },
+    // 索敵：戦わずに自機のそばを走り、居る間はレーダーが出る（scan）。使って減る物は無い
+    scan: { name: '索敵', lead: 4, gap: 0, back: 2, near: 1, far: 13, sight: 0, rounds: 1, half: 0, low: 0.25, unit: '', scan: 1 },
     mend: { name: '修理', lead: -2, gap: 0, back: 2.8, near: 0.4, far: 13, sight: 0, rounds: 750, half: 0.5, low: 0.25, unit: '修理', mend: { at: 0.5, reach: 3.2, time: 3.8, rate: 60, rest: 10 } } };
   // 乗る人：from 出撃前に選べるようになる最初の面（ガンハザード。原作で艦に乗る会話の次の面。読 `$C3:65A5` を呼ぶ所）、mech 機体（game.js の表 MECHS の名前）、skin 機体の色違い（絵の名前 skin_<skin>_…。無ければ自機と同じ色）、arms 武器の一式を作る（LV：自機の主武器の段。ヴァルケンは終わりに近い任務なので、VULCAN はレベル 2）、face 会話の顔、crew 脱出した時の人（src/ride.js の表 CREW）、lines 言うこと（こちらで書いた文【案】。無い行では何も言わない）
   const WHO = {
@@ -30,6 +32,8 @@ const WING = (function () {
   WHO.sakata = { name: 'サカタ', from: 'g:7-12', body: { pset: 'ghsak', hp: 150 }, look: { type: 'ghsak', pic: 'ghsak', cy: 28 * 0.14 }, arms: () => null, role: 'ward', crew: 'mate', game: 'g', face: 'g_sakata', lines: { join: 'わしの防御はカンペキだ。おそれる物などない！', rest: 'わしの機体は、まだ直っておらん。今回は艦に残るぞ', hurt: 'わしはまだまだ行けるが……。まあ、ここは下がろう', empty: 'シールドエネルギーが、つきてしまったわい', lost: 'ぬかった！　背面からの攻撃を、受けすぎたわい', saved: '助かったわい。後ろに乗せてもらうぞ' } };
   WHO.luke = { name: 'ルーク', from: 'g:9-1', body: { pset: 'ghluk', hp: 375 }, look: { type: 'ghluk', pic: 'ghluk', cy: 24 * 0.14 }, arms: LV => A.ghArms(['cc' + LV]), role: 'cannon', crew: 'mate', game: 'g', face: 'g_luke', lines: { join: 'お前には、カリを返さねばならんのでな', rest: '私の機体は、まだ直らん。今回は艦に残る', hurt: 'す……すまん。無念だ……', empty: 'くそっ！　この私が、戦場で弾薬切れをおこすとは！', lost: 'くそっ！　この私が、機体をすてねばならんとは！', saved: RIDE_ON } };
   WHO.anita = { name: 'アニタ', from: 'g:9-2', body: { pset: 'ghant', hp: 225 }, look: { type: 'ghant', pic: 'ghant', cy: 11 * 0.14 }, arms: LV => A.ghArms(['ca' + LV, 'cd' + LV]), role: 'air', crew: 'anita', game: 'g', face: 'g_anita', lines: { join: '空中戦なら、まかせてください', rest: '私の機体は、まだ直っていません。今回は艦に残ります', hurt: 'ごめんなさい……。あとは、頼みます', empty: '弾薬をすべて、撃ちつくしてしまいました', lost: 'これ以上は、もたない……。脱出します！', saved: 'ありがとう。後ろに乗せてください' } };
+  // カゲミツ：サカタの作った自動の機械（RD98 景光）。乗る人が居ないので、壊れたら脱出する人も居ない（crew 無し）
+  WHO.kage = { name: 'カゲミツ', from: 'g:7-12', body: { pset: 'ghkage', hp: 250 }, look: { type: 'ghkage', pic: 'ghkage', cy: 9 * 0.14 }, arms: () => null, role: 'scan', game: 'g', face: 'g_kage', lines: { join: 'ピポパ', rest: 'ピー……', hurt: 'ポ・ポピ？', lost: 'ポパー！' } };
   // ビショップ：面 7-1 で味方につく傭兵。機体は敵として出る時と同じ（gunhazard.js の UNIT の bis）。言うことは面の会話にある
   WHO.bishop = { name: 'ビショップ', body: { pset: 'ghbis', hp: 300 }, look: { type: 'ghbis', pic: 'ghbis', cy: 19 * 0.14 }, arms: () => A.ghArms(['vg1']), role: 'line', game: 'g', face: 'g_bishop', lines: {} };
   const KEEP = 5, SAME = 15, HOLD = 1.5, OUT = 9, CALL = 8, REACH = 0.8;   // 相手選びの重み（m に直した損得）：KEEP 今の相手は替えない、SAME 自機がねらっている相手は譲る。HOLD：選び直すまでの秒。OUT：画面の外へこれだけ出たら、引き終わり。CALL：脱出した人が、止まった自機へ走り出す近さ。REACH：そこまで行けば乗れる近さ【案】
@@ -81,7 +85,7 @@ const WING = (function () {
   // 脱出した人：伏せて待ち、自機がそばで止まると走ってくる。敵は人をねらわず、伏せた人の上を弾が通る（欄 thru）。名前のある仲間は、ここでは死なない（docs/WINGMAN.md）
   const come = (w, em) => RD.firm(w.m) && !w.m.crew && Math.abs(w.m.x - em.x) < CALL && Math.abs(A.groundAt(w.m.x, w.m.y) - A.groundAt(em.x, em.y)) < 3;
   const manPilot = (w, e, em) => { const d = w.m.x - em.x, go = come(w, em) && Math.abs(d) > REACH / 2; return { mx: go ? Math.sign(d) : 0, crouch: !go, ax: em.x + (Math.sign(d) || 1) * 10, ay: em.y }; };
-  const bail = (w, e) => { const m = e.w.m, y = A.groundAt(m.x, m.y + 1); return isFinite(y) ? RD.member(w, e.who.crew, m.x, y, { pilot: manPilot, thru: 1, tag: e.who.name }) : null; };
+  const bail = (w, e) => { if (!e.who.crew) return null; const m = e.w.m, y = A.groundAt(m.x, m.y + 1); return isFinite(y) ? RD.member(w, e.who.crew, m.x, y, { pilot: manPilot, thru: 1, tag: e.who.name }) : null; };
   // 拾えたか：人が、止まっている自機の足もとに着いた
   const picked = (w, man) => come(w, man.w.m) && Math.abs(w.m.x - man.w.m.x) < REACH;
   // 任務の始め：前の任務の様子 all から、次の任務 id の始めの様子を作る。拾えなかった仲間は、次の任務を 1 つ休む。拾われた・自分で引いた仲間は、満ちて戻る。同じ任務のやり直しでは、始めた時の様子に戻る
@@ -103,9 +107,11 @@ const WING = (function () {
     if (q.out) { const [l, r] = view(w); if (em.x < l - OUT || em.x > r + OUT) { e.gone = 1; w.enemies.splice(w.enemies.indexOf(e), 1); } }
   }
   // 画面の文：だれが、残りの耐久と弾はどれだけか
-  const status = w => { const e = w.wing; if (!e) return resting(w) ? '　' + WHO[w.mates.who].name + '機 休み' : ''; const q = e.wing, d = Math.round((e.man || e).w.m.x - w.m.x); return '　' + e.who.name + '機 ' + (q.out === 'saved' ? '乗員を収容' : e.man ? '脱出。乗員は' + (d > 0 ? '前方 ' : '後方 ') + Math.abs(d) + ' m' : q.out === 'lost' ? '脱出' : e.gone ? '後退した' : q.out ? '後退中' : '耐久 ' + Math.ceil(q.hp * 100) + '%　' + (e.role.unit || '弾') + ' ' + Math.max(0, Math.ceil(q.rounds)) + (Math.abs(d) > e.role.far ? (d > 0 ? '　前方 ' : '　後方 ') + Math.abs(d) + ' m' : '')); };
+  const status = w => { const e = w.wing; if (!e) return resting(w) ? '　' + WHO[w.mates.who].name + '機 休み' : ''; const q = e.wing, d = Math.round((e.man || e).w.m.x - w.m.x); return '　' + e.who.name + '機 ' + (q.out === 'saved' ? '乗員を収容' : e.man ? '脱出。乗員は' + (d > 0 ? '前方 ' : '後方 ') + Math.abs(d) + ' m' : q.out === 'lost' ? (e.who.crew ? '脱出' : '大破') : e.gone ? '後退した' : q.out ? '後退中' : '耐久 ' + Math.ceil(q.hp * 100) + '%' + (e.role.unit === '' ? '' : '　' + (e.role.unit || '弾') + ' ' + Math.max(0, Math.ceil(q.rounds))) + (Math.abs(d) > e.role.far ? (d > 0 ? '　前方 ' : '　後方 ') + Math.abs(d) + ' m' : '')); };
+  // レーダーを持つ僚機が、そばに居るか
+  const scan = w => { const e = w.wing; return !!(e && !e.gone && e.role.scan); };
   // 印を付ける物：戦っている僚機か、拾われるのを待つ人
   const shown = w => { const e = w.wing; return e && (e.man || !e.gone && e) || null; };
-  const api = { ROLE, WHO, CALL, step, status, shown, resting, muster, choose, aboard };
+  const api = { ROLE, WHO, CALL, step, status, shown, scan, resting, muster, choose, aboard };
   if (node) module.exports = api; return api;
 })();
