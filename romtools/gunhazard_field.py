@@ -8,6 +8,7 @@
   python3 romtools/gunhazard_field.py front 2-3 2-3a [左]    → 機体や弾より手前に出る所の型紙 gh_2-3a_front.png（assets/original/bg/。同じ所の地図 gh_2-3a.png と同じ大きさで、手前の点だけ白）。左は、地図の左の端（世界の px）
 原作の機体・敵・弾は、どれも優先 2 の物で描かれ、8 px の絵の札の優先の bit（$2000）が立った升の後ろに隠れる。
   python3 romtools/gunhazard_field.py sky 状態.st 面の名前…    → 奥の景色の絵 gh_<面>_far.png（assets/original/bg/）の空を、画面の行ごとの色に塗り直す
+  python3 romtools/gunhazard_field.py wide 状態.st 面の名前 [名前の終わり]    → 横に長い奥の景色 gh_<面>_far.png（画面を動かさずに、主記憶の表から）
   python3 romtools/gunhazard_field.py veil 状態.st 光の名前 粒の名前    → 地面へ足される行ごとの光（画面の大きさ）と、同じ背景で流れる粒の模様（assets/original/sprites/gunhazard/）
 奥の景色は、始めの画面の 1 枚だけを出す。横へ送る面の奥の景色と、画面の行ごとの塗りは gunhazard_map.py。"""
 import collections
@@ -178,6 +179,20 @@ def tints(state):
     return out
 
 
+def wide(state, name, tail='', across=512):
+    """横に長い奥の景色（3-5・5-8・5-9・7-4）：VRAM には 256 px ずつしか無く、進むと書き足される。もとの並びは主記憶 $7F の、$9D の指す所で終わる表の頭（横 across × 縦 256 px）"""
+    st = open(state, 'rb').read(); b = blocks(st); ram = np.frombuffer(bytes(next(v for v in b.values() if len(v) >= 0x20000)), np.uint8); word = lambda a: int(ram[a]) | int(ram[a + 1]) << 8
+    end, top = 0x10000 + word(0x9D), 0x10000 + word(0xA1) + 0x300; size = (end - top) // 0x800 * 0x800   # 前にあるのは、欠ける升の表（$A1。0x300 と、替わる升 1 つに 2 バイト）
+    tiles = np.frombuffer(ram[end - size:end].tobytes(), '<u2').reshape(-1, across // 8)[:32]; base = bg.regs(b['PPU'])[0][1]['nb']; memo = {}
+    colors = np.array([(*rgb555(v), 255) for v in struct.unpack('>256H', b['PPU'][63:63 + 512])], np.uint8); colors[::16] = 0
+    def tile(e):
+        t = np.array(tile4(b['VRA'], (base + (e & 0x3FF) * 16 & 0x7FFF) * 2)).astype(int); t = np.where(t, t + (e >> 10 & 7) * 16, 0)
+        return colors[t[::-1 if e & 0x8000 else 1, ::-1 if e & 0x4000 else 1]]
+    for e in np.unique(tiles).tolist(): memo[e] = tile(e)
+    im = np.concatenate([np.concatenate([memo[e] for e in row], 1) for row in tiles.tolist()]); print(name, im.shape)
+    Image.fromarray(im).save(os.path.join(ROOT, 'bg', f'gh_{name}_far{tail}.png'))
+
+
 def sky(state, *names):
     """空の色：絵の空は、表の終わりの色 1 色で塗ってある。そこを行ごとの色にする（計器に隠れる行は、表の始めの色）"""
     rows = max(tints(open(state, 'rb').read()).values(), key=lambda q: len({v for v in q if v})); have = [v for v in rows if v]; end = 23 + len(have); rows = [have[0]] * 23 + have
@@ -212,4 +227,4 @@ def main(stage, out, *span):
 
 
 if __name__ == '__main__':
-    {'chip': chips, 'flow': flow, 'front': front, 'sky': sky, 'veil': veil}.get(sys.argv[1], lambda *a: main(sys.argv[1], *a))(*sys.argv[2:])
+    {'chip': chips, 'flow': flow, 'front': front, 'sky': sky, 'wide': wide, 'veil': veil}.get(sys.argv[1], lambda *a: main(sys.argv[1], *a))(*sys.argv[2:])

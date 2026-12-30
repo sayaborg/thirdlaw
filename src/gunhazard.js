@@ -896,7 +896,7 @@ const GH = (function () {
   //  面は艦に固定。外の砂は、艦の走る速さ v px／f で後ろへ流れる床（field.js の belt）で、奥の景色も同じ速さで流れる。原作は砂を止めたまま画面を 1 px／f 送り、草と岩だけを流して、走って見せている
   //  guns：舷側の砲台の横、gunY 縦、hatch：[横, 縦, 耐久]、litter：流れる草と岩 [絵, 縦（絵のまん中）]、gap その間 px
   const SHIP = { v: 1, left: 519, stop: 2160, guns: [2248, 2056, 1864, 1672, 1480, 1288, 1192], gunY: 568, hatch: [2216, 440, 160], hb: [-30, 60, -8, 14], litter: [['ghweed', 676], ['ghrock', 682], ['ghtuft', 668], ['ghweed', 706], ['ghtuft', 690], ['ghrock', 712]], gap: 74 };
-  function litter(w, s) { const L = SHIP.litter; for (const [i, [pic, y]] of L.entries()) w.enemies.push(thing(s, pic, 0, y, { ally: 1, thru: 1, hb: [], at: i * SHIP.gap, v: SHIP.v, span: L.length * SHIP.gap, step: driftStep })); }
+  function litter(w, s) { const L = SHIP.litter; for (const [i, [pic, y]] of L.entries()) w.enemies.push(thing(s, pic, 0, y, { ally: 1, thru: 1, scenic: 1, hb: [], at: i * SHIP.gap, v: SHIP.v, span: L.length * SHIP.gap, step: driftStep })); }
   // 画面のまわりの長さ e.span で一巡しながら、左へ e.v px／f で流れる物（草・岩・街灯）
   function driftStep(w, s, e) { e.x = s.X(s.camL + lap(e.at - e.v * s.f - s.camL, e.span) - (e.span - VW) / 2); }
   const BOARD = { ph: 'chase', van: null,

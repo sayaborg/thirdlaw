@@ -751,7 +751,7 @@ def city():
             for _ in range(f): p.step(p.talk() or [])
             w = p.w(); q = alone(sprite(p, next(a for a in range(0xE80, 0x1340, 0x40) if u(w, a) and u(w, a + 0x30) == foe), 16)); out.append(q.transpose(Image.FLIP_LEFT_RIGHT) if flip else q); p.e.em = None
         paper(out, name)
-    p = Play('/tmp/ghcity_ph15.st', 'ghcity_art'); Image.fromarray(bg.bgmap(p.e.save(), 1)[0]).crop((0, 0, 256, 256)).save(os.path.join(ROOT, 'bg', 'gh_3-5_far.png'))   # 縦にも少し動くので、くり返しの 256 行を全部
+    p = Play('/tmp/ghcity_ph15.st', 'ghcity_art'); from gunhazard_field import wide; wide('/tmp/ghcity_ph15.st', '3-5')   # 奥の街並みは横 512 px
     P = np.load('/tmp/ghcity_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in MIHAIL.items()]
 
 
@@ -1505,7 +1505,7 @@ def vault():
     """面 7-4：普通の街と燃える街の地図・兵士の戦車（ghsap.png）と弾（ghspit.png）・崩れた道（ghgap.png）・壊れた柱と床（ghruin14・15.png）・ルークをはさむ柱（ghrub.png）・兵士の顔。先に ghvault.py を終わりまでと、gunhazard_field.py を 7-4・段 2A・end・broke の状態で（出力は引数のフォルダ）"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import SUIT, Play, cam, two, u
     src, BG = sys.argv[2], os.path.join(ROOT, 'bg'); pic = lambda n: Image.open(os.path.join(src, n + '.png')).convert('RGBA')
-    for a, b in (('gh_7-4', 'gh_7-4'), ('gh_7-4_far', 'gh_7-4_far'), ('gh_ghvault_end_far', 'gh_7-4_far_red')): pic(a).save(os.path.join(BG, b + '.png'))
+    from gunhazard_field import wide; pic('gh_7-4').save(os.path.join(BG, 'gh_7-4.png')); wide('/tmp/ghvault_in.st', '7-4'); wide('/tmp/ghvault_end.st', '7-4', '_red')
     broke, gap = pic('gh_ghvault_broke'), pic('gh_ghvault_end')
     full, red = np.array(pic('gh_7-4')), np.array(gap); y0, y1, solid, fell = 416, 528, (3008, 3600), ((1728, 2992), (3616, 4064), (4640, 5456))   # 赤くなりきった状態では、道の一部がもう崩れている。残った道で「元の色 → 赤い色」の表を作り、崩れた所を元の絵から塗る
     dye = {tuple(a): b for a, b in zip(full[y0:y1, slice(*solid)].reshape(-1, 4), red[y0:y1, slice(*solid)].reshape(-1, 4))}
