@@ -1736,7 +1736,7 @@ KIDS = [0xE634, 0xE628, 0xE62E, 0xE634, 0xE63A]   # 子供：立つ・歩く 4 �
 ANITA = [0xE849, 0xE843, 0xE849, 0xE84F, 0xE855, 0xE874]
 
 def chase():
-    """面 8-5：ナイトゴーント（ghgaunt.png）、市長の脱出艇（ghescap.png）、ソサエティのナンバー5 の機体（ghfive.png）、砲台が壊れた後の輸送機の 3 か所（ghbow・ghfin・ghaft）、手前を流れる雲（ghcloud.png）、輸送機の地図と空（gh_8-5*.png）、会話の顔。先に ghchase.py"""
+    """面 8-5：ナイトゴーント（ghgaunt.png）、市長の脱出艇（ghescap.png）、ソサエティのナンバー5 の機体（ghfive.png）、砲台が壊れた後の輸送機の 3 か所（ghbow・ghfin・ghaft）、手前を流れる雲（ghcloud.png）、輸送機の地図と空（gh_8-5*.png）、会話の顔。先に ghstage.py（start 8-5 chase、go chase …）"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); import bg; import gunhazard_field as F; from ghplay import SUIT, Play, two, u
     p = Play('/tmp/ghchase_10.st', 'ghchase_art'); p.save = lambda *a: None; best = {}
     for f in range(520):   # 自機は左の上に置く。砲を起こした姿は画面の外でしか出ないので、まん中へ寄せる
@@ -1768,4 +1768,30 @@ def chase():
 GAUNT = [0xE17F, 0xE1C8, 0xE219, 0xE26A, 0xE2BB]   # 砲を下ろした姿と、起こす 4 枚
 WRECKED = {'ghbow': (592, 176, 720, 288), 'ghfin': (832, 288, 896, 336), 'ghaft': (912, 176, 976, 224)}   # 輸送機の、砲台ごとに壊れる所（地図の px）
 
-if __name__ == '__main__': {'chase': chase, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+ALLY = [0xF0ED, 0xF10E, 0xF12F, 0xF150, 0xF171, 0xF192, 0xF1B3, 0xF1D4, 0xF1F5]   # ガーディアンの機体：歩く 8 枚・宙で脚を縮めた姿
+
+
+def rally():
+    """面 9-1：ガーディアンの機体（ghgdn.png）、アニタの艇（ghfly.png）、防衛隊の紫の機体 3 種（ghraidv・ghcanv・ghrokv.png）。地図と空は gunhazard_field.py 9-1。先に scratch/verify/ghstage.py（start 9-1 rally、go rally …）"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, two, u
+    from collections import Counter
+    p = Play('/tmp/ghrally_in.st', 'ghrally_art'); p.save = lambda *a: None; seen = {k: Counter() for k in ALLY}
+    for f in range(480):   # 2 体が重なる時や、画面の端で切れる時があるので、いちばん多く出た絵を取る
+        w = p.w()
+        for a in range(0xE40, 0x1340, 0x40):
+            if u(w, a) and u(w, a + 0x30) == 0xE002 and u(w, a + 8) in ALLY and 40 < two(w, a + 0x16) < 216:
+                im = sprite(p, a, 32, True)
+                if np.array(im)[..., 3].any(): seen[u(w, a + 8)][alone(im).tobytes()] += 1
+        p.guard(); p.step(p.talk() or [])
+    paper([Image.frombytes('RGBA', (64, 64), seen[k].most_common(1)[0][0]).transpose(0) for k in ALLY], 'ghgdn')
+    p.e.load(open('/tmp/ghrally_21.st', 'rb').read()); p.e.step([]); w = p.w(); paper([sprite(p, next(a for a in range(0xE40, 0x1340, 0x40) if u(w, a) and u(w, a + 0x30) == 0xDCC6), 24, True).transpose(0)], 'ghfly')
+    for src, foe, n in (('ghraid', 0xAF8A, 2600), ('ghcan2', 0xB1F6, 2600), ('ghrok', 0xB090, 2600)):
+        p.e.load(open('/tmp/ghrally_7.st', 'rb').read())
+        def go():
+            for a in range(0xE40, 0x1340, 0x40):   # ほかの種類は退かせる
+                if u(p.w(), a) and u(p.w(), a + 0x30) in (0xAF8A, 0xB1F6, 0xB090) and u(p.w(), a + 0x30) != foe: p.put(a + 0x24, 0)
+            p.guard(); p.step(p.talk() or (['RIGHT'] + ['B'] * (p.f % 60 < 30) if p.f % 400 < 200 else ['LEFT'] if p.f % 400 > 330 else []))
+        recolor(p, src, src.rstrip('2') + 'v', foe, go, n)
+
+
+if __name__ == '__main__': {'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
