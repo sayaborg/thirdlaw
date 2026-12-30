@@ -182,6 +182,17 @@ def gun(name, d, state, n):
     O.save(OUT + name + '.png', optimize=True); print(name, '角', len(L))
 
 
+# 体の絵とは別に重ねる窓：絵の名前 → [体の定義, その敵の居る状態, 一辺の半分 px, 絵の番地（閉じた・開きかけ・開いた・壊れた。表 $C4:8F91）]
+HATCHES = {'ghmideye': [0xBCFE, 'gh79_fire', 16, run(0xA244, 12, 4)], 'ghmidbay': [0xBCFE, 'gh79_fire', 16, run(0xA274, 12, 4)]}
+
+
+def hatch(name, d, state, n, pics):
+    P = parse2(open('/tmp/' + state + '.st', 'rb').read()); w = P['ram'][:0x20000]; u = lambda a: w[a] | w[a + 1] << 8
+    a = next(q for q in range(0xE80, 0x1340, 0x40) if u(q) and u(q + 0x30) == d); O = Image.new('RGBA', (2 * n * len(pics), 2 * n))
+    for i, k in enumerate(pics): O.paste(paint(P, u(a + 0xA), flat(k, w[a + 5], None), n).transpose(Image.FLIP_LEFT_RIGHT), (2 * n * i, 0))
+    O.save(OUT + name + '.png', optimize=True); print(name, 'コマ', len(pics))
+
+
 def bishop(n=60):
     """ghbsn.png：ビショップの新型の、背の砲を除いた体。横は、揺れる姿 5 枚 × 前の砲口を開く 5 段（枚の番号 ＝ 姿 ＋ 5 × 段）。
     体の絵（$A8:AE2D〜）の「腕」は 2 つ：$C1:7706 が背の砲（GUNS の ghbsg）、$C1:778F が脚と砲口（表 $C4:8FD9 を $1CE8 の 1/4 で引く）"""
@@ -208,4 +219,4 @@ WING = 56   # 翼の下の端（絵の上から px）
 
 
 if __name__ == '__main__':
-    for q in sys.argv[1:] or ['ghjet_turn', *FOES, *GUNS, 'ghbsn']: heli() if q == 'ghjet_turn' else bishop() if q == 'ghbsn' else gun(q, *GUNS[q]) if q in GUNS else sheet(q, *FOES[q])
+    for q in sys.argv[1:] or ['ghjet_turn', *FOES, *GUNS, *HATCHES, 'ghbsn']: heli() if q == 'ghjet_turn' else bishop() if q == 'ghbsn' else gun(q, *GUNS[q]) if q in GUNS else hatch(q, *HATCHES[q]) if q in HATCHES else sheet(q, *FOES[q])
