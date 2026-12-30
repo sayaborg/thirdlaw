@@ -610,13 +610,13 @@ def check(browser):
     # 画面の距離計と残弾で、移動と射撃を確認する。
     for name in ['水の上の基地', '崖・丘・建物']:
         start(name)
-        ammo = game.locator('#hLv')
-        expect(ammo).to_contain_text('弾 20/20')
+        ammo = game.locator('#gauge')
+        expect(ammo).to_contain_text('20/20')
         before = re.search(r'(\d+) m', pos.inner_text())[0]
         canvas.hover(position={'x': 490, 'y': 200})
         page.keyboard.down('d')
         page.mouse.down()
-        expect(ammo).to_contain_text(re.compile(r'弾 1?\d/20'))
+        expect(ammo).to_contain_text(re.compile(r'\b1?\d/20'))
         expect(pos).not_to_contain_text(before)
         page.mouse.up()
         page.keyboard.up('d')
@@ -625,15 +625,15 @@ def check(browser):
 
     start('機動兵器 QZ')
     mode = game.locator('#hMode')
-    meter = game.locator('#mBoost')
-    expect(meter).to_have_css('width', re.compile(r'[1-9][0-9.]*px'))
+    meter = game.locator('#gauge div').nth(1).locator('i')
+    expect(meter).to_have_attribute('style', re.compile(r'--q: 1;'))
     page.keyboard.down('d')
     page.keyboard.down('Space')
     expect(mode).to_have_text('BOOST')
-    expect(meter).not_to_have_attribute('style', re.compile(r'width: 100%'))
+    expect(meter).not_to_have_attribute('style', re.compile(r'--q: 1;'))
     page.keyboard.up('Space')
     page.keyboard.up('d')
-    expect(meter).to_have_attribute('style', re.compile(r'width: 100%'))
+    expect(meter).to_have_attribute('style', re.compile(r'--q: 1;'))
 
     # 左スティックを最大まで倒す。
     box = canvas.bounding_box()
