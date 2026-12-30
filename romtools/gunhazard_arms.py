@@ -36,14 +36,19 @@ def arms(d):
 
 def over(k):
     """係 k（C1 の番地 −1）が重ねる物：('固', 絵の番地) か ('角',)＝砲の角の番号の腕、の並び。噴射の炎など、ほかの物は入れない。
-    形は 3 つ：LDX #表／JMP D433（表の ＋2 が描く係。D4AE は角の腕、D525・D537 は A の絵）、LDA #絵／JSR か JMP 7ECE、LDA #絵／STA $08／JMP 0F97"""
+    形は 3 つ：LDX #表／JMP D433（表の ＋2 が描く係。D4AE は角の腕、D525・D537・D53A・D55C は A の絵）、LDA #絵／JSR か JMP 7ECE・7ED5、LDA #絵／STA $08／JMP 0F97"""
     a, pic, tab, out = 0x10000 + ((k + 1) & 0xFFFF), None, None, []
     for _ in range(12):
         c = ROM[a]
         if c == 0xA9: pic = at(a + 1); a += 3
+        elif c == 0xAF: pic = at((ROM[a + 3] & 0x3F) << 16 | at(a + 1)); a += 4
         elif c == 0xA2: tab = at(a + 1); a += 3
-        elif c in (0x5A, 0x7A): a += 1
+        elif c in (0x48, 0x5A, 0x68, 0x7A, 0xAA): a += 1
+        elif c in (0xBD, 0x89): a += 3
+        elif c == 0xF0: a += 2   # LDA 定義・BIT・BEQ：弾の種類で武器の表を替えるだけ
         elif c == 0xC0: a += 5   # CPY・BMI：枠の番号で武器の表を替えるだけ
+        elif c == 0xAE: a += 5   # LDX・BNE：別の物（回る翼）が付いているか。無い時の道を読む
+        elif c == 0x20 and at(a + 1) == 0xE074: a += 3   # 枠の写し
         elif c == 0x85: a += 2
         elif c == 0x80: a += 2 + s8(ROM[a + 1])
         elif c == 0xB9: a += 3
@@ -51,7 +56,7 @@ def over(k):
         elif c == 0x4C:
             j = at(a + 1); draw = at(0x70000 + tab + 2) if j == 0xD433 else 0
             if draw == 0xD4AE: out.append(('角',))
-            elif draw in (0xD525, 0xD537) or j in (0x7ECE, 0x0F97): out.append(('固', pic))
+            elif pic and draw in (0xD525, 0xD537, 0xD53A, 0xD55C) or j in (0x7ECE, 0x7ED5, 0x0F97): out.append(('固', pic))
             return out
         else: return out
     return out
@@ -119,30 +124,43 @@ FOES = {
     'ghzer': [0xC28E, 'ghzern_won', [0xD5C8, 0xD5EF, 0xD616, 0xD642, 0xD66E, 0xD69A, 0xD6C6, 0xD6F2, 0xD911, 0xD932, 0xD953, 0xD9F8, 0xDA2B, 0xDA85, 0xDAD2, 0xDAF3, 0xDB4E, 0xDBBE, 0xDD10, 0xDD5E, 0xDD85, 0xDDAC, 0xDDFA, 0xDDD3, *run(0xDE1D, 39, 6)], []],
     'ghgen': [0xC202, 'ghradar_06', [0xE513, 0xE4C6, 0xE5AD, 0xE689, 0xE647, 0xE8CC, 0xEBED, 0xE770, 0xE818, 0xE8CC], []],
     'ghhov': [0xB482, 'ghradar_06', [0xC011, 0xC011], ['ghhov2', 'ghhovm']],
+    'ghvlt': [0xBDBF, 'gh44_4A', [0xBEEB, 0xBF2D, 0xBF6C, 0xBFAB, 0xBFEA, 0xC029, 0xC068, 0xC0A7, 0xC292, 0xC2D1, 0xC0E6, 0xC12F, 0xC178, 0xC1C1, 0xC20A, 0xC70B, 0xC74D, 0xC78C, 0xC7D5, 0xC81E, 0xC867, 0xC8A6, 0xC8E5], []],
+    'ghfoe': [0xDF7A, 'ghride_23', [0xF7FE, 0xF7A2, 0xF7B9, 0xF7D0, 0xF920, 0xF8C4], []],
+    'ghspr': [0xB506, 'gh43v3_v900', [0xC669, 0xC685, 0xC6A1, 0xC6BD, None, 0xC64D, 0xC6D9], ['ghspr2']],
+    'ghlow': [0xB10A, 'ghlowgun', [0x9441, 0x945D, 0x9495, 0x94CD, 0x9505, None], []],
+    'ghpor': [0xC34E, 'ghalp_hp52', [0xCFFD, 0xCF17, 0xCE5F, 0xCF45, 0xCE03], []],
     'ghspd': [0xC138, 'ghbri_0_34', [*run(0xBA3B, 75, 8), 0xBD4C, 0xBE64, 0xBDCE], []]}
+# 歩きの輪：どの敵も、絵の表（バンク C4。枠の ＋8 の元）の先頭の並び。前へ歩くと昇順、後ろへは降順。今の絵の表が全部のコマを持つ敵は、ここに書かない
+GAIT = {
+    'ghshd': run(0x8829, 33, 8), 'ghraid': run(0x8CB9, 33, 8), 'ghgru': run(0x919B, 33, 8), 'gharc': run(0xD5FD, 43, 8), 'ghhop': run(0x8A03, 23, 8), 'ghcan2': run(0x9C26, 33, 8), 'ghfoe': run(0xF75D, 23, 8),
+    'ghbig': run(0x9EEA, 33, 8), 'ghspr': run(0xC551, 28, 8), 'ghlow': run(0x9441, 28, 8), 'ghpor': run(0xCDA7, 46, 16), 'ghgen': [0xE479, 0xE4C6, 0xE513, 0xE560, 0xE5AD, 0xE5FA, 0xE647, 0xE689]}
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../assets/original/sprites/gunhazard/')
 cells = lambda name: (lambda im: [im.crop((i, 0, i + im.height, im.height)) for i in range(0, im.width, im.height)])(Image.open(OUT + name + '.png').convert('RGBA'))
 
 
 def sheet(name, d, state, pics, kin):
-    """aim_<名前>.png：横が今の絵の表と同じコマ、縦が砲の角の番号（gunhazard_brain.aims の並び）。色は今の絵の表に合わせる（色違いも、同じ画素の色の対応で塗りかえる）"""
+    """<名前>.png の後ろに歩きの輪 GAIT を足し、角を持つ敵は aim_<名前>.png（横が <名前>.png と同じコマ、縦が砲の角の番号＝gunhazard_brain.aims の並び）も書く。
+    色は今の絵の表に合わせる（色違いも、同じ画素の色の対応で塗りかえる）"""
     P = parse2(open('/tmp/' + state + '.st', 'rb').read()); w = P['ram'][:0x20000]; u = lambda a: w[a] | w[a + 1] << 8
     a = next(q for q in range(0xE80, 0x1340, 0x40) if u(q) and u(q + 0x30) == d); base, bank = u(a + 0xA), w[a + 5]; rows = []
+    guns = arms(d) if aims(d) else [None]; top = len(guns); gait = GAIT.get(name, [])
     for who in (name, *kin):
-        now = cells(who); n = now[0].height // 2; top = len(arms(d)); dye, bad = {}, 0
-        if not rows: rows = [[f and np.array(paint(P, base, flat(f, bank, k), n).transpose(Image.FLIP_LEFT_RIGHT)) for f in pics] for k in arms(d)]
+        now = cells(who)[:len(pics)]; n = now[0].height // 2; dye, bad, level = {}, 0, []
+        if not rows: rows = [[f and np.array(paint(P, base, flat(f, bank, k), n).transpose(Image.FLIP_LEFT_RIGHT)) for f in [*pics, *gait]] for k in guns]
         for i, q in enumerate(now):
             if pics[i] is None: continue
-            q = np.array(q); r = min((rows[k][i] for k in range(top)), key=lambda r: int(((r[..., 3] > 0) != (q[..., 3] > 0)).sum())); both = (r[..., 3] > 0) & (q[..., 3] > 0); bad += int((q[..., 3] > r[..., 3]).sum())
+            q = np.array(q); k = min(range(top), key=lambda k: int(((rows[k][i][..., 3] > 0) != (q[..., 3] > 0)).sum())); r = rows[k][i]; level.append(k); both = (r[..., 3] > 0) & (q[..., 3] > 0); bad += int((q[..., 3] > r[..., 3]).sum())
             for x, y in zip(map(tuple, r[both].tolist()), map(tuple, q[both].tolist())): dye.setdefault(x, {}).setdefault(y, 0); dye[x][y] += 1
-        dye = {x: max(v, key=v.get) for x, v in dye.items()}; lost = {tuple(c) for k in rows for r in k if r is not None for c in r[r[..., 3] > 0].tolist()} - set(dye)
-        O = Image.new('RGBA', (2 * n * len(now), 2 * n * top))
-        for k in range(top):
-            for i, q in enumerate(now):
-                r = rows[k][i]; z = q
-                if r is not None: z = r.copy(); on = r[..., 3] > 0; z[on] = np.array([dye.get(tuple(c), tuple(c)) for c in r[on].tolist()], np.uint8).reshape(-1, 4); z = Image.fromarray(z)
-                O.paste(z, (2 * n * i, 2 * n * k))
-        O.save(OUT + 'aim_' + who + '.png', optimize=True); print(who, '角', top, 'コマ', len(now), '今の絵にだけある画素', bad, '対応の無い色', len(lost))
+        dye = {x: max(v, key=v.get) for x, v in dye.items()}; lost = {tuple(c) for k in rows for r in k if r is not None for c in r[r[..., 3] > 0].tolist()} - set(dye); level = max(set(level), key=level.count)
+        def dyed(r): z = r.copy(); on = r[..., 3] > 0; z[on] = np.array([dye.get(tuple(c), tuple(c)) for c in r[on].tolist()], np.uint8).reshape(-1, 4); return Image.fromarray(z)
+        def strip(rows, path):
+            O = Image.new('RGBA', (2 * n * len(rows[0]), 2 * n * len(rows)))
+            for k, r in enumerate(rows):
+                for i, z in enumerate(r): O.paste(z, (2 * n * i, 2 * n * k))
+            O.save(OUT + path + '.png', optimize=True)
+        if gait: strip([[*now, *map(dyed, rows[level][len(pics):])]], who)
+        if aims(d): strip([[now[i] if r is None else dyed(r) for i, r in enumerate(row)] for row in rows], 'aim_' + who)
+        print(who, '角', top, 'コマ', len(rows[0]), '今の絵にだけある画素', bad, '対応の無い色', len(lost))
 
 
 if __name__ == '__main__':
