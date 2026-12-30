@@ -25,9 +25,11 @@ const BRAIN = (function () {
     closer: (b, o, n) => Math.abs(o.tx - o.x) < n,
     strayed: (b, o, n) => b.home !== null && Math.abs(b.home - o.cam - o.at) >= n && (b.dir = b.home - o.cam < o.at ? -1 : 1),   // 離れすぎた時だけ、置き場の方へ向く（読 $C4:7BAE）
     offscreen(b, o, n) { const m = s16(n); if (o.at > -24 - m && o.at < 280 + m) return 0; b.dir = o.at < 128 ? 1 : -1; return 1; },
-    phase: (b, o, n) => o.phase >= n, phaseAt: (b, o, n) => o.phase === n, foot: (b, o) => land(o), high: (b, o) => o.ty - o.y < -64,
+    phase: (b, o, n) => o.phase >= n, stateIs: (b, o, n) => (n === 11 ? o.low <= 0 : n === 0 && land(o)),   // 体の状態（欄 $34 の下 4 bit。読 $C1:EBCD・$C4:777A）：0 床にいる、11 耐久が尽きた
+    foot: (b, o) => land(o), high: (b, o) => o.ty - o.y < -64,
     low(b, o) { if (land(o)) b.sink = !(o.t & 63) && o.thin && o.ty - o.y >= 24; else b.sink = 0; return o.sy >= 208; },   // 画面の下の端に近い。ついでに、下の相手へは、すり抜け足場を降りる
     bared: (b, o) => b.broke,   // 体に付いた別の物（面 4-4 のボスの回転翼）が壊れて無い（読 $C4:7BE3）
+    faceMate(b, o, key) { const q = o.marks[key]; b.look = 0; b.turn = q ? Math.sign(q.x - o.self.x) : 0; },   // 印に入っている相手の側を向く（読 $C4:78E5）
     scout, drift(b, o, n) { if (!(o.t & 63)) b.level = (n - 192 + o.dice(16)) * 4; },   // 浮く高さを、64 f ごとに n から 60 px の幅のどこかへ替える（読 $C4:77FF）
     behind: (b, o) => !(o.t & 63) && Math.abs(o.tx - o.at) >= 24 && (o.tx < o.at ? -1 : 1) !== o.face,   // 64 f ごとに見て、相手が背の側へ 24 px より離れている（読 $C4:7984）
     behindFoot: (b, o) => land(o) && COND.behind(b, o),   // 同じ事を、立っているか歩いている間だけ見る（$C4:7990）
@@ -51,6 +53,10 @@ const BRAIN = (function () {
     sway(b, o, n) { if (!(b.f - 1 & 8)) b.goal = o.tx - o.tface * n; return head(b, o, b.goal) < 16 ? 0 : STAY; },   // 相手の後ろへ回りこむ
     auto(b) { b.auto[0] = 1; }, cease(b) { b.auto[0] = 0; }, auto2(b) { b.auto[1] = 1; }, cease2(b) { b.auto[1] = 0; },
     set(b, o, v) { mark(b, v, 1); if (v & 0x8000) o.shoot(0); if (v & 0x4000) o.shoot(1); }, unset(b, o, v) { mark(b, v, 0); }, level(b, o, v) { b.level = (v & 255) * 4 - 768; },   // 欄 $2E：0200・0100 は撃ち続ける（主・副）、8000・4000 は 1 発（主・副）。level：床から浮く高さ px（$C1:EC61）
+    // 面で共有する印（番地ごと。読 $C1:F0EC・F510・F5C9・F5B4）：n 以上なら行く・1 足す・自分を入れる・空にする。levelDice：下 8 bit までのくじ＋上 8 bit の高さ。levelMate：印 1CEE に入っている仲間の 16 px 下に並ぶ。居なければくじ、段 15 からは相手の高さ（読 $C1:EEBF）
+    ifMark(b, o, key, n, at) { if ((o.marks[key] || 0) >= n) return go(b, at); }, bump(b, o, key) { o.marks[key] = (o.marks[key] || 0) + 1; }, hail(b, o, key) { o.marks[key] = o.self; }, clear(b, o, key) { o.marks[key] = 0; },
+    levelDice(b, o, v) { b.level = ((v >> 8) + o.dice(v & 255)) * 4 - 768; }, levelMate(b, o) { const q = o.marks['1CEE']; if (o.phase >= 15) b.level = o.tmid; else if (q && q.hp > 0) b.level = o.midOf(q) + 16; else ACT.levelAny(b, o); },
+    goalHere(b, o, n) { b.goal = o.cam + o.at + s16(n); },   // 今いる所から横へ n px の、世界の横（読 $C1:EE43。reachAt と組で使う）
     levelFoe(b, o) { b.level = o.tmid; }, about(b, o) { o.about(); }, die(b, o) { o.die(); return STAY; },   // 相手と同じ高さへ・振り向く姿（定義の ＋22）を始める・耐久を 0 にする（読 $C1:EEE4・F7ED・F6C2）
     levelAny(b, o) { b.level = (198 + o.dice(48)) * 4 - 768; }, levelHere(b, o) { b.level = o.mid; }, levelBy(b, o, n) { b.level = o.tmid + s16(n); },   // 今の高さ・相手の高さから n px 下に保つ（読 $C1:EEFB・EED4）
     task: (b, o, id, pic) => { if (o.task(id, pic, b.f)) return STAY; if (id === 'C812') b.go = 1; return 0; },   // 立って撃つ・殴る係 C812 が終わると、止まる旗も消えて歩きへ戻る（測：$34 が 9100 → 8486 → 1100）。 係を替える（読 $C1:F915）：殴る・蹴り下ろすなど、脚本の外の 1 つの動き。体の側（gunhazard.js の MOVES）が、終わるまで真を返す

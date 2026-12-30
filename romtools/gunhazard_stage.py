@@ -10,6 +10,7 @@
   python3 romtools/gunhazard_stage.py heli    → 面 3-2：ghheli.png（ヘリ）・ghlight.png（探照灯の光）・ghcall.png（呼ばれるロケット）・faces/g_yako.png。先に romtools/scratch/verify/ghheli.py
   python3 romtools/gunhazard_stage.py camp    → 面 3-3：ghmend.png（エミルの補給機）・ghemil.png（エミル）・faces/g_emil*.png。先に romtools/scratch/verify/ghcamp.py
   python3 romtools/gunhazard_stage.py city    → 面 3-5：ghmihail.png（少年）・ghpapa.png（父）・faces/g_mihail*.png・g_papa*.png。先に romtools/scratch/verify/ghcity.py
+  python3 romtools/gunhazard_stage.py lair    → 面 8-1 の 2 回目：ghbsn.png（ビショップの新型）・ghlukd.png（倒れたルーク）・ghdock.png（輸送機の台）・ghruin23.png（監房の柱の跡）。先に romtools/scratch/verify/ghlair.py
   python3 romtools/gunhazard_stage.py mine    → 面 3-6 の罠：ghleap.png・ghtube.png・ghpel.png・ghroof.png・ghwall.png
   python3 romtools/gunhazard_stage.py lowgun  → 面 3-1：ghlow.png（背の低い砲撃機）・ghkeg.png（その砲弾）
   python3 romtools/gunhazard_stage.py dura    → 面 2-6：ghgru2.png（緑色の重い機体）
@@ -1706,7 +1707,32 @@ def depot():
     for no, name in ((0x65, 'guard'), (0x08, 'brenda5'), (0x22, 'richard'), (0x23, 'richard2')): visage(no, name)
 
 
+def lair():
+    """面 8-1 の 2 回目の訪問（館・地下の兵器工場・監房）：ビショップの新型（ghbsn.png）、撃たれて倒れたルーク（ghlukd.png）、逃げる輸送機の昇る台（ghdock.png。物と同じように動く背景）、監房の柱の折れた跡（ghruin23.png）。先に ghlair.py go で段ごとの状態を作る"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); import bg; import gunhazard_field as F; from ghplay import SUIT, Play, two, u
+    p = Play('/tmp/ghduoA_14.st', 'ghlair_art'); p.save = lambda *a: None; best = {}
+    find = lambda foe: next((a for a in range(0xE40, 0x1340, 0x40) if u(p.w(), a) and u(p.w(), a + 0x30) == foe), None)
+    for f in range(1500):   # ルークは画面の外へどけ、自機は左の下に置く（腕の向きがそろう）。いちばん多く出た同じ絵＝弾や火の重ならないコマ
+        w = p.w(); L, B = find(0xDC3E), find(0xBD73)
+        if L: p.put(L + 0x16, 2000); p.put(L + 0x1A, 300)
+        if B:
+            p.put(B + 0x24, 7000); x, y = two(w, B + 0x16), two(w, B + 0x1A)
+            if 62 < x < 194 and 60 < y < 160 and u(w, B + 0xA) & 0x4000 and abs(x - two(w, SUIT + 0x16)) > 84:
+                im = alone(sprite(p, B, 60)); q = best.setdefault(u(w, B + 8), {}).setdefault(im.tobytes(), [0, im]); q[0] += 1
+        dx = 768 - u(w, 0x89) - two(w, SUIT + 0x16); p.guard(); t = p.talk(); p.step(t if t is not None else ['RIGHT'] if dx > 8 else ['LEFT'] if dx < -8 else [])
+    best = {k: max(v.values(), key=lambda q: q[0]) for k, v in best.items()}; print({hex(k): v[0] for k, v in best.items()}); paper([best[k][1] for k in BISHOP], 'ghbsn')
+    p.e.load(open('/tmp/ghlast_0_1_36.st', 'rb').read()); p.e.step([]); im = None
+    for _ in range(200):
+        p.guard(); p.step(p.talk() or []); a = find(0xE0AA)
+        if a and abs(two(p.w(), a + 0x16) - two(p.w(), SUIT + 0x16)) > 44: im = alone(sprite(p, a, 24)); break
+    paper([im if u(p.w(), a + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT)], 'ghlukd')
+    p.e.load(open('/tmp/ghlast_0_1_34.st', 'rb').read()); p.e.step([]); Image.fromarray(bg.bgmap(p.e.save(), 0)[0]).crop((0, 0, 192, 192)).save(os.path.join(OUT, 'ghdock.png'))   # 世界の [1600, 2800] から
+    p.e.load(open('/tmp/ghfree_end.st', 'rb').read()); p.e.step([]); ram = np.frombuffer(bytes(p.w()), np.uint8)
+    im = Image.fromarray(F.picture(p.e.save(), ram, F.parts(ram))); im.crop((192, 64, 208, 144)).save(os.path.join(OUT, 'ghruin23.png')); p.e.em = None
+
+
+BISHOP = [0xAE2D, 0xAE50, 0xAE73, 0xAE96, 0xAEB9]
 KIDS = [0xE634, 0xE628, 0xE62E, 0xE634, 0xE63A]   # 子供：立つ・歩く 4 枚
 ANITA = [0xE849, 0xE843, 0xE849, 0xE84F, 0xE855, 0xE874]
 
-if __name__ == '__main__': {'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
