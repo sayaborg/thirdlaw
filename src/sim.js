@@ -269,6 +269,7 @@ PDEF.ghgen = { from: 'gh5', ...foeJet(2.625), dash: [1.7, PXM] };   // ジェノ
 PDEF.ghsak = { from: 'gh5', ...foeJet(2.625), o: ghPlate([1, 15, -26, 42], 28), walk: [1.45, PXM] };   // 面 4-8 の盾の博士サカタの機体：絵の高さ 54 px。歩く速さは原作の実測。いつも盾を前に出す
 PDEF.ghmend = { from: 'gh5', ...foeJet(2.6, 5120 / 4608), walk: [1.6, PXM], dash: [2.6, PXM], jump: [4.2, 0.334] };   // エミルの補給機（51 px）：絵の高さ 46 px。速さは原作の定義 $C2:DB19
 PDEF.ghbom = { from: 'ghhop', o: () => ({ ...grown(26, () => ({}), PXM) }), walk: [1.6, PXM], dash: [2.6, PXM], jump: [7.7, 0.15] };   // 面 6-2 の自爆する機体（18 px）：絵の高さ 26 px。速さと跳ぶ速さは定義 $C2:BBBD。形と跳ぶばねは、背の近い ghhop から【案】
+PDEF.ghbis = { from: 'ghspr', o: ghPlate([15, 14, -18, 36], 19), walk: [1.4, PXM], dash: [2.1, PXM], jump: [9.3, 0.15] };   // 面 6-4 のビショップの機体（46 px）：速さは定義 $C2:BBFD。盾の箱は構えた絵から【案】。形と跳ぶばねは、背の高さの近い ghspr と同じとする【案】
 PDEF.ghrok = { from: 'ghspr', o: ghPlate([11, 17, -15, 23], 18), walk: [1.4, PXM], dash: [2.1, PXM], jump: [10.1, 0.15] };   // 面 6-3 の肩にロケット砲の機体（35 px）：速さは定義 $C2:B090、腕の盾の箱は $C2:98B5。形と跳ぶばねは ghjun と同じ【案】
 PDEF.ghjun = { from: 'ghspr', walk: [1.4, PXM], dash: [2.1, PXM], jump: [10.1, 0.15] };   // 面 6-1 の迷彩の機体（31 px）：絵の高さ 38 px。速さは定義 $C2:B056。形と跳ぶばねの強さは、同じ背の高さの ghspr と同じとする【案】
 PDEF.ghchf = { from: 'gh5', ...foeJet(2.625), o: () => ({ ...grown(63, () => ({}), PXM) }), walk: [1, PXM], dash: [1.4, PXM] };   // 面 6-1 の隊長機（63 px）：形は 5 番の機体を大きくした物とする【案】。速さは定義 $C2:B2AA
