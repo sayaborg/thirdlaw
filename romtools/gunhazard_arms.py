@@ -10,19 +10,20 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gunhazard_brain import ROM, aims, at
 from snesgfx import parse2, rgb555, tile4
 
-LONG = {0x02: 3, 0x04: 3, 0x06: 8, 0x08: 7, 0x0A: 10, 0x0E: 6, 0x10: 8, 0x12: 6, 0x14: 8, 0x16: 8, 0x1A: 6, 0x1C: 6}   # 命令の長さ
+LONG = {0x02: 3, 0x04: 3, 0x06: 8, 0x08: 7, 0x0A: 10, 0x0E: 6, 0x10: 8, 0x12: 6, 0x14: 8, 0x16: 8, 0x18: 10, 0x1A: 6, 0x1C: 6, 0x1E: 8, 0x24: 7}   # 命令の長さ
 s8 = lambda v: (v ^ 0x80) - 0x80
 s16 = lambda v: (v ^ 0x8000) - 0x8000
 
 
 def parts(a, bank=0xE8):
-    """絵 a の並び：('絵', 横, 縦, 一辺, 札) と ('腕', 横, 縦, 係) と ('転送', 命令, バイト列)。前にある物ほど手前に出る"""
+    """絵 a の並び：('絵', 横, 縦, 一辺, 札) と ('腕', 横, 縦, 係) と ('重', 横, 縦, 絵の番地) と ('転送', 命令, バイト列)。前にある物ほど手前に出る"""
     a += (bank & 0x3F) << 16; out = []
     while True:
         c = ROM[a] & 0x7E
         if c == 0x0C: return out
         if c == 0: out.append(('絵', s8(ROM[a + 1]), s8(ROM[a + 2]), 32 if ROM[a] & 1 else 16, at(a + 3)))
         elif c == 8: out.append(('腕', s16(at(a + 1)), s16(at(a + 3)), at(a + 5)))
+        elif c == 0x24: out.append(('重', s16(at(a + 1)), s16(at(a + 3)), at(a + 5)))
         elif c not in LONG: out.append(('不明', c)); return out
         else: out.append(('転送', c, bytes(ROM[a + 1:a + LONG[c]])))
         a = a + (5 if c == 0 else LONG[c]) if not (c == 0 and ROM[a] & 0x80) else a + 5
@@ -44,8 +45,9 @@ def over(k):
         elif c in (0x5A, 0x7A): a += 1
         elif c == 0xC0: a += 5   # CPY・BMI：枠の番号で武器の表を替えるだけ
         elif c == 0x85: a += 2
+        elif c == 0x80: a += 2 + s8(ROM[a + 1])
         elif c == 0xB9: a += 3
-        elif c == 0x20 and at(a + 1) == 0x7ECE: out.append(('固', pic)); a += 3
+        elif c == 0x20 and at(a + 1) in (0x7ECE, 0x0F97): out.append(('固', pic)); a += 3
         elif c == 0x4C:
             j = at(a + 1); draw = at(0x70000 + tab + 2) if j == 0xD433 else 0
             if draw == 0xD4AE: out.append(('角',))
@@ -56,18 +58,30 @@ def over(k):
 
 
 def flat(a, bank, arm, x=0, y=0, deep=0):
-    """絵 a に、重ねる物と腕の絵 arm を入れて、部品 [横, 縦, 一辺, 札] だけの並び（手前から）にほどく"""
+    """絵 a に、重ねる物と腕の絵 arm を入れて、部品 [横, 縦, 一辺, 札] と転送（'転送' で始まる）だけの並び（手前から）にほどく"""
     out = []
     for p in parts(a, bank):
         if p[0] == '絵': out.append((x + p[1], y + p[2], p[3], p[4]))
+        elif p[0] == '転送': out.append(p)
+        elif p[0] == '重': out += flat(p[3], bank, arm, x + p[1], y + p[2], deep + 1)
         elif p[0] == '腕' and deep < 3:
-            for q in over(p[3]): out += flat(arm if q[0] == '角' else q[1], bank, arm, x + p[1], y + p[2], deep + 1)
+            for q in (q for q in over(p[3]) if q[0] != '角' or arm): out += flat(arm if q[0] == '角' else q[1], bank, arm, x + p[1], y + p[2], deep + 1)
     return out
+
+
+def moved(P, base, group):
+    """転送の命令を済ませた VRAM。命令は [行き先の語, 元のバンク, 元の番地 (, 1 行のバイト)] で、元は主記憶に広げてある絵：0E は 4×4 字、12 は 2×2 字、16 は 2 行、18 は 2 行（元の行の間が別にある）、06 は 1 行"""
+    v = bytearray(P['vram'])
+    for _, c, b in (q for q in group if q[0] == '転送' and q[1] in (0x06, 0x0E, 0x12, 0x16, 0x18)):
+        to, at_ = ((b[0] | b[1] << 8) + (base & 0x1FF) * 16 & 0x7FFF) * 2, (b[2] & 1) << 16 | b[3] | b[4] << 8
+        wide, rows = {0x0E: (128, 4), 0x12: (64, 2)}.get(c) or (b[5] | b[6] << 8, 1 if c == 0x06 else 2); step = b[7] | b[8] << 8 if c == 0x18 else wide
+        for i in range(rows): v[to + 512 * i:to + 512 * i + wide] = P['ram'][at_ + step * i:at_ + step * i + wide]
+    return {**P, 'vram': bytes(v)}
 
 
 def paint(P, base, group, n, big=(16, 32)):
     """部品 [横, 縦, 一辺, 札] の組を、VRAM と色から、右向きのまま一辺 2n px に描く。base は枠の ＋0A"""
-    im = np.zeros((2 * n, 2 * n, 4), np.uint8)
+    P = moved(P, base, group); group = [q for q in group if q[0] != '転送']; im = np.zeros((2 * n, 2 * n, 4), np.uint8)
     for x, y, size, t in reversed(group):
         t = (t + (base & 0x0FFF)) & 0xFFFF; hf, vf, pal, name = t >> 14 & 1, t >> 15, t >> 9 & 7, t & 0x1FF; k = size // 8
         for v in range(k):
@@ -101,6 +115,10 @@ FOES = {
     'ghmar': [0xBAE7, 'gh712_0', [*run(0xD159, 38, 8), 0xD310, 0xD289, 0xD2E3], []],
     'ghroy': [0xC498, 'ghbri_0_5', [0xD8AD, 0xD8D1, 0xD8F2, 0xD913, 0xD934, 0xD955, 0xD8F2, 0xD997, 0xD9FA, 0xDA7E, None], []],
     'ghuni': [0xC454, 'gh113_kB85A', [0xD484, *run(0xD36C, 40, 7), 0xD4AC, 0xD5A5, 0xD5D4], []],
+    'ghgrt': [0xC17E, 'ghvillage_18', [*run(0xC97B, 42, 2), *run(0xC9CC, 39, 14)], []],
+    'ghzer': [0xC28E, 'ghzern_won', [0xD5C8, 0xD5EF, 0xD616, 0xD642, 0xD66E, 0xD69A, 0xD6C6, 0xD6F2, 0xD911, 0xD932, 0xD953, 0xD9F8, 0xDA2B, 0xDA85, 0xDAD2, 0xDAF3, 0xDB4E, 0xDBBE, 0xDD10, 0xDD5E, 0xDD85, 0xDDAC, 0xDDFA, 0xDDD3, *run(0xDE1D, 39, 6)], []],
+    'ghgen': [0xC202, 'ghradar_06', [0xE513, 0xE4C6, 0xE5AD, 0xE689, 0xE647, 0xE8CC, 0xEBED, 0xE770, 0xE818, 0xE8CC], []],
+    'ghhov': [0xB482, 'ghradar_06', [0xC011, 0xC011], ['ghhov2', 'ghhovm']],
     'ghspd': [0xC138, 'ghbri_0_34', [*run(0xBA3B, 75, 8), 0xBD4C, 0xBE64, 0xBDCE], []]}
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../assets/original/sprites/gunhazard/')
 cells = lambda name: (lambda im: [im.crop((i, 0, i + im.height, im.height)) for i in range(0, im.width, im.height)])(Image.open(OUT + name + '.png').convert('RGBA'))
