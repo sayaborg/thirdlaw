@@ -6,12 +6,12 @@
 // 原作の文の表は作品ごと（ヴァルケン VKTEXT・レイノス LYTEXT・ガンハザード GHTEXT。tools/build.py が原作の絵の版にだけ入れる）。頁の取り出し方は作品の表 BOOKS の 1 行。
 const TALK = (function () {
   const node = typeof module !== 'undefined' && module.exports;
-  // 作品ごとの文の表と、番地 1 つから頁の並び［{ text 文, who 話し手 }］を取り出す決まり（レイノスの文は〔…〕の制御の印を取り除く）
+  // 作品ごとの文の表と、番地 1 つから頁の並び［{ text 文, who 話し手 }］を取り出す決まり。between：任務の前（before）と後（after）の会話の番地。面の外で話す作品だけにある（レイノスの文は〔…〕の制御の印を取り除く）
   const BOOKS = {
     v: { table: () => (typeof VKTEXT !== 'undefined' && VKTEXT) || null, pages: (T, id) => (T[id] || []).map(q => ({ text: q.text, who: q.face && 'v_' + q.face })),
          lists: sc => (typeof VKDLG !== 'undefined' && VKDLG ? VKDLG.filter(L => L.scene === sc).map(L => [L.var, L.pairs]) : []) },   // 場面ごとの会話の表（assets/original/romdata/valken/dlg_lists.json）
     l: { table: () => (typeof LYTEXT !== 'undefined' && LYTEXT) || null, pages: (T, id) => (T[id] || []).filter(q => !q.equip /* 装備を選ぶ窓を開くページ。試作は面の途中で装備を選ばない */).map(q => ({ text: q.text.replace(/〔[^〕]*〕/g, ''), who: 'l_' + q.speaker })) },
-    g: { table: () => (typeof GHTEXT !== 'undefined' && GHTEXT) || null, pages: (T, id) => (T[id] || []).map(q => ({ text: q.text, who: 'g_' + q.who })) },   // id は「面:会話の名前」
+    g: { table: () => (typeof GHTEXT !== 'undefined' && GHTEXT) || null, pages: (T, id) => (T[id] || []).map(q => ({ text: q.text, who: 'g_' + q.who })), between: (id, side) => id + ':' + side },   // id は「面:会話の名前」か「任務:before・after」（romtools/gunhazard_between.py）
     l2: { table: () => (typeof L2TALKS !== 'undefined' && L2TALKS) || null, pages: (T, id) => { const [k, n] = id.split(':'), m = k.split('.')[0]; return ((T[k] || {})[n] || T[m][n] || []).map(q => ({ text: q.text, who: 'l2_' + m + '_' + q.face, sec: q.f && q.f / 60 })); } },   // id は「組:会話の番号」。組は「任務」か「任務.区域か試合の番号」で、その組に無い会話は任務の組から引く（romtools/leynos2_faces.py の PARTS）。ボタンを待たない頁は、原作の長さ sec を持つ
   };
   // 会話の出方と音（作品ごと。プ＋実：romtools/scratch/verify/vtalksnd.py・lytalksnd.py・l2talksnd.py。試作 463）：
@@ -22,6 +22,7 @@ const TALK = (function () {
   function pagesOf(game, ids) { const b = BOOKS[game], T = b && b.table(); if (!T || !ids) return []; return [].concat(ids).reduce((a, id) => a.concat(b.pages(T, id)), []).map(q => ({ ...q, text: worded(game, q.text) })); }
   // 用語の読みかえ：作品 → ［元の言葉, 読みかえ］の並び（src/story.js の WORDS）。null なら原作の文のまま。頁を取り出すここ 1 か所だけで置きかえる
   let words = null; const reword = W => { words = W; }, worded = (game, t) => ((words && words[game]) || []).reduce((a, [from, to]) => a.split(from).join(to), t);
+  const between = (game, id, side) => BOOKS[game].between ? pagesOf(game, BOOKS[game].between(id, side)) : [];   // 任務の前後の会話の頁。無ければ空
   function put(s, t, sec, who) { s.msg = t; s.msgT = s.msgL = sec; s.who = who || null; }   // msgL：この文を出す長さ（下の shown が使う）
   function begin(s, game, pages, id) { s.told = id || null; s.convA = null; s.conv = game; s.convN = (s.convN || 0) + 1; if (pages.length) show(s, pages); }   // 原作の会話を始める。conv：会話の作品（こちらで書いた短い知らせの間は無い）、convN：何回目の会話か、told：原作の会話の番地（僚機が帰る時など、会話に合わせて動く物が見る。次の会話が始まるまで残る）
   function show(s, pages) { s.pages = pages.slice(1); put(s, pages[0].text, pageSec(pages[0]), pages[0].who); }
@@ -53,7 +54,7 @@ const TALK = (function () {
   const act = (s, A) => { if (talking(s)) s.convA = A; }, acting = s => (talking(s) && s.convA) || null;
   const has = game => !!(BOOKS[game] && BOOKS[game].table());
   const tell = begin;   // こちらで書いた会話を、原作の会話と同じ出し方（顔・字送り・音）で出す
-  const api = { HEAR, heard, say, act, acting, tell, step, next, talking, faceOf, shown, lists, listsOf, has, pagesOf, reword };
+  const api = { HEAR, heard, say, act, acting, tell, step, next, talking, faceOf, shown, lists, listsOf, has, pagesOf, between, reword };
   if (node) module.exports = api;
   return api;
 })();
