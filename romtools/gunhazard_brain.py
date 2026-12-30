@@ -108,7 +108,7 @@ def body(d):
     """速さの表は、坂の番号ごと（0 宙・1 平地・2〜6 坂）の限り 1/256 px／f。7 つずつ、並の動きと速い動き"""
     t = at(0x20000 + d + 0x32); sp = [at(0x20000 + t + 2 * i) for i in range(14)]
     return {'walk': sp[:7], 'dash': sp[7:], 'acc': at(0x20000 + d + 0x30), 'up': (0x10000 - at(0x20000 + d + 0x34)) & 0xFFFF, 'gap': gaps(d), 'hp': T.hp(d), 'xp': at(0x20000 + d + 0x0C), 'end': END.get(at(0x20000 + d + 0x1C), ''),
-            'tall': at(0x20000 + at(0x20000 + d + 0x0A) + 2), 'slam': int(not at(0x20000 + d + 4) & 0x307), 'box': boxes(d)}
+            'tall': at(0x20000 + at(0x20000 + d + 0x0A) + 2), 'slam': int(not at(0x20000 + d + 4) & 0x307), 'jolt': at(0x20000 + d + 4) >> 3 & 1, 'box': boxes(d)}
 
 
 def data():
@@ -154,7 +154,7 @@ def data():
     with open(out, 'w') as f:
         f.write('// ガンハザードの敵の湧き方・置き場・行動の脚本・速さの表（ROM の表。romtools/gunhazard_brain.py data が書く。手で直さない）。動かすのは src/brain.js。\n'
                 '//  foes：敵の定義の番地ごとに、速さの限り walk・dash（1/256 px／f。[宙, 平地, 坂…]）、加速 acc（1/65536 px／f²）、跳ぶ速さ up（1/256 px／f）、武器の間 gap [主, 副] f、耐久 hp、倒した時の点 xp、倒れた時の爆発の組 end、\n'
-                '//   地形に当たる縦の長さ tall px、ダッシュの自機とぶつかるか slam（C1:A8BF）、弾の当たる箱 box［左, 幅, 上の端, 高さ］（物の位置から px）\n'
+                '//   地形に当たる縦の長さ tall px、ダッシュの自機とぶつかるか slam（C1:A8BF）、パラライザーで止まるか jolt（C4:3442）、弾の当たる箱 box［左, 幅, 上の端, 高さ］（物の位置から px）\n'
                 '//  scripts：[初めの態, 条件, 態]。命令は [名前, 引数…]。waves：面ごとに [強さ, 範囲, 倒す点の合計]。範囲は [[左, 右, 上, 下（画面の左上がこの中の時）, 同時に居る数, 間, [[定義, 出る側（0 左・1 右・2 上・3 下）, 脚本, 重み, 強さの段]…]]…]。posts：[横, 縦, 定義, 脚本, 強さの段]。boxes：箱と中身 [横, 縦, 何（0 修理キット・1 品・2 特殊武器の弾・3 武器・4 部品・5 特殊武器・6 お金。C0:6BB9）, 番号か量]。traps：しかけた物 [横, 縦, 定義, 付いた面（3 床・4 天井・5 左の壁・6 右の壁）, 値]\n'
                 f"const GHBRAIN = {{\n  foes: {line(foes)},\n  scripts: {line(scripts)},\n  waves: {line(waves)},\n  posts: {line(posts)},\n  boxes: {line(boxes_)},\n  traps: {line(traps)} }};\nif (typeof module !== 'undefined') module.exports = {{ GHBRAIN }};\n")
     print(len(foes), len(scripts), os.path.getsize(out))
