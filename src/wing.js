@@ -3,7 +3,7 @@
 //  体は自機と同じ機体・武器・物理（src/ride.js の、考えの側に体を渡す仕組み）。ここが持つのは、だれが乗るか（WHO）、役割（ROLE）、考え（pilot）の 3 つ。長さは m、時間は秒。
 const WING = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { solidAt, groundAt, haltX, isThru, planted, footAt, valkenArms, ghArms }, RD = node ? require('./ride.js') : RIDE, PL = node ? require('./pilot.js') : PILOTS, TK = node ? require('./talk.js') : TALK;
+  const A = node ? require('./sim.js') : { solidAt, groundAt, haltX, isThru, planted, footAt, valkenArms, ghArms, callFrom, callShot }, RD = node ? require('./ride.js') : RIDE, PL = node ? require('./pilot.js') : PILOTS, TK = node ? require('./talk.js') : TALK;
   // 役割：lead 戦う時に自機より敵の側へ出る長さ（負なら、いつも自機より後ろに居る）、gap 前に出ても、相手とこれだけは間を空ける、back 自機の後ろに居てよい長さ（敵がいない間は、後ろ back から前 lead までの中なら動かない）、half 残りの耐久がこの割合を切ると、戦う時も自機の後ろへ下がる、near 立ち止まる幅、far ここまで離れたら、撃ちながら追いつくのが先、sight 撃つ相手を探す広さ、rounds 持って出る弾の数、low 残りの耐久がこの割合を切ると引く（ガンハザードの原作の決まり）
   //  lead は使い捨ての試しで効き目が一番あった値、rounds は原作の並の僚機（段 1）の値。どちらも遊んで直す【案】
   //  name：選ぶ欄に出す呼び名。unit：弾の代わりに使う物の呼び名（画面の文）。mend：直す役（撃たない。sight 0）。docs/GUNHAZARD.md の「修理」。自機の耐久が at 以下になると寄り、reach まで来て、2 機とも止まっていれば、しゃがんで time 秒、1 秒に rate（耐久の単位）ずつ直す。離れている間は直らない。その後 rest 秒休む。rounds は直せる量の合計。値は原作（間・量・割合は読・測）、reach と lead・back（いつも自機の 2〜2.8 m 後ろ）は原作の 18 ± 2 px と 20〜25 px に近い値【案】
@@ -17,6 +17,8 @@ const WING = (function () {
     air: { name: '航空', lead: 7.4, gap: 0, back: 7, near: 1.2, far: 16, sight: 28, rounds: 180, half: 0.4, low: 0.25, fly: { up: 7.7, v: [16.8, 8.4] }, drop: 1.5 },
     // 索敵：戦わずに自機のそばを走り、居る間はレーダーが出る（scan）。使って減る物は無い
     scan: { name: '索敵', lead: 4, gap: 0, back: 2, near: 1, far: 13, sight: 0, rounds: 1, half: 0, low: 0.25, unit: '', scan: 1 },
+    // 支援砲撃：体は出ず、遠くの艦が撃つ（call）。照準が敵へ寄り（lag：速さの目標 ＝ 残り ÷ lag f）、near まで重なると 1 発撃つ。前の弾が消えて wait 秒たつまで、次は撃たない（読 $C1:9C43）。空の開けていない所の敵には届かない
+    guns: { name: '支援砲撃', sight: 36, rounds: 10, call: { arm: 'cs', lag: 16, near: 0.56, wait: 58 / 60 } },
     mend: { name: '修理', lead: -2, gap: 0, back: 2.8, near: 0.4, far: 13, sight: 0, rounds: 750, half: 0.5, low: 0.25, unit: '修理', mend: { at: 0.5, reach: 3.2, time: 3.8, rate: 60, rest: 10 } } };
   // 乗る人：from 出撃前に選べるようになる最初の面（ガンハザード。原作で艦に乗る会話の次の面。読 `$C3:65A5` を呼ぶ所）、mech 機体（game.js の表 MECHS の名前）、skin 機体の色違い（絵の名前 skin_<skin>_…。無ければ自機と同じ色）、arms 武器の一式を作る（LV：自機の主武器の段。ヴァルケンは終わりに近い任務なので、VULCAN はレベル 2）、face 会話の顔、crew 脱出した時の人（src/ride.js の表 CREW）、lines 言うこと（こちらで書いた文【案】。無い行では何も言わない）
   const WHO = {
@@ -34,6 +36,8 @@ const WING = (function () {
   WHO.anita = { name: 'アニタ', from: 'g:9-2', body: { pset: 'ghant', hp: 225 }, look: { type: 'ghant', pic: 'ghant', cy: 11 * 0.14 }, arms: LV => A.ghArms(['ca' + LV, 'cd' + LV]), role: 'air', crew: 'anita', game: 'g', face: 'g_anita', lines: { join: '空中戦なら、まかせてください', rest: '私の機体は、まだ直っていません。今回は艦に残ります', hurt: 'ごめんなさい……。あとは、頼みます', empty: '弾薬をすべて、撃ちつくしてしまいました', lost: 'これ以上は、もたない……。脱出します！', saved: 'ありがとう。後ろに乗せてください' } };
   // カゲミツ：サカタの作った自動の機械（RD98 景光）。乗る人が居ないので、壊れたら脱出する人も居ない（crew 無し）
   WHO.kage = { name: 'カゲミツ', from: 'g:7-12', body: { pset: 'ghkage', hp: 250 }, look: { type: 'ghkage', pic: 'ghkage', cy: 9 * 0.14 }, arms: () => null, role: 'scan', game: 'g', face: 'g_kage', lines: { join: 'ピポパ', rest: 'ピー……', hurt: 'ポ・ポピ？', lost: 'ポパー！' } };
+  // ブレンダ：キャリアの艦長。言うことは原作の無線の文（`$C5:DF5D`〜・`$C5:E622`〜）。deaf：砲弾の届かない所に居る時
+  WHO.brenda = { name: 'ブレンダ', from: 'g:2-1', role: 'guns', game: 'g', face: 'g_brenda', lines: { join: '（通信）私が　上空からサポートするわ', empty: '（通信）弾切れよ　これ以上の支援はできないわ', deaf: '（通信）だめよ！　あなたが今いる所へは　砲弾がとどかないわ！' } };
   // ビショップ：面 7-1 で味方につく傭兵。機体は敵として出る時と同じ（gunhazard.js の UNIT の bis）。言うことは面の会話にある
   WHO.bishop = { name: 'ビショップ', body: { pset: 'ghbis', hp: 300 }, look: { type: 'ghbis', pic: 'ghbis', cy: 19 * 0.14 }, arms: () => A.ghArms(['vg1']), role: 'line', game: 'g', face: 'g_bishop', lines: {} };
   const KEEP = 5, SAME = 15, HOLD = 1.5, OUT = 9, CALL = 8, REACH = 0.8;   // 相手選びの重み（m に直した損得）：KEEP 今の相手は替えない、SAME 自機がねらっている相手は譲る。HOLD：選び直すまでの秒。OUT：画面の外へこれだけ出たら、引き終わり。CALL：脱出した人が、止まった自機へ走り出す近さ。REACH：そこまで行けば乗れる近さ【案】
@@ -42,9 +46,9 @@ const WING = (function () {
   // 自機がねらっている相手：照準の線に一番近い物
   function marked(m, L) { let best = null, d = 0.3; for (const e of L) { const a = Math.atan2(e.y - m.y, e.x - m.x) - m.aim, r = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); if (r < d) { d = r; best = e; } } return best; }
   // 撃つ相手：見えていて、画面の中に居る敵のうち、近い物。自機の相手とは分ける
-  function choose(w, e, em, R) {
-    const [l, r] = view(w), L = foes(w).filter(q => q.x > l && q.x < r && PL.dist(q, em) < R.sight), mine = em === w.m ? null : marked(w.m, L);   // 自機が自分で戦う時（game.js の actor）は、譲る相手がいない
-    let best = null, bs = Infinity; for (const q of L) { const v = PL.dist(q, em) + (q === mine ? SAME : 0) - (q === e.foe ? KEEP : 0); if (v < bs && PL.open(em, q)) { bs = v; best = q; } }
+  function choose(w, e, em, R, can = q => PL.open(em, q)) {
+    const [l, r] = view(w), L = foes(w).filter(q => q.x > l && q.x < r && PL.dist(q, em) < R.sight), mine = e === w.wing ? marked(w.m, L) : null;   // 自機が自分で戦う時（game.js の actor）は、譲る相手がいない
+    let best = null, bs = Infinity; for (const q of L) { const v = PL.dist(q, em) + (q === mine ? SAME : 0) - (q === e.foe ? KEEP : 0); if (v < bs && can(q)) { bs = v; best = q; } }
     return best;
   }
   // 引く向き：画面の端までの間に居る敵が少ない側。同じなら、来た方（左）
@@ -90,10 +94,22 @@ const WING = (function () {
   const picked = (w, man) => come(w, man.w.m) && Math.abs(w.m.x - man.w.m.x) < REACH;
   // 任務の始め：前の任務の様子 all から、次の任務 id の始めの様子を作る。拾えなかった仲間は、次の任務を 1 つ休む。拾われた・自分で引いた仲間は、満ちて戻る。同じ任務のやり直しでは、始めた時の様子に戻る
   const muster = (all, id) => Object.fromEntries(Object.entries(all || {}).filter(([, q]) => q.at !== id ? q.out === 'lost' : q.rest).map(([k]) => [k, { hp: 0, rounds: 0, out: 'rest', rest: 1, at: id }]));
+  // 支援砲撃の 1 拍：e は体の無い僚機（gone）。照準 at は世界の所、v は速さ（m／f）
+  function shell(w, e, dt) {
+    const s = w.st, m = w.m, q = e.wing, C = e.role.call, k = 60 * dt, top = s.Y(s.camT), mid = [s.X(s.camL + s.vw / 2), s.Y(s.camT + 112)], from = p => A.callFrom(p.x, p.y, [s.X(s.camL), top]), seen = f => { const p = PL.bodyOf(f); return p.y < top && p.y > s.Y(s.camT + 224) && from(p); };
+    if (e.say && !(s.msgT > 0)) { speak(w, e.who, e.say); e.say = ''; }
+    if (m.crew || !(m.hp > 0) || q.out && !e.shot) { e.at = null; return; }
+    e.t += dt; if (e.shot) { if (w.shots.includes(e.shot) || e.t < C.wait) return; e.shot = null; e.foe = null; if (!(q.rounds > 0)) { q.out = 'empty'; tell(w, e, 'empty'); return; } }
+    if (!e.foe || !(e.foe.hp > 0) || (e.think -= dt) <= 0) { e.think = HOLD; e.foe = choose(w, e, m, e.role, seen); if (!e.foe && !q.deaf && choose(w, e, m, e.role, () => true)) { q.deaf = 1; tell(w, e, 'deaf'); } }
+    if (!e.foe) { e.at = null; return; } if (!e.at) { e.at = mid; e.v = [0, 0]; }
+    const to = PL.bodyOf(e.foe), d = [to.x - e.at[0], to.y - e.at[1]]; e.v = e.v.map((v, i) => v + (d[i] / C.lag - v) * Math.min(1, k / 2)); e.at = e.at.map((a, i) => a + e.v[i] * k);
+    const gun = d.every(v => Math.abs(v) < C.near) && from({ x: e.at[0], y: e.at[1] }); if (gun) { e.shot = A.callShot(w, C.arm + RD.gunLv(m), gun); e.t = 0; q.rounds--; }
+  }
   // 1 拍。Q：面の表の欄 wing { who, at, home, way }。way：引く向き（1 右・−1 左。無ければ敵の少ない側）。home：原作の会話が帰る時を決めている人は、その会話まで失わない（原作の筋。弾が尽きても付いてくる。引く境目まで傷つくと、画面の外へ下がって身を隠し、弾が当たらない。会話は無線で届く）。面をまたぐ様子 q は w.carry.wing[who]：hp 耐久の割合、rounds 残りの弾、out 引いた・会話で帰った・脱出した・拾われた・休み、at どの任務の様子か
   function step(w, Q, MECHS) {
     if (!Q || !w.st || w.enter) return;   // 自機が動けるようになってから。先に艦から出る所は、始まりの動きの絵が見せる
     const all = w.carry.wing || (w.carry.wing = {}), q = all[Q.who] || (all[Q.who] = { hp: 1, rounds: ROLE[WHO[Q.who].role].rounds, out: '', at: w.carry.task });
+    if (ROLE[WHO[Q.who].role].call) { const K = WHO[Q.who]; if (!w.wing) { w.wing = { who: K, role: ROLE[K.role], wing: q, gone: 1, t: 0, think: 0 }; if (!q.met) { q.met = 1; tell(w, w.wing, 'join'); } } shell(w, w.wing, 1 / 60); return; }
     if (!w.wing && spot(w, Q) == null) return;
     if (!w.wing) { if (resting(w) && !q.met && !(w.st.msgT > 0)) { q.met = 1; speak(w, WHO[Q.who], WHO[Q.who].lines.rest); } if (q.out) return; w.wing = join(w, Q, q, MECHS); w.wing.fired = 0; }
     const e = w.wing, em = e.w.m; if (e.say && !(w.st.msgT > 0)) { speak(w, e.who, e.say); e.say = ''; }
@@ -107,11 +123,13 @@ const WING = (function () {
     if (q.out) { const [l, r] = view(w); if (em.x < l - OUT || em.x > r + OUT) { e.gone = 1; w.enemies.splice(w.enemies.indexOf(e), 1); } }
   }
   // 画面の文：だれが、残りの耐久と弾はどれだけか
-  const status = w => { const e = w.wing; if (!e) return resting(w) ? '　' + WHO[w.mates.who].name + '機 休み' : ''; const q = e.wing, d = Math.round((e.man || e).w.m.x - w.m.x); return '　' + e.who.name + '機 ' + (q.out === 'saved' ? '乗員を収容' : e.man ? '脱出。乗員は' + (d > 0 ? '前方 ' : '後方 ') + Math.abs(d) + ' m' : q.out === 'lost' ? (e.who.crew ? '脱出' : '大破') : e.gone ? '後退した' : q.out ? '後退中' : '耐久 ' + Math.ceil(q.hp * 100) + '%' + (e.role.unit === '' ? '' : '　' + (e.role.unit || '弾') + ' ' + Math.max(0, Math.ceil(q.rounds))) + (Math.abs(d) > e.role.far ? (d > 0 ? '　前方 ' : '　後方 ') + Math.abs(d) + ' m' : '')); };
+  const status = w => { const e = w.wing; if (!e) return resting(w) ? '　' + WHO[w.mates.who].name + '機 休み' : ''; const q = e.wing; if (e.role.call) return '　' + e.role.name + ' ' + (q.out ? '弾切れ' : '残り ' + q.rounds + ' 発'); const d = Math.round((e.man || e).w.m.x - w.m.x); return '　' + e.who.name + '機 ' + (q.out === 'saved' ? '乗員を収容' : e.man ? '脱出。乗員は' + (d > 0 ? '前方 ' : '後方 ') + Math.abs(d) + ' m' : q.out === 'lost' ? (e.who.crew ? '脱出' : '大破') : e.gone ? '後退した' : q.out ? '後退中' : '耐久 ' + Math.ceil(q.hp * 100) + '%' + (e.role.unit === '' ? '' : '　' + (e.role.unit || '弾') + ' ' + Math.max(0, Math.ceil(q.rounds))) + (Math.abs(d) > e.role.far ? (d > 0 ? '　前方 ' : '　後方 ') + Math.abs(d) + ' m' : '')); };
   // レーダーを持つ僚機が、そばに居るか
   const scan = w => { const e = w.wing; return !!(e && !e.gone && e.role.scan); };
   // 印を付ける物：戦っている僚機か、拾われるのを待つ人
   const shown = w => { const e = w.wing; return e && (e.man || !e.gone && e) || null; };
-  const api = { ROLE, WHO, CALL, step, status, shown, scan, resting, muster, choose, aboard };
+  // 支援砲撃の照準：今の所（8 f おきに点滅する）
+  const mark = w => { const e = w.wing; return e && e.at && e.role.call && (w.st.f & 8) ? e.at : null; };
+  const api = { ROLE, mark, WHO, CALL, step, status, shown, scan, resting, muster, choose, aboard };
   if (node) module.exports = api; return api;
 })();
