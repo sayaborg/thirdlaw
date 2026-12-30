@@ -1937,8 +1937,8 @@ ENGINE = [('brk', 1000, 376, (-40, -40, 80, 64)), ('brk2', 2392, 264, (-40, -48,
           ('brk', 936, 232, (-40, -40, 64, 64)), ('brk', 1144, 376, (-40, -24, 64, 48)), ('brk', 1464, 376, (-40, -24, 64, 48)), ('brk', 1064, 232, (-40, -40, 64, 64))]
 
 
-def held(p, state, foe, n, f_max, gun=None, stand=None):
-    """定義 foe の 1 体だけを残し、同じ絵が 3 f 続いた姿を絵の番地ごとに写す（左向き。いちばん多く出た、まったく同じ絵）。gun：砲の向き（枠の ＋28・＋29）がこの値の時だけ。stand：自機を 240 f ごとに置き直す画面の横"""
+def held(p, state, foe, n, f_max, gun=None, stand=None, pick=lambda im, n: n):
+    """定義 foe の 1 体だけを残し、同じ絵が 3 f 続いた姿を絵の番地ごとに写す（左向き。いちばん多く出た、まったく同じ絵）。gun：砲の向き（枠の ＋28・＋29）がこの値の時だけ。pick：同じ番地の絵（と、その出た数）から選ぶ点の付け方。stand：自機を 240 f ごとに置き直す画面の横"""
     from ghplay import two, u
     p.e.load(open(state, 'rb').read()); p.e.step([]); seen, run = {}, [0, 0]
     for f in range(f_max):
@@ -1949,7 +1949,7 @@ def held(p, state, foe, n, f_max, gun=None, stand=None):
             im = alone(sprite(p, a, n, True)); im = im if u(w, a + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT); z = seen.setdefault(k, {}).setdefault(im.tobytes(), [im, 0]); z[1] += 1
         if stand: p.put(0xE16, stand[f // 240 % len(stand)])
         p.guard(); p.step(p.talk() or [])
-    return {k: max(v.values(), key=lambda z: z[1])[0] for k, v in seen.items()}
+    return {k: max(v.values(), key=lambda z: pick(*z))[0] for k, v in seen.items()}
 
 
 def bridge():
@@ -2015,4 +2015,24 @@ def ascent():
     Image.fromarray(o).save(os.path.join(ROOT, 'bg', 'gh_11-1_far.png')); p.e.em = None
 
 
-if __name__ == '__main__': {'ascent': ascent, 'bridge': bridge, 'engines': engines, 'sentinel': sentinel, 'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+def spire():
+    """面 11-2・11-3（アトラスの中）：青い無人機（ghuni.png。歩く 8 枚・かがむ・昇る・落ちる）、黒い球の小型機（ghorb.png。目が 1 周する 14 枚）、傷ついた母艦の前半分（ghhulk.png。2 枚目の背景。右の端が艦首、上の端が屋根）、手前に出る所の型紙、地図、縦穴の奥の景色
+    先に scratch/verify/ghstage.py start で始めの状態、ghspire.py で /tmp/gh113_3.st・4・kBFD0・gh112_kB85A を作る。地図は gunhazard_field.py（出力は引数のフォルダ）"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, two, u; import bg
+    p = Play('/tmp/gh112_kB85A.st', 'c'); p.save = lambda *a: None; p.e.step([]); shaft = bg.bgmap(p.e.save(), 1)[0]
+    for st, k in (('gh112_in', '11-2'), ('gh113_in', '11-3')):
+        Image.open(os.path.join(sys.argv[2], f'gh_{st}.png')).save(os.path.join(ROOT, 'bg', f'gh_{k}.png')); Image.fromarray(shaft).save(os.path.join(ROOT, 'bg', f'gh_{k}_far.png'))
+
+    def level(im, n):   # 銃を水平に構えた絵：銃口（いちばん左の点）が高いほどよい
+        a = np.array(im)[..., 3] > 0; x = np.argmax(a.any(0)); return -int(np.argmax(a[:, x])) if n > 2 else -999
+    g = held(p, '/tmp/gh113_4.st', 0xC454, 40, 3000, pick=level); air = poses(p, '/tmp/gh113_4.st', 0xC454, 40, 1500, room=40, own=True, hp=30000); g = {**air, **g}
+    paper([g[k] for k in (0xD341, 0xD36C, 0xD394, 0xD3BC, 0xD3E4, 0xD40C, 0xD434, 0xD45C, 0xD4AC, 0xD5A5, 0xD5D4)], 'ghuni')
+    q = poses(p, '/tmp/gh113_kBFD0.st', 0xBFD0, 16, 1200, own=True); paper([q[k] for k in sorted(q)], 'ghorb')
+    p.e.load(open('/tmp/gh113_3.st', 'rb').read()); hull = {}
+    for f in range(301):   # 母艦は、画面の幅だけ読みこまれる。画面を左へ送った 2 つの時の地図をつなぐ
+        if f in (250, 300): hull[f] = bg.bgmap(p.e.save(), 1)[0]
+        p.guard(); p.step(p.talk() or (['LEFT'] if f > 150 else []))
+    o = np.zeros((272, 272, 4), np.uint8); o[:96, 12:36] = hull[250][16:112, 232:256]; o[:96, 36:272] = hull[300][16:112, :236]; paper([Image.fromarray(o)], 'ghhulk'); p.e.em = None
+
+
+if __name__ == '__main__': {'spire': spire, 'ascent': ascent, 'bridge': bridge, 'engines': engines, 'sentinel': sentinel, 'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
