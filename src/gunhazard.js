@@ -511,6 +511,10 @@ const GH = (function () {
     // 面 10-2 のエンジン（podB 下の口・podT 甲板の丸い口）と、支柱・噴射の台。耐久は原作 4096・2048 の 1/4【案】。丸い口は、壊れると甲板の盛り上がりも消える
     podB: { at: [-40, -40], size: [80, 64], hp: 1024, pic: 'ghruin31', cut: [16, 48], gap: [16, 64] }, podT: { at: [-40, -48], size: [80, 80], hp: 1024, pic: 'ghruin32', cut: [8, 72] }, stayL: { at: [-8, -24], size: [16, 48], hp: 512, pic: 'ghruin33', cut: [0, 48] }, stayR: { at: [-8, -24], size: [16, 48], hp: 512, pic: 'ghruin34', cut: [0, 48] },
     jetT: { at: [-40, -40], size: [64, 64], hp: 512, pic: 'ghruin35' }, jetB: { at: [-40, -24], size: [64, 48], hp: 512, pic: 'ghruin36' }, jetB2: { at: [-40, -24], size: [64, 48], hp: 512, pic: 'ghruin37' }, jetT2: { at: [-40, -40], size: [64, 64], hp: 512, pic: 'ghruin38' },
+    // 面 3-5・3-7 の、ひびの入った床。撃つと 1 階ぶん抜ける
+    crack: { at: [-24, -8], size: [32, 16], hp: 96, pic: 'ghruin39', cut: [0, 16] },
+    // 面 11-4 のコアを囲む腕 4 本：先が折れる（armTL 上の左 … armBR 下の右）。当たりは持たない。耐久は原作 896 の 1/4【案】
+    ...Object.fromEntries(['TL', 'TR', 'BL', 'BR'].map((k, i) => ['arm' + k, { at: [-24, -24], size: [48, 32], hp: 224, pic: 'ghruin' + (40 + i) }])),
     pane: { at: [-56, -24], size: [64, 32], hp: 512, pic: 'ghruin16' } };   // pane：面 7-5 の揚陸艇の艦橋の窓。cut：抜ける床の上と下（絵の上の端から px）
   // 揚陸艇（面 7-5）の甲板の砲台。玉のまん中は置き場の 8 px 左・12 px 上。壊すと、台の升 [左, 上, 右, 下] が跡の絵に替わる
   const DECK75 = { ...FLOOR, ...RANK1, beat: 146, v: 3, dmg: 22, hp: 174, out: 37, ball: 0, r: 16, pic: 'ghport' }, TRACE = { at: [-24, -24], size: [32, 32], pic: 'ghruin17' };
@@ -836,11 +840,13 @@ const GH = (function () {
   // 面 3-5（廃墟の市街）：追われるエミルを探す街で、父を連れて行かれた少年に会う。機体を降りて付いて行き、銀行の前で、政府軍を装う兵と戦う。段取りは $C7:651C（読・測。romtools/scratch/verify/ghcity.py）
   //  left・stop：始めの画面の左端の範囲、boy：少年 [横, 縦]、near：少年が自機の手前で止まる間 px、call：機体を見て少年が止める所（画面の左端）。lead・pace：先を行く少年の、自機からの間と速さ
   //  bank：銀行の前で画面の左端が止まる所（lean px 手前から寄る）、stand：そこで自機が立つ所、hide・safe：少年の止まる所と隠れる所、foes・folk：兵と、働かされている市民の横、dad：父 [出る横（画面の右端から）, 自機との間]、street：ここから見下ろして道の床を探す縦
-  const RUIN = { left: 515, stop: 1376, boy: [1640, 344], near: 28, call: 1664, lead: 95, pace: 0.95, bank: 3392, lean: 128, stand: 3401, hide: 3440, safe: 3664, foes: [['AECA', 3496, 'A6CA'], ['B012', 3608, 'AF08']], folk: [3544, 3640], dad: [24, 26], street: 400 };
+  const RUIN = { left: 515, stop: 1376, boy: [1640, 344], near: 28, call: 1664, lead: 95, pace: 0.95, bank: 3392, lean: 128, stand: 3401, hide: 3440, safe: 3664, foes: [['AECA', 3496, 'A6CA'], ['B012', 3608, 'AF08']], folk: [3544, 3640], dad: [24, 26], street: 400,
+    posts: [[2264, 360], [2168, 280], [2664, 360], [2776, 280], [2840, 360]].map(p => ['crack', ...p]) };
   const walker = (s, pic, x, y, o) => stroll(s, pic, x, y, { step: folkStep, pace: RUIN.pace, idle: 0, span: 0, ...o });
   const upTo = (w, s, e, gap) => { e.to = s.mx(w.m.x) + gap * (Math.sign(s.mx(e.x) - s.mx(w.m.x)) || 1); return arrived(s, e); };   // 自機の手前 gap px まで寄ったか
   const CITY = { ph: 'road', van: null,
     first(w, s) { sight(s, [RUIN.left, RUIN.stop]); s.boy = walker(s, 'ghmihail', ...RUIN.boy); w.enemies.push(s.boy); say(s, 'start', 'ブレンダ：この街のどこかに、エミルがいるはずよ', 6); },
+    tick(w, s) { posts(w, s, { ...HIDE, posts: RUIN.posts }); },
     goal: { road: ['右へ進み、エミルを探す', RUIN.boy[0]], near: ['右へ進み、エミルを探す', RUIN.boy[0]], meet: '少年と話す', follow: ['少年に付いて右へ進む', (w, s) => s.boy], call: '少年と話す', down: '立ち止まり、機体を降りる', walk: ['歩いて、少年に付いて行く', (w, s) => s.boy], bank: '銀行の前の様子を見る', raid: ['銀行の前の兵を倒す', nearest], lost: '少年と話す', dad: '少年の父と話す' },
     steps: {
       road(w, s) { if (s.camL < RUIN.stop - 1 || !quiet(s)) return; say(s, 'near', 'ブレンダ：エミルが隠れているとすれば、このあたりかな？'); s.ph = 'near'; },
@@ -880,7 +886,7 @@ const GH = (function () {
   // 面 3-7（鉄橋の手前の廃墟）：湧く敵を抜けて右の端へ進み、政府軍の大型兵器ツェルネンコを倒す。段取りは $C7:658C（読・測。romtools/scratch/verify/ghzern.py）
   //  耐久が半分を切ると（脚本 AB66）、砲を撃ちながら右の端へ下がり、しゃがんでから分かれる：脚はその場に残って砲台になり、上半身は噴射で飛ぶ（C1:C9FA）。両方を倒すと終わる
   //  left・stop：画面の左端の範囲、enter：ボスの出る横、hp：一体の時と上半身の耐久（どちらも原作の値）、gap：脚の砲の間 f（測）、top・leg：弾の当たる箱（位置から px）
-  const ZERN = { left: 515, stop: 3824, enter: 4209, park: 4040, hp: 2700, gap: 106, top: [-26, 58, -30, 58], leg: [-20, 42, -8, 52] };
+  const ZERN = { posts: [[1128, 168], [1656, 248], [1672, 344], [1736, 344], [2744, 280], [2840, 360], [3448, 376], [3448, 168]].map(p => ['crack', ...p]), left: 515, stop: 3824, enter: 4209, park: 4040, hp: 2700, gap: 106, top: [-26, 58, -30, 58], leg: [-20, 42, -8, 52] };
   const part = (s, e, pic, y, o) => ({ type: pic, pic, ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: e.face, vx: 0, vy: 0, keep: 1, rank: 1, car: A.VCAR[pic], x: e.x, y, ...o });
   function legStep(w, s, e) { A.carStep(e, 0, 1 / FPS); e.face = mark(w, e).x < e.x ? -1 : 1; if (e.t % ZERN.gap === 0) fire(w, e); }
   function topStep(w, s, e) { const b = e.br, V = BR.foes[e.def], top = V.walk[0] / 256, d = V.acc / 65536; b.go = 1; const p = think(w, s, e); let v = e.vx / VPF;
@@ -893,6 +899,7 @@ const GH = (function () {
     s.legs.after = burn(s, s.legs, [40, 50], done(() => say(s, 'legs', '政府軍兵士：ダメージレベルが限界をこえました！　脱出します！')), null); s.top.after = burn(s, s.top, [60, 50], done(() => say(s, 'body', 'エレミヤ少尉：こいつの能力は、データと違いすぎる……')), null); w.enemies.push(s.legs, s.top); }
   const BRIDGE = { ph: 'road', van: null,
     first(w, s) { sight(s, [ZERN.left, ZERN.stop]); say(s, 'start', 'ブレンダ：そのまま進んで！　この先にやつがいるはずよ'); },
+    tick(w, s) { posts(w, s, { ...HIDE, posts: ZERN.posts }); },
     goal: { road: ['右の端まで進む', ZERN.enter], meet: '大型兵器ツェルネンコが現れる', fight: ['ツェルネンコを倒す', (w, s) => s.boss], pair: ['分かれた脚と上半身の、両方を倒す', (w, s) => [s.legs, s.top].filter(e => e.hp > 0 && !e.hard).sort((p, q) => Math.abs(p.x - w.m.x) - Math.abs(q.x - w.m.x))[0]], fell: 'ブレンダに知らせる', won: 'ブレンダに知らせる' },
     steps: {
       road(w, s) { if (s.camL < ZERN.stop - 1) { waves(w, s); return; } sight(s, [ZERN.stop, ZERN.stop]); if (waving(w) || !quiet(s)) return; s.song = { no: '4A' }; say(s, 'boss', 'アルベルト：こいつが、ツェルネンコか！', 6);
@@ -1890,7 +1897,7 @@ const GH = (function () {
   //  コアは、耐久が 1/4 を切るたびに満タンへ戻って次の段階に移る：0 自機を追う雷の球 1 つ、1 速くて曲がりにくい雷の球を続けて、2 小型機を 3 機まで、3 炉から抜け出して自機へ突っこむ。hp：1 段階の耐久【案。原作は 24576】
   //  gap・lull：球を出す間と、段階の始めの待ち f。ball：[速さ px/f, 曲がりやすさ, 消えるまでの f]。brood：小型機の [同時の数, 出す間, 3 機そろった後の間]。dive：突っこむ時の最高の速さ [横, 縦] px/f、low：下がる限り、rest：上で待つ f、ease：残りの距離の何分の 1 ずつ進むか。vane：遮蔽板の [上, 下, 往復の間 f, 移る f]（どれも読・測。球の曲がり方だけ【案】）
   const HEART = { gen: [640, 340], stop: 881, stand: 1010, back: 953, arena: [880, 1040], exit: 560, step: { go: 12, set: 13 }, bomb: [1065, 275], fuse: 140, at: [1088, 224], dome: [1088, 224, 60, 4], hp: 1000, hb: [-26, 52, -30, 60], hit: [-22, 44, -26, 52],
-    lull: 120, gap: [640, 260], ball: [[2.25, 0.08, 400], [3.5, 0.03, 250]], brood: [3, 128, 480], dive: [5, 4.125], low: 302, rest: 120, ease: 16, vane: [200, 236, 520, 100], n: 16, r: 64, tall: 32 };
+    lull: 120, gap: [640, 260], ball: [[2.25, 0.08, 400], [3.5, 0.03, 250]], brood: [3, 128, 480], dive: [5, 4.125], low: 302, rest: 120, ease: 16, vane: [200, 236, 520, 100], n: 16, r: 64, tall: 32, posts: [['armTL', 920, 232], ['armTR', 1256, 232], ['armBL', 1000, 360], ['armBR', 1176, 360]] };
   const MIDGE = { pic: 'ghmidge', def: 'BF97', r: 10, hp: 384, look: [3, 3, 3, 3] };   // 黒い小型機。耐久は原作（1536）の 1/4【案】
   //  雷の球：粒を引きながら自機へ曲がり、当たると傷を与えて消える。撃っても壊れない
   const mote = (s, x, y) => thing(s, 'ghmote', 0, 0, { ...aloft, x, y, fr: 3, step(w, s2, e) { e.fr = 3 - (e.t >> 2); if (e.fr < 0) e.hp = 0; } });
@@ -1915,7 +1922,7 @@ const GH = (function () {
   const HEARTS = { map: '11-4C', ph: 'hall', van: null,
     first(w, s) { const Q = HEART; sight(s, [512, Q.stop]); s.phase = 0; w.m.facing = w.m.lf = 1; s.gen = cue(s, unit(s, 'merc', Q.gen[0], { face: 1, ally: 1, thru: 1, y: ground(s, ...Q.gen), pilot: mindPilot }), 'DDDC'); w.enemies.push(s.gen); },
     goal: { hall: ['ジェノスと一緒に、コアの部屋へ進む', HEART.at[0]], talk: 'ジェノスと話す', set: 'ジェノスが爆弾をしかけるのを待つ', run: '殻から離れる', fight: [(w, s) => `コアを壊す（あと ${4 - s.heart.k} 段階）${s.heart.k < 3 ? '　回る板のすき間をねらう' : '　突っこんでくるコアをかわす'}`, (w, s) => s.heart], burn: 'コアが崩れる', dead: 'コアを壊した', back: ['爆発する部屋を出て、左の通路をもどる', HEART.exit] },
-    tick(w, s) { if (s.ph === 'back') crumble(w, s); },
+    tick(w, s) { posts(w, s, { ...HIDE, posts: HEART.posts }); if (s.ph === 'back') crumble(w, s); },
     steps: {
       hall(w, s) { const Q = HEART; if (!pan(s, Q.stop)) return; say(s, 'core', 'ジェノス：（通信）私が外壁を破壊する。そのスキに、やつをたたくのだ', 20); T.act(s, { to: s.X(Q.stand), look: { x: s.X(Q.at[0]), y: s.Y(Q.at[1]) } }); s.ph = 'talk'; },
       talk(w, s) { if (!quiet(s)) return; s.phase = HEART.step.go; s.wait = HEART.fuse; s.ph = 'set'; },
