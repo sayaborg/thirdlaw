@@ -135,6 +135,7 @@ def data():
         posts[name] = [[x, y, '%04X' % q['foe'], '%04X' % q['par'], rank(p, level, q)] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if k < 0x38 for q in [T.kind(p, k)] if foe(q['foe'], q['par'])]
         traps[name] = [[x, y, '%04X' % q['foe'], k if q['foe'] == 0xBA7D else 5 if q['attr'] & 0x8000 else 6, v if q['foe'] != 0xBA7D else q['par']] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if k < 0x38 for q in [T.kind(p, k)] if q['foe'] in (0xBA7D, 0xB85A)]   # しかけた物：[横, 縦, 定義, 付いた面（3 床・4 天井・5 左の壁・6 右の壁）, 値]
         boxes_[name] = [[x, y, k - 0x38, v & 0x7F] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if 0x38 <= k < 0x40]
+        for t in (posts, boxes_): t[name] = [q for i, q in enumerate(t[name]) if q not in t[name][:i]]   # 範囲が 2 つある面でも、同じ物は 1 度だけ
     for d, L in CAST.items():
         for q in L: foe(d, q, True)
     for k in scripts:   # 番地の引数は、行き先と同じ書き方にそろえる
