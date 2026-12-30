@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 929）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 930）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -130,7 +130,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 929 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 930 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div><div id="gauge"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
@@ -462,11 +462,13 @@ for (const n in GHBODY) PDEF['gh' + n] = { keen: 3, lean: 0.1, from: 'valken', o
 //  敵の歩き・ダッシュ・跳ぶ高さは、原作の定義の表（gunhazardbrain.js の foes：平地の並と速い動き、跳ぶ速さ v の高さ v²／2g）の値。jump のばねの速さは、釦を足が離れるまで押した時の高さが表の高さになる値
 const foeJet = (v, k = 1) => ({ keen: 3 /* 原作の敵は床でも 24〜36 f で止まる〔測〕 */, lean: BASE.boostLean, dashJet: [v, PXM], zg: [0.0703, PXM, k] });   // 敵の宙の動き（読 $C1:EC05）：行く向きへ v px／f まで 0.0703 px／f² で速まり、「止まる」なら同じ強さで止まる。
 // ガンハザードの敵の walk・dash は、定義の速さの表（assets/original/gunhazardbrain.js の foes）の 2 つ目＝平地の値。1 つ目は宙の値で、平地の 1.25 倍ある（宙の速さは gunhazard.js の airGo が表から読む）
+//  jump の 1 つ目は脚の力（重さの何倍か）で、定義の跳ぶ速さではない。跳ぶ高さは定義の跳ぶ速さ up から決まり（gunhazard.js の rise）、脚の力は、その高さまで届くだけ要る
 PDEF.ghfoe = { from: 'gh1', ...foeJet(2.625), walk: [1.9, PXM], dash: [2.85, PXM], jump: [5.2, 0.054] };   // 50 px
 // 構えた盾の板：原作の盾の箱（当たると傷が 0 になる札 3 の箱）[前へ, 幅, 下へ, 高さ] px と、物の位置の床からの高さ cy px
 const ghPlate = ([x, wide, y, tall], cy) => r => ({ guardBox: [x * PXM + r.hip[0], (cy - y - tall) * PXM - r.hStand, (x + wide) * PXM + r.hip[0], (cy - y) * PXM - r.hStand], guardDuck: 1 });
-PDEF.ghbru = { from: 'ghfoe', o: () => ({ ...grown(47, () => ({}), PXM) }), walk: [1.4, PXM], dash: [2.1, PXM] };   // 面 5-8 の殴る機体：背の高さは定義 $C2:B4CE の 47 px。速さも定義から
-PDEF.ghgrd = { from: 'ghfoe', o: () => ({ ...grown(43, () => ({}), PXM) }), walk: [1.6, PXM], dash: [2.6, PXM] };   // 面 5-7 の官邸の守備隊（50 px）：絵の高さ 43 px。速さと跳ぶ速さは定義 $C2:DF36
+PDEF.ghbru = { from: 'ghfoe', o: () => ({ ...grown(47, () => ({}), PXM) }), walk: [1.4, PXM], dash: [2.1, PXM], jump: [11, 0.054] };   // 面 5-8 の殴る機体：背の高さは定義 $C2:B4CE の 47 px。速さも定義から
+PDEF.ghgrd = { from: 'ghfoe', o: () => ({ ...grown(43, () => ({}), PXM) }), walk: [1.6, PXM], dash: [2.6, PXM], jump: [8, 0.054] };   // 面 5-7 の官邸の守備隊（50 px）：絵の高さ 43 px。速さと跳ぶ速さは定義 $C2:DF36
+PDEF.ghgdn = { from: 'ghgrd', walk: [1.4, PXM], dash: [2.1, PXM] };   // 官邸の守備隊と同じ形の機体（46 px）。速さは定義 $C2:E002
 PDEF.ghshd = { from: 'ghfoe', o: ghPlate([11, 14, -27, 34], 19), walk: [1.4, PXM], dash: [2.1, PXM], jump: [8.8, 0.054] };   // 面 1-3 の盾を持つ敵機（84 px）：形は緑の敵機と同じとする【案】
 PDEF.ghbig = { from: 'gh5', ...foeJet(2.625), walk: [1.4, PXM], dash: [2.1, PXM], jump: [3.4, 0.334] };   // 面 1-5c の重い機体（41 px）：絵の高さ約 50 px
 PDEF.ghcan2 = { from: 'ghbig' };   // 面 2-3 の大砲の機体：絵の高さ 53 px
@@ -474,40 +476,40 @@ PDEF.ghraid = { from: 'ghbig', o: ghPlate([11, 16, -29, 36], 25), jump: [7.1, 0.
 PDEF.ghgru = { from: 'ghbig' };   // 面 2-7 の太い腕の敵：絵の高さ 50 px
 PDEF.ghldr = { from: 'ghraid' };   // 面 2-7 の隊長機：原作も奇襲の敵と同じ定義
 PDEF.ghpor = { from: 'ghbig', jump: [6.5, 0.334], dash: [2.3, PXM] };   // 面 2-2 のポッドを運ぶ機体（76 px）：形は奇襲の敵と同じとする【案】。ダッシュは原作の実測（空で 2.0〜2.55、載せて 2.0）の間
-PDEF.ghhop = { from: 'valken', ...foeJet(2.625), o: () => ({ ...grown(29, () => ({}), PXM) }), walk: [1.6, PXM], dash: [2.6, PXM], jump: [10.3, 0.15], acc: [null, 0.0405, PXM, 0x2600 / 65536] };   // 面 1-5c の跳ぶ機体（57 px）：絵の高さ 29 px
-PDEF.ghaeg = { from: 'ghbig', o: r => { const { guardBox } = ghPlate([-2, 20, -28, 54], 27)(r); return { guardBox }; }, walk: [1.4, PXM], dash: [2.1, PXM], jump: [5, 0.105] };   // 面 4-6 の盾の機体エイジス（54 px）。盾は構えなくても、いつも前にある（$C2:9923 の札 3 の箱）
-PDEF.ghbrd = { from: 'ghbig', walk: [1.6, PXM], dash: [2.6, PXM], jump: [5, 0.105] };   // 面 4-2 の銃の機体（54 px）。速さと跳ぶ速さは定義 $C2:AFCE
-PDEF.ghspr = { from: 'valken', ...foeJet(2.625), o: () => ({ ...grown(33, () => ({}), PXM) }), walk: [1.6, PXM], dash: [2.6, PXM], jump: [10.5, 0.15], acc: [null, 0.07, PXM, 0x2600 / 65536] };   // 面 4-3 の跳ぶ機体：絵の高さ 33 px
-PDEF.ghhow = { from: 'ghbig', walk: [1.4, PXM], dash: [2.1, PXM], jump: [3.75, 0.105] };   // 面 4-4 の曲射砲の機体（41 px）。速さと跳ぶ速さは定義 $C2:B17E
-PDEF.ghvlt = { from: 'gh5', ...foeJet(3.56), o: () => ({ ...grown(80, () => ({}), PXM) }), walk: [1.9, PXM], dash: [2.85, PXM], jump: [4.5, 0.105] };   // 面 4-4 のヴァルチャー（102 px ＝ 14 m）：形はツェルネンコと同じとする【案】。速さと跳ぶ速さは定義 $C2:BDBF
-PDEF.ghtub = { from: 'ghbig' };   // 面 4-2 のミサイルの機体（53 px）
+PDEF.ghhop = { from: 'valken', ...foeJet(2.625), o: () => ({ ...grown(29, () => ({}), PXM) }), walk: [1.6, PXM], dash: [2.6, PXM], jump: [11.9, 0.15], acc: [null, 0.0405, PXM, 0x2600 / 65536] };   // 面 1-5c の跳ぶ機体（57 px）：絵の高さ 29 px
+PDEF.ghaeg = { from: 'ghbig', o: r => { const { guardBox } = ghPlate([-2, 20, -28, 54], 27)(r); return { guardBox }; }, walk: [1.4, PXM], dash: [2.1, PXM], jump: [7.5, 0.105] };   // 面 4-6 の盾の機体エイジス（54 px）。盾は構えなくても、いつも前にある（$C2:9923 の札 3 の箱）
+PDEF.ghbrd = { from: 'ghbig', walk: [1.6, PXM], dash: [2.6, PXM], jump: [7.5, 0.105] };   // 面 4-2 の銃の機体（54 px）。速さと跳ぶ速さは定義 $C2:AFCE
+PDEF.ghspr = { from: 'valken', ...foeJet(2.625), o: () => ({ ...grown(33, () => ({}), PXM) }), walk: [1.4, PXM], dash: [2.1, PXM], jump: [16, 0.15], acc: [null, 0.07, PXM, 0x2600 / 65536] };   // 面 4-3 の跳ぶ機体：絵の高さ 33 px。速さは定義 $C2:B506
+PDEF.ghhow = { from: 'ghbig', walk: [1.4, PXM], dash: [2.1, PXM], jump: [4.4, 0.105] };   // 面 4-4 の曲射砲の機体（41 px）。速さと跳ぶ速さは定義 $C2:B17E
+PDEF.ghvlt = { from: 'gh5', ...foeJet(3.56), o: () => ({ ...grown(80, () => ({}), PXM) }), walk: [1.9, PXM], dash: [2.85, PXM], jump: [5.2, 0.105] };   // 面 4-4 のヴァルチャー（102 px ＝ 14 m）：形はツェルネンコと同じとする【案】。速さと跳ぶ速さは定義 $C2:BDBF
+PDEF.ghtub = { from: 'ghbig', jump: [4.9, 0.334] };   // 面 4-2 のミサイルの機体（53 px）
 PDEF.ghlow = { from: 'gh5', ...foeJet(2.625), o: () => ({ ...grown(40, () => ({}), PXM) }), walk: [1.4, PXM], dash: [2.1, PXM], jump: [5.5, 0.334] };   // 面 3-1 の背の低い砲撃機（41 px）：絵の高さ 40 px
 PDEF.ghhov = { from: 'ghbig' };   // 面 3-1 の滑る機体：絵の高さ 48 px
 PDEF.ghgen = { from: 'gh5', ...foeJet(2.625), walk: [1.9, PXM], dash: [2.85, PXM] };   // ジェノスの機体：絵の高さ約 54 px。速さは定義 $C2:C202
 PDEF.ghsak = { from: 'gh5', ...foeJet(2.625), o: ghPlate([1, 15, -26, 42], 28), walk: [1.45, PXM] };   // 面 4-8 の盾の博士サカタの機体：絵の高さ 54 px。歩く速さは原作の実測。いつも盾を前に出す
 PDEF.ghmend = { from: 'gh5', ...foeJet(2.6, 5120 / 4608), walk: [1.6, PXM], dash: [2.6, PXM], jump: [4.2, 0.334] };   // エミルの補給機（51 px）：絵の高さ 46 px。速さは原作の定義 $C2:DB19
 PDEF.ghbom = { from: 'ghhop', o: () => ({ ...grown(26, () => ({}), PXM) }), walk: [1.6, PXM], dash: [2.6, PXM], jump: [7.7, 0.15] };   // 面 6-2 の自爆する機体（18 px）：絵の高さ 26 px。速さと跳ぶ速さは定義 $C2:BBBD。形と跳ぶばねは、背の近い ghhop から【案】
-PDEF.ghbis = { from: 'ghspr', o: ghPlate([15, 14, -18, 36], 19), walk: [1.4, PXM], dash: [2.1, PXM], jump: [9.3, 0.15] };   // 面 6-4 のビショップの機体（46 px）：速さは定義 $C2:BBFD。盾の箱は構えた絵から【案】。形と跳ぶばねは、背の高さの近い ghspr と同じとする【案】
-PDEF.ghbal = { from: 'ghbig', o: ghPlate([21, 12, -18, 30], 27), walk: [1.4, PXM], dash: [2.1, PXM], jump: [5, 0.105] };   // 面 6-7 のバルミングの機体（47 px）：速さと跳ぶ速さは定義 $C2:BC85。盾にする腕の箱は、構えた絵から【案】
-PDEF.ghroy = { from: 'ghbig', walk: [1.4, PXM], dash: [2.1, PXM], jump: [4.5, 0.105] };   // 面 10-3 の近衛兵（47 px）：絵の高さ 55 px。速さと跳ぶ速さは定義 $C2:C498
-PDEF.ghspd = { from: 'ghbig', o: () => ({ ...grown(63, () => ({}), PXM) }), walk: [1.9, PXM], dash: [2.85, PXM], jump: [5, 0.105] };   // 面 10-3 の 4 本足の機体（63 px）：速さと跳ぶ速さは定義 $C2:C138。前後の足をそれぞれ 1 本とみなし、形は ghbig を大きくした物とする【案】
-PDEF.ghedl = { from: 'ghspd', jump: [5.5, 0.105] };   // 面 10-3 の近衛隊長の機体（63 px）：速さと跳ぶ速さは定義 $C2:C308。形は ghspd と同じとする【案】
-PDEF.ghsch = { from: 'ghbig', o: () => ({ ...grown(64, () => ({}), PXM) }), walk: [1.9, PXM], dash: [2.85, PXM], jump: [5, 0.105] };   // 面 7-1 のシヴァルツの機体（47 px）：絵の高さ 64 px。速さと跳ぶ速さは定義 $C2:B74A。形は ghbig を大きくした物とする【案】
-PDEF.ghmar = { from: 'ghbig', walk: [1.4, PXM], dash: [2.1, PXM], jump: [5, 0.105] };   // 面 7-12 の空母の守備機（47 px）：絵の高さ 49 px。速さと跳ぶ速さは定義 $C2:BAE7（水中用の BA9B と同じ値）
-PDEF.ghdiv = { from: 'ghbig', walk: [1.4, PXM], dash: [2.1, PXM], jump: [5, 0.105] };   // 面 7-1 の水中用の機体（47 px）：絵の高さ 52 px。速さと跳ぶ速さは定義 $C2:BA9B
-PDEF.ghrok = { from: 'ghspr', o: ghPlate([11, 17, -15, 23], 18), walk: [1.4, PXM], dash: [2.1, PXM], jump: [10.1, 0.15] };   // 面 6-3 の肩にロケット砲の機体（35 px）：速さは定義 $C2:B090、腕の盾の箱は $C2:98B5。形と跳ぶばねは ghjun と同じ【案】
+PDEF.ghbis = { from: 'ghspr', o: ghPlate([15, 14, -18, 36], 19), walk: [1.4, PXM], dash: [2.1, PXM], jump: [12, 0.15] };   // 面 6-4 のビショップの機体（46 px）：速さは定義 $C2:BBFD。盾の箱は構えた絵から【案】。形と跳ぶばねは、背の高さの近い ghspr と同じとする【案】
+PDEF.ghbal = { from: 'ghbig', o: ghPlate([21, 12, -18, 30], 27), walk: [1.4, PXM], dash: [2.1, PXM], jump: [7.5, 0.105] };   // 面 6-7 のバルミングの機体（47 px）：速さと跳ぶ速さは定義 $C2:BC85。盾にする腕の箱は、構えた絵から【案】
+PDEF.ghroy = { from: 'ghbig', walk: [1.4, PXM], dash: [2.1, PXM], jump: [5.9, 0.105] };   // 面 10-3 の近衛兵（47 px）：絵の高さ 55 px。速さと跳ぶ速さは定義 $C2:C498
+PDEF.ghspd = { from: 'ghbig', o: () => ({ ...grown(63, () => ({}), PXM) }), walk: [1.9, PXM], dash: [2.85, PXM], jump: [7.5, 0.105] };   // 面 10-3 の 4 本足の機体（63 px）：速さと跳ぶ速さは定義 $C2:C138。前後の足をそれぞれ 1 本とみなし、形は ghbig を大きくした物とする【案】
+PDEF.ghedl = { from: 'ghspd', jump: [8.8, 0.105] };   // 面 10-3 の近衛隊長の機体（63 px）：速さと跳ぶ速さは定義 $C2:C308。形は ghspd と同じとする【案】
+PDEF.ghsch = { from: 'ghbig', o: () => ({ ...grown(64, () => ({}), PXM) }), walk: [1.9, PXM], dash: [2.85, PXM], jump: [7.5, 0.105] };   // 面 7-1 のシヴァルツの機体（47 px）：絵の高さ 64 px。速さと跳ぶ速さは定義 $C2:B74A。形は ghbig を大きくした物とする【案】
+PDEF.ghmar = { from: 'ghbig', walk: [1.4, PXM], dash: [2.1, PXM], jump: [7.5, 0.105] };   // 面 7-12 の空母の守備機（47 px）：絵の高さ 49 px。速さと跳ぶ速さは定義 $C2:BAE7（水中用の BA9B と同じ値）
+PDEF.ghdiv = { from: 'ghbig', walk: [1.4, PXM], dash: [2.1, PXM], jump: [7.5, 0.105] };   // 面 7-1 の水中用の機体（47 px）：絵の高さ 52 px。速さと跳ぶ速さは定義 $C2:BA9B
+PDEF.ghrok = { from: 'ghspr', o: ghPlate([11, 17, -15, 23], 18), walk: [1.4, PXM], dash: [2.1, PXM], jump: [16, 0.15] };   // 面 6-3 の肩にロケット砲の機体（35 px）：速さは定義 $C2:B090、腕の盾の箱は $C2:98B5。形と跳ぶばねは ghjun と同じ【案】
 PDEF.ghsprt = { from: 'ghspr', walk: [1.2, PXM] };   // 面 7-7 のルヴェンの機体：絵の高さ 38 px、走る速さは実測。形と跳ぶばねは、背の高さの近い ghspr と同じとする【案】
-PDEF.ghgrt = { from: 'ghbig', o: () => ({ ...grown(92, () => ({}), PXM) }), walk: [1.9, PXM], dash: [2.85, PXM], jump: [5.5, 0.105] };   // 面 8-2 のグラントの機体（92 px）：背の高さ・速さ・跳ぶ速さは定義 $C2:C17E。形は ghbig を大きくした物とする【案】
+PDEF.ghgrt = { from: 'ghbig', o: () => ({ ...grown(92, () => ({}), PXM) }), walk: [1.9, PXM], dash: [2.85, PXM], jump: [6.4, 0.105] };   // 面 8-2 のグラントの機体（92 px）：背の高さ・速さ・跳ぶ速さは定義 $C2:C17E。形は ghbig を大きくした物とする【案】
 PDEF.ghbro = { from: 'ghbig', o: () => ({ ...grown(85, () => ({}), PXM) }), walk: [1.9, PXM], dash: [2.85, PXM], jump: [5, 0.105] };   // 面 7-7 のブロンテス（88 px）：絵の高さ 85 px。速さと跳ぶ速さは定義 $C2:BE3B。形は ghbig を大きくした物とする【案】
 PDEF.ghkel = { from: 'ghspr', walk: [1.4, PXM], dash: [2.1, PXM] };   // 面 9-4 の臼砲の小型の機体（36 px）：形は、同じ背の高さの ghspr と同じとする【案】
 PDEF.ghcsr = { from: 'gh5', ...foeJet(2.625), o: () => ({ ...grown(58, () => ({}), PXM) }), walk: [1.4, PXM], dash: [2.1, PXM] };   // 面 9-4 の背に砲を積んだ機体（61 px）：形は 5 番の機体を大きくした物とする【案】
-PDEF.ghjun = { from: 'ghspr', walk: [1.4, PXM], dash: [2.1, PXM], jump: [10.1, 0.15] };   // 面 6-1 の迷彩の機体（31 px）：絵の高さ 38 px。速さは定義 $C2:B056。形と跳ぶばねの強さは、同じ背の高さの ghspr と同じとする【案】
+PDEF.ghjun = { from: 'ghspr', walk: [1.4, PXM], dash: [2.1, PXM], jump: [16, 0.15] };   // 面 6-1 の迷彩の機体（31 px）：絵の高さ 38 px。速さは定義 $C2:B056。形と跳ぶばねの強さは、同じ背の高さの ghspr と同じとする【案】
 PDEF.ghchf = { from: 'gh5', ...foeJet(2.625), o: () => ({ ...grown(63, () => ({}), PXM) }), walk: [1, PXM], dash: [1.4, PXM] };   // 面 6-1 の隊長機（63 px）：形は 5 番の機体を大きくした物とする【案】。速さは定義 $C2:B2AA
 PDEF.ghrvn = { from: 'ghmend', o: () => ({ ...grown(38, () => ({}), PXM) }) };   // ルヴェンの機体：絵の高さ 38 px。速さは補給機と同じとする【案】
 PDEF.ghant = { from: 'valken', flies: 1, o: vHull(11, [-16, -11, 16, 13]), acc: [0.0703, 0, PXM] };   // アニタの飛ぶ機体：箱は絵の大きさ。横に動く力は、原作の宙の機体と同じ 0.0703 px/f² とする【案】
-PDEF.ghaxm = { from: 'ghspr', o: () => ({ ...grown(38, () => ({}), PXM) }) };   // アクセルの機体：絵の高さ 38 px。身軽なので、跳ぶ機体 ghspr の速さとする【案】
+PDEF.ghaxm = { from: 'ghspr', o: () => ({ ...grown(38, () => ({}), PXM) }), walk: [1.6, PXM], dash: [2.6, PXM] };   // アクセルの機体：絵の高さ 38 px。身軽なので、跳ぶ機体 ghhop の速さとする【案】
 PDEF.ghluk = { from: 'ghmend' };   // 面 5-9 のルークの機体（51 px）：絵の高さ 46 px。速さ・加速・跳ぶ速さは定義 $C2:DC3E で、補給機と同じ値
-PDEF.ghzer = { from: 'gh5', ...foeJet(3.56), o: () => ({ ...grown(80, () => ({}), PXM) }), walk: [1.9, PXM], dash: [2.85, PXM], jump: [5.5, 0.105] };   // 面 3-7 の大型兵器ツェルネンコ（86 px ＝ 12 m）：形は 5 番の機体を大きくした物とする【案】。速さと跳ぶ速さは定義 $C2:C28E
+PDEF.ghzer = { from: 'gh5', ...foeJet(3.56), o: () => ({ ...grown(80, () => ({}), PXM) }), walk: [1.9, PXM], dash: [2.85, PXM], jump: [7.2, 0.105] };   // 面 3-7 の大型兵器ツェルネンコ（86 px ＝ 12 m）：形は 5 番の機体を大きくした物とする【案】。速さと跳ぶ速さは定義 $C2:C28E
 PDEF.gharc = { from: 'gh5', ...foeJet(2.6, 2) /* 2：噴いて浮く間、遅れて付く脚も背中と肩だけで引く余裕【案】 */, lean: 0.1, walk: [1.6, PXM], dash: [2.6, PXM], jump: [5.2, 0.054], acc: [null, 0.0405 * 2, PXM, 0x2600 / 65536] };   // 2 倍：高さを保ちながら昇り降りする分【案】
 // 機体を降りた人（src/ride.js）：機体と同じ物理の体を、人の大きさにした物（全高 14 px ＝ 1.96 m。ヘルメットと靴を入れて【案】。原作の絵は 16 px）。重さは相似で決まり、装備ごと約 130 kg
 //  歩き 0.469 px／f（実。走りは無い）。原作は脚だけで 5.1 m 跳ぶが、人の脚では跳べないので、脚の跳びは約 0.4 m にし、背負った小型の噴射で原作の 5.1 m まで上がる【案。K の確認待ち】
@@ -32863,7 +32865,7 @@ const GH = (function () {
     shdv: { type: 'ghshd', def: 'AF46', mind: 'B0FA', pset: 'ghshd', pic: 'ghshdv', cy: 26 * PX, col: '#8a6aa0' },   // 色違い（面 9-2）
     shdb: { type: 'ghshd', def: 'AF46', mind: 'B0FA', pset: 'ghshd', pic: 'ghshdb', cy: 26 * PX, col: '#8aa0b0' }, hovm: { type: 'ghhov', def: 'B482', mind: 'B522', pset: 'ghhov', pic: 'ghhovm', cy: 24 * PX, col: '#4a4a6a', gun: { at: [23, -4], slant: Math.atan(0.5) } },   // 色違い（面 9-9）
     raidv: { type: 'ghraid', def: 'AF8A', mind: 'B146', pset: 'ghraid', pic: 'ghraidv', cy: 25 * PX, col: '#6a4a7a', gun: { at: [18, 11], slant: Math.atan(0.5) } }, canv: { type: 'ghcan2', def: 'B1F6', mind: 'B214', pset: 'ghcan2', pic: 'ghcanv', cy: 28 * PX, col: '#3a2a4a' }, rokv: { type: 'ghrok', def: 'B090', mind: 'B4E0', pset: 'ghrok', pic: 'ghrokv', cy: 18 * PX, rank: 1, col: '#4a6a9a', gun: { at: [8, 0] } },   // 色違い（面 9-1 の国防軍）
-    gdn: { type: 'ghgrd', def: 'E002', pset: 'ghgrd', pic: 'ghgdn', cy: 24 * PX, col: '#6a8aa8', gun: { at: [14, 7] } },   // 味方のガーディアンの機体（面 9-1）
+    gdn: { type: 'ghgrd', def: 'E002', pset: 'ghgdn', pic: 'ghgdn', cy: 24 * PX, col: '#6a8aa8', gun: { at: [14, 7] } },   // 味方のガーディアンの機体（面 9-1）
     can: { type: 'ghcan2', def: 'B1F6', mind: 'B438', pset: 'ghcan2', pic: 'ghcan2', cy: 28 * PX, col: '#7a6a5a' },
     can3: { type: 'ghcan3', def: 'B1F6', mind: 'B438', pset: 'ghcan2', pic: 'ghcan3', cy: 28 * PX, rank: 1, col: '#5a6a3a' },
     hop: { type: 'ghhop', def: 'B012', mind: 'B236', pset: 'ghhop', pic: 'ghhop', cy: 15 * PX, col: '#6a7a4a' },
