@@ -36,6 +36,8 @@ const FLD = (function () {
       s.chip = (a, b) => { const p = [s.mx(a[0]), s.my(a[1])], q = [s.mx(b[0]), s.my(b[1])], n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1])) || 1;
         for (let t = 0; t <= n; t++) { const [x, y] = p.map((v, i) => Math.floor((v + (q[i] - v) * t / n) / C)), k = y * d.W + x; if (!left.has(k)) continue;
           if (!done.has(k)) { done.add(k); s.patches.push({ cells: [[x * C, y * C, (x + 1) * C, (y + 1) * C]], pic: d.chip.pic, at: [x * C, y * C], sx: left.get(k) * C }); } return; } }; }
+    // 動く升（面の中身の欄 flow ＝ { pic 升の絵を横に、コマを縦に並べた物, n コマ, beat 1 コマの f, rows 形は chip と同じ }）：滝など。画面（page.html の mapDraw）が、地図の上へ今のコマを置く。当たりは替わらない
+    s.flows = d.flow ? d.flow.rows.flatMap(([y, x, ...q]) => q.map((i, k) => ({ cells: [[(x + k) * 16, y * 16, (x + k + 1) * 16, y * 16 + 16]], pic: d.flow.pic, at: [(x + k) * 16, y * 16], sx: i * 16, flow: d.flow }))) : [];
     s.put = (...b) => { s.dyn.push(...b); give(); };
     s.drop = (...b) => { s.dyn = s.dyn.filter(r => !b.includes(r)); give(); };
     // 流れる床（走る艦や列車に面を固定した時の、外の地面）：地図の四角 q の箱は止まったまま、面だけが横へ v m/s で流れる。beltStep(拍の長さ) が進める。立つ機体は、動く床（sim.js の r[7]）と同じ道で運ばれる
