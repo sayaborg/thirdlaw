@@ -54,6 +54,7 @@ const GH = (function () {
     bis: { type: 'ghbis', def: 'BBFD', pset: 'ghbis', pic: 'ghbis', cy: 19 * PX, keep: 1, rank: 1, col: '#a03a28', gun: { v: 3, at: [21, 6], slant: Math.atan(0.5) } },
     bal: { type: 'ghbal', def: 'BC85', pset: 'ghbal', pic: 'ghbal', cy: 27 * PX, keep: 1, rank: 1, col: '#4a7a72', gun: { pw: 'burst', v: 5, at: [38, 0], art: 'ghfist', se: '2f' } },
     sch: { type: 'ghsch', def: 'B74A', pset: 'ghsch', pic: 'ghsch', cy: 29 * PX, keep: 1, rank: 1, col: '#3a7a72', gun: { v: 2.8, at: [25, 11], slant: 0.4 } },
+    schv: { type: 'ghsch', def: 'B74A', pset: 'ghsch', pic: 'ghschv', cy: 29 * PX, keep: 1, rank: 3, col: '#6a5a80', gun: { at: [25, 11], slant: 0.4 } },   // 色違い（面 10-1）
     mar: { type: 'ghmar', def: 'BAE7', mind: 'EB74', pset: 'ghmar', pic: 'ghmar', cy: 25 * PX, rank: 2, col: '#5a78c0', gun: { rank: 1, pw: 'burst', v: 2.75, at: [21, 5], low: [13, -8], slant: Math.atan(0.5), art: 'ghspit', se: '2b', bl: 'ghfire' } },
     div: { type: 'ghdiv', def: 'BA9B', mind: 'A5E6', pset: 'ghdiv', pic: 'ghdiv', cy: 27 * PX, rank: 1, col: '#5a7ab0', gun: { at: [20, 4] } },
     rok: { type: 'ghrok', def: 'B090', mind: 'B4E0', pset: 'ghrok', pic: 'ghrok', cy: 18 * PX, rank: 1, col: '#8a6a2a', gun: { at: [8, 0] } },
@@ -1664,6 +1665,31 @@ const GH = (function () {
       end(w, s) { if (quiet(s)) s.clear = true; } } };
   // 地図の [a, b] を、あと n 回くり返して並べる（面の表 segs）
   const laps = ([a, b], n, W) => [[0, b, 0], ...Array.from({ length: n }, (_, i) => [a, b, b + i * (b - a)]), [b, W, b + n * (b - a)]];
+  // 面 10-1（センチネルの護衛艦隊）：噴射器を背負い、すれ違う艦隊の間を右へ飛び続ける。段取りは表 $C7:6D3A、敵の時刻表は $C7:4C6D（読・測。romtools/scratch/verify/ghstage.py）
+  //  way：画面の左端の [始め, 終わり]、pace：画面の速さ px/f、live：同時に居る数（これより多くなる行は飛ばす。実）、from：出る横（画面の左端から）、foes：[画面の左端, 種類, 脚本, 出る縦]
+  const ESCORT = { way: [605, 4224], top: 3, pace: 1, live: 2, from: VW + 32, foes: [[671, 'jav', '9FBE', 128], [851, 'sch', '9F4A', 192], [1031, 'jav', '9F94', 128], [1091, 'spot', '9FBE', 48], [1271, 'sch', '9F0C', 32], [1451, 'spot', '9FCC', 48], [1631, 'jav', '9FBE', 64], [1811, 'sch', '9F0C', 32], [1991, 'spot', '9FCC', 48], [2111, 'sch', '9F4A', 192], [2291, 'jav', '9F94', 128],
+    [2351, 'spot', '9FBE', 48], [2531, 'jav', '9FBE', 64], [2651, 'sch', '9F0C', 32], [2831, 'jav', '9F94', 128], [3011, 'spot', '9FBE', 48], [3131, 'sch', '9F4A', 192], [3311, 'spot', '9FCC', 48], [3491, 'jav', '9FBE', 64], [3611, 'jav', '9F94', 128], [3791, 'sch', '9F0C', 32]] };
+  //  攻撃機（B796）：ミサイルを落とす。ミサイルは重さで落ち、自機の高さまで来ると火が点いて前へまっすぐ飛ぶ（測）。at：放す所 [前, 下]、v：火の点いた後の速さ px/f
+  const JAV = { at: [0, 15], v: 3, kg: 60, wide: [40, 16] };
+  const release = (w, e) => w.enemies.push(thing(w.st, 'ghmis', 0, 0, { x: e.x - JAV.at[0] * PX, y: e.y - JAV.at[1] * PX, hb: [], ally: 1, thru: 1, th: Math.PI, step: falls }));
+  function falls(w, s, e) { e.vy -= A.getG() / FPS; e.x += (s.scroll || 0) / FPS; e.y += e.vy / FPS; const low = e.y <= w.m.y; if (!low && s.my(e.y) < s.camT + VH) return; e.hp = 0; e.fled = 1; if (low) A.foeShot(w, e.x, e.y, -JAV.v, 0, harm('burst', 3), { ...BURST, art: 'ghmis', by: null, lit: 'ghmuz', se: '2a', kg: JAV.kg }); }
+  //  照準機（B3D6）：真下へ光を出す。光が自機に当たると、wait f 後と、当たり続ける間は gap f おきに、画面の外の艦砲の弾が右上 45° から自機へ飛んで来る（測）。lamp：光の出る所（下へ px）、thick：太さ、blink：色の替わる間 f、v：弾の速さ（横と縦）
+  const SPOT = { lamp: 17, thick: 2, blink: 16, glow: [{ col: '#ffb09a', rim: '#ff5a3a', edge: 1 }, { col: '#b0ffd0', rim: '#28c070', edge: 1 }], wait: 48, gap: 58, v: 4.95, wide: [12, 24] };
+  function spotStep(w, s, e) { const Q = SPOT; floatStep(w, s, e); const H = s.camT + VH - s.my(e.y) - Q.lamp, q = w.m; e.beam = { at: [-Q.thick / 2, Q.lamp], size: [Q.thick, H], ...Q.glow[Math.floor(s.f / Q.blink) % 2] };
+    const on = touched(w, e, [-Q.thick / 2, Q.thick, Q.lamp, H]); if (on && e.due == null) e.due = Q.wait; if (e.due == null || e.due-- > 0) return; e.due = on ? Q.gap : null;
+    const d = (s.camL + VW - s.mx(q.x)) * PX; A.foeShot(w, q.x + d, q.y + d, -Q.v, -Q.v, harm('burst', 0), { ...BURST, art: 'ghshell', by: null, lit: null, se: '4c' }); }
+  const FLYERS = { jav: ['ghjav', 'B796', JAV, { shoot: release }], spot: ['ghspot', 'B3D6', SPOT, { drive: spotStep, shoot() {} }] };
+  function flyer(w, s, k, mind, y) { const Q = ESCORT; let e; if (k === 'sch') e = unit(s, 'schv', s.camL + Q.from, { mind, pilot: mindPilot, y: s.Y(s.camT + y), face: -1 });
+    else { const [pic, def, V, o] = FLYERS[k]; e = floater(s, pic, def, Q.from, y, { ally: 0, thru: 0, rank: 3, face: -1, hb: A.pxBoxes(BR.foes[def].box, PX), ...o }); Object.assign(e, A.hpOf('g', tough(e)), { after: burn(s, e, V.wide, () => {}, null) }); }
+    w.enemies.push(rouse(s, e, mind)); return e; }
+  const ESCORTS = { ph: 'talk', van: null,
+    first(w, s) { const Q = ESCORT; airborne(w, 1); frame(s, [Q.way[0], Q.way[0]], [Q.top, Q.top]); s.band = []; s.sent = 0; w.m.facing = w.m.lf = 1; say(s, ['aboard', 'start'], 'ブレンダ：はげしい攻撃よ', 30); },
+    tick(w, s) { overSea(s, 1); },
+    goal: { talk: 'ブレンダと話す', run: (w, s) => `敵の艦隊の間を抜け、センチネルに近づく（あと ${Math.ceil((ESCORT.way[1] - s.camL) / ESCORT.pace / FPS)} 秒）`, end: 'ブレンダの話を聞く' },
+    steps: {
+      talk(w, s) { if (!quiet(s)) return; const Q = ESCORT; sight(s, [0]); s.cruise = { v: Q.pace, from: s.camL, to: s.W - VW }; s.scroll = Q.pace * VPF; s.ph = 'run'; },
+      run(w, s) { const Q = ESCORT, q = Q.foes[s.sent]; s.band = s.band.filter(e => e.hp > 0); if (q && s.camL >= q[0]) { s.sent++; if (s.band.length < Q.live) s.band.push(flyer(w, s, ...q.slice(1))); } if (s.camL < Q.way[1]) return; say(s, 'end', 'ブレンダ：（通信）大変！　センチネルがスピードを上げたわ', 2); s.ph = 'end'; },
+      end(w, s) { if (quiet(s)) s.clear = true; } } };
   // 面 9-6（バイアブランカ基地）：味方の攻撃で崩れ始めた基地へ入り、扉 33 → 中の通路 → 扉 34 → 管理室。ジェノスを退けてデータを抜き、崩れる同じ道を門まで戻る。段取りは表 $C7:70DB の続き（読・測。romtools/scratch/verify/ghstage.py・ghbahia.py）
   const lots = (k, L, way) => L.map(p => [k, ...p, way]);
   const BAHIA = { gates: { 33: [2360, 880, '9-6b'] }, posts: works('9-6').concat(lots('gdn', [[1288, 136], [1976, 312], [1448, 728]])) };
@@ -1832,13 +1858,15 @@ const GH = (function () {
   // 画面の左上を、点 to [横, 縦] へ 1 f に 1 px ずつ送る。着いたら真
   function haul(s, to) { const at = s.haul || (s.haul = [s.camL, s.camT]); at.forEach((v, i) => { at[i] = v + A.clamp(to[i] - v, -1, 1); }); frame(s, [at[0], at[0]], [at[1], at[1]]); if (at.some((v, i) => v !== to[i])) return false; s.haul = null; return true; }
   const frame = (s, x, [top, low]) => { sight(s, x); s.lim[2] = top; s.lim[3] = low + VH; };   // 画面の左端と上端が行ける範囲
+  const airborne = (w, way) => { w.fly = 1; w.m.pack = CHASER.pack; w.air = { vx: way * CHASER.cloud[0] * VPF, vy: 0 }; for (const f of w.m.feet) f.st = 'AIR'; };   // 噴射器を背負って、飛んでいる所から始める。way：飛んで行く向き（風は逆に吹く）
+  const overSea = (s, way) => { const [y0, k, n] = CHASER.sea; s.farAt = [[0, 0, 0, 0, 0, 256]]; for (let y = y0; y < VH; y += n) s.farAt.push([y, 0, way * (y - y0 + n / 2) * k * s.f, 0, 0, 256]); };   // 下を流れる雲の海
   const PURSUIT = { ph: 'scout', van: null, step: CHASER.step, lines: { 0xC033: ['bye', 'ジェノス：（通信）アルベルト、さらばだ！', 5], 0xC045: ['warn', '近衛隊長：（通信）アルベルト君。これ以上、われわれのジャマをしてほしくないものだ', 16], 0xC0A0: ['fire', 'ブレンダ：（通信）アルベルト！　下がって！　こちらから砲撃するわ！', 10] },
     first(w, s) {
-      const Q = CHASER; w.fly = 1; w.m.pack = Q.pack; w.air = { vx: -Q.cloud[0] * VPF, vy: 0 }; for (const f of w.m.feet) f.st = 'AIR'; frame(s, [Q.scout, Q.scout], [3, 253]); s.rain = { pic: 'ghcloud', step: Q.cloud }; s.sent = 0; s.band = []; s.wait = Q.band[2]; w.m.facing = w.m.lf = -1;
+      const Q = CHASER; airborne(w, -1); frame(s, [Q.scout, Q.scout], [3, 253]); s.rain = { pic: 'ghcloud', step: Q.cloud }; s.sent = 0; s.band = []; s.wait = Q.band[2]; w.m.facing = w.m.lf = -1;
       s.domes = DOMES.at.map(([x, y, pic, [l, t, r, b]]) => thing(s, null, x, y, { type: 'ghdome', hide: 1, hard: 1, cd: DOMES.rest / 2, step: domeStep, hb: A.pxBoxes([-DOMES.r, 2 * DOMES.r, -DOMES.r, 2 * DOMES.r], PX), ...A.hpOf('g', DOMES.hp), onFell: () => { s.patch({ cells: [[l, t, r, b]], pic: 'vx_shot_' + pic, at: [l, t] }); A.blastAdd(w, 'ghend', s.X(x), s.Y(y)); } })); w.enemies.push(...s.domes);
       say(s, 'start', 'ブレンダ：（通信）ホセ機にだいぶ近づいたわよ', 10);
     },
-    tick(w, s) { const [y0, k, n] = CHASER.sea; s.farAt = [[0, 0, 0, 0, 0, 256]]; for (let y = y0; y < VH; y += n) s.farAt.push([y, 0, -(y - y0 + n / 2) * k * s.f, 0, 0, 256]);
+    tick(w, s) { overSea(s, -1);
       if (s.ruin) { const Q = CHASER.blasts; if (s.f % Q.every === 0) A.blastAdd(w, A.dice(w, 3) ? 'ghfire' : 'ghend', s.X(Q.at[0] + A.dice(w, Q.wide) - Q.wide / 2), s.Y(Q.at[1] + A.dice(w, Q.high) - Q.high / 2)); } },
     goal: { scout: [(w, s) => `護衛の機体を落とす（${(s.sent || 0) - (s.band || []).length}/${CHASER.band[1]}）`, nearest], near: '輸送機に追いつく', call: '輸送機の通信を聞く', duel: ['ナイトゴーントを落とす', (w, s) => s.boss], fell: 'ナイトゴーントが落ちる', climb: '輸送機の上へ回る', open: '輸送機の通信を聞く', guns: [(w, s) => `輸送機の砲台を壊す（${s.domes.filter(e => e.hp <= 0).length}/${s.domes.length}）`, (w, s) => s.domes.filter(e => e.hp > 0).sort((a, b) => Math.hypot(a.x - w.m.x, a.y - w.m.y) - Math.hypot(b.x - w.m.x, b.y - w.m.y))[0]], ruin: '輸送機が壊れる', pod: 'ホセと話す', five: '現れた機体の様子を見る', shot: '現れた機体の様子を見る', join: '近衛隊長の話を聞く', bye: '近衛隊長の話を聞く', end: '艦に戻る' },
     steps: {
@@ -1929,7 +1957,7 @@ const GH = (function () {
       },
       fight(w, s) { if (!raided(w, s)) return; say(s, ['after', 'radio'], 'アルベルト：もう後もどりはできまい。よし、アニタの所へ行ってみよう', 24); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
-  const STAGE = { '9-6': BAHIAS, '9-6b': BAHIAB, '9-6c': BAHIAC, '9-6d': BAHIAD, '9-6e': BAHIAE, '9-5': RIOS, '9-4': DATAS, '9-4b': DATAB, '9-4c': DATAC, '9-4d': DATAD, '9-4e': DATAE, '9-3': GALZAS, '9-2': AIRRAIDS, '9-1': RALLIES, '8-5': PURSUIT, '8-1b': RETURNS, '8-1c': WORKS, '8-1d': PRISONS, '8-1e': BELOWS, '8-4': DEPOTS, '8-3': INCAS, '8-2': CUSCOS, '8-1': MANORS, '7-12': CARRIER, '7-9a': SNOWS, '7-9b': REDFORT, '7-9c': TRAPPED, '7-9d': AEGIS, '7-8': SEABED, '7-7': SUBWAY, '7-6': FERRY, '7-5': BEACH, '7-4': VAULT, '7-3': FLOTILLA, '7-2': CONVOY, '7-1': PLATFORM, '6-7': CONFERENCE, '6-6': CAVE, '6-5': RAVINE, '6-4': VILLAGE, '6-3a': CAMP63, '6-3b': DEN, '6-3c': DEPTH, '6-2': CHASE, '6-1': CRASHED, '5-5a': ROOFS, '5-5b': HALLWAY, '5-4': BASE5S, '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
+  const STAGE = { '10-1': ESCORTS, '9-6': BAHIAS, '9-6b': BAHIAB, '9-6c': BAHIAC, '9-6d': BAHIAD, '9-6e': BAHIAE, '9-5': RIOS, '9-4': DATAS, '9-4b': DATAB, '9-4c': DATAC, '9-4d': DATAD, '9-4e': DATAE, '9-3': GALZAS, '9-2': AIRRAIDS, '9-1': RALLIES, '8-5': PURSUIT, '8-1b': RETURNS, '8-1c': WORKS, '8-1d': PRISONS, '8-1e': BELOWS, '8-4': DEPOTS, '8-3': INCAS, '8-2': CUSCOS, '8-1': MANORS, '7-12': CARRIER, '7-9a': SNOWS, '7-9b': REDFORT, '7-9c': TRAPPED, '7-9d': AEGIS, '7-8': SEABED, '7-7': SUBWAY, '7-6': FERRY, '7-5': BEACH, '7-4': VAULT, '7-3': FLOTILLA, '7-2': CONVOY, '7-1': PLATFORM, '6-7': CONFERENCE, '6-6': CAVE, '6-5': RAVINE, '6-4': VILLAGE, '6-3a': CAMP63, '6-3b': DEN, '6-3c': DEPTH, '6-2': CHASE, '6-1': CRASHED, '5-5a': ROOFS, '5-5b': HALLWAY, '5-4': BASE5S, '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
 
   // 画面の縦の限り（主記憶 $012C・$012E。実。romtools/scratch/verify/ghview.py：20 の面の全部）：左上は、上は 3、下は地図の高さ（256 の倍数）− 259 まで。上の限りの違う面は、面の係の欄 roof
   const RIM = 3;
@@ -1941,7 +1969,7 @@ const GH = (function () {
     w.sight = e => { const x = s.mx(e.x) - s.camL, y = s.my(e.y) - s.camT; return x >= 0 && x < VW && y >= 0 && y < VH; };   // ホーミングが追うのは、画面の中の敵だけ（$C1:C447）
     return s; }
   function start(w) { const s = w.st; s.f = 0; STAGE[s.name].first(w, s); }
-  const cam = w => { const s = w.st, m = w.m; CV.follow(s, m, [s.mx(m.x), s.my(A.origY(m))], s.auto ? { ...CV.EYE.g, x: null } : CV.EYE.g); };
+  const cam = w => { const s = w.st, m = w.m; CV.follow(s, m, [s.mx(m.x), s.my(A.origY(m))], s.auto || s.cruise ? { ...CV.EYE.g, x: null } : CV.EYE.g); };
   const RUN = CV.runner(A, 'g', { start: 71, pace: 3.3 });   // 勝手に進む画面（面 4-5 の出口。どちらも測）
   // ダッシュの体当たり（$C1:A8A1）：自機が from px／f 以上で敵の機体に近づいてぶつかると、はね返る。原作の「小さい相手は飛び、自機は止まる」「大きい相手（縦 tall px 以上）では自機がはね返り、傷 dmg を受ける」（$C1:A931。段ごとに 2 倍。段 2 の自機を盾の機体に 5 回当てて、どれも 32〔測〕）のうち、速さは重さの比から出る
   const SLAM = { from: 1.5, tall: 34, dmg: 8 };
