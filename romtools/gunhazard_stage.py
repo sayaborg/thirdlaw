@@ -31,7 +31,8 @@
   python3 romtools/gunhazard_stage.py base    → 面 5-4：ghgun2.png（色違いの砲台）。先に romtools/scratch/verify/ghbase.py
   python3 romtools/gunhazard_stage.py capital → 面 5-8：ghbru.png（殴る機体）と、アーク・ジェノス・フェルダー・ルークの顔。先に romtools/scratch/verify/ghcap.py
   python3 romtools/gunhazard_stage.py palace  → 面 5-7：ghgrd.png（官邸の守備隊の機体）・ghfake.png（偽の大統領）・ghfel.png（フェルダー）・ghsol.png（官邸の兵）と、その顔。先に romtools/scratch/verify/ghpal.py
-  python3 romtools/gunhazard_stage.py crash B2AA・B056・face、続けて slug → 面 6-1：ghchf.png（隊長機）・ghjun.png（迷彩の機体）・隊長の顔・ghslug.png（大砲の弾）。先に romtools/scratch/verify/ghcrash.py
+  python3 romtools/gunhazard_stage.py crash B2AA・B056・face、続けて slug → 面 6-1：ghchf.png（隊長機）・ghjun.png（迷彩の機体）・隊長の顔・ghslug.png（大砲の弾）
+  python3 romtools/gunhazard_stage.py wood     → 面 6-2：ghbom.png（自爆する機体）と、副首相・パイロットの顔。先に romtools/scratch/verify/ghcrash.py
   python3 romtools/gunhazard_stage.py command → 面 5-5：ghslp.png・ghslh.png（スレイプニルと、その頭）・ghcol.png（機体を降りたアーク）。先に romtools/scratch/verify/ghcommand.py
 このあと tools/add_gunhazard_art.py と tools/add_faces_art.py が art.json に入れる。
 物の枠は $0E00 から 0x40 おき（+16 横・+1A 縦、画面の px）。絵の置き場は VRAM の $C000（バイト）。"""
@@ -1192,4 +1193,15 @@ def slug():
         t = p.talk(); p.step(t if t is not None else ['LEFT'])
 
 
-if __name__ == '__main__': {'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+def wood():
+    """面 6-2：ヘリが放す、近づいて自爆する機体（ghbom.png）と、副首相・パイロットの顔。先に ghwood.py を終わりまで"""
+    P = np.load('/tmp/ghwood_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{n}.png')) for n, i in {'keel': 2, 'pilot': 9}.items()]
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play
+    p = Play('/tmp/ghwood_4.st', 'ghwood_art'); p.save = lambda *a: None; q = poses(p, '/tmp/ghwood_4.st', 0xBBBD, 24, 3000, keys=lambda f: ['RIGHT'] if f // 160 % 2 else ['LEFT'], own=True, hp=60)
+    print('無い', [hex(i) for i in WALKBOMB if i not in q]); paper([q[i] for i in WALKBOMB if i in q], 'ghbom')
+
+
+WALKBOMB = [0x9DAF, 0x9DBF, 0x9DCF, 0x9DDF, 0x9DEF, 0x9DFF, 0x9E0F, 0x9E1F, 0x9E2F, 0x9E3F, 0x9E4F, 0x9E8F, 0x9E9F]   # 自爆する機体：歩く 8 枚、座りこむ 1 枚と震える 2 枚、落ちる 2 枚
+
+
+if __name__ == '__main__': {'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
