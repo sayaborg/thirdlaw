@@ -6,12 +6,12 @@
 // 原作の文の表は作品ごと（ヴァルケン VKTEXT・レイノス LYTEXT・ガンハザード GHTEXT。tools/build.py が原作の絵の版にだけ入れる）。頁の取り出し方は作品の表 BOOKS の 1 行。
 const TALK = (function () {
   const node = typeof module !== 'undefined' && module.exports;
-  // 作品ごとの文の表と、番地 1 つから頁の並び［{ text 文, who 話し手 }］を取り出す決まり。between：任務の前（before）と後（after）の会話の番地。面の外で話す作品だけにある（レイノスの文は〔…〕の制御の印を取り除く）
+  // 作品ごとの文の表と、番地 1 つから頁の並び［{ text 文, who 話し手 }］を取り出す決まり。between：任務か面の前（before）と後（after）の会話の番地。面の外で話す作品だけにある（レイノスの文は〔…〕の制御の印を取り除く）
   const BOOKS = {
     v: { table: () => (typeof VKTEXT !== 'undefined' && VKTEXT) || null, pages: (T, id) => (T[id] || []).map(q => ({ text: q.text, who: q.face && 'v_' + q.face })),
          lists: sc => (typeof VKDLG !== 'undefined' && VKDLG ? VKDLG.filter(L => L.scene === sc).map(L => [L.var, L.pairs]) : []) },   // 場面ごとの会話の表（assets/original/romdata/valken/dlg_lists.json）
     l: { table: () => (typeof LYTEXT !== 'undefined' && LYTEXT) || null, pages: (T, id) => (T[id] || []).filter(q => !q.equip /* 装備を選ぶ窓を開くページ。試作は面の途中で装備を選ばない */).map(q => ({ text: q.text.replace(/〔[^〕]*〕/g, ''), who: 'l_' + q.speaker })) },
-    g: { table: () => (typeof GHTEXT !== 'undefined' && GHTEXT) || null, pages: (T, id) => (T[id] || []).map(q => ({ text: q.text, who: 'g_' + q.who })), between: (id, side) => id + ':' + side },   // id は「面:会話の名前」か「任務:before・after」（romtools/gunhazard_between.py）
+    g: { table: () => (typeof GHTEXT !== 'undefined' && GHTEXT) || null, pages: (T, id) => (T[id] || []).map(q => ({ text: q.text, who: 'g_' + q.who })), between: (id, side) => id + ':' + side },   // id は「面:会話の名前」か「任務か面:before・after」（romtools/gunhazard_between.py）
     l2: { table: () => (typeof L2TALKS !== 'undefined' && L2TALKS) || null, pages: (T, id) => { const [k, n] = id.split(':'), m = k.split('.')[0]; return ((T[k] || {})[n] || T[m][n] || []).map(q => ({ text: q.text, who: 'l2_' + m + '_' + q.face, sec: q.f && q.f / 60 })); } },   // id は「組:会話の番号」。組は「任務」か「任務.区域か試合の番号」で、その組に無い会話は任務の組から引く（romtools/leynos2_faces.py の PARTS）。ボタンを待たない頁は、原作の長さ sec を持つ
   };
   // 会話の出方と音（作品ごと。プ＋実：romtools/scratch/verify/vtalksnd.py・lytalksnd.py・l2talksnd.py。試作 463）：

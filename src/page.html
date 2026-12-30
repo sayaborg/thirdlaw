@@ -311,7 +311,9 @@ const ART = /*ART*/;
   function filmPlay(name, done) { if (!hasFilm(name)) { done(); return; } filmDone = done; bgmStop(); bgmKey = null; const v = $('filmV'); v.src = 'movie/' + name + '.mp4'; v.volume = VOL; $('film').className = 'on'; $('filmX').focus(); v.play().catch(filmEnd); }
   $('filmV').addEventListener('ended', filmEnd); $('filmV').addEventListener('error', filmEnd); $('filmX').addEventListener('click', filmEnd);
   const title = q => GAMES[q.game].name + ' ' + q.name;
-  function advance(n) { if (n === GM.FIN) { finish(); return; } if (mission && !mission.st.includes(n)) { missionClear(); return; } GM.leave(w); GM.carry.clock += ORDER.GAP[n] || 0; goStage(n); }   // ミッションの外の面へ進むときは、クリアとして止める
+  function advance(n) { if (n === GM.FIN) { finish(); return; } if (mission && !mission.st.includes(n)) { missionClear(); return; }   // ミッションの外の面へ進むときは、クリアとして止める
+    const go = () => { GM.leave(w); GM.carry.clock += ORDER.GAP[n] || 0; goStage(n); }, log = told ? logOf({ game: mission.game, id: n.split(':')[1] }, 'before') : [];   // 「物語」では、任務の途中で場所と時間が移る時の会話も読む
+    if (!log.length) { go(); return; } openMenu(); read(title(mission), log, () => { go(); closeMenu(); }); }
   function finish() { filmPlay(STAGES[stage].film(w), () => { if (mission) missionClear(); else { goStage(stage); openMenu(); } }); }   // 作品の最後は、結末の動画を流してから。これも、そのミッションのクリア。面を選んで遊んでいる時は、始めの画面を開く
   function startMission(id, after) { told = after || null; mission = MISSIONS.find(q => q.id === id) || null; missionMsg = tallyMsg = ''; for (const k in arrive) delete arrive[k]; GM.carry.clock = 0; if (mission) goStage(mission.st[0]); }
   // 再開点：ミッションの作品の決まり（GAMES の restart。機体の作品ではない。ミッションの決まり 3.2）。ミッションの外（面を選んで遊ぶ）は今の面
@@ -333,7 +335,7 @@ const ART = /*ART*/;
   function readPut() { const p = reading.P[reading.i], L = $('readL'); $('readP').hidden = !!p.log; L.hidden = !p.log; $('readP').textContent = p.log ? '' : p; L.textContent = ''; let row = null;
     for (const q of p.log || []) { const [, name, t] = /^(?:([^：]{1,14})：)?([^]*)$/.exec(q.text); if (name || !row) { const d = mk('div', L), im = IMG['face_' + q.who]; if (im && im.width) { const c = mk('canvas', d, { width: im.width, height: im.height }); c.getContext('2d').drawImage(im, 0, 0); } mk('b', d, { textContent: name || '' }); row = mk('span', d); } row.textContent += (row.textContent ? '\n' : '') + t; }
     L.scrollTop = 0; }
-  const logOf = (m, side) => { const log = TALK.between(m.game, m.id, side); return log.length ? [{ log }] : []; };   // 任務の前後の会話（通信の記録）。無い任務では空
+  const logOf = (m, side) => { const log = TALK.between(m.game, m.id, side); return log.length ? [{ log }] : []; };   // 任務か面の前後の会話（通信の記録）。無ければ空
   function readNext(skip) { const r = reading; if (!r) return; if (!skip && ++r.i < r.P.length) { readPut(); return; } reading = null; $('read').className = ''; r.done(); }
   $('readN').addEventListener('click', () => readNext()); $('readX').addEventListener('click', () => readNext(true));
   // ── 任務の前の命令（src/order.js）── 図と項目を 1 画面に出し、「出撃」で go へ、「戻る」で選ぶ画面へ。命令の無い任務は、すぐ go へ
