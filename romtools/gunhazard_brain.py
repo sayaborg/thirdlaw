@@ -95,6 +95,16 @@ def gaps(d):
     return {0x736B: lambda: [rec(10), 0], 0x7399: lambda: [v & 255, 0], 0x73A2: lambda: [0, rec(11)], 0x73B0: lambda: [0, v >> 8], 0x73B9: lambda: [rec(10), rec(11)], 0x73D0: lambda: [v & 255, v >> 8], 0x7447: lambda: [58, 0]}.get(how, lambda: [0, 0])()
 
 
+
+def aims(d):
+    """撃てる角度：武器の記録（定義の ＋38。バンク C7）の頭の語が、バンク C2 の [砲の向きの下限, 上限 + 1]・[境, 角] × n（境 $C0 まで。角は 1 周 256、0 が真上、$40 が水平）を指す。
+    ＋4 の語は、同じ順の、弾の出る所 [前, 下] px（砲の付け根から）。返す [下限, 上限, [境, 水平から上への角, 前, 上] …]。記録を使わない敵は None"""
+    if at(0x20000 + d + 0x2C) not in (0x736B, 0x73B9): return None
+    rec = 0x70000 + at(0x20000 + d + 0x38); a, m = 0x20000 + at(rec), 0x20000 + at(rec + 4); s = lambda a: (at(a) ^ 0x8000) - 0x8000; out = [ROM[a], ROM[a + 1] - 1]
+    while len(out) < 3 or out[-1][0] < 0xC0: a += 2; out.append([ROM[a], 0x40 - ROM[a + 1], s(m), -s(m + 2)]); m += 4
+    return out
+
+
 def boxes(d):
     """当たる箱（定義の ＋18）：[左, 幅, 上の端, 高さ, 札] が 9 バイトずつ。頭の 1 バイトが奇数なら、残りの 7 bit が箱の数。物の位置から。左を向くと左右が逆（C1:01E4〜0546）"""
     b = 0x20000 + at(0x20000 + d + 0x18); n = ROM[b] >> 1 if ROM[b] & 1 else 1; s = lambda a: (at(a) ^ 0x8000) - 0x8000
@@ -107,7 +117,7 @@ END = {0xD206: 'ghkill', 0xD20B: 'ghkill', 0xD26A: 'ghpops'}   # 倒れた時の
 def body(d):
     """速さの表は、坂の番号ごと（0 宙・1 平地・2〜6 坂）の限り 1/256 px／f。7 つずつ、並の動きと速い動き"""
     t = at(0x20000 + d + 0x32); sp = [at(0x20000 + t + 2 * i) for i in range(14)]
-    return {'walk': sp[:7], 'dash': sp[7:], 'acc': at(0x20000 + d + 0x30), 'up': (0x10000 - at(0x20000 + d + 0x34)) & 0xFFFF, 'gap': gaps(d), 'hp': T.hp(d), 'xp': at(0x20000 + d + 0x0C), 'end': END.get(at(0x20000 + d + 0x1C), ''),
+    return {'walk': sp[:7], 'dash': sp[7:], 'acc': at(0x20000 + d + 0x30), 'up': (0x10000 - at(0x20000 + d + 0x34)) & 0xFFFF, 'gap': gaps(d), **({'aim': aims(d)} if aims(d) else {}), 'hp': T.hp(d), 'xp': at(0x20000 + d + 0x0C), 'end': END.get(at(0x20000 + d + 0x1C), ''),
             'tall': at(0x20000 + at(0x20000 + d + 0x0A) + 2), 'slam': int(not at(0x20000 + d + 4) & 0x307), 'jolt': at(0x20000 + d + 4) >> 3 & 1, 'box': boxes(d)}
 
 
@@ -154,7 +164,7 @@ def data():
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'original', 'gunhazardbrain.js'); line = lambda o: '{\n' + ',\n'.join(f'    {json.dumps(k)}: {json.dumps(v)}' for k, v in o.items()) + ' }'
     with open(out, 'w') as f:
         f.write('// ガンハザードの敵の湧き方・置き場・行動の脚本・速さの表（ROM の表。romtools/gunhazard_brain.py data が書く。手で直さない）。動かすのは src/brain.js。\n'
-                '//  foes：敵の定義の番地ごとに、速さの限り walk・dash（1/256 px／f。[宙, 平地, 坂…]）、加速 acc（1/65536 px／f²）、跳ぶ速さ up（1/256 px／f）、武器の間 gap [主, 副] f、耐久 hp、倒した時の点 xp、倒れた時の爆発の組 end、\n'
+                '//  foes：敵の定義の番地ごとに、速さの限り walk・dash（1/256 px／f。[宙, 平地, 坂…]）、加速 acc（1/65536 px／f²）、跳ぶ速さ up（1/256 px／f）、武器の間 gap [主, 副] f、撃てる角度 aim [砲の向きの下限, 上限, [境, 水平から上への角, 弾の出る所の前, 上] …]（1 周 256。境と下限・上限は真上が 0）、耐久 hp、倒した時の点 xp、倒れた時の爆発の組 end、\n'
                 '//   地形に当たる縦の長さ tall px、ダッシュの自機とぶつかるか slam（C1:A8BF）、パラライザーで止まるか jolt（C4:3442）、弾の当たる箱 box［左, 幅, 上の端, 高さ］（物の位置から px）\n'
                 '//  scripts：[初めの態, 条件, 態]。命令は [名前, 引数…]。waves：面ごとに [強さ, 範囲, 倒す点の合計]。範囲は [[左, 右, 上, 下（画面の左上がこの中の時）, 同時に居る数, 間, [[定義, 出る側（0 左・1 右・2 上・3 下）, 脚本, 重み, 強さの段]…]]…]。posts：[横, 縦, 定義, 脚本, 強さの段]。boxes：箱と中身 [横, 縦, 何（0 修理キット・1 品・2 特殊武器の弾・3 武器・4 部品・5 特殊武器・6 お金。C0:6BB9）, 番号か量]。traps：しかけた物 [横, 縦, 定義, 付いた面（3 床・4 天井・5 左の壁・6 右の壁）, 値]\n'
                 f"const GHBRAIN = {{\n  foes: {line(foes)},\n  scripts: {line(scripts)},\n  waves: {line(waves)},\n  posts: {line(posts)},\n  boxes: {line(boxes_)},\n  traps: {line(traps)} }};\nif (typeof module !== 'undefined') module.exports = {{ GHBRAIN }};\n")
