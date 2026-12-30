@@ -10,18 +10,19 @@ const BRAIN = (function () {
   const go = (b, at) => { b.at = at; b.i = 0; b.f = 0; return HERE; };
   const swap = (b, id) => { b.id = id; b.back = null; Object.assign(b, first(id)); return HERE; };
   const head = (b, o, x) => { b.dir = x < o.x ? -1 : 1; return Math.abs(x - o.x); };
-  const land = o => !o.air, mark = (b, v, on) => { if (v & 0x200) b.auto[0] = on; if (v & 0x100) b.auto[1] = on; };
+  const land = o => !o.air && !(o.sea !== null && o.self.br.burn), mark = (b, v, on) => { if (v & 0x200) b.auto[0] = on; if (v & 0x100) b.auto[1] = on; };
   // 体の様子 o（gunhazard.js の body）：x・y 画面の px（x は今の速さから止まる所、at は今いる所。行き先と比べるのは x、離れすぎ・画面の外を見るのは at。y は足もと。sy は物の位置）、tx・ty・tface 相手の所と向き、air 宙、vy 上へ正、wall 行く向きの壁、ramp その壁が急な坂（原作は歩いて登るので、跳び越える間も元の命令の時を進める。止めると、坂のたびに行き過ぎる）、thin 降りられる床の上、low 残りの耐久の割合、hurt この f に傷を受けた、order 面の段取りが引かせる、t 出てからの f、phase 面の段取りの段、dice(n) 0〜n−1
   // 探照灯で探すヘリ（読 $C4:7E54）：横 side px に地形があれば離れて昇る。灯の真下 at の列を step px ずつ steps 回下へ見て、地形があれば、その over px 上まで高さを合わせ、自機がいれば（rest f に 1 度）ロケットを呼ぶ。どちらも無ければ降りる
   const LAMP = { side: 80, at: -32, step: 16, steps: 9, over: 128, climb: 4, low: 252, push: 0x1800, rest: 120 };
   function scout(b, o) { b.go = 1; const L = LAMP, side = o.solid(-L.side, 0) ? 1 : o.solid(L.side, 0) ? -1 : 0; b.push = side * L.push; if (side) { b.level -= L.climb; return 0; }
     if (b.heat > 0) b.heat--; let way = 1; for (let k = 1; k <= L.steps; k++) { const y = k * L.step; if (o.solid(L.at, y)) { way = o.sy + y - L.over < b.level ? -1 : 1; break; } if (!b.heat && o.spot(L.at, y)) { o.strike(L.at, y); b.heat = L.rest; } }
     b.level = Math.min(L.low, b.level + way * L.climb); return 0; }
+  const DEEP = 32;   // 泳ぐ機体が、水面から下に保つ深さ px（読 $C4:7B6B）
   const SNIPE = { side: 24, at: 4, up: 64, low: 112, near: 6 };   // 読 $C1:FD13：画面の端から目標まで、横がそろったと見る幅（中にいる間は行くのをやめる）、相手より何 px 上か（横の間の半分を足す）、これより低くなる時は撃たずに次へ、撃ってよい縦の差
   const COND = {
     face: b => { b.look = 1; }, faceGo: b => { b.look = 0; }, end: () => HERE, skip: () => 0, hover(b) { b.go = 1; },   // hover：床から浮いて進む体の係（$C4:7A10）。いつも行く向きへ動く
    
-    ordered: (b, o) => o.order, wall: (b, o) => o.wall && land(o), weak: (b, o) => o.low <= 0.25, half: (b, o) => o.low <= 0.5, rage: (b, o) => o.low <= 0.5 && !b.raged && (b.raged = b.fast = 1), spent: (b, o) => o.low <= 0, hurt: (b, o) => o.hurt, hurtBeat: (b, o) => o.hurt && o.t & 256,
+    ordered: (b, o) => o.order, wall: (b, o) => o.wall && land(o), block: (b, o) => o.wall, weak: (b, o) => o.low <= 0.25, half: (b, o) => o.low <= 0.5, rage: (b, o) => o.low <= 0.5 && !b.raged && (b.raged = b.fast = 1), spent: (b, o) => o.low <= 0, hurt: (b, o) => o.hurt, hurtBeat: (b, o) => o.hurt && o.t & 256,
     closer: (b, o, n) => Math.abs(o.tx - o.x) < n,
     strayed: (b, o, n) => b.home !== null && Math.abs(b.home - o.cam - o.at) >= n && (b.dir = b.home - o.cam < o.at ? -1 : 1),   // 離れすぎた時だけ、置き場の方へ向く（読 $C4:7BAE）
     offscreen(b, o, n) { const m = s16(n); if (o.at > -24 - m && o.at < 280 + m) return 0; b.dir = o.at < 128 ? 1 : -1; return 1; },
@@ -33,6 +34,8 @@ const BRAIN = (function () {
     scout, drift(b, o, n) { if (!(o.t & 63)) b.level = (n - 192 + o.dice(16)) * 4; },   // 浮く高さを、64 f ごとに n から 60 px の幅のどこかへ替える（読 $C4:77FF）
     behind: (b, o) => !(o.t & 63) && Math.abs(o.tx - o.at) >= 24 && (o.tx < o.at ? -1 : 1) !== o.face,   // 64 f ごとに見て、相手が背の側へ 24 px より離れている（読 $C4:7984）
     behindFoot: (b, o) => land(o) && COND.behind(b, o),   // 同じ事を、立っているか歩いている間だけ見る（$C4:7990）
+    // 水の中の機体（読 $C4:7B32・7B48）。dry：水の外か、相手が水面より上なら成り立つ。水の中では泳ぎ（浮いて level の高さを保つ）、水面から DEEP px より上へは出ない
+    wet: (b, o) => o.sea !== null, dry(b, o) { b.burn = o.sea === null ? 0 : 1; if (o.sea === null || o.sea >= o.tmid) return 1; b.level = Math.max(b.level, o.sea + DEEP); return 0; },
     script: (b, o, id) => swap(b, id), goto: (b, o, at) => go(b, at),
     call(b, o, at) { b.back = { id: b.id, at: b.at, i: b.i, f: b.f, till: b.till, run: o.ramp }; b.id = null; return go(b, at); } };
   const fall = (b, o) => { if (b.down) { if (land(o) && b.f < 30) return STAY; b.down = 0; return HERE; } if (o.thin && o.y - o.ty < -10) { b.down = 1; return STAY; } };   // 足場から下の相手の方へ降りる。HERE：降りた
@@ -61,6 +64,7 @@ const BRAIN = (function () {
     levelFoe(b, o) { b.level = o.tmid; }, about(b, o) { o.about(); }, die(b, o) { o.die(); return STAY; },   // 相手と同じ高さへ・振り向く姿（定義の ＋22）を始める・耐久を 0 にする（読 $C1:EEE4・F7ED・F6C2）
     levelAny(b, o) { b.level = (198 + o.dice(48)) * 4 - 768; }, levelHere(b, o) { b.level = o.mid; }, levelBy(b, o, n) { b.level = o.tmid + s16(n); },   // 今の高さ・相手の高さから n px 下に保つ（読 $C1:EEFB・EED4）
     task: (b, o, id, pic) => { if (o.task(id, pic, b.f)) return STAY; if (id === 'C812') b.go = 1; return 0; },   // 立って撃つ・殴る係 C812 が終わると、止まる旗も消えて歩きへ戻る（測：$34 が 9100 → 8486 → 1100）。 係を替える（読 $C1:F915）：殴る・蹴り下ろすなど、脚本の外の 1 つの動き。体の側（gunhazard.js の MOVES）が、終わるまで真を返す
+    ifWet(b, o, at) { if (o.sea !== null) return go(b, at); },   // 水の中なら行く（読 $C1:F099）
     burn(b) { b.burn = 1; }, fly(b) { b.burn = 2; b.go = 1; }, coast(b) { b.burn = 0; },   // 噴射で level の高さを保つ。burn：宙にいる間だけ、fly：床からも飛び立つ
     flag(b, o, v) { if (v & 16) b.fast = 1; if (v & 256) b.hold = 1; }, unflag(b, o, v) { if (v & 16) b.fast = 0; if (v & 256) b.hold = 0; }, put(b, o, field, v) { if (field === 0x36) b.aim = v; },   // 欄 $36：砲の向き aim（1 周が 0x10000）。旗 0100（hold）の間は、相手を追って回さない
     brace(b) { b.brace = 1; b.go = 0; },   // 座りこむ（読 $C1:F889）。脚本は待たずに進む。姿は体の側が見る
