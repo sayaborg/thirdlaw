@@ -46,6 +46,7 @@
   #bMenu { top:6px; } #bPause { top:46px; }
   #bMenu, #bPause { position:absolute; left:6px; font:600 13px/1 ui-monospace,Menlo,Consolas,monospace; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(20,24,28,.7); color:var(--ink); }
   #menu { position:fixed; inset:0; z-index:10; overflow:auto; background:var(--bg); padding:20px 16px 0; }
+  #done { position:fixed; inset:0; z-index:11; width:100vw; height:100vh; object-fit:contain; background:#000; display:none; }
   #film { position:fixed; inset:0; z-index:11; display:none; background:#000; }
   #film.on { display:flex; align-items:center; justify-content:center; animation:filmIn 1s; }   /* 原作と同じく、約 60 f で暗くなってから始まる */
   @keyframes filmIn { from { opacity:0; } }
@@ -132,6 +133,7 @@
 <main>
   <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 /*VER*/ ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div><div id="gauge"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
+  <canvas id="done" width="1024" height="896"></canvas>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
     <h1>重装機兵 THIRD LAW</h1>
@@ -304,7 +306,22 @@ const ART = /*ART*/;
   // クリア：目標の一部が未達（ヴァルケンのステージ3・5 の「進む失敗」）なら ✓、全部果たせば ★（ミッションの決まり 3.1）。次のミッションは N キー（3.5）
   function missionClear() { const miss = mission.st.filter(n => STAGES[n].goal() === false), all = !miss.length;
     cleared.add(mission.id); if (all) cleared.add(mission.id + '+'); save('cleared', [...cleared]); facts[mission.id] = GM.facts(w); save('facts', facts);
-    const nx = MISSIONS[MISSIONS.indexOf(mission) + 1]; missionMsg = 'MISSION CLEAR　' + title(mission) + (all ? '' : '（目標の一部が未達）'); const T = GAMES[mission.game].tally; if (T) { const q = T(w); tallyMsg = tallyText(q); doneOf = mission.game; if (q.rank && !(ranks[mission.id] <= q.rank)) { ranks[mission.id] = q.rank; save('ranks', ranks); } } const was = mission, go = told; mission = told = null; if (go) go(was, all); else openMenu(nx); }   // 次のミッションを選んだ形で、選ぶ画面を開く。物語の中の任務なら、記録を読んで次の段へ（下の told）
+    const nx = MISSIONS[MISSIONS.indexOf(mission) + 1]; missionMsg = 'MISSION CLEAR　' + title(mission) + (all ? '' : '（目標の一部が未達）'); const T = GAMES[mission.game].tally; if (T) { const q = T(w); tallyMsg = tallyText(q); doneOf = mission.game; if (q.rank && !(ranks[mission.id] <= q.rank)) { ranks[mission.id] = q.rank; save('ranks', ranks); } } const was = mission, go = told; mission = told = null; donePlay(was.game, () => { if (go) go(was, all); else openMenu(nx); }); }   // 次のミッションを選んだ形で、選ぶ画面を開く。物語の中の任務なら、記録を読んで次の段へ（下の told）
+  // 任務の終わりの画面（作品の表 GAMES の欄 done。無い作品はすぐ次へ）：背景 → 字が浮かぶ → 字が暗くなり、見出しと成績（tally）の行が並ぶ。1 度押すと行まで全部出て、もう 1 度押すと次へ
+  //  DONE（f。ガンハザードの測定。romtools/gunhazard_result.py）：back 背景が明るくなる長さ、word 字の［始め, 1 段の f］、dim 字が暗くなり始め、low 暗くなる［始めの段, 終わりの段］（32 段）、title 見出し、row 行の［始め, 間］
+  const DONE = { back: 15, word: [29, 4], dim: 226, low: [20, 6], title: 240, row: [332, 64] };
+  let ending = null;   // { Q 欄 done, rows, t 経った f, had 音を鳴らした行の数, go }
+  function donePlay(game, go) { const Q = GAMES[game].done; if (!Q) { go(); return; } noKeys(); ending = { Q, rows: GAMES[game].tally(w).rows, t: 0, had: 0, go }; $('done').style.display = 'block'; }
+  const doneAll = () => DONE.row[0] + (ending.rows.length - 1) * DONE.row[1];
+  function donePress() { if (ending.t < doneAll()) { ending.t = doneAll(); ending.had = ending.rows.length - 1; return; } const go = ending.go; ending = null; doneOf = ''; $('done').style.display = 'none'; last = 0; go(); }
+  function donePut(df) { const E = ending, D = DONE, c = $('done').getContext('2d'), K = c.canvas.width / 256, back = skinOf('vx_shot_' + E.Q.pic), word = skinOf('vx_shot_' + E.Q.pic + 'word'); E.t += df; const t = E.t;
+    const lit = t < D.dim ? clamp(Math.floor((t - D.word[0]) / D.word[1]), 0, 31) : Math.max(D.low[1], D.low[0] - Math.floor(t - D.dim)), n = clamp(Math.floor((t - D.row[0]) / D.row[1]) + 1, 0, E.rows.length);
+    c.imageSmoothingEnabled = false; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = '#000'; c.fillRect(0, 0, c.canvas.width, c.canvas.height); const pic = (im, a) => { if (im && im.width) { c.globalAlpha = a; c.drawImage(im, 0, 0, c.canvas.width, c.canvas.height); } };
+    pic(back, clamp(t / D.back, 0, 1)); c.globalCompositeOperation = 'lighter'; pic(word, lit / 31); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+    c.font = `600 ${12 * K}px "Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif`; c.fillStyle = '#fff'; c.textBaseline = 'top'; const put = (s, x, y, al) => { c.textAlign = al; c.fillText(s, x * K, y * K); };
+    if (t >= D.title) put(E.Q.title, 128, 30, 'center'); E.rows.slice(0, n).forEach(([a, b], i) => { put(a, 32, 62 + i * 24, 'left'); put(b, 224, 62 + i * 24, 'right'); });
+    if (n > E.had) { E.had = n; sfx('se', E.Q.se[n < E.rows.length ? 0 : 1]); } if (t >= doneAll() + D.row[1] && Math.floor(t / 32) % 2 === 0) put('▼', 128, 196, 'center'); }
+  $('done').addEventListener('click', donePress);   // 押し始めで閉じると、下の選ぶ画面のボタンまで押される
   // 動画（結末は面の表の欄 film、始まりは作品の表 GAMES の欄 film の名前。tools/build.py が dist/movie/ に置き、FILMS に名前を入れる）。流れている間はゲームも曲も止まり、終わるか「飛ばす」で done へ。動画が無い版・流せない時は、すぐ done
   const hasFilm = name => typeof FILMS !== 'undefined' && FILMS.includes(name);
   let filmDone = null; function filmEnd() { const f = filmDone; if (!f) return; filmDone = null; $('film').className = ''; $('filmV').pause(); last = 0; f(); }
@@ -463,6 +480,7 @@ const ART = /*ART*/;
   cv.tabIndex = 0;
   const GAME = ['KeyA', 'KeyD', 'KeyS', 'KeyW', 'KeyE', 'Space', 'ShiftLeft', 'ShiftRight', 'ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'];
   addEventListener('keydown', e => {
+    if (ending) { if (['Enter', 'Space', 'Escape'].includes(e.code) && !e.repeat) { e.preventDefault(); donePress(); } return; }
     if (filmDone) { if (e.code === 'Escape') { e.preventDefault(); filmEnd(); } return; }   // Enter・Space は「飛ばす」ボタンが受ける
     if (ordering) { if (e.code === 'Escape') orderEnd(false); else if (e.code === 'Enter' && e.target !== $('orderGo') && e.target !== $('orderX')) orderEnd(true); return; }
     if (reading) { if (e.code === 'Escape') readNext(true); else if (e.code === 'Enter' && e.target !== $('readN') && e.target !== $('readX')) readNext(); return; }   // 頁を読む画面のボタンの上の Enter は、ボタンが受ける
@@ -1212,7 +1230,7 @@ const ART = /*ART*/;
   const VOL = 0.7; let bgmEl = null, bgmKey = null, bgmBy = null /* 曲を頼んだ物（GM.songReq） */, bgmCtx = null, bgmSrc = null, bgmGain = null; const bgmBuf = {};
   function bgmStop() { if (bgmEl) { bgmEl.pause(); bgmEl = null; } if (bgmSrc) { try { bgmSrc.stop(); } catch (e) {} bgmSrc = null; } }
   function bgmTick() { if (typeof BGMLIST === 'undefined' || !BGMLIST || typeof Audio === 'undefined') return;
-    const { key, by } = menuOn ? GM.menuSong(doneOf || menuSel.game, doneOf) : GM.songReq(stage, w), v = VOL * GM.songVol(key) * (menuOn ? 1 : GM.loud(w) * hush);   // 今鳴らす曲は、ミッション選択の間は作品の表（成績が出てから画面に触れるまでは成績の曲、あとは選んでいる作品の、面の前の曲）、ほかは面の表と面の状態から
+    const { key, by } = menuOn || ending ? GM.menuSong(doneOf || menuSel.game, doneOf) : GM.songReq(stage, w), v = VOL * GM.songVol(key) * (menuOn || ending ? 1 : GM.loud(w) * hush);   // 今鳴らす曲は、ミッション選択の間は作品の表（成績が出てから画面に触れるまでは成績の曲、あとは選んでいる作品の、面の前の曲）、ほかは面の表と面の状態から
     if (bgmEl) bgmEl.volume = v; if (bgmGain) bgmGain.gain.value = v;
     if (key === bgmKey && (!by || by === bgmBy)) return; bgmKey = key; bgmBy = by; bgmStop(); if (!key || !BGMLIST.includes(key)) return;
     const lp = typeof BGMLOOP !== 'undefined' && BGMLOOP && BGMLOOP[key], AC = window.AudioContext || window.webkitAudioContext;
@@ -1245,7 +1263,7 @@ const ART = /*ART*/;
   const evSe = e => !Array.isArray(e) ? sfx(e) : e[0] === 'se' ? sfx('se', e[1]) : e[0] === 'boom' ? sfx('boom', e[6]) : sfx(e[0], undefined, e[0] === 'land' ? e[1] : 0);
   // 鳴り続ける音（レーザー・ローラー）：sim.js の humsOf が返す番号の音を、それぞれ止まるまで繰り返す（1 秒の周期の音。se_cut.py の ~）
   const HUM_LOOP = [0.1, 1.1]; const humSrc = {};
-  function humTick() { const on = !menuOn && !filmDone && !rest && !w.st?.lost ? humsOf(w).map(n => GM.seOf(w.game, n).join(':')) : [];   // 作品が替わると同じ番号でも別の音なので、作品の名前も付けて覚える
+  function humTick() { const on = !menuOn && !ending && !filmDone && !rest && !w.st?.lost ? humsOf(w).map(n => GM.seOf(w.game, n).join(':')) : [];   // 作品が替わると同じ番号でも別の音なので、作品の名前も付けて覚える
     for (const k in humSrc) if (!on.includes(k)) { humSrc[k].stop(); delete humSrc[k]; }
     for (const k of on) if (!humSrc[k]) { const buf = seGet(k); if (buf) humSrc[k] = sePlay(buf, HUM_LOOP); } }
   // 一時停止の画面：文字と小さい地図（右上。広さは地図で変わり、右の端は動かない。単位は原作の画面の px）。今の画面の四角と目標の印は、原作では 4 f おきに入れかわる。ちらつかせずに両方を出す【案】
@@ -1263,9 +1281,10 @@ const ART = /*ART*/;
     const dtR = Math.min(0.05, (t - last) / 1000); last = t;
     humTick();
     sePrep(menuOn ? menuSel.game : w.game); if (!menuOn) sePrep(kitOf(w.m).game || w.game);   // 自機の武器の作品の音も
-    if (menuOn && bgmCtx && !filmDone) bgmTick();   // 音の口は、始めに押した時に開く（ブラウザの決まり）
-    if (!menuOn && !filmDone) { const R = REST[w.game] || REST.l, k = R.fade ? dtR * 60 / R.fade * (1 - R.to) : 1; hush = rest ? Math.max(R.to, hush - k) : Math.min(1, hush + k); bgmTick(); if (rest) rest.t += dtR * 60; }
-    if (!menuOn && !filmDone && !rest) {
+    if (ending) donePut(dtR * 60);
+    if ((menuOn || ending) && bgmCtx && !filmDone) bgmTick();   // 音の口は、始めに押した時に開く（ブラウザの決まり）
+    if (!menuOn && !ending && !filmDone) { const R = REST[w.game] || REST.l, k = R.fade ? dtR * 60 / R.fade * (1 - R.to) : 1; hush = rest ? Math.max(R.to, hush - k) : Math.min(1, hush + k); bgmTick(); if (rest) rest.t += dtR * 60; }
+    if (!menuOn && !ending && !filmDone && !rest) {
       acc += dtR * (slow ? 0.25 : 1) * GM.pace(w); let n = 0;
       // 無敵（試験用）：傷を受けない。弾と敵は当たらない。ステージ2 では地形と岩もすり抜け、画面の外へ出たら中へ戻す
       while (acc >= DT && n < 16) { w.ghost = god; GM.tick(w, input()); edge.jump = edge.hit = edge.cannon = edge.lock = edge.ride = edge.talk = false; events(); acc -= DT; n++; }
