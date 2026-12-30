@@ -696,7 +696,7 @@ const ART = /*ART*/;
         for (let y = at(go(T, ky, b) + y0, im.height); y < y2; y += im.height) for (let x = at(go(L, kx, a) + x0 + auto, wide); x < VW; x += wide) if (y + im.height > y1) g.drawImage(im, 0, 0, wide, im.height, x * Z, y * Z, wide * Z, im.height * Z);
         g.restore(); });
       return true; }
-  const backdrop = (L, T) => { const d = w.st.d || {}; R(0, 0, VW, VH, '#000'); grainsPut(0); if (!plane('far', L, T) && d.sky) SKY[d.sky](L, T); grainsPut(1); };   // 地形の奥：景色の絵、無ければ仮の空、それも無ければ黒（ヴァルケンの場面 17。絵の透明な所も黒）
+  const backdrop = (L, T) => { const d = w.st.d || {}; R(0, 0, VW, VH, '#000'); grainsPut(0); if (!plane('far', L, T) && d.sky) SKY[d.sky](L, T); const haze = w.st.haze && IMG['vx_shot_' + w.st.haze]; if (haze) { g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(haze, 0, 0, cv.width, cv.height); g.restore(); } grainsPut(1); };   // 地形の奥：景色の絵、無ければ仮の空、それも無ければ黒（ヴァルケンの場面 17。絵の透明な所も黒）。haze：奥の景色にだけ足す、画面の大きさの明るさの絵の名前（面の状態の欄。ガンハザードの面 10-2）
   // 地図の絵 1 つの道（3 作品で共通。試作 443）：画面の大きさの別の紙に、地図の px のまま put(紙, 左, 上, 右, 下, 絵の引き方) で描き、書きかわったます（field.js の patch。s.patches の順に、そのあと今だけの分 now）を
   //  抜いてから書きかえ後の絵を置き、まとめて画面へ写す。抜けたままの所は、奥の景色が見える（原作と同じ）
   //  物より手前に出る所（木・金網・岩の縁。試作 449、検証 411 章）：型紙 pri_<絵の名前> があれば、同じ put で型紙を並べ、出来上がった地図の絵を抜いて別の紙 front.cv に取っておく。物を描いたあとに frontPut で重ねる。書きかわったますは型紙からも抜く（いつも物の後ろ）
@@ -1068,8 +1068,9 @@ const ART = /*ART*/;
       if (kindOf(en).form === 'mech' && en.w) { if (MECH_ART[en.pset || en.type]) drawSuit(en); else boxPut(en); }   // 機体は物理の体から描く（種類の表の形 mech。絵を持つ機体は上の決まりで描いた）
     };
     // 物の欄 behind：地形の絵の後ろに居る物。別の紙に描き、地形の絵のある所を抜いてから重ねる（試作 451）
+    const sillPut = en => { g.save(); g.beginPath(); g.rect(0, 0, cv.width, ay(en.sill) * Z); g.clip(); lit(lookOf().foe, en.hitF, en.hitN, () => enPut(en)); g.restore(); };   // sill：床からせり上がる物。この高さ（世界の m）より下は、床に隠れて見えない
     const behindPut = en => g.drawImage(aside(() => { enPut(en); g.save(); g.globalCompositeOperation = 'destination-out'; g.drawImage(mapCv, ...mapAt); g.restore(); }), 0, 0);
-    const thingsPut = at => { for (const en of w.deco ? w.enemies.concat(w.deco) : w.enemies) if ((en.fore ? 2 : en.over ? 1 : 0) !== at) continue; else if (en.behind) behindPut(en); else if (en.see) { const p = aside(() => enPut(en)); g.save(); g.globalAlpha = en.see; g.drawImage(p, 0, 0); g.restore(); } else lit(lookOf().foe, en.hitF, en.hitN, () => enPut(en)); };   // w.deco：描くだけの飾り（弾も当たりも無い。ヴァルケン場面 10 の兵）
+    const thingsPut = at => { for (const en of w.deco ? w.enemies.concat(w.deco) : w.enemies) if ((en.fore ? 2 : en.over ? 1 : 0) !== at) continue; else if (en.behind) behindPut(en); else if (en.sill != null) sillPut(en); else if (en.see) { const p = aside(() => enPut(en)); g.save(); g.globalAlpha = en.see; g.drawImage(p, 0, 0); g.restore(); } else lit(lookOf().foe, en.hitF, en.hitN, () => enPut(en)); };   // w.deco：描くだけの飾り（弾も当たりも無い。ヴァルケン場面 10 の兵）
     // 物を描く 3 つの所：0 自機の奥（ふつう）、1 自機のすぐ手前（欄 over。場面 0 の始まりの戦艦。自機は艦の中から出て、柱と爆発は艦より手前）、2 地形の手前の絵よりさらに手前（欄 fore。原作の絵の優先が 1 つ上の物）
     // 味方の名札（物の欄 tag：名前。空の文字なら印だけ）：頭の上に、レーダーの味方と同じ色で出す。自機と似た絵の味方がいる任務で、だれが味方かを画面だけで分かるようにする
     const tagPut = en => { if (en.tag === undefined || !(en.hp > 0)) return; const m = en.w && en.w.m, x = Math.round(ax(m ? m.x : en.x)) * Z, y = Math.round(ay(m ? m.y + m.P.head : en.y + enBox(en)[3]) - 3) * Z; g.save(); g.textAlign = 'center'; g.textBaseline = 'bottom'; g.lineJoin = 'round'; g.lineWidth = 2 * Z; g.strokeStyle = '#000'; g.fillStyle = ALLY;
