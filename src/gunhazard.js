@@ -36,6 +36,7 @@ const GH = (function () {
     sak: { type: 'ghsak', pset: 'ghsak', pic: 'ghsak', cy: 28 * PX, hp: 600, ally: 1, thru: 1, hard: 1, col: '#4a9a78' },
     gen: { type: 'ghgen', pset: 'ghgen', pic: 'ghgen', cy: 27 * PX, hp: 600, ally: 1, thru: 1, col: '#c0452a' },
     grd: { type: 'ghgrd', def: 'DF36', mind: 'B82A', pset: 'ghgrd', pic: 'ghgrd', cy: 21 * PX, col: '#6a8a3a', gun: { at: [10, 7] } },
+    bru2: { type: 'ghbru', def: 'B4CE', mind: 'B634', pset: 'ghbru', pic: 'ghbru2', cy: 24 * PX, col: '#5a9a5a' }, tub2: { type: 'ghtub', def: 'B1B8', mind: 'B2EE', pset: 'ghtub', pic: 'ghtub2', cy: 26 * PX, col: '#6a88a0' },   // 色違い（面 8-4）
     bru: { type: 'ghbru', def: 'B4CE', mind: 'B634', pset: 'ghbru', pic: 'ghbru', cy: 24 * PX, col: '#8a7a4a' },
     ark: { type: 'ghlav', def: 'BB33', pset: 'gharc', pic: 'gharc', cy: 29 * PX, keep: 1, rank: 1, col: '#8a4a48', gun: { at: [8, 9], slant: Math.atan(0.5) } },
     merc: { type: 'ghgen', def: 'C202', mind: 'B73A', pset: 'ghgen', pic: 'ghgen', cy: 27 * PX, keep: 1, rank: 1, col: '#c0452a', gun: { at: [20, 0], slant: Math.atan(0.5) } },
@@ -1605,7 +1606,33 @@ const GH = (function () {
       end(w, s) { if (quiet(s)) s.clear = true; } } };
   // 爆撃：見えない高さから落とされた爆弾が、画面の上から斜めに落ちてくる
   function shell(w, s, Q) { const [a, b] = Q.over; A.foeShot(w, s.X(s.mx(w.m.x) + a + A.dice(w, b - a)), s.Y(s.camT + 2), ...Q.v, harm('burst', 2), { ...BURST, art: 'ghdrop', by: null, grav: 1, life: 8, kg: Q.kg }); }
-  const STAGE = { '8-3': INCAS, '8-2': CUSCOS, '8-1': MANORS, '7-12': CARRIER, '7-9a': SNOWS, '7-9b': REDFORT, '7-9c': TRAPPED, '7-9d': AEGIS, '7-8': SEABED, '7-7': SUBWAY, '7-6': FERRY, '7-5': BEACH, '7-4': VAULT, '7-3': FLOTILLA, '7-2': CONVOY, '7-1': PLATFORM, '6-7': CONFERENCE, '6-6': CAVE, '6-5': RAVINE, '6-4': VILLAGE, '6-3a': CAMP63, '6-3b': DEN, '6-3c': DEPTH, '6-2': CHASE, '6-1': CRASHED, '5-5a': ROOFS, '5-5b': HALLWAY, '5-4': BASE5S, '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
+  // 面 8-4（ふもとの兵器工場）：石積みを右へ進むと、地面のふたの下から輸送艦が上がって飛び去る。兵の話を聞いて見つかり、湧く敵を倒し切ると終わる。段取りは表 $C7:71E8（読・測。romtools/scratch/verify/ghdepot.py）
+  //  view：画面の左端の始まりと、艦を見る所・兵を見る所。arena：戦いの間に画面の左端が動ける範囲
+  //  lift：艦の出る所と、昇る速さ px/f・昇りをゆるめる強さ px/f²・右へ加速し始める f・その強さ・消える横
+  //  men：兵 2 人の横、suits：止まっている機体 2 つの横、run：兵が機体へ走る速さ px/f
+  const DEPOT = { view: [515, 3360, 3664], arena: [2048, 4320], lift: { at: [3392, 640], up: 0.75, ease: 1 / 222, go: 245, acc: 1 / 40, out: 3880 }, men: [3800, 3816], suits: [3863, 3895], run: 1.3 };
+  // 輸送艦：真上へ昇り、向きを変えずに右へ加速する。地面のふたの後ろに描く
+  function liftStep(w, s, e) { const Q = DEPOT.lift, t = e.age = (e.age || 0) + 1, up = Math.min(Math.max(0, t - Q.go), Q.up / Q.ease), run = Math.max(0, t - Q.go); const x = Q.at[0] + Q.acc * run * run / 2; e.x = s.X(x); e.y = s.Y(Q.at[1] - Q.up * Math.min(t, Q.go + up) + Q.ease * up * up / 2); if (x > Q.out + 218) e.hp = 0; }
+  const DEPOTS = { ph: 'road', van: null, wear: { bru: 'bru2', tub: 'tub2' },
+    first(w, s) { sight(s, DEPOT.view.slice(0, 2)); say(s, 'order', 'アルベルト：アニタたちが言っていたことは、本当だろうか？', 12); },
+    goal: { road: ['隠された工場を探す', DEPOT.view[1] + 100], base: '施設を調べる', lift: '飛び立つ艦を見る', ship: '施設を調べる', walk: ['施設の奥を調べる', DEPOT.men[0]], guards: '兵の話を聞く', found: '敵に備える', fight: '守りの部隊を退ける', end: '工場を離れる' },
+    steps: {
+      road(w, s) { if (s.camL < DEPOT.view[1] - 1 || !quiet(s)) return; sight(s, [DEPOT.view[1], DEPOT.view[1]]); say(s, 'base', 'アルベルト：なんだ、この施設は？', 16); T.act(s); s.ph = 'base'; },
+      base(w, s) { if (!quiet(s)) return; s.hauler = thing(s, 'ghlift', ...DEPOT.lift.at, { ally: 1, thru: 1, hb: [], behind: 1, face: 1, step: liftStep }); w.enemies.push(s.hauler); s.ph = 'lift'; },
+      lift(w, s) { if (s.hauler.hp > 0) return; say(s, 'ship', 'ブレンダ：あれは、コロンビアの反政府ゲリラが使っている空中艦だわ！', 14); T.act(s); s.ph = 'ship'; },
+      ship(w, s) {
+        const Q = DEPOT; if (!quiet(s)) return; sight(s, Q.view.slice(1));
+        s.suits = Q.suits.map(x => unit(s, 'bru2', x, { pad: stand, step: null, hard: 1, face: -1 })); s.men = Q.men.map((x, i) => stroll(s, 'ghsol', x, s.my(ground(s, x, 440)) - MAN.h, { step: onFoot, pace: Q.run, face: i ? -1 : 1 })); w.enemies.push(...s.suits, ...s.men); s.ph = 'walk';
+      },
+      walk(w, s) { if (s.camL < DEPOT.view[2] - 1) return; say(s, 'guards', '兵士：あいつら、ホセ様に利用されているとも知らずに……', 10); T.act(s, { look: s.men[0] }); s.ph = 'guards'; },
+      guards(w, s) { if (!quiet(s)) return; for (const e of s.men) e.face = -1; say(s, 'found', '兵士：敵が侵入したぞ、とらえろっ！', 6); T.act(s, { look: s.men[0] }); s.ph = 'found'; },
+      found(w, s) {
+        const Q = DEPOT; if (!quiet(s)) return; if (!s.ran) { s.ran = 1; s.song = { no: '09' }; s.men.forEach((e, i) => { e.to = Q.suits[i]; }); return; }
+        if (!s.men.every(e => arrived(s, e))) return; for (const e of s.men) e.hp = 0; for (const e of s.suits) rouse(s, e, 'B5A4'); sight(s, Q.arena); s.ph = 'fight';
+      },
+      fight(w, s) { if (!raided(w, s)) return; say(s, ['after', 'radio'], 'アルベルト：もう後もどりはできまい。よし、アニタの所へ行ってみよう', 24); s.ph = 'end'; },
+      end(w, s) { if (quiet(s)) s.clear = true; } } };
+  const STAGE = { '8-4': DEPOTS, '8-3': INCAS, '8-2': CUSCOS, '8-1': MANORS, '7-12': CARRIER, '7-9a': SNOWS, '7-9b': REDFORT, '7-9c': TRAPPED, '7-9d': AEGIS, '7-8': SEABED, '7-7': SUBWAY, '7-6': FERRY, '7-5': BEACH, '7-4': VAULT, '7-3': FLOTILLA, '7-2': CONVOY, '7-1': PLATFORM, '6-7': CONFERENCE, '6-6': CAVE, '6-5': RAVINE, '6-4': VILLAGE, '6-3a': CAMP63, '6-3b': DEN, '6-3c': DEPTH, '6-2': CHASE, '6-1': CRASHED, '5-5a': ROOFS, '5-5b': HALLWAY, '5-4': BASE5S, '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
 
   // 画面の縦の限り（主記憶 $012C・$012E。実。romtools/scratch/verify/ghview.py：20 の面の全部）：左上は、上は 3、下は地図の高さ（256 の倍数）− 259 まで。上の限りの違う面は、面の係の欄 roof
   const RIM = 3;
