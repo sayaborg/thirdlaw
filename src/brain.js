@@ -28,7 +28,8 @@ const BRAIN = (function () {
     low(b, o) { if (land(o)) b.sink = !(o.t & 63) && o.thin && o.ty - o.y >= 24; else b.sink = 0; return o.sy >= 208; },   // 画面の下の端に近い。ついでに、下の相手へは、すり抜け足場を降りる
     bared: (b, o) => b.broke,   // 体に付いた別の物（面 4-4 のボスの回転翼）が壊れて無い（読 $C4:7BE3）
     scout, drift(b, o, n) { if (!(o.t & 63)) b.level = (n - 192 + o.dice(16)) * 4; },   // 浮く高さを、64 f ごとに n から 60 px の幅のどこかへ替える（読 $C4:77FF）
-    behind: (b, o) => !(o.t & 63) && Math.abs(o.tx - o.at) >= 24 && (o.tx < o.at ? -1 : 1) !== o.face,   // 64 f ごとに見て、相手が背の側へ 24 px より離れている（読 $C4:7990）
+    behind: (b, o) => !(o.t & 63) && Math.abs(o.tx - o.at) >= 24 && (o.tx < o.at ? -1 : 1) !== o.face,   // 64 f ごとに見て、相手が背の側へ 24 px より離れている（読 $C4:7984）
+    behindFoot: (b, o) => land(o) && COND.behind(b, o),   // 同じ事を、立っているか歩いている間だけ見る（$C4:7990）
     script: (b, o, id) => swap(b, id), goto: (b, o, at) => go(b, at),
     call(b, o, at) { b.back = { id: b.id, at: b.at, i: b.i, f: b.f, till: b.till }; b.id = null; return go(b, at); } };
   const fall = (b, o) => { if (b.down) { if (land(o) && b.f < 30) return STAY; b.down = 0; return HERE; } if (o.thin && o.y - o.ty < -10) { b.down = 1; return STAY; } };   // 足場から下の相手の方へ降りる。HERE：降りた

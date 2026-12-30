@@ -1201,7 +1201,24 @@ def wood():
     print('無い', [hex(i) for i in WALKBOMB if i not in q]); paper([q[i] for i in WALKBOMB if i in q], 'ghbom')
 
 
+def tent():
+    """面 6-3：6 輪の装甲車（ghapc.png）と、壊れた樽 1 つ・木箱・積んだ樽の絵 ghruin4〜6。先に ghtent.py を終わりまで、続けて ghtent.py broke"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import SUIT, Play, two, u
+    p = Play('/tmp/ghtent_tank.st', 'ghtent_art'); p.save = lambda *a: None; got = {}
+    for f in range(2000):   # 姿と、砲の向きの欄 $28（0 斜め上、2 水平、6 斜め下）ごとに、出たコマを数える。欄が替わってから絵が替わるまで遅れがあるので、斜めは、水平に無い絵から選ぶ
+        w = p.w(); p.guard(); p.put(SUIT + 0x24, 7000); b = next((a for a in range(0xE80, 0x1340, 0x40) if u(w, a) and u(w, a + 0x30) == 0xB5EE), None)
+        if b:
+            p.put(b + 0x24, 800); x = two(w, b + 0x16)
+            if 42 < x < 214 and abs(x - two(w, SUIT + 0x16)) > 8:
+                im = sprite(p, b, 40, True); im = im if u(w, b + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT); z = got.setdefault((u(w, b + 8), w[b + 0x28]), {}).setdefault(im.tobytes(), [im, 0]); z[1] += 1
+        t = p.talk(); p.step(t if t is not None else (['RIGHT'] if f // 200 % 2 else ['LEFT']) + ['B'] * (f % 160 < 60))
+    flat = lambda k: max(got[k, 6].values(), key=lambda v: v[1]); tilt = lambda k, way: max((v for q, v in got[k, way].items() if v[0].tobytes() != flat(k)[0].tobytes()), key=lambda v: v[1])
+    paper([flat(0x981F)[0], flat(0x9845)[0], *[tilt(k, way)[0] for way in (0, 6) for k in (0x981F, 0x9845)], *[flat(k)[0] for k in (0x986B, 0x9882, 0x98A3)]], 'ghapc')
+    broke = Image.open('/tmp/ghtent_broke.png').convert('RGBA')   # 壊れた後の地図：gunhazard_field.py が /tmp/ghtent_broke.st から作る
+    for i, (x, y, l, t, r, b) in enumerate([(872, 232, -8, -8, 8, 8), (1512, 376, -24, -24, 8, 8), (2952, 360, -24, -24, 8, 8)]): paper([broke.crop((x + l, y + t, x + r, y + b))], f'ghruin{i + 4}')
+
+
 WALKBOMB = [0x9DAF, 0x9DBF, 0x9DCF, 0x9DDF, 0x9DEF, 0x9DFF, 0x9E0F, 0x9E1F, 0x9E2F, 0x9E3F, 0x9E4F, 0x9E8F, 0x9E9F]   # 自爆する機体：歩く 8 枚、座りこむ 1 枚と震える 2 枚、落ちる 2 枚
 
 
-if __name__ == '__main__': {'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
