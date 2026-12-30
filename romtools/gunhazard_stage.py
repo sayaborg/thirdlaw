@@ -1268,7 +1268,20 @@ def jang():
     print('照り返し', im[::12].tolist()); Image.fromarray(np.dstack([np.repeat(im[:, None], 256, 1), np.full((224, 256), 255)]).astype(np.uint8)).save(os.path.join(OUT, 'ghheat.png'))
 
 
+def trail():
+    """面 6-5：照明弾の筒（ghsig.png）と、開いた後に背景へ足される光（ghflr.png。画面の大きさ）。先に ghtrail.py・ghguide.py（/tmp/ghguide_1.st は、吊り橋に着いた時の状態）"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import SUIT, Play
+    p = Play('/tmp/ghguide_1.st', 'trail'); p.save = lambda *a: None; shot = {}
+    for f in range(71): shot[f] = np.array(p.e.img().convert('RGB'))[:224, :256].astype(int); [p.put(SUIT + o, 0) for o in (12, 14, 16, 18)]; p.step([])
+    on = (shot[50] != shot[40]).any(2); on[:36] = on[90:] = False; on[:, :180] = False; v, h = np.where(on); print('筒', h.min(), h.max(), v.min(), v.max())
+    tube = np.zeros((16, 16, 4), np.uint8); y, x = (v.min() + v.max() + 1) // 2 - 8, (h.min() + h.max() + 1) // 2 - 8; tube[..., :3] = shot[50][y:y + 16, x:x + 16]; tube[..., 3] = on[y:y + 16, x:x + 16] * 255; Image.fromarray(tube).save(os.path.join(OUT, 'ghsig.png'))
+    d = np.maximum(shot[68] - shot[40], 0); d[150:] = 0; d[:, :120] = 0; mid = [(q.min() + q.max()) / 2 for q in np.where(d[40:].sum(2) > 600)]; cy, cx = round(mid[0]) + 40, round(mid[1]); print('光の中心', cx, cy)
+    for y in range(cy): d[y] = d[2 * cy - y] if 2 * cy - y < 224 else 0   # 上の半分は計器・月・筒と重なるので、下の半分を写す
+    for x in range(247, 256): d[:, x] = d[:, 2 * cx - x]                   # 右の端は画面の枠
+    Image.fromarray(np.dstack([d, np.full((224, 256), 255)]).astype(np.uint8)).save(os.path.join(OUT, 'ghflr.png'))
+
+
 WALKBOMB = [0x9DAF, 0x9DBF, 0x9DCF, 0x9DDF, 0x9DEF, 0x9DFF, 0x9E0F, 0x9E1F, 0x9E2F, 0x9E3F, 0x9E4F, 0x9E8F, 0x9E9F]   # 自爆する機体：歩く 8 枚、座りこむ 1 枚と震える 2 枚、落ちる 2 枚
 
 
-if __name__ == '__main__': {'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
