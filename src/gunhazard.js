@@ -407,7 +407,7 @@ const GH = (function () {
   const ballAt = e => { const { ball, r } = e.Q; e.hb = A.pxBoxes([ball * Math.cos(e.th) - r, 2 * r, -ball * Math.sin(e.th) - r, 2 * r], PX); };
   //  RISE：甲板からせり上がる砲台（面 10-2。測）。置き場の from px 上から、1 f に 1 px ずつ rise f 上がり、それから狙う。sill：甲板の面（置き場の何 px 上か）。これより下は隠れる
   const RISE = { ...FLOOR, ...RANK3, turn: 1.75 * DEG, beat: 146, out: 40, ball: 0, r: 17, pic: 'ghdmgun', from: 6, rise: 30, sill: 22 };
-  function turretStep(w, s, e) { const Q = e.Q; if (e.t < Q.rise) { e.y += PX; ballAt(e); return; } const dx = w.m.x - e.x, dy = w.m.y - e.y, a = Math.atan2(dy, dx) - e.base, to = e.base + A.clamp(A.wrap(a), -Q.swing, Q.swing); e.th += A.clamp(A.wrap(to - e.th), -Q.turn, Q.turn); ballAt(e); const n = Q.snap && Math.round(A.wrap(e.th - e.base) / Q.snap), th = Q.snap ? e.base + n * Q.snap : e.th; if (Q.snap) e.fr = 2 - e.face * n;
+  function turretStep(w, s, e) { const Q = e.Q; if (e.t < Q.rise) { e.y += PX; ballAt(e); return; } const dx = mark(w, e).x - e.x, dy = mark(w, e).y - e.y, a = Math.atan2(dy, dx) - e.base, to = e.base + A.clamp(A.wrap(a), -Q.swing, Q.swing); e.th += A.clamp(A.wrap(to - e.th), -Q.turn, Q.turn); ballAt(e); const n = Q.snap && Math.round(A.wrap(e.th - e.base) / Q.snap), th = Q.snap ? e.base + n * Q.snap : e.th; if (Q.snap) e.fr = 2 - e.face * n;
     if (e.cd > 0) e.cd--; if (e.cd || Math.max(Math.abs(dx), Math.abs(dy)) > Q.sight * PX || Math.abs(A.wrap(e.base + a - e.th)) > Q.near) return; e.cd = Q.beat; const [c, q] = [Math.cos(th), Math.sin(th)], r = Q.out * PX; A.foeShot(w, e.x + c * r, e.y + q * r, c * Q.v, q * Q.v, Q.dmg, { by: null, lit: 'ghmuz', ...Q.shot }); }
   // 重い機体：拳の形の弾を、いつも斜め下へ撃つ。arm 腕を伸ばしている f
   const BIG = { arm: 10, gun: { ...BURST, v: Math.hypot(2.46, 1.24), aim: Math.atan2(-1.24, 2.46), pw: 'heavy', at: [6, 6], art: 'ghnade' } };
@@ -436,7 +436,7 @@ const GH = (function () {
   // 振り向く姿（spin：[この f まで, 絵のコマ]）。脚本の命令 about で始まり、終わると向きが変わる。振り向いていなければ null
   function turning(e, spin) { if (!e.spin) return null; const q = spin.find(z => e.spin <= z[0]); if (q) { e.spin++; return q[1]; } e.spin = 0; e.face = -e.face; return null; }
   function quadStep(w, s, e) { const V = BR.foes[e.def], p = think(w, s, e), x = e.x; e.load = p.jump && !p.crouch && !e.vy ? (e.load || 0) + 1 : 0; if (e.load > (e.kin.load || 0)) { const k = Math.sqrt(PX * A.getG() / QUAD.g); e.vy = V.up / 256 * k; e.vx = p.mx * e.kin.leap(V) / 256 * k; }
-    roll(e, p); const n = Math.abs(e.x - x) / PX; e.stuck = p.mx && A.solidAt(e.x + p.mx * (e.car.half + 1) * PX, e.y); e.wk = (e.wk || 0) + n; const K = e.kin, turn = K.spin && turning(e, K.spin); if (!K.spin) e.face = K.face || Math.sign(w.m.x - e.x) || 1; e.roll = (e.roll || 0) + (e.x - x) / PX * e.face; e.fr = turn ?? K.fr(e, p.mx && n, w); }
+    roll(e, p); const n = Math.abs(e.x - x) / PX; e.stuck = p.mx && A.solidAt(e.x + p.mx * (e.car.half + 1) * PX, e.y); e.wk = (e.wk || 0) + n; const K = e.kin, turn = K.spin && turning(e, K.spin); if (!K.spin) e.face = K.face || Math.sign(mark(w, e).x - e.x) || 1; e.roll = (e.roll || 0) + (e.x - x) / PX * e.face; e.fr = turn ?? K.fr(e, p.mx && n, w); }
   function toss(w, e) { const Q = QUAD, x = e.x + e.face * Q.at[0] * PX, y = e.y + Q.at[1] * PX; A.foeShot(w, x, y, ...lob(w, x, y, Q.time), Q.dmg, { ...BURST, art: 'ghgren', by: e, lit: 'ghmuz', grav: 1, life: 8, kg: 4 }); }
   // スレイプニル（面 5-5 の 4 本足の大型機。測：romtools/scratch/verify/ghcommand.py の後の広間）：動きは 4 本足と同じ係。向きは変えず、後ろへも同じ脚で歩く
   //  load：しゃがんでから跳ぶまで f、stride：1 コマで進む px、low：頭の外れた絵の始まり。salvo：ミサイルを放す f（右上 45° へ放し、wait f 後から自機へ曲がる）
@@ -716,7 +716,7 @@ const GH = (function () {
   //  兵士の戦車（測：romtools/scratch/verify/ghvault.py）：左右に走り抜けて向きを変え、走りながら撃つか、後ろの lay［後ろへ, 下へ］px に地雷を置く。aim の境と回る速さは【案】
   const SAPPER = { hp: 5000, turn: 0xC0, low: 0x6000, hb: [-55, 102, -17, 71], lay: [20, 17], ball: { dmg: harm('burst'), kg: 6, fly: { art: 'ghspit' } }, aim: [[0x3A00, 0, [55, 32], [2.31, 0.96]], [0x4A00, 1, [56, 21], [2.5, 0]], [0x5A00, 2, [52, 10], [2.31, -0.96]], [Infinity, 3, [42, -13], [1.77, -1.77]]] };
   const tank = (s, kin, pic, def, mind, x, y, o) => wakes(s, { type: pic, pic, ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, hard: 1, def, mind, shoot: tankFire, kin, car: A.VCAR[pic], x: s.X(x), y: ground(s, x, y) + A.VCAR[pic].h * PX, hb: A.pxBoxes(kin.hb, PX), step: tankStep, ...A.hpOf('g', kin.hp), ...o }, 0);
-  function tankStep(w, s, e) { if (e.hard && !e.shut) { A.carStep(e, e.way || 0, 1 / FPS); return; } const b = e.br, Q = e.kin, f = e.face = b.turn || e.face, to = 0x4000 + Math.atan2(e.y - w.m.y, Math.max(f * (w.m.x - e.x), 1e-6)) / (2 * Math.PI) * 0x10000; if (!b.hold) b.aim += A.clamp(Math.min(to, Q.low) - b.aim, -Q.turn, Q.turn);
+  function tankStep(w, s, e) { if (e.hard && !e.shut) { A.carStep(e, e.way || 0, 1 / FPS); return; } const b = e.br, Q = e.kin, f = e.face = b.turn || e.face, to = 0x4000 + Math.atan2(e.y - mark(w, e).y, Math.max(f * (mark(w, e).x - e.x), 1e-6)) / (2 * Math.PI) * 0x10000; if (!b.hold) b.aim += A.clamp(Math.min(to, Q.low) - b.aim, -Q.turn, Q.turn);
     roll(e, think(w, s, e)); const n = Q.tread || 1; e.fr = barrel(e)[1] * n + ((Math.round(s.mx(e.x) / 4) % n) + n) % n; if (Q.jaw) jawStep(w, s, e); }   // tread：履帯の絵のコマの数
   //  口の開く戦車（面 7-9 のミドガルズオルム。測：romtools/scratch/verify/ghmid.py）：脚本が構えている間（duck）だけ口を開け、開ききると、口の前の光の球が grow px／f で半径 wide まで広がり、そこから前へ帯になって伸びる。構えを解くと fade px／f で細り、消えてから口を閉じる
   //   jaw：頭の絵と、口の開く [この f から, 絵のコマ]。ray：口 at［前へ, 上へ］px、dmg 傷を every f ごと。光の帯は、盾の機体（欄 bars ＝ 盾の［前の端, 高さ］px）の後ろには届かない。機体の盾では防げない
@@ -861,9 +861,9 @@ const GH = (function () {
   //  left・stop：画面の左端の範囲、enter：ボスの出る横、hp：一体の時と上半身の耐久（どちらも原作の値）、gap：脚の砲の間 f（測）、top・leg：弾の当たる箱（位置から px）
   const ZERN = { left: 515, stop: 3824, enter: 4209, park: 4040, hp: 2700, gap: 106, top: [-26, 58, -30, 58], leg: [-20, 42, -8, 52] };
   const part = (s, e, pic, y, o) => ({ type: pic, pic, ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: e.face, vx: 0, vy: 0, keep: 1, rank: 1, car: A.VCAR[pic], x: e.x, y, ...o });
-  function legStep(w, s, e) { A.carStep(e, 0, 1 / FPS); e.face = w.m.x < e.x ? -1 : 1; if (e.t % ZERN.gap === 0) fire(w, e); }
+  function legStep(w, s, e) { A.carStep(e, 0, 1 / FPS); e.face = mark(w, e).x < e.x ? -1 : 1; if (e.t % ZERN.gap === 0) fire(w, e); }
   function topStep(w, s, e) { const b = e.br, V = BR.foes[e.def], top = V.walk[0] / 256, d = V.acc / 65536; b.go = 1; const p = think(w, s, e); let v = e.vx / VPF;
-    if (e.act == null) { v = A.clamp(v + p.mx * d, -top, top); e.vx = v * VPF; e.face = w.m.x < e.x ? -1 : 1; soar(s, e, b); e.fr = e.t >> 1 & 1 ? 4 : 0; return; }
+    if (e.act == null) { v = A.clamp(v + p.mx * d, -top, top); e.vx = v * VPF; e.face = mark(w, e).x < e.x ? -1 : 1; soar(s, e, b); e.fr = e.t >> 1 & 1 ? 4 : 0; return; }
     e.vx = (v - Math.sign(v) * Math.min(Math.abs(v), d)) * VPF; const low = A.groundAt(e.x, e.y) + e.car.h * PX; e.x += e.vx / FPS; e.y = Math.max(low, e.y + e.vy / FPS); if (e.y === low) e.vy = 0; e.fr = e.act; }   // 殴る間は、行く気を止めて流れる
   // 一体のボスが 2 つに分かれる：left は脚に残る耐久
   function split(w, s, e, left) { const at = e.y + e.cy, done = (say1) => () => { say1(); if (![s.legs, s.top].some(q => q.hp > 0)) s.ph = 'fell'; };
@@ -886,10 +886,10 @@ const GH = (function () {
   const DUNE = { left: 515, stop: 5120, from: [306, 32], hp: 1500, gun: { at: [26, 18], len: 44, low: 68 * Math.PI / 180, turn: 2 * Math.PI / 256, v: 3, gap: 12 }, lid: 4, flame: [[0, 7], [1, 5], [2, 3], [3, 7], [2, 5], [1, 3]], hb: [-46, 92, -11, 28], ram: [-40, 80, -8, 24], dmg: 78, fall: [80, 30] };
   const flame = f => { let r = f % DUNE.flame.reduce((n, q) => n + q[1], 0); return DUNE.flame.find(q => (r -= q[1]) < 0)[0]; };
   // 砲身：体の向きから下へ low までの間で、自機を追って回る。絵は体に重ねる（top）
-  function skiffGun(w, e) { const Q = DUNE.gun, f = e.face, x = e.x - f * Q.at[0] * PX, y = e.y - Q.at[1] * PX, to = A.clamp(Math.atan2(w.m.y - y, f * (w.m.x - x)), -Q.low, 0); e.dip = (e.dip || 0) + A.clamp(to - (e.dip || 0), -Q.turn, Q.turn);
+  function skiffGun(w, e) { const Q = DUNE.gun, f = e.face, x = e.x - f * Q.at[0] * PX, y = e.y - Q.at[1] * PX, to = A.clamp(Math.atan2(mark(w, e).y - y, f * (mark(w, e).x - x)), -Q.low, 0); e.dip = (e.dip || 0) + A.clamp(to - (e.dip || 0), -Q.turn, Q.turn);
     const th = f > 0 ? e.dip : Math.PI - e.dip; e.top = { pic: 'ghcgun', fr: 0, face: -1, x, y, th }; return [x + Math.cos(th) * Q.len * PX, y + Math.sin(th) * Q.len * PX, th]; }
   const skiffFire = (w, e) => { const [x, y, th] = skiffGun(w, e), v = DUNE.gun.v; A.foeShot(w, x, y, v * Math.cos(th), v * Math.sin(th), harm('light', 1), { by: e, art: 'ghvul1', lit: 'ghmuz' }); };
-  function skiffStep(w, s, e) { const b = e.br, Q = DUNE; b.go = b.still ? 0 : 1; glide(s, e, think(w, s, e)); if (b.turn) { e.face = b.turn; b.turn = 0; } else if (b.look && !b.lock) e.face = w.m.x < e.x ? -1 : 1;
+  function skiffStep(w, s, e) { const b = e.br, Q = DUNE; b.go = b.still ? 0 : 1; glide(s, e, think(w, s, e)); if (b.turn) { e.face = b.turn; b.turn = 0; } else if (b.look && !b.lock) e.face = mark(w, e).x < e.x ? -1 : 1;
     if (b.burn) { soar(s, e, b); e.struck = 0; } else { e.vy -= A.getG() / FPS; e.x += e.vx / FPS; e.y += e.vy / FPS; }   // 突っこむ間は、浮かせる噴射を止めて落ち、地面をすべる
     const low = A.groundAt(e.x, e.y) + e.car.h * PX; if (e.y < low) { e.y = low; e.vy = Math.max(0, e.vy); }
     if (!b.burn && !e.struck && touched(w, e, Q.ram)) { e.struck = 1; blow(w, e, Math.sign(e.vx) || e.face, Math.abs(e.vx) / VPF, e.car.M); A.hurt(w, Q.dmg); }
@@ -940,7 +940,7 @@ const GH = (function () {
   // 甲板：湧く敵を抜けて左へ進む。画面の左端が stop に来ると止まり、艦橋（上の砲塔）と 3 連の砲を両方壊すと終わる
   //  どちらの砲も beat f で一巡する拍で撃つ。at：弾の出る所（物の位置から前と上へ px）。main は拍の始めの 4 f に 1 発ずつ自機へ。自機が真下へ入ると、under f おきに撃ち続ける【間は仮】。tri は aim で自機へ、flat で水平に、3 発ずつ。自機が砲より後ろなら撃たない
   const TOWER = { stop: 1118, beat: 256, v: 4, main: { at: [[0, -8], [16, 8], [32, 0], [-16, -24]], spot: [1185, 353], hb: [[0, 48, -24, 40], [-32, 48, 0, 32]], hp: 1800, under: 8 }, tri: { at: [[38, 0], [62, 8], [54, -8]], spot: [1153, 417], hb: [-16, 40, -16, 32], hp: 1200, aim: 64, flat: 192 } };
-  function towerShot(w, e, [dx, dy], flat, o) { const x = e.x + dx * PX, y = e.y + dy * PX, a = flat ? 0 : Math.atan2(w.m.y - y, w.m.x - x); A.foeShot(w, x, y, TOWER.v * Math.cos(a), TOWER.v * Math.sin(a), harm('burst'), { ...BURST, by: null, lit: 'ghmuz', ...o }); }
+  function towerShot(w, e, [dx, dy], flat, o) { const x = e.x + dx * PX, y = e.y + dy * PX, a = flat ? 0 : Math.atan2(mark(w, e).y - y, mark(w, e).x - x); A.foeShot(w, x, y, TOWER.v * Math.cos(a), TOWER.v * Math.sin(a), harm('burst'), { ...BURST, by: null, lit: 'ghmuz', ...o }); }
   function mainStep(w, s, e) { if (e.hard) return; const Q = TOWER.main, t = s.f % TOWER.beat, under = w.m.x < e.x; if (under ? t % Q.under === 0 : t < Q.at.length) towerShot(w, e, Q.at[under ? t / Q.under % Q.at.length : t], false, { art: 'ghtail' }); }
   function triStep(w, s, e) { if (e.hard || w.m.x < e.x) return; const Q = TOWER.tri, t = s.f % TOWER.beat; for (const at of [Q.aim, Q.flat]) if (t >= at && t < at + Q.at.length) towerShot(w, e, Q.at[t - at], at === Q.flat, { art: 'ghbar', se: '4c' }); }
   const DECK = { ph: 'deck', map: '4-3a', d: { start: [2176, 427] }, van: null,
@@ -1021,7 +1021,7 @@ const GH = (function () {
   const EXIT = { halls: 16, view: 634, from: -90, hb: [-108, 160, 22, 48], fall: [150, 80], shell: { v: 8, tries: [[20, [46, 25]], [35, [39, 33]], [64, [27, 39]]] }, kick: 4,
     rack: { at: [-66, 40], x: 20, y: [30, 101, 172], ease: 1 / 12, wait: 69, push: 0x1200 / 65536, top: 0x18, hb: [-20, 40, -6, 12], hp: 192 } };
   function hoverFire(w, e, k) { const s = w.st; if (k) { for (const y of EXIT.rack.y) w.enemies.push(thing(s, 'ghlrk', s.mx(e.x) + EXIT.rack.at[0], s.my(e.y) + EXIT.rack.at[1], { to: y, step: rackStep, hb: A.pxBoxes(EXIT.rack.hb, PX), ...A.hpOf('g', EXIT.rack.hp) })); A.seOut(w.m, '2a'); return; }
-    const Q = EXIT.shell, a = Math.atan2(e.y - w.m.y, w.m.x - e.x) * 180 / Math.PI, [deg, [x, y]] = Q.tries.reduce((p, q) => (Math.abs(q[0] - a) < Math.abs(p[0] - a) ? q : p)), r = deg * Math.PI / 180; e.shot = e.t;
+    const Q = EXIT.shell, a = Math.atan2(e.y - mark(w, e).y, mark(w, e).x - e.x) * 180 / Math.PI, [deg, [x, y]] = Q.tries.reduce((p, q) => (Math.abs(q[0] - a) < Math.abs(p[0] - a) ? q : p)), r = deg * Math.PI / 180; e.shot = e.t;
     A.foeShot(w, e.x + x * PX, e.y - y * PX, Q.v * Math.cos(r) + s.scroll / VPF, -Q.v * Math.sin(r), harm('burst', 1), { ...BURST, art: 'ghshell', by: e, lit: 'ghmuz', se: '4c' }); }
   function rackStep(w, s, e) { const Q = EXIT.rack; if (e.t <= Q.wait) { e.x += s.scroll / FPS + (s.X(s.camL + Q.x) - e.x) * Q.ease; e.y += (s.Y(s.camT + e.to) - e.y) * Q.ease; } else { if (e.t === Q.wait + 1) A.seOut(w.m, '2a'); e.vx = Math.min(Q.top, e.vx / VPF + Q.push) * VPF; e.x += (e.vx + s.scroll) / FPS; } warhead(w, s, e, Q.hb); }
   function hoverStep(w, s, e) { if (e.hard) { e.x = s.X(s.camL + EXIT.from); return; } e.br.go = 1; glide(s, e, think(w, s, e)); soar(s, e, e.br); const n = e.shot === undefined ? 9 : 1 + Math.floor((e.t - e.shot) / EXIT.kick); e.fr = n < 9 ? n : 0; }
@@ -1355,7 +1355,7 @@ const GH = (function () {
     const from = P[(e.k + P.length - 1) % P.length], u = Math.min(1, e.n / Q.move), [fore, upper] = [0, 1].map(i => from[i] + (P[e.k][i] - from[i]) * u), t = e.t % (2 * half) / half, along = ([x, y], a, L) => [x + Math.sin(a * Math.PI / 128) * L, y - Math.cos(a * Math.PI / 128) * L];
     const top = [s.camL + l + (r - l) * (t < 1 ? t : 2 - t), Q.top + e.down], elbow = along(top, upper, Q.upper), hand = along(elbow, fore, Q.fore), put = (q, [x, y]) => { q.x = s.X(x); q.y = s.Y(y); };
     for (const q of e.bits) put(q, q.kind === 'trolley' ? [top[0], top[1] - 3] : q.kind === 'neck' ? [hand[0] + e.side * Q.neck, hand[1]] : q.arm ? along(elbow, fore, q.at) : along(top, upper, q.at));
-    put(e, [hand[0] + e.side * Q.ball, hand[1]]); const a = Math.atan2(w.m.y - e.y, w.m.x - e.x), c = Math.cos(a), d = Math.sin(a), x = e.x + c * Q.noz * PX, y = e.y + d * Q.noz * PX; Object.assign(e.noz, { x, y, fr: Math.round((a / Math.PI + 0.5) * 8) & 15 });
+    put(e, [hand[0] + e.side * Q.ball, hand[1]]); const a = Math.atan2(mark(w, e).y - e.y, mark(w, e).x - e.x), c = Math.cos(a), d = Math.sin(a), x = e.x + c * Q.noz * PX, y = e.y + d * Q.noz * PX; Object.assign(e.noz, { x, y, fr: Math.round((a / Math.PI + 0.5) * 8) & 15 });
     if (!e.hard && e.t % Q.gap === 0) A.foeShot(w, x, y, c * Q.v, d * Q.v, harm('burst', e.rank), { ...BURST, se: '2a', art: 'ghmis', by: e, lit: 'ghmuz', kg: TUBE.kg }); }
   // 人質：手を振って待つ。自機が近づくと礼を言い、画面の左の外へ走って逃げる。弾は当たらない【案】
   const HAND = { h: 9, wave: 5, beat: 10, says: [['man1', '作業員：おお！　助けにきてくれたのか！'], ['man2', '作業員：はやくテロリストを止めてくれ。原油が流出してしまう！'], ['man3', '作業員：ああ、もうだめかとおもったぜ！']] };
@@ -1394,7 +1394,7 @@ const GH = (function () {
   const lampStep = (w, s, e) => { driftStep(w, s, e); e.fr = A.clamp(Math.floor((s.mx(e.x) - s.camL) / 32), 0, 7); };   // 灯の向きは、画面の横 32 px ごとに変わる
   // 攻撃ヘリ（原作 B6D8）：自機の上を左右に行き来し、機首の銃で自機をねらう。銃は水平から low まで下を向く。at：銃口（前と下へ px）、v：弾の速さ px／f（どれも測）
   const JET = { hb: [[-34, 27, -28, 28], [-7, 37, -16, 29]], up: 48, at: [18, 12], v: 2.83, low: 50 * Math.PI / 180 };
-  const jetFire = (w, e) => { const Q = JET, f = e.face || -1, x = e.x + f * Q.at[0] * PX, y = e.y - Q.at[1] * PX, a = A.clamp(Math.atan2(y - w.m.y, f * (w.m.x - x)), 0, Q.low); A.foeShot(w, x, y, f * Q.v * Math.cos(a), -Q.v * Math.sin(a), harm('light', e.rank), { by: e, art: 'ghvul1', lit: 'ghmuz' }); };
+  const jetFire = (w, e) => { const Q = JET, f = e.face || -1, x = e.x + f * Q.at[0] * PX, y = e.y - Q.at[1] * PX, a = A.clamp(Math.atan2(y - mark(w, e).y, f * (mark(w, e).x - x)), 0, Q.low); A.foeShot(w, x, y, f * Q.v * Math.cos(a), -Q.v * Math.sin(a), harm('light', e.rank), { by: e, art: 'ghvul1', lit: 'ghmuz' }); };
   function jetStep(w, s, e) { const b = e.br; b.go = b.still ? 0 : 1; glide(s, e, think(w, s, e)); soar(s, e, b); e.fr = e.t >> 1 & 1; }
   const jet = (s, x, o) => { const e = wakes(s, { type: 'ghjet', pic: 'ghjet', def: 'B6D8', shoot: jetFire, ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, vx: 0, vy: 0, free: 1, hover: 1, sag: HOLD.sag, car: A.VCAR.ghjet, x: s.X(x), hb: JET.hb.flatMap(q => A.pxBoxes(q, PX)), step: jetStep, ...o, y: s.Y(s.camT + JET.up + HOLD.sag) }, x); return Object.assign(e, A.hpOf('g', tough(e))); };
   const CONVOY = { ph: 'ride', van: null, lines: RAIL.lines,
@@ -1670,7 +1670,7 @@ const GH = (function () {
     const a = Q.slant.reduce((p, c) => (Math.abs(c - to) < Math.abs(p - to) ? c : p)); A.foeShot(w, x, y, f * Q.v[0] * Math.cos(a), -Q.v[0] * Math.sin(a), harm('light', 2), { by: e, art: 'ghvul1', lit: 'ghmuz' });
   }
   function bsnStep(w, s, e) {
-    const Q = BSN, b = e.br, p = think(w, s, e); b.go = b.still ? 0 : 1; e.face = b.turn || Math.sign(w.m.x - e.x) || e.face; glide(s, e, b.still ? stand : p);
+    const Q = BSN, b = e.br, p = think(w, s, e); b.go = b.still ? 0 : 1; e.face = b.turn || Math.sign(mark(w, e).x - e.x) || e.face; glide(s, e, b.still ? stand : p);
     if (e.spent) b.level = Math.min(b.level + Q.sink, s.my(A.groundAt(e.x, e.y)) - s.camT - e.car.h); soar(s, e, b); e.fr = Q.sway[Math.floor(e.t / Q.beat) % Q.sway.length];
   }
   // 工場（下）：奥の部屋でルークとビショップと戦い、市長に追いつく。ジェノスが傷ついたルークを撃ち、市長と輸送機で去る。残されたルークを拾うと終わる
@@ -1813,7 +1813,7 @@ const GH = (function () {
   // 目の回る黒い球：浮いて漂い、壁に当たると行き先を替え、自機をねらって光弾を撃つ。r：壁に当たる半径 px、look：目の 1 周の、コマごとの f（測）
   //  ORB：小型機（定義 BFD0。面 11-3 から）。置き場から 240 px 離れると壊れる（脚本 F460）。耐久は原作（768）の 1/4【案】。BULB：小型機を放つ大きい球（定義 BF5E。面 11-4）。耐久は原作（12288）の 1/16【案】
   const ORB = { pic: 'ghorb', def: 'BFD0', r: 10, hp: 192, look: [...Array(13).fill(2), 32] }, BULB = { pic: 'ghbulb', def: 'BF5E', r: 16, hp: 768, look: [20, 4, 4, 6, 4, 4] };
-  const orbFire = (w, e) => { const a = Math.atan2(w.m.y - e.y, w.m.x - e.x), v = QUICK[e.rank]; A.foeShot(w, e.x, e.y, v * Math.cos(a), v * Math.sin(a), harm('mid', e.rank), { by: e, art: 'ghlaz', lit: 'ghmuz' }); };
+  const orbFire = (w, e) => { const a = Math.atan2(mark(w, e).y - e.y, mark(w, e).x - e.x), v = QUICK[e.rank]; A.foeShot(w, e.x, e.y, v * Math.cos(a), v * Math.sin(a), harm('mid', e.rank), { by: e, art: 'ghlaz', lit: 'ghmuz' }); };
   function orbStep(w, s, e) { const { x, y } = e, { look } = e.orb, r = e.orb.r * PX; floatStep(w, s, e); e.stuck = !!e.vx && A.solidAt(e.x + Math.sign(e.vx) * r, y); if (e.stuck) { e.x = x; e.vx = 0; } if (e.vy && A.solidAt(e.x, e.y + Math.sign(e.vy) * r)) { e.y = y; e.vy = 0; } let n = e.t % look.reduce((a, b) => a + b); e.fr = look.findIndex(d => (n -= d) < 0); }
   const orb = (s, Q, x, y, o) => wakes(s, { type: Q.pic, pic: Q.pic, def: Q.def, orb: Q, shoot: orbFire, ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, free: 1, hover: 1, rank: BR.level(s.name), hb: A.pxBoxes(BR.foes[Q.def].box, PX), step: orbStep, x: s.X(x), y: s.Y(y), ...o, ...A.hpOf('g', Q.hp) }, x);
   POST.orb = (w, s, x, y) => w.enemies.push(orb(s, ORB, x, y, script(s, 'BFD0', x, y)));
@@ -1875,7 +1875,7 @@ const GH = (function () {
   const MIDGE = { pic: 'ghmidge', def: 'BF97', r: 10, hp: 384, look: [3, 3, 3, 3] };   // 黒い小型機。耐久は原作（1536）の 1/4【案】
   //  雷の球：粒を引きながら自機へ曲がり、当たると傷を与えて消える。撃っても壊れない
   const mote = (s, x, y) => thing(s, 'ghmote', 0, 0, { ...aloft, x, y, fr: 3, step(w, s2, e) { e.fr = 3 - (e.t >> 2); if (e.fr < 0) e.hp = 0; } });
-  function ballStep(w, s, e) { const [v, k, life] = e.ball, dx = w.m.x - e.x, dy = w.m.y - e.y, d = Math.hypot(dx, dy) || 1; e.go = [dx, dy].map((q, i) => e.go[i] + (q / d * v - e.go[i]) * k); e.x += e.go[0] * PX; e.y += e.go[1] * PX; if (e.t % 4 === 0) w.enemies.push(mote(s, e.x, e.y));
+  function ballStep(w, s, e) { const [v, k, life] = e.ball, q = mark(w, e), dx = q.x - e.x, dy = q.y - e.y, d = Math.hypot(dx, dy) || 1; e.go = [dx, dy].map((q, i) => e.go[i] + (q / d * v - e.go[i]) * k); e.x += e.go[0] * PX; e.y += e.go[1] * PX; if (e.t % 4 === 0) w.enemies.push(mote(s, e.x, e.y));
     e.top = { pic: 'ghzap', fr: A.dice(w, 5) }; const on = touched(w, e, [-8, 16, -8, 16]); if (on) { A.hurt(w, harm(e.pw, 2)); A.blastAdd(w, 'ghfire', e.x, e.y); } if (on || e.t > life) e.hp = 0; }
   const ball = (s, e, k) => thing(s, 'ghplas', 0, 0, { ...aloft, x: e.x, y: e.y, ball: HEART.ball[k], pw: ['heavy', 'light'][k], go: [0, k ? 3 : -1], step: ballStep });
   //  寄る：残りの距離の ease 分の 1 ずつ、最高の速さまで。着いたら真
