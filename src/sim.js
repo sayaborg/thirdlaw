@@ -1038,6 +1038,8 @@ function carStep(e, mx, dt) { const C = e.car, h = C.h * PXM, d = 4 * PXM, at = 
 // 車が今の速さから摩擦で止まる所の横の位置（機体の haltX と同じ役）
 const carHaltX = e => e.x + e.vx * Math.abs(e.vx) / (2 * (e.car.mu ?? B.mu[0]) * G);
 // 弾と拳が、当たった物を押す：機体は当たった所で受け（strike）、車は重さの中心で受ける
+// 体を投げ出す：脚を固めて、胴も宙の足も同じ速さだけ変える（胴だけを押すと、残された足に引かれて、体が前へ回る）
+function hurl(en, vx, vy) { const m = en.w ? en.w.m : en; m.vx += vx; m.vy += vy; if (en.w) for (const f of m.feet) if (f.mass) { f.pvx += vx; f.pvy += vy; } }
 function shove(en, x, y, jx, jy) { if (en.w) strike(en.w.m, x, y, jx, jy); else { en.vx += jx / en.car.M; en.vy += jy / en.car.M; } }
 // 胴体の箱（頭まで）の、世界での外接の箱 [x0, y0, x1, y1]
 function bodyBox(mm, PS) { const c = Math.cos(mm.th), s = Math.sin(mm.th), b = PS.box, top = Math.max(b[3], PS.head);
@@ -3774,5 +3776,5 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
   CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, mkOf, PDEF, VK_WALK,
-  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, GHPLATE, ghWpn, ghArms, ghGear, ghEquip, ghHp, lureOf, firm, callFrom, callShot, casing, footPuff, clearField, dieStep, trunkM, subSlots, origY,
+  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, GHPLATE, ghWpn, ghArms, ghGear, ghEquip, ghHp, lureOf, firm, callFrom, callShot, casing, hurl, footPuff, clearField, dieStep, trunkM, subSlots, origY,
 };
