@@ -39,12 +39,13 @@ const BRAIN = (function () {
   // side：跳びかかる（読 $C1:ED09）：定義の跳ぶ速さの代わりに、leap の [横, 縦] 1/256 px／f で跳ぶ。横は相手の側へ、負なら反対の側へ。向きは、踏みこみ始めに決める
   const ACT = {
     skip() {}, move(b, o) { b.duck = 0; return settled(b, o, 1); }, stop: (b, o) => settled(b, o, 0), dash(b) { b.go = 1; } /* 体の係を、ダッシュの物に替える（読 $C1:F746）。止まっていても動きだす */, wait: (b, o, n) => (b.f < n ? STAY : 0),
-    jump(b, o) { b.jump = land(o) && b.f < LEG ? 1 : 0; const n = list(b).slice(b.i + 1).find(q => q[0] !== 'dirX'); if (n && n[0] === 'lift') b.up = -s16(n[1]); if (n && n[0] === 'leap' && (b.f === 1 || !b.leap)) (n.length > 3 ? hop : side)(b, o, ...n.slice(1)); if (b.jump) return STAY; }, falling: (b, o) => (!land(o) && o.vy > 0 ? STAY : 0),
-    dirX(b) { b.go = 1; }, leap(b) { b.go = 1; }, lift() {},   // lift：定義の跳ぶ速さの代わりに、この速さで真上へ跳ぶ（読 $C1:ED35）。横は歩く速さのまま
+    jump(b, o) { b.jump = land(o) && b.f < LEG ? 1 : 0; const n = list(b).slice(b.i + 1).find(q => q[0] !== 'dirX' && q[0] !== 'toward'); if (n && n[0] === 'lift') b.up = -s16(n[1]); if (n && n[0] === 'leap' && (b.f === 1 || !b.leap)) (n.length > 3 ? hop : side)(b, o, ...n.slice(1)); if (b.jump) return STAY; }, falling: (b, o) => (!land(o) && o.vy > 0 ? STAY : 0),
+    dirX(b) { b.go = 1; }, toward(b, o) { b.dir = Math.sign(o.tx - o.x) || b.dir; }, leap(b) { b.go = 1; }, lift() {},   // lift：定義の跳ぶ速さの代わりに、この速さで真上へ跳ぶ（読 $C1:ED35）。横は歩く速さのまま
     goal(b, o, v) { b.goal = s16(v); }, goalAny(b, o) { b.goal = o.dice(256); },
     range(b, o, far, slack) { b.goal = Math.max(16, Math.min(240, o.tx + (o.tx > o.x ? -far : far))); return head(b, o, b.goal) < slack ? 0 : STAY; },
     reach(b, o, n = 8, test, v) { const now = SEEN[test] && SEEN[test](o, s16(v)), here = head(b, o, b.goal) <= n; if (test !== PHASE) return now || here ? 0 : STAY; b.go = now || !here ? 1 : 0; return now ? 0 : STAY; },   // test：行き先に着く前でも、これが成り立てば次へ（読 $C1:F372）。段を待つ PHASE は、着いたらそこに居て、段が来るまで次へ移らない（測：面 7-4 の戦車）
     reachAt(b, o, n) { const gap = b.goal - o.cam - o.x; if (b.f === 1) b.side = Math.sign(gap); b.dir = Math.sign(gap) || b.dir; return Math.abs(gap) < n || Math.sign(gap) !== b.side ? 0 : STAY; },   // 目標が、画面ではなく世界の横 px の時（読 $C1:F315）。通りすぎても着いたと見る
+    beside(b, o, far, n) { b.goal = o.tx + (o.tx > o.x ? -far : far); return head(b, o, b.goal) < n ? 0 : STAY; },   // 相手の、自分に近い側の far px 横まで寄る（読 $C1:F1AF）
     near(b, o) { const x = Math.abs(o.tx - o.x); return x >= NEAR[0] && x < NEAR[1] && Math.abs(o.ty - o.y) < NEAR[2] ? 0 : STAY; },   // 相手がすぐそばへ来るまで待つ（読 $C1:F1DE）
     reachIn: (b, o, n) => (b.f >= n || head(b, o, b.goal) <= 8 ? 0 : STAY),
     sway(b, o, n) { if (!(b.f - 1 & 8)) b.goal = o.tx - o.tface * n; return head(b, o, b.goal) < 16 ? 0 : STAY; },   // 相手の後ろへ回りこむ
@@ -64,6 +65,7 @@ const BRAIN = (function () {
     drop(b, o, def, id) { o.drop(def, id); }, crowd(b, o, n, at) { if (o.crowd() >= n) return go(b, at); },   // drop：別の敵を放す。crowd：敵が n 体以上なら行く
     flip(b) { b.dir = -b.dir; }, awayNear(b, o) { b.dir = o.x < 128 ? -1 : 1; }, awayRight(b) { b.dir = 1; }, stay: () => STAY, gone(b) { b.gone = 1; return STAY; }, left(b) { b.gone = 2; return STAY; },
     ifMine(b, o, lo, hi, at) { if (o.tx >= lo && o.tx < hi) return go(b, at); },   // 相手が画面の横 lo〜hi にいれば行く（読 $C1:F0A3）
+    ifMineY(b, o, lo, hi, at) { if (o.tmid >= lo && o.tmid < hi) return go(b, at); },   // 相手が画面の縦 lo〜hi にいれば行く（読 $C1:F0BD）
     ifState(b, o, n, at) { if (n & 0x8000 ? o.tman : n === 4 && o.tguard) return go(b, at); }, ifFire(b, o, keys, at) { if (o.tfire) return go(b, at); }, ifFaced(b, o, at) { if ((o.tx - o.x) * o.tface < 0) return go(b, at); },   // 相手の体の状態（4 盾を構えている、負なら機体を降りた人）・自機が撃っているか・相手がこちらを向いているか（読 $C1:EFC2・F009・F01B）
     still(b) { b.still = 1; }, free(b) { b.still = 0; }, lock(b) { b.lock = 1; }, unlock(b) { b.lock = 0; }, turnL(b) { b.turn = -1; }, turnR(b) { b.turn = 1; }, mask(b, o, v) { if (v & 0x4000) b.turn = -1; }, unmask(b, o, v) { if (v & 0x4000) b.turn = 1; },   // mask・unmask：性質（欄 $0A）の印を立てる・消す。4000 は左を向く印（読 $C1:F4EE・F4E6）
       // 宙に浮く体の印：still 進まない、lock 向きを固める、turn この向きへ向き直る（読 $C1:F550・F548・F560・F558・F500・F508）。体の側が見る
