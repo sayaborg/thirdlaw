@@ -884,7 +884,7 @@ const GH = (function () {
       say: () => say(s, 'boss', 'カミーラ：また、おろかな獲物がやってきたようだね'), ...A.hpOf('g', Q.hp) }, 0);
     e.br.gap = [Q.gun.gap - 5, 0]; e.br.burn = 1; e.after = burn(s, e, Q.fall, () => { s.song = { no: '10' }; say(s, 'won', 'カミーラ：ち、ちくしょう！　さあ、殺しな！', 7); s.ph = 'won'; }); w.enemies.push(s.boss = e); }
   const DESERT = { ph: 'road', van: null,
-    first(w, s) { sight(s, [DUNE.left, DUNE.stop]); s.rain = { pic: 'ghsun', at: [16, 16], lit: [56, 56] }; say(s, 'start', 'アルベルト：ここは主戦場だったらしい。敵の部隊は、圧倒的な数だ！'); },
+    first(w, s) { sight(s, [DUNE.left, DUNE.stop]); s.rain = { pic: 'ghdusk', lit: [128, 144] }; say(s, 'start', 'アルベルト：ここは主戦場だったらしい。敵の部隊は、圧倒的な数だ！'); },
     goal: { road: ['右の端まで進む', DUNE.stop + 128], view: '残った敵を倒す', fight: [(w, s) => s.boss.hard ? 'カミーラの砲艦が、上の筒を開くのを待つ' : '筒が開いている間に、砲艦を撃つ', (w, s) => s.boss], burn: '砲艦が落ちる', won: 'カミーラと話す' },
     steps: {
       road(w, s) { if (s.camL < DUNE.stop - 1) { waves(w, s); return; } sight(s, [DUNE.stop, DUNE.stop]); say(s, 'meet', 'アルベルト：おい、これが見えるか？　ひどいありさまだ', 6); s.ph = 'view'; },
@@ -1013,7 +1013,7 @@ const GH = (function () {
   function hoverStep(w, s, e) { if (e.hard) { e.x = s.X(s.camL + EXIT.from); return; } e.br.go = 1; glide(s, e, think(w, s, e)); soar(s, e, e.br); const n = e.shot === undefined ? 9 : 1 + Math.floor((e.t - e.shot) / EXIT.kick); e.fr = n < 9 ? n : 0; }
   const LASTGATE = { ph: 'meet', van: null, segs: D && Array.from({ length: EXIT.halls }, (_, i) => [0, D['4-5c'].W, i * D['4-5c'].W]),
     tick(w, s) { RUN.autoScroll(s, s.camL < s.W - VW - 1, w.m); },
-    first(w, s) { const Q = EXIT, e = s.boss = wakes(s, { type: 'ghhvt', pic: 'ghhvt', ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, keep: 1, free: 1, hover: 1, shut: 1, hard: 1, rank: 1, sag: HOLD.sag, def: 'C088', mind: 'A8A8', car: A.VCAR.ghhvt, x: s.X(Q.view + Q.from), y: s.Y(80), hb: A.pxBoxes(BR.foes.C088.box[0], PX), step: hoverStep, shoot: hoverFire }, 0);
+    first(w, s) { s.rain = { pic: 'ghbeam', at: [-55, 0], pace: [6 / 5, 0] }; const Q = EXIT, e = s.boss = wakes(s, { type: 'ghhvt', pic: 'ghhvt', ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, keep: 1, free: 1, hover: 1, shut: 1, hard: 1, rank: 1, sag: HOLD.sag, def: 'C088', mind: 'A8A8', car: A.VCAR.ghhvt, x: s.X(Q.view + Q.from), y: s.Y(80), hb: A.pxBoxes(BR.foes.C088.box[0], PX), step: hoverStep, shoot: hoverFire }, 0);
       Object.assign(e, A.hpOf('g', tough(e))); e.after = burn(s, e, Q.fall, () => { s.ph = 'won'; }); w.enemies.push(e); say(s, 'boss', '司令官：きさま！　よくも粒子砲を！', 6); },
     goal: { meet: '出口をふさぐ敵にそなえる', fight: ['浮く戦車を倒す', (w, s) => s.boss], burn: '戦車が崩れ落ちる', won: '要塞を出る' },
     steps: {
