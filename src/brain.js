@@ -39,11 +39,13 @@ const BRAIN = (function () {
   // side：跳びかかる（読 $C1:ED09）：定義の跳ぶ速さの代わりに、leap の [横, 縦] 1/256 px／f で跳ぶ。横は相手の側へ、負なら反対の側へ。向きは、踏みこみ始めに決める
   const ACT = {
     skip() {}, move(b, o) { b.duck = 0; return settled(b, o, 1); }, stop: (b, o) => settled(b, o, 0), dash(b) { b.go = 1; } /* 体の係を、ダッシュの物に替える（読 $C1:F746）。止まっていても動きだす */, wait: (b, o, n) => (b.f < n ? STAY : 0),
-    jump(b, o) { b.jump = land(o) && b.f < LEG ? 1 : 0; const n = list(b)[b.i + 1]; if (n && n[0] === 'leap' && (b.f === 1 || !b.leap)) (n.length > 3 ? hop : side)(b, o, ...n.slice(1)); if (b.jump) return STAY; }, falling: (b, o) => (!land(o) && o.vy > 0 ? STAY : 0),
-    dirX(b) { b.go = 1; }, leap(b) { b.go = 1; },
+    jump(b, o) { b.jump = land(o) && b.f < LEG ? 1 : 0; const n = list(b).slice(b.i + 1).find(q => q[0] !== 'dirX'); if (n && n[0] === 'lift') b.up = -s16(n[1]); if (n && n[0] === 'leap' && (b.f === 1 || !b.leap)) (n.length > 3 ? hop : side)(b, o, ...n.slice(1)); if (b.jump) return STAY; }, falling: (b, o) => (!land(o) && o.vy > 0 ? STAY : 0),
+    dirX(b) { b.go = 1; }, leap(b) { b.go = 1; }, lift() {},   // lift：定義の跳ぶ速さの代わりに、この速さで真上へ跳ぶ（読 $C1:ED35）。横は歩く速さのまま
     goal(b, o, v) { b.goal = s16(v); }, goalAny(b, o) { b.goal = o.dice(256); },
     range(b, o, far, slack) { b.goal = Math.max(16, Math.min(240, o.tx + (o.tx > o.x ? -far : far))); return head(b, o, b.goal) < slack ? 0 : STAY; },
-    reach: (b, o, n = 8, test, v) => ((SEEN[test] && SEEN[test](o, s16(v))) || head(b, o, b.goal) <= n ? 0 : STAY),   // test：行き先に着く前でも、これが成り立てば次へ（読 $C1:F372）
+    reach(b, o, n = 8, test, v) { const now = SEEN[test] && SEEN[test](o, s16(v)), here = head(b, o, b.goal) <= n; if (test !== PHASE) return now || here ? 0 : STAY; b.go = now || !here ? 1 : 0; return now ? 0 : STAY; },   // test：行き先に着く前でも、これが成り立てば次へ（読 $C1:F372）。段を待つ PHASE は、着いたらそこに居て、段が来るまで次へ移らない（測：面 7-4 の戦車）
+    reachAt(b, o, n) { const gap = b.goal - o.cam - o.x; if (b.f === 1) b.side = Math.sign(gap); b.dir = Math.sign(gap) || b.dir; return Math.abs(gap) < n || Math.sign(gap) !== b.side ? 0 : STAY; },   // 目標が、画面ではなく世界の横 px の時（読 $C1:F315）。通りすぎても着いたと見る
+    near(b, o) { const x = Math.abs(o.tx - o.x); return x >= NEAR[0] && x < NEAR[1] && Math.abs(o.ty - o.y) < NEAR[2] ? 0 : STAY; },   // 相手がすぐそばへ来るまで待つ（読 $C1:F1DE）
     reachIn: (b, o, n) => (b.f >= n || head(b, o, b.goal) <= 8 ? 0 : STAY),
     sway(b, o, n) { if (!(b.f - 1 & 8)) b.goal = o.tx - o.tface * n; return head(b, o, b.goal) < 16 ? 0 : STAY; },   // 相手の後ろへ回りこむ
     auto(b) { b.auto[0] = 1; }, cease(b) { b.auto[0] = 0; }, auto2(b) { b.auto[1] = 1; }, cease2(b) { b.auto[1] = 0; },
@@ -73,13 +75,14 @@ const BRAIN = (function () {
     say(b, o, id) { if (b.f === 1 && !o.say(id)) return; if (!o.talking()) return 0; head(b, o, b.goal); return STAY; }, hush(b, o) { if (!o.talking()) return 0; head(b, o, b.goal); return STAY; },   // 会話を始める・終わるまで待つ（読 $C1:F933・EDC7）。原作は会話の間、時が止まる。ここでは止まらないので、始めた時も終わるまで待ち、待つ間は目標の横に留まる
     rank: (b, o, id) => { if (o.over) return swap(b, id); }, script: (b, o, id) => swap(b, id), goto: (b, o, at) => go(b, at),   // rank：自機の主武器の段が、この敵の段より上なら、強い脚本に替わる（読 $C1:F089）
     lot(b, o, ...L) { let r = o.dice(256); for (const [t, at] of L) if ((r -= t) < 0) return go(b, at); } };
-  const SEEN = { 0xF398: (o, v) => o.at + o.cam < v, 0xF3A5: (o, v) => o.at + o.cam >= v, 0xF3C5: (o, v) => o.sy >= v && o.sy < 192 };   // reach の test：面の横が v より左・右、画面の縦が v〜192
+  const PHASE = 0xF3BE, NEAR = [8, 72, 40];   // near：横の近い・遠い限りと、縦の限り px
+  const SEEN = { 0xF398: (o, v) => o.at + o.cam < v, 0xF3A5: (o, v) => o.at + o.cam >= v, 0xF3C5: (o, v) => o.sy >= v && o.sy < 192, [PHASE]: (o, v) => o.phase >= v };   // reach の test：面の横が v より左・右、画面の縦が v〜192
   const list = b => B.scripts[b.id || b.back.id][2][b.at];
   function think(b, o) {
     let n = 0; if (b.id) for (let L = B.scripts[b.id][1], i = 0; i < L.length;) { if (++n >= b.till) break; const [op, ...a] = L[i++]; if (!COND[op](b, o, ...a)) { i++; continue; }
       const [then, ...q] = L[i] || ['end']; COND[then](b, o, ...q); if (then === 'goto') b.till = n; break; }   // 成り立った条件より下の条件は、行き先の態が終わるまで見ない
     while (b.i >= list(b).length) { if (b.back) { Object.assign(b, b.back); b.back = null; } else { go(b, B.scripts[b.id][0]); b.till = ALL; } }   // 態の終わり：割りこみなら元の命令へ、でなければ初めの態へ
-    b.f++; if (b.back && b.back.run) b.back.f++; b.jump = 0; if (land(o) && b.f === 1) b.leap = null; const [op, ...a] = list(b)[b.i], r = ACT[op](b, o, ...a); if (r !== STAY && r !== HERE) { b.i++; b.f = 0; }
+    b.f++; if (b.back && b.back.run) b.back.f++; b.jump = 0; if (land(o) && b.f === 1) b.leap = b.up = null; const [op, ...a] = list(b)[b.i], r = ACT[op](b, o, ...a); if (r !== STAY && r !== HERE) { b.i++; b.f = 0; }
     for (const k of [0, 1]) if (b.auto[k] && b.gap[k] && --b.cd[k] < 0) { b.cd[k] = b.gap[k] + 5; o.shoot(k); }   // 5：間に足される端数（$C4:73E1）
     return b; }
   // 湧く敵：画面の左上がある範囲の表を引く。枠が空いている間だけ、4 f のうち 3 f で数え、間がたつと 1 体。種類は重みのくじで、外れたらすぐ引き直す。返す値 [定義, 出る側, 脚本, 強さの段]
