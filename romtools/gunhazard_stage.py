@@ -609,6 +609,25 @@ def clark():
     P.enter(8, '2-7'); P.e.step([]); Image.fromarray(np.stack([own, row(P.e, 5)])).save(os.path.join(OUT, 'dye_1_clark.png'))
 
 
+MATES = {   # 僚機の機体：FRIEND の番号 → [定義, 絵の名前, 立つ（銃を構えた）・歩く・溜める・宙の姿の番地]
+    3: [0xDB62, 'ghrvn', [0xE8F2, 0xE926, 0xE95A, 0xE98E, 0xE9C2, 0xE9F6, 0xEA2A, 0xEA5E, 0xEAC6, 0xF027]],
+    6: [0xDC82, 'ghaxm', [0xF7DA, 0xF7FE, 0xF81F, 0xF840, 0xF861, 0xF882, 0xF8A3, 0xF8C4, 0xFA44, 0xFA86, 0xFA02]],
+    7: [0xDCC6, 'ghant', [0xFD35]]}
+
+
+def mates():
+    """僚機の機体の絵：ルヴェン（ghrvn.png）・アクセル（ghaxm.png）・アニタの飛ぶ機体（ghant.png）。デバッグ画面の FRIEND で連れて出て、歩く・跳ぶ間に集める。ルークの機体は面 5-9 の ghluk.png と同じ絵"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); import ghpartner as P; from ghplay import Play
+    for k in MATES:
+        P.enter(k, '2-7')
+        for f in range(60): P.heal(P.e.ram()[P.WRAM]); P.e.step([])
+        open(f'/tmp/ghpart_{k}.st', 'wb').write(P.e.save())
+    P.e.em = None
+    for k, (foe, name, L) in MATES.items():
+        at = f'/tmp/ghpart_{k}.st'; p = Play(at, 'ghpart_art'); p.save = lambda *a: None; q = poses(p, at, foe, 36, 1500, room=18, keys=lambda f: ['RIGHT'] * (f % 420 < 190) + ['B'] * (150 <= f % 420 < 190) + ['LEFT'] * (240 <= f % 420 < 330), hp=300, own=True, often=True)
+        print('無い', [hex(i) for i in L if i not in q]); paper([q[i] for i in L if i in q], name); p.e.em = None
+
+
 def dura():
     """面 2-6 の緑色の重い機体（ghgru と同じ形）。先に ghdura.py"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghhorn import Walk; from ghplay import Play
@@ -2121,4 +2140,4 @@ def heart():
     im, solid, far = field('/tmp/ghcD_in.st'); Image.fromarray(im[:, :512]).save(os.path.join(ROOT, 'bg', 'gh_11-4e.png')); Image.fromarray(far).save(os.path.join(ROOT, 'bg', 'gh_11-4e_far.png'))
 
 
-if __name__ == '__main__': {'aegis': aegis, 'meteor': meteor, 'heart': heart, 'summit': summit, 'spire': spire, 'ascent': ascent, 'bridge': bridge, 'engines': engines, 'sentinel': sentinel, 'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'mates': mates, 'aegis': aegis, 'meteor': meteor, 'heart': heart, 'summit': summit, 'spire': spire, 'ascent': ascent, 'bridge': bridge, 'engines': engines, 'sentinel': sentinel, 'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
