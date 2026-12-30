@@ -130,7 +130,11 @@ FOES = {
     'ghspr': [0xB506, 'gh43v3_v900', [0xC669, 0xC685, 0xC6A1, 0xC6BD, None, 0xC64D, 0xC6D9], ['ghspr2']],
     'ghlow': [0xB10A, 'ghlowgun', [0x9441, 0x945D, 0x9495, 0x94CD, 0x9505, None], []],
     'ghpor': [0xC34E, 'ghalp_hp52', [0xCFFD, 0xCF17, 0xCE5F, 0xCF45, 0xCE03], []],
-    'ghspd': [0xC138, 'ghbri_0_34', [*run(0xBA3B, 75, 8), 0xBD4C, 0xBE64, 0xBDCE], []]}
+    'ghspd': [0xC138, 'ghbri_0_34', [*run(0xBA3B, 75, 8), 0xBD4C, 0xBE64, 0xBDCE], []],
+    'ghtank': [0xC40E, 'ghbos0_fight', [0xD1F4], []], 'ghsap': [0xC248, 'ghvault_fight', [0xA4AF], []], 'ghapc': [0xB5EE, 'ghtent_tank', [0x981F, 0x9845, 0x986B, 0x9882, None], []],
+    'ghmid': [0xBCFE, 'gh79_fire', [0x9EDF, 0x9EDF], []], 'ghjet': [0xB6D8, 'ghjet_9B75', [0x9B75, 0x9B75, 0x9B98, 0x9BAF, 0x9BCB], []]}
+# 今の絵に、砲の角ごとの違いだけを写す敵。絵の番地だけでは出ない物がある（ghmid は動く履帯と、別の絵にした頭。ghjet は回る翼）
+KEEP = {'ghmid', 'ghjet'}
 # 歩きの輪：どの敵も、絵の表（バンク C4。枠の ＋8 の元）の先頭の並び。前へ歩くと昇順、後ろへは降順。今の絵の表が全部のコマを持つ敵は、ここに書かない
 GAIT = {
     'ghshd': run(0x8829, 33, 8), 'ghraid': run(0x8CB9, 33, 8), 'ghgru': run(0x919B, 33, 8), 'gharc': run(0xD5FD, 43, 8), 'ghhop': run(0x8A03, 23, 8), 'ghcan2': run(0x9C26, 33, 8), 'ghfoe': run(0xF75D, 23, 8),
@@ -159,6 +163,9 @@ def sheet(name, d, state, pics, kin):
             for k, r in enumerate(rows):
                 for i, z in enumerate(r): O.paste(z, (2 * n * i, 2 * n * k))
             O.save(OUT + path + '.png', optimize=True)
+        if name in KEEP:   # level の角の絵と違う画素だけを、今の絵の上に置く
+            rows = [[np.where((r != h).any(-1)[..., None], np.array(dyed(r)), np.array(q)) for r, h, q in zip(row, rows[level], now)] for row in rows]
+            dyed = Image.fromarray
         if gait: strip([[*now, *map(dyed, rows[level][len(pics):])]], who)
         if aims(d): strip([[now[i] if r is None else dyed(r) for i, r in enumerate(row)] for row in rows], 'aim_' + who)
         print(who, '角', top, 'コマ', len(rows[0]), '今の絵にだけある画素', bad, '対応の無い色', len(lost))
@@ -186,5 +193,19 @@ def bishop(n=60):
     O.save(OUT + 'ghbsn.png', optimize=True); print('ghbsn', 25)
 
 
+def heli(n=72):
+    """ghjet.png の 3〜5 枚目：攻撃ヘリが振り向く姿。回る翼は、横を向いた 1 枚目から写す。先に scratch/verify/ghjet.py"""
+    P = parse2(open('/tmp/ghjet_9B75.st', 'rb').read()); w = P['ram'][:0x20000]; u = lambda a: w[a] | w[a + 1] << 8; a = next(q for q in range(0xE80, 0x1340, 0x40) if u(q) and u(q + 0x30) == 0xB6D8)
+    side = cells('ghjet')[:2]; wing = side[0].crop((0, 0, 2 * n, WING)); O = Image.new('RGBA', (2 * n * 5, 2 * n))
+    for i, k in enumerate([None, None, 0x9B98, 0x9BAF, 0x9BCB]):
+        z = side[i] if k is None else paint(P, u(a + 0xA), flat(k, w[a + 5], None), n).transpose(Image.FLIP_LEFT_RIGHT)
+        if k: z.alpha_composite(wing)
+        O.paste(z, (2 * n * i, 0))
+    O.save(OUT + 'ghjet.png', optimize=True); print('ghjet', 5)
+
+
+WING = 56   # 翼の下の端（絵の上から px）
+
+
 if __name__ == '__main__':
-    for q in sys.argv[1:] or [*FOES, *GUNS, 'ghbsn']: bishop() if q == 'ghbsn' else gun(q, *GUNS[q]) if q in GUNS else sheet(q, *FOES[q])
+    for q in sys.argv[1:] or ['ghjet_turn', *FOES, *GUNS, 'ghbsn']: heli() if q == 'ghjet_turn' else bishop() if q == 'ghbsn' else gun(q, *GUNS[q]) if q in GUNS else sheet(q, *FOES[q])

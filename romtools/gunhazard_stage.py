@@ -14,7 +14,7 @@
   python3 romtools/gunhazard_stage.py mine    → 面 3-6 の罠：ghleap.png・ghtube.png・ghpel.png・ghroof.png・ghwall.png
   python3 romtools/gunhazard_stage.py lowgun  → 面 3-1：ghlow.png（背の低い砲撃機）・ghkeg.png（その砲弾）
   python3 romtools/gunhazard_stage.py dura    → 面 2-6：ghgru2.png（緑色の重い機体）
-  python3 romtools/gunhazard_stage.py vent    → 面 2-5：ghquad.png（4 本足の機体）・ghgren.png（擲弾）・ghcan3.png（緑色の大砲の機体）・ghtank.png（戦車。大砲の向き 3 つ）・ghdisc.png・ghtmin.png（跳ねる弾と時限の地雷）・ghcore.png（制御装置）・faces/g_guc.png・g_guc2.png（ゲリラ隊長）。先に romtools/scratch/verify/ghvent.py と、面の地図 bg/gh_2-5c.png
+  python3 romtools/gunhazard_stage.py vent    → 面 2-5：ghquad.png（4 本足の機体）・ghgren.png（擲弾）・ghcan3.png（緑色の大砲の機体）・ghtank.png（戦車）・ghdisc.png・ghtmin.png（跳ねる弾と時限の地雷）・ghcore.png（制御装置）・faces/g_guc.png・g_guc2.png（ゲリラ隊長）。先に romtools/scratch/verify/ghvent.py と、面の地図 bg/gh_2-5c.png
   python3 romtools/gunhazard_stage.py atlas   → アトラスの面 11-4C：ghroot.png（綱の根元の球）
   python3 romtools/gunhazard_stage.py cell    → 面 1-5 の監房：ghdoor.png（扉）・ghlie.png（倒れた兵）・faces/g_albert3.png・g_brenda4.png
   python3 romtools/gunhazard_stage.py base    → 面 1-4：ghpres.png・ghgi.png・ghcap.png・faces/g_gi.png・g_trooper.png
@@ -688,7 +688,7 @@ def vent():
         p.e.load(at)
         for _ in range(4): p.put(0xF76, aim); p.guard(); p.step([])
         im = np.array(sprite(p, 0xF40, 72)); im[:, :16] = 0; body.append(alone(Image.fromarray(im)))
-    paper(body, 'ghtank')
+    paper(body[3:4], 'ghtank')   # 水平の角だけ。ほかの角は gunhazard_arms.py が組む
     for f in fight(385, 700):   # 弾は、画面のまん中あたりで初めて写った姿を取る。地雷は暗い時と赤く光る時がある
         for a in range(0xB80, 0xE00, 0x40):
             w = p.w(); k = u(w, a)
@@ -1303,8 +1303,8 @@ def tent():
             if 42 < x < 214 and abs(x - two(w, SUIT + 0x16)) > 8:
                 im = sprite(p, b, 40, True); im = im if u(w, b + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT); z = got.setdefault((u(w, b + 8), w[b + 0x28]), {}).setdefault(im.tobytes(), [im, 0]); z[1] += 1
         t = p.talk(); p.step(t if t is not None else (['RIGHT'] if f // 200 % 2 else ['LEFT']) + ['B'] * (f % 160 < 60))
-    flat = lambda k: max(got[k, 6].values(), key=lambda v: v[1]); tilt = lambda k, way: max((v for q, v in got[k, way].items() if v[0].tobytes() != flat(k)[0].tobytes()), key=lambda v: v[1])
-    paper([flat(0x981F)[0], flat(0x9845)[0], *[tilt(k, way)[0] for way in (0, 6) for k in (0x981F, 0x9845)], *[flat(k)[0] for k in (0x986B, 0x9882, 0x98A3)]], 'ghapc')
+    flat = lambda k: max(got[k, 6].values(), key=lambda v: v[1])
+    paper([flat(0x981F)[0], flat(0x9845)[0], *[flat(k)[0] for k in (0x986B, 0x9882, 0x98A3)]], 'ghapc')
     broke = Image.open('/tmp/ghtent_broke.png').convert('RGBA')   # 壊れた後の地図：gunhazard_field.py が /tmp/ghtent_broke.st から作る
     for i, (x, y, l, t, r, b) in enumerate([(872, 232, -8, -8, 8, 8), (1512, 376, -24, -24, 8, 8), (2952, 360, -24, -24, 8, 8)]): paper([broke.crop((x + l, y + t, x + r, y + b))], f'ghruin{i + 4}')
 
@@ -1566,7 +1566,7 @@ def vault():
                 if u(w, a) in (0xDAD0, 0xDAD3) and 40 < two(w, a + 0x16) < 216 and aim == 0x4400: im = sprite(p, a, 12); z = shot.setdefault(f % 12, {}).setdefault(im.tobytes(), [im, 0]); z[1] += 1
             if f > 30 and 90 < two(w, 0xF56) < 170 and len(body) <= SPLIT.index(aim): body.append(alone(sprite(p, 0xF40, 80)))
             p.step([])
-    paper(body, 'ghsap'); paper([max(shot[i].values(), key=lambda v: v[1])[0] for i in sorted(shot)], 'ghspit')
+    paper(body[1:2], 'ghsap'); paper([max(shot[i].values(), key=lambda v: v[1])[0] for i in sorted(shot)], 'ghspit')
     p.e.load(open('/tmp/ghvault_2B.st', 'rb').read()); p.e.step([]); paper([alone(sprite(p, next(a for a in range(0xE80, 0x1340, 0x40) if u(p.w(), a + 0x30) == 0xD2FB), 48, own=True))], 'ghrub')
     P = np.load('/tmp/ghvault_talk.npy'); [Image.fromarray(np.median([P[i][7:47, 16:48] for i in L], axis=0).astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, L in {'sab': [0], 'sab2': range(7, 12), 'sab3': [15]}.items()]   # 通信の乱れの線は、何頁かの中央の値で落とす
 
@@ -1660,7 +1660,7 @@ def gate():
 
 
 def midg():
-    """面 7-9：地図と奥（gh_7-9a〜c・_far.png）、ミドガルズオルムの車体（ghmid：小さい砲の向き 3 つ × 履帯 2 つ）と頭（ghmidh：口を閉じた姿から開いた姿まで 10）。先に ghmid.py mouth と、gunhazard_field.py 7-9・7-9B・7-9C（/tmp へ）"""
+    """面 7-9：地図と奥（gh_7-9a〜c・_far.png）、ミドガルズオルムの車体（ghmid：履帯 2 コマ。小さい砲の角は gunhazard_arms.py が組む）と頭（ghmidh：口を閉じた姿から開いた姿まで 10）。先に ghmid.py mouth と、gunhazard_field.py 7-9・7-9B・7-9C（/tmp へ）"""
     from ghplay import SUIT, u
     from ghmid import boss, open_, step
     BG = os.path.join(ROOT, 'bg')
@@ -1678,7 +1678,7 @@ def midg():
     def fit(im, top, bottom): o = np.zeros_like(im); o[top:bottom] = im[top:bottom]; return Image.fromarray(o).crop((C[0] - C[2], C[0] - C[2], C[0] + C[2], C[0] + C[2]))
     look(40, 66, lambda f, im: f > 3 and heads.setdefault(u(p.w(), a + 8), fit(im, 0, C[1])))
     for g, y in enumerate((30, 110, 168)): look(y, 400, lambda f, im: f > 330 and (h := fit(im, C[1], 192)).getbbox() and hulls.setdefault((g, h.crop((20, 60, 120, 120)).tobytes()), h))
-    print([hex(k) for k in sorted(heads)], [k[0] for k in hulls]); paper([heads[k] for k in sorted(heads)], 'ghmidh'); paper([h for k, h in sorted(hulls.items(), key=lambda q: q[0][0])], 'ghmid')
+    print([hex(k) for k in sorted(heads)], [k[0] for k in hulls]); paper([heads[k] for k in sorted(heads)], 'ghmidh'); paper([h for k, h in sorted(hulls.items(), key=lambda q: q[0][0])][-2:], 'ghmid')
 
 
 MAYOR, SUITS = [0xE8C3, 0xE8BD, 0xE8C3, 0xE8C9, 0xE8CF, 0xE8EE], [0xD1BD, 0xD1B7, 0xD1BD, 0xD1C3, 0xD1C9, 0xD1CF]   # 市長ホセ・黒服の警護兵：立つ・歩く 4 枚・身ぶり

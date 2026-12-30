@@ -5,7 +5,7 @@ const BRAIN = (function () {
   const s16 = v => (v > 32767 ? v - 65536 : v), ALL = 255, STAY = 1, HERE = 2, LEG = 90, KNEEL = 17, RISE = 16;   // ALL：条件の列を最後まで見る。命令の返す値：STAY 次の f も同じ命令、HERE 命令が自分で行き先を決めた。無ければ次の命令へ。LEG：脚で踏みこんで足が離れるまで待つ限り f（原作は 1 f で跳ぶ）。KNEEL・RISE：しゃがみ終わるまでと、立ち終わるまでの f（読 $C1:F7F8・F821。実 17 と 16）。盾の箱は、しゃがみ始めてから立ち始めるまでの 50 f 出ている
   // 頭の中身。go 動いてよい、dir 行く向き、fast 速い動き、auto 撃ち続ける [主, 副]、look 自機を向くか（0 なら行く向き）、goal 行きたい所（画面の左端から px）、home 置き場の横（湧いた敵は null）
   // go：進んでいるか。出たばかりの敵は進んでいて（体の状態 $34 の 8000 は「止まれ」の命令で立つ。読 $C1:F75B）、脚本を替えても前のまま
-  const start = (id, dir, home = null, go = 1) => ({ id, home, dir, go, fast: 0, auto: [0, 0], cd: [0, 0], look: 0, goal: 0, jump: 0, down: 0, duck: 0, gone: 0, level: 0, burn: 0, sink: 0, aim: 0, hold: 0, f: 0, ...first(id) });
+  const start = (id, dir, home = null, go = 1) => ({ id, home, dir, go, fast: 0, auto: [0, 0], cd: [0, 0], look: 0, goal: 0, jump: 0, down: 0, duck: 0, gone: 0, level: 0, burn: 0, sink: 0, hold: 0, f: 0, ...first(id) });
   const first = id => ({ at: B.scripts[id][0], i: 0, f: 0, till: ALL });
   const go = (b, at) => { b.at = at; b.i = 0; b.f = 0; return HERE; };
   const swap = (b, id) => { b.id = id; b.back = null; Object.assign(b, first(id)); return HERE; };
@@ -68,7 +68,7 @@ const BRAIN = (function () {
     task: (b, o, id, pic) => { if (o.task(id, pic, b.f)) return STAY; if (id === 'C812') b.go = 1; return 0; },   // 立って撃つ・殴る係 C812 が終わると、止まる旗も消えて歩きへ戻る（測：$34 が 9100 → 8486 → 1100）。 係を替える（読 $C1:F915）：殴る・蹴り下ろすなど、脚本の外の 1 つの動き。体の側（gunhazard.js の MOVES）が、終わるまで真を返す
     ifWet(b, o, at) { if (o.sea !== null) return go(b, at); },   // 水の中なら行く（読 $C1:F099）
     burn(b) { b.burn = 1; }, fly(b) { b.burn = 2; b.go = 1; }, coast(b) { b.burn = 0; },   // 噴射で level の高さを保つ。burn：宙にいる間だけ、fly：床からも飛び立つ
-    flag(b, o, v) { if (v & 16) b.fast = 1; if (v & 256) b.hold = 1; }, unflag(b, o, v) { if (v & 16) b.fast = 0; if (v & 256) b.hold = 0; }, put(b, o, field, v) { if (field === 0x36) b.aim = v; },   // 欄 $36：砲の向き aim（1 周が 0x10000）。旗 0100（hold）の間は、相手を追って回さない
+    flag(b, o, v) { if (v & 16) b.fast = 1; if (v & 256) b.hold = 1; }, unflag(b, o, v) { if (v & 16) b.fast = 0; if (v & 256) b.hold = 0; }, put(b, o, field, v) { if (field === 0x36) o.dial(v); },   // 欄 $36：砲の向き（1 周が 0x10000）。旗 0100（hold）の間は、相手を追って回さない
     brace(b) { b.brace = 1; b.go = 0; },   // 座りこむ（読 $C1:F889）。脚本は待たずに進む。姿は体の側が見る
     fast(b) { b.fast = 1; }, slow(b) { b.fast = 0; },
     downElse(b, o, at) { const r = fall(b, o); return r === HERE ? go(b, at) : r; }, down(b, o) { return fall(b, o) === STAY ? STAY : 0; },
