@@ -1841,4 +1841,26 @@ def galza():
     repaint('ghbig', ('/tmp/gh43_4-3D.st', 14), ('/tmp/ghamaz_8.st', 14), 'ghbigv')
 
 
-if __name__ == '__main__': {'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+def data():
+    """面 9-4（データの基地）：臼砲の小型の機体（ghkel.png）・背に砲を積んだ重い機体（ghcsr.png）と、紫の機体（ghgruv.png）。先に ghstage.py start で bpa・bpb"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, SUIT, two, u; from ghgalza import near
+    p = Play('/tmp/ghbpa_in.st', 'ghdata_art'); p.save = lambda *a: None
+    for state, foe, name, n, L, at in (('a', 0xB39C, 'ghkel', 20, MORTAR, [(1650, 540), (1800, 480), (1620, 470)]), ('b', 0xB40E, 'ghcsr', 34, CANNON, [(560, 390), (560, 310), (480, 390)])):
+        p.e.load(open(f'/tmp/ghbp{state}_in.st', 'rb').read()); p.e.step([]); got = {}
+        for f in range(1100):
+            w = p.w(); p.guard(); x, y = at[f // 140 % 3]; near(p, w, SUIT + 0x16, x, two(w, 0x89)); near(p, w, SUIT + 0x1A, y, two(w, 0x8B)); p.put(SUIT + 0x10, 0); p.step(p.talk() or []); w = p.w()
+            for a in range(0xE40, 0x1340, 0x40):
+                if not u(w, a) or u(w, a + 0x30) != foe: continue
+                p.put(a + 0x24, 3000); x, y = two(w, a + 0x16), two(w, a + 0x1A)
+                if not (n < x < 256 - n and n < y < 190 and abs(x - two(w, SUIT + 0x16)) > 50): continue
+                im = alone(sprite(p, a, n, True)); im = im if u(w, a + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT); m = int((np.array(im)[..., 3] > 0).sum()); k = u(w, a + 8), int(w[a + 0x29])   # ＋29：銃の向き
+                if m and (k not in got or m < got[k][1]): got[k] = im, m
+        print('無い', [hex(k[0]) for k in L if k not in got]); paper([got[k][0] for k in L if k in got], name); print('足もと', max(got[k][0].getbbox()[3] for k in L if k in got) - n)
+    repaint('ghgru', ('/tmp/gh43_4-3B.st', 14), ('/tmp/ghbpa_in.st', 14), 'ghgruv')
+
+
+MORTAR = [(0xB566 + 0x12 * i, 2) for i in range(8)]   # 歩く 8 枚
+CANNON = [(0xB7A5 + 0x23 * i, 2) for i in range(8)] + [(0xBA1B, 2), (0xB80E, 0), (0xB7A5, 8)]   # 歩く 8 枚・腰を落とす・斜め下と斜め上へ構える
+
+
+if __name__ == '__main__': {'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
