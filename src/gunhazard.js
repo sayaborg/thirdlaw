@@ -3,7 +3,7 @@
 // 敵も自機と同じ物理の機体で、係は「どこへ、どの速さで行きたいか」だけを渡す。
 const GH = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { GAME_U, paceB, paceTau, pacePad, closeV, closeD, setGame, ghWpn, ghArms, ghEquip, ghHp, GHSHIELD, GHPLATE, GHBODY, ghRise, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carHaltX, wrap, carStep, VCAR, pxBoxes, felled, seOut, shove, footAt, lureOf, trunkM, dice, hurt, solidAt, touchMe, meetMe, reboundMe, blastAdd, BOUNCE, fleck, airK, GHWPN, groundRect, thinAt, wetStep, getG: () => G };
+  const A = node ? require('./sim.js') : { GAME_U, paceB, paceTau, pacePad, closeV, closeD, setGame, ghWpn, ghArms, ghEquip, ghHp, GHSHIELD, GHPLATE, GHBODY, ghRise, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carHaltX, wrap, carStep, VCAR, pxBoxes, felled, seOut, shove, hurl, footAt, lureOf, trunkM, dice, hurt, solidAt, touchMe, meetMe, reboundMe, blastAdd, BOUNCE, fleck, airK, GHWPN, groundRect, thinAt, wetStep, getG: () => G };
   const { GUNHAZARD: D } = node ? require('./data.js') : DATA, T = node ? require('./talk.js') : TALK, CV = node ? require('./cam.js') : CAM, FL = node ? require('./field.js') : FLD, RD = node ? require('./ride.js') : RIDE, BR = node ? require('./brain.js') : BRAIN, PL = node ? require('./pilot.js') : PILOTS;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('g');
   const say = (s, id, t, sec = 5) => T.say(s, 'g', t, sec, [].concat(id).map(q => s.name + ':' + q));   // 原作の文。無い版では、こちらで書いた短い文 t
@@ -158,7 +158,7 @@ const GH = (function () {
     'C514': { len: 60, wait: 0, thrust: [4, 4], burn: 4, dmg: 62, frames: [[60, 14]] },
     '95E7': { len: 40, wait: 16, thrust: [4.8, 5.8], burn: 6, dmg: 62, frames: [[40, 0]] } };
   function move(w, s, e, m, V, f) { if ('hatch' in V) { e.hatch = V.hatch; return false; } if (f > V.len) return end(e); /* 割りこみの脚本の間に、振り終わっていた */ const d = e.face || -1, low = m ? !A.inAir(m) : e.y - e.car.h * PX <= A.groundAt(e.x, e.y) + PX; if (f === 1) { e.struck = 0; if (!e.free) e.way = e.br.dir = d; } e.act = V.frames.find(q => f <= q[0])[1]; e.br.push = 0; if (f === V.shot && !off(s, e)) fire(w, e); if (V.spray) { const [a, b, gap, wide] = V.spray; if (f >= a && f <= b && (f - a) % gap === 0 && !off(s, e)) fire(w, e, undefined, wide * (A.dice(w, 256) / 128 - 1)); }
-    if (V.thrust && f > V.wait) { const t = f - V.wait; if (t <= V.burn) A.shove(e, e.x, m ? m.y : e.y, ...V.thrust.map((v, i) => (i ? -1 : d) * v * VPF * (m ? A.trunkM(m) : e.car.M) / V.burn)); if (t === 1) A.seOut(w.m, '67');
+    if (V.thrust && f > V.wait) { const t = f - V.wait; if (t <= V.burn) A.hurl(e, ...V.thrust.map((v, i) => (i ? -1 : d) * v * VPF / V.burn)); if (t === 1) A.seOut(w.m, '67');
       if (!e.struck && (m ? A.meetMe(w, m) : touched(w, e, BODY))) { e.struck = 1; if (m) A.reboundMe(w, m); else blow(w, e, d, V.thrust[0], e.car.M); A.hurt(w, V.dmg); return end(e); } if (t > V.burn && low) return end(e); }
     const n = V.hit ? V.hit.findIndex(([a, b]) => f >= a && f <= b) + 1 : 0; if (n && e.struck !== n) { const [x, W, y, H] = V.reach, y0 = e.y + (m ? e.cy : 0), a = e.x + d * x * PX, b = a + d * W * PX;
       if (A.touchMe(w, [Math.min(a, b), y0 - (y + H) * PX, Math.max(a, b), y0 - y * PX])) { e.struck = n; blow(w, e, d, V.punch, m ? A.trunkM(m) : e.car.M); A.seOut(w.m, '67'); A.hurt(w, V.dmg); } }
@@ -764,7 +764,8 @@ const GH = (function () {
     else { const B = e.kin.ball, [, , [x, y], [vx, vy]] = barrel(e), f = e.face; A.foeShot(w, e.x + f * x * PX, e.y + y * PX, f * vx, vy, B.dmg, { ...BURST, by: e, lit: 'ghmuz', kg: B.kg, ...B.fly }); } }
   //  大きな物の最期：始めに大きい音の爆発、そのあと fire f のあいだ every f ごとに、体の広さ wide・high（px）の中で小さい音の爆発が続き、最後は音も無く消える（読 C1:D0B8〜D183）。then で次の段へ
   const burn = (s, e, [wide, high], then, ph = 'burn') => ({ quiet: 1, go: w => { Object.assign(e, { hard: 1, way: 0, fell: null, beam: null, step: burning, pyre: { wide, high, t: FAC.fire, then } }); A.blastAdd(w, 'ghend', e.x, e.y); if (ph) s.ph = ph; } });   // ph：移る段（null なら、ほかの相手との戦いが続く）
-  function burning(w, s, e) { const Q = e.pyre; if (e.car) A.carStep(e, 0, 1 / FPS); else if (e.sink) { e.vy -= e.sink * A.getG() / FPS; e.x += e.vx / FPS; e.y += e.vy / FPS; } if (Q.t-- % FAC.every === 0) A.blastAdd(w, 'ghfire', e.x + (A.dice(w, Q.wide) - Q.wide / 2) * PX, e.y + (A.dice(w, Q.high) - Q.high / 2) * PX); if (Q.t > 0) return; e.after = null; e.hp = 0; A.felled(w, e); Q.then(); }
+  // sink：燃える間の落ち方（重力に対する割合）。0 なら、噴射で浮いたまま、その場に止まる
+  function burning(w, s, e) { const Q = e.pyre; if (e.sink === 0) { glide(s, e, stand); soar(s, e, e.br); } else if (e.car) A.carStep(e, 0, 1 / FPS); else if (e.sink) { e.vy -= e.sink * A.getG() / FPS; e.x += e.vx / FPS; e.y += e.vy / FPS; } if (Q.t-- % FAC.every === 0) A.blastAdd(w, 'ghfire', e.x + (A.dice(w, Q.wide) - Q.wide / 2) * PX, e.y + (A.dice(w, Q.high) - Q.high / 2) * PX); if (Q.t > 0) return; e.after = null; e.hp = 0; A.felled(w, e); Q.then(); }
   const FAC = { hall: 432, enter: 700, park: 656, fire: 300, every: 4, core: [1240, 152, [-24, 48, -70, 150]], hp: 300, guns: [[1160, 72, -1], [1336, 72, -1], [1160, 248, 1], [1336, 248, 1]], gun: 48, posts: [[408, 231], [616, 231], [1096, 231], [1384, 231]].map(([x, y]) => ['sen', x, y - INDOOR]) };
   const PLANT = { ph: 'hall', van: null,
     first(w, s) { for (const [x, y, k] of FAC.guns) turret(w, s, x, y, k * Math.PI / 2, { ...TUR, hp: FAC.gun, swing: Math.PI }); const [x, y, hb] = FAC.core; s.core = thing(s, 'ghcore', x, y, { hard: 1, hb: A.pxBoxes(hb, PX), ...A.hpOf('g', FAC.hp) }); s.core.after = burn(s, s.core, [60, 150], () => { say(s, 'end', 'アルベルト：これで、やつらに化学兵器を使われることもなくなった'); s.ph = 'end'; }); w.enemies.push(s.core); },
@@ -906,7 +907,7 @@ const GH = (function () {
   // 一体のボスが 2 つに分かれる：left は脚に残る耐久
   function split(w, s, e, left) { const at = e.y + e.cy, done = (say1) => () => { say1(); if (![s.legs, s.top].some(q => q.hp > 0)) s.ph = 'fell'; };
     e.hp = 0; e.fled = 1; e.after = null; A.blastAdd(w, 'ghend', e.x, at); s.legs = part(s, e, 'ghzerl', at, { hb: A.pxBoxes(ZERN.leg, PX), kin: STUMP, br: { aim: STUMP.from }, step: legStep, ...A.hpOf('g', ZERN.hp) }); s.legs.hp = Math.max(1, left);
-    s.top = wakes(s, part(s, e, 'ghzert', at + 4 * PX, { def: 'C2D4', mind: 'ABA2', hover: 1, free: 1, hb: A.pxBoxes(ZERN.top, PX), step: topStep, ...A.hpOf('g', ZERN.hp) }), 0);
+    s.top = wakes(s, part(s, e, 'ghzert', at + 4 * PX, { def: 'C2D4', mind: 'ABA2', hover: 1, free: 1, sink: 0, hb: A.pxBoxes(ZERN.top, PX), step: topStep, ...A.hpOf('g', ZERN.hp) }), 0);
     s.legs.after = burn(s, s.legs, [40, 50], done(() => say(s, 'legs', '政府軍兵士：ダメージレベルが限界をこえました！　脱出します！')), null); s.top.after = burn(s, s.top, [60, 50], done(() => say(s, 'body', 'エレミヤ少尉：こいつの能力は、データと違いすぎる……')), null); w.enemies.push(s.legs, s.top); }
   const BRIDGE = { ph: 'road', van: null,
     first(w, s) { sight(s, [ZERN.left, ZERN.stop]); say(s, 'start', 'ブレンダ：そのまま進んで！　この先にやつがいるはずよ'); },
