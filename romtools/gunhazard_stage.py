@@ -1229,7 +1229,46 @@ def den():
     print('無い', [hex(i) for i in ROCKETEER if i not in q]); paper([q[i] for i in ROCKETEER if i in q], 'ghrok')
 
 
+BISHOP = [0xA3DF + 35 * i for i in range(8)] + [0xA583, 0xA5AD, 0xA560, 0xA74E, 0xA5D7]   # ビショップ：歩く 8 枚・昇る・頂き・踏みこむ・盾を構える・落ちる
+VILLAGER = [0xE9BD, 0xE9C3, 0xE9C9, 0xE9D5, 0xEA11, 0xEA17]   # 村人：男が立つ・歩く 2 枚（3 枚目 E9CF は、倒れている女の上を歩く所でしか出ず、重なって取れない）・手を振る・倒れている、女が倒れている
+
+
+def jang():
+    """面 6-4：ビショップの機体（ghbis.png）・村人（ghjan.png）・火の照り返し（ghheat.png）と、ビショップ・村長の顔。先に ghjang.py を終わりまで（/tmp/ghjang_red.st は、火の回った後の状態。地図 gh_6-4_red.png もこの状態から）"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from collections import Counter; from ghplay import SUIT, Play, cam, two, u
+    p = Play('/tmp/ghjang_5.st', 'ghjang_art'); p.save = lambda *a: None
+    if len(sys.argv) < 3: q = poses(p, '/tmp/ghjang_5.st', 0xBBFD, 40, 3000, keys=lambda f: (['RIGHT'] if (f + 75) // 150 % 2 == 0 else ['LEFT']) + ['B'] * ((f + 75) % 230 < 30), own=True, hp=600)
+    if len(sys.argv) < 3: print('無い', [hex(i) for i in BISHOP if i not in q]); paper([q[i] for i in BISHOP if i in q], 'ghbis')
+    night, red, faces = {}, {}, {}
+    for st, n, got in (('in', 900, night), ('2', 900, night), ('8', 2300, red)):   # 村人：姿ごとに、画素のいちばん少ない絵（すぐそばに倒れている人の重ならない物）。夜（ghjan.png）と、火の回った後（ghjan_red.png）
+        p.e.load(open(f'/tmp/ghjang_{st}.st', 'rb').read()); p.e.step([]); p.pages = []
+        for f in range(n):
+            w = p.w(); p.put(SUIT + 0x24, 7000); t = p.talk()
+            for a in range(0xE40, 0x1340, 0x40):
+                if (f % 4 == 0 or st == '8' and f > 1700) and u(w, a) and u(w, a + 0x30) in (0xD920, 0xD968) and 16 < two(w, a + 0x16) < 240 and two(w, a + 0x1A) < (160 if t is not None else 208):
+                    im = sprite(p, a, 16, True)
+                    if im.getbbox() is None or st == '8' and f < 400: continue   # 空が赤く替わるまで待つ
+                    im = alone(im); im = im if u(w, a + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT); z = got.setdefault(u(w, a + 8), {}).setdefault(im.tobytes(), [im, 0]); z[1] += 1
+            if t is not None and f % 3 == 0 and p.pages: faces.setdefault((st, len(p.pages)), []).append(np.array(p.e.img().convert('RGB'))[175:215, 16:48])
+            p.step(t if t is not None else ['LEFT'] if st == '8' and two(w, SUIT + 0x16) + cam(w)[0] > 3096 else ['RIGHT'] if st != '8' else [])
+    print('村人', *[{hex(k): len(v) for k, v in q.items()} for q in (night, red)]); night, red = ({k: min((z[0] for z in v.values()), key=lambda im: (np.array(im)[..., 3] > 0).sum()) for k, v in q.items()} for q in (night, red))
+    dye = {}; [dye.update(zip(map(tuple, np.array(red[k]).reshape(-1, 4)), map(tuple, np.array(night[k]).reshape(-1, 4)))) for k in red if k in night and (np.array(red[k])[..., 3] == np.array(night[k])[..., 3]).all()]
+    for k in VILLAGER:
+        if k in red and k not in night: night[k] = Image.fromarray(np.array([dye.get(tuple(q), (255, 0, 255, 255)) for q in np.array(red[k]).reshape(-1, 4)], np.uint8).reshape(32, 32, 4))   # 歩く姿は火の回った後にしか無いので、夜の色へ替える
+    for q, name in ((night, 'ghjan'), (red, 'ghjan_red')): print('無い', [hex(k) for k in VILLAGER if k not in q]); paper([q.get(k, night[k]) for k in VILLAGER if k in night], name)
+    print('顔', {k: len(v) for k, v in faces.items()}); [Image.fromarray(np.median(faces[k], 0).astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{n}.png')) for n, k in {'bishop': ('2', 4), 'bongo': ('8', 9)}.items()]   # 砂あらしの線は、コマの中央の値で消える
+    # 火の照り返し：画面の行ごとに、手前の地図の色に足されている色（会話の窓の無い時。いちばん多い色。ゆらぐ模様の濃淡は取らない）
+    ground = np.array(Image.open(os.path.join(ROOT, 'bg', 'gh_6-4_red.png')).convert('RGBA')).astype(int); p.e.load(open('/tmp/ghjang_red.st', 'rb').read()); p.e.step([]); C = [Counter() for _ in range(224)]
+    for f in range(170):
+        t = p.talk(); c = cam(p.w()); p.step(t if t is not None else [])
+        if f < 120: continue
+        im = np.array(p.e.img().convert('RGB')).astype(int); fg = ground[c[1] + 1:c[1] + 225, c[0]:c[0] + 256]
+        for v in range(24, 224): on = fg[v, :, 3] > 0; C[v].update(map(tuple, im[v][on] - fg[v][on][:, :3]))
+    row = lambda v: np.maximum(0, C[v].most_common(1)[0][0]) if C[v] else np.array([16, 0, 0]); im = np.array([row(max(v, 24)) for v in range(224)]); im = np.maximum.accumulate(im)
+    print('照り返し', im[::12].tolist()); Image.fromarray(np.dstack([np.repeat(im[:, None], 256, 1), np.full((224, 256), 255)]).astype(np.uint8)).save(os.path.join(OUT, 'ghheat.png'))
+
+
 WALKBOMB = [0x9DAF, 0x9DBF, 0x9DCF, 0x9DDF, 0x9DEF, 0x9DFF, 0x9E0F, 0x9E1F, 0x9E2F, 0x9E3F, 0x9E4F, 0x9E8F, 0x9E9F]   # 自爆する機体：歩く 8 枚、座りこむ 1 枚と震える 2 枚、落ちる 2 枚
 
 
-if __name__ == '__main__': {'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
