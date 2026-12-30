@@ -42,7 +42,7 @@ const GH = (function () {
     shdv: { type: 'ghshd', def: 'AF46', mind: 'B0FA', pset: 'ghshd', pic: 'ghshdv', cy: 26 * PX, col: '#8a6aa0' },   // 色違い（面 9-2）
     shdb: { type: 'ghshd', def: 'AF46', mind: 'B0FA', pset: 'ghshd', pic: 'ghshdb', cy: 26 * PX, col: '#8aa0b0' }, hovm: { type: 'ghhov', def: 'B482', mind: 'B522', pset: 'ghhov', pic: 'ghhovm', cy: 24 * PX, col: '#4a4a6a', gun: { at: [23, -4], slant: Math.atan(0.5) } },   // 色違い（面 9-9）
     raidv: { type: 'ghraid', def: 'AF8A', mind: 'B146', pset: 'ghraid', pic: 'ghraidv', cy: 25 * PX, col: '#6a4a7a', gun: { at: [18, 11], slant: Math.atan(0.5) } }, canv: { type: 'ghcan2', def: 'B1F6', mind: 'B214', pset: 'ghcan2', pic: 'ghcanv', cy: 28 * PX, col: '#3a2a4a' }, rokv: { type: 'ghrok', def: 'B090', mind: 'B4E0', pset: 'ghrok', pic: 'ghrokv', cy: 18 * PX, rank: 1, col: '#4a6a9a', gun: { at: [8, 0] } },   // 色違い（面 9-1 の国防軍）
-    gdn: { type: 'ghgrd', def: 'E002', pset: 'ghgrd', pic: 'ghgdn', cy: 24 * PX, col: '#6a8aa8', gun: { at: [14, 7] } },   // 味方のガーディアンの機体（面 9-1）
+    gdn: { type: 'ghgrd', def: 'E002', pset: 'ghgdn', pic: 'ghgdn', cy: 24 * PX, col: '#6a8aa8', gun: { at: [14, 7] } },   // 味方のガーディアンの機体（面 9-1）
     can: { type: 'ghcan2', def: 'B1F6', mind: 'B438', pset: 'ghcan2', pic: 'ghcan2', cy: 28 * PX, col: '#7a6a5a' },
     can3: { type: 'ghcan3', def: 'B1F6', mind: 'B438', pset: 'ghcan2', pic: 'ghcan3', cy: 28 * PX, rank: 1, col: '#5a6a3a' },
     hop: { type: 'ghhop', def: 'B012', mind: 'B236', pset: 'ghhop', pic: 'ghhop', cy: 15 * PX, col: '#6a7a4a' },
