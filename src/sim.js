@@ -83,8 +83,8 @@ const suitSized = (tall, px) => () => sized(suitOverrides(), tall, px)[0];
 const grown = (tall, base, px) => { const q = base(), [o, k] = sized(q, tall, px); return Object.assign(o, alike(k, q), { M: B.M * k ** 3, mFoot: B.mFoot * k ** 3, gyr: B.gyr * k }); }, vSized = (tall, base) => () => grown(tall, base, PXM);
 // レイノスの、人型でない敵の体（検証 559 章）：胴の箱は原作の撃たれる箱 box［左, 下, 右, 上］（重心から px）そのまま。脚は、足の裏が重心の foot px 下に来る大きさの自機と同じ形（床に着く・跳ぶ・歩くのは、どの機体とも同じ脚。床に着かない物では箱の中に収まる）。
 //  重さと回りの半径は、足の裏から箱の上までの高さの比から【案】
-const lyHull = (foot, box) => () => { const q = leynosOverrides(), own = (q.hStand - q.hip[1]) / LY_PX, tall = own + q.head / LY_PX, v = (foot + box[3]) / tall;
-  return Object.assign(grown(tall * foot / own, leynosOverrides, LY_PX), pxLen({ box, head: box[3] }, LY_PX), { M: B.M * v ** 3, gyr: B.gyr * v }); };
+const boxBody = (base, px) => (foot, box) => () => { const q = { ...BASE, ...base() }, own = (q.hStand - q.hip[1]) / px, tall = own + q.head / px, v = (foot + box[3]) / tall;
+  return Object.assign(grown(tall * foot / own, base, px), pxLen({ box, head: box[3] }, px), { M: B.M * v ** 3, gyr: B.gyr * v }); }, lyHull = (...a) => boxBody(leynosOverrides, LY_PX)(...a), vHull = (...a) => boxBody(() => ({}), PXM)(...a);
 // 盾持ち（種類 1A）：逆関節。寸法は調整画面で決めた関節から：股関節 (8.5,11.5)、膝 (2.5,20.5)、足首 (12.5,28)、足裏 31.5、かかと 4.5、つま先 31。重心→股関節 (-8.5,-18.5) px（原作の絵の配置）。跳ぶ力は VK_JUMP
 // 種類 1A の盾は胴体に固定。e1ashield の左上は重心から前 8・上 5 px。
 // 16×32 px のうち後ろ半分は取り付け部。胴体の外に出た板だけで弾を受ける。
@@ -287,6 +287,7 @@ PDEF.ghcsr = { from: 'gh5', ...foeJet(2.625), o: () => ({ ...grown(58, () => ({}
 PDEF.ghjun = { from: 'ghspr', walk: [1.4, PXM], dash: [2.1, PXM], jump: [10.1, 0.15] };   // 面 6-1 の迷彩の機体（31 px）：絵の高さ 38 px。速さは定義 $C2:B056。形と跳ぶばねの強さは、同じ背の高さの ghspr と同じとする【案】
 PDEF.ghchf = { from: 'gh5', ...foeJet(2.625), o: () => ({ ...grown(63, () => ({}), PXM) }), walk: [1, PXM], dash: [1.4, PXM] };   // 面 6-1 の隊長機（63 px）：形は 5 番の機体を大きくした物とする【案】。速さは定義 $C2:B2AA
 PDEF.ghrvn = { from: 'ghmend', o: () => ({ ...grown(38, () => ({}), PXM) }) };   // ルヴェンの機体：絵の高さ 38 px。速さは補給機と同じとする【案】
+PDEF.ghant = { from: 'valken', flies: 1, o: vHull(11, [-16, -11, 16, 13]), acc: [0.0703, 0, PXM] };   // アニタの飛ぶ機体：箱は絵の大きさ。横に動く力は、原作の宙の機体と同じ 0.0703 px/f² とする【案】
 PDEF.ghaxm = { from: 'ghspr', o: () => ({ ...grown(38, () => ({}), PXM) }) };   // アクセルの機体：絵の高さ 38 px。身軽なので、跳ぶ機体 ghspr の速さとする【案】
 PDEF.ghluk = { from: 'ghmend' };   // 面 5-9 のルークの機体（51 px）：絵の高さ 46 px。速さ・加速・跳ぶ速さは定義 $C2:DC3E で、補給機と同じ値
 PDEF.ghzer = { from: 'gh5', ...foeJet(3.56), o: () => ({ ...grown(80, () => ({}), PXM) }), walk: [1.9, PXM], dash: [2.7, PXM], jump: [5.5, 0.105] };   // 面 3-7 の大型兵器ツェルネンコ（86 px ＝ 12 m）：形は 5 番の機体を大きくした物とする【案】。速さと跳ぶ速さは定義 $C2:C28E
@@ -1379,9 +1380,11 @@ const GHWPN = ghFit({
   vg: { name: '25mm バルカン', mag: [40, 50, 60, 70, 80], pw: [16, 32, 64, 128, 256], cd: [14, 12, 10, 8, 6], fill: [25, 25, 23, 21, 19], v: [13, 13, 13.25, 13.5, 13.75], art: 'ghvul', shell: 4, bl: ['ghhit', 'ghspark', 'ghspark'], se: '19' },
   sg: { name: '35mm ショットガン', mag: [20, 25, 30, 35, 40], pw: [24, 72, 120, 216, 408], wait: 'rel', cd: [33, 30, 27, 24, 21], rel: [128, 122, 117, 112, 106], v: [13, 13, 13, 13, 13], dirs: [[12, 0, -12], [12, 0, -12], [16, 4, -4, -16], [16, 4, -4, -16], [16, 8, 0, -8, -20]], art: 'ghsg', bl: ['ghhit', 'ghflash', 'ghflash'], se: '1d' },
   lg: { name: 'レーザーガン', mag: [70, 75, 80, 85, 90], pw: [14, 32, 70, 126, 238], wait: 'rel', cd: [2, 2, 2, 2, 2], rel: [72, 70, 70, 68, 68], gap: 8, r: [2, 3, 4, 5, 6], art: 'ghla', bl: ['ghglow', 'ghflashq', 'ghflashq'], hum: '1f', se: '25' },
-  // 僚機の武器（crew。威力は $C2:FD2E から、速さと間は僚機を動かして測った値。熟練度の倍率は掛けない。弾の数は src/wing.js の ROLE が持つ）：cc ルークの砲、cm アクセルとアニタの機関砲、cb ルヴェンの爆雷
+  // 僚機の武器（crew。威力は $C2:FD2E から、速さと間は僚機を動かして測った値。熟練度の倍率は掛けない。弾の数は src/wing.js の ROLE が持つ）：cc ルークの砲、cm アクセルの機関砲、ca アニタの機関砲、cd アニタが真下へ落とす爆弾（絵は ghlob を借りる【仮】）、cb ルヴェンの爆雷
   cc: { name: '僚機の砲', crew: 1, mag: Array(5).fill(Infinity), pw: [40, 110, 300, 760, 1840], cd: [65, 65, 65, 65, 65], v: [9, 9, 9, 9, 9], kg: 40, art: 'ghbolt', same: 1, bl: 'ghfire', se: '38' },
   cm: { name: '僚機の機関砲', crew: 1, mag: Array(5).fill(Infinity), pw: [12, 36, 96, 240, 576], cd: [34, 34, 34, 34, 34], v: [6, 6, 6, 6, 6], kg: 1, art: 'ghvul', bl: ['ghhit', 'ghspark', 'ghspark'], se: '19' },
+  ca: { name: '僚機の機関砲', crew: 1, mag: Array(5).fill(Infinity), pw: [12, 36, 96, 240, 576], cd: [58, 58, 58, 58, 58], v: [6, 6, 6, 6, 6], kg: 1, art: 'ghvul', bl: ['ghhit', 'ghspark', 'ghspark'], se: '19' },
+  cd: { name: '僚機の爆弾', crew: 1, mag: Array(5).fill(Infinity), pw: [16, 48, 128, 320, 768], cd: [58, 58, 58, 58, 58], v: [0.5, 0.5, 0.5, 0.5, 0.5], lob: 1, kg: 40, art: 'ghlob', same: 1, bl: 'ghgren', se: '2b' },
   cb: { name: '僚機の爆雷', crew: 1, mag: Array(5).fill(Infinity), pw: [24, 48, 96, 192, 384], cd: [48, 48, 48, 48, 48], v: [2.83, 2.83, 2.83, 2.83, 2.83], lob: 1, ric: [2, 2, 2, 2, 2], rest: 0.5, kg: 40, art: 'ghlob', same: 1, bl: 'ghgren', blast: [18, 20, 22.5, 24.5, 27], se: '2b', ricSe: '2c' },
   pg: { name: '拳銃', man: 1, mag: Array(5).fill(Infinity), pw: [8, 16, 32, 48, 64], cd: [22, 20, 18, 16, 14], lag: 8 /* 構える f */, v: [4, 4, 4, 4, 4], kg: 0.12, art: 'ghvul', bl: ['ghhit', 'ghspark', 'ghspark'], se: '5b' },   // 機体を降りた人の銃（表 $C2:EDA3 の 25 番から。読＋実：ghman.py）。弾は限りなし。kg【案】：遅い弾なので反動は小さく、威力は炸薬とみる
   ng: { name: 'ナパームガン', mag: [20, 24, 28, 32, 36], pw: [56, 140, 280, 504, 1008], cd: [48, 46, 44, 42, 40], fill: [81, 81, 65, 65, 65], v: [7, 7, 7, 7, 7], lob: 1, ric: [2, 2, 2, 2, 2], rest: 0.5, kg: 40, art: 'ghnap', same: 1, bl: 'ghfire', se: '97', ricSe: '2c' },
@@ -3350,13 +3353,13 @@ function gaitSe(w, en, em, dash, dt) { const Q = GAME_U[w.game].gait; if (!Q) re
   if (dash && !S.dash && !air) seOut(w.m, en.seDash || Q.dash); S.air = air; S.dash = dash; }
 function stepSuit(w, en, pilot, dt) { inTerr(en, () => suitStep(w, en, pilot, dt)); }
 // 世界 w の物の体 m だけが居る世界（自機でない機体は、これを 1 つずつ持つ）。作品の単位（足もとと噴射の煙・傷の倍率）は w と同じ
-function suitWorld(w, m) { const sw = newWorld(m.P); setGame(sw, w.game); sw.m = m; sw.enemies = []; sw.items = []; return sw; }
+function suitWorld(w, m) { const sw = newWorld(m.P); setGame(sw, w.game); sw.m = m; sw.fly = m.P.flies ? 1 : 0; sw.enemies = []; sw.items = []; return sw; }
 // 体を、足の裏が (x, y) に来るように、止めてまっすぐ立たせる
 function placeBody(m, x, y) { const P = m.P; Object.assign(m, { x: x - P.hip[0], y: y + P.hStand - P.hip[1], vx: 0, vy: 0, th: 0, om: 0, jump: false, boost: false, getup: 0, downT: 0 }); for (const f of m.feet) Object.assign(f, { x: x + m.facing * P.standX, y, st: 'ST', t: 0 }); }
 function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.P を持つ
   const pm = w.m, P = pm.P, PS = PSETS[en.pset || en.type];
   if (!en.w) {
-    const sw = suitWorld(w, newWorld(PS).m), EP = sw.m.P; sw.fly = en.flies || PS.flies ? 1 : 0; sw.m.pack = en.pack || null; EP.fuelT = Infinity;   // 噴射は尽きない（燃料は自機だけの決まり）
+    const sw = suitWorld(w, newWorld(PS).m), EP = sw.m.P; if (en.flies) sw.fly = 1; sw.m.pack = en.pack || null; EP.fuelT = Infinity;   // 噴射は尽きない（燃料は自機だけの決まり）
     // 出し方の決まり 1 つ：出す側は位置と速さ（vx0・vy0 m/s、上が＋）だけを渡す。足もとが地面より上にあれば宙に、地面に着いているか埋まっていれば地面に立って出る（検証 352.6）。床へ引く力が無い所では、step の決まりで足がすぐ宙になる。
     //  cen の物の en.y は胴の中心、ほかは足もと
     const up = EP.hStand - EP.hip[1], f0 = en.cen ? en.y - up : en.y, em = sw.m, fx = en.x + em.facing * EP.standX, g = groundAt(fx, topOut(fx, f0 + up)), on = g >= f0 - 1e-6, fy = on ? g : f0;   // f0：足元の高さ。g：足を置く所 fx の、胴の中心の高さから見下ろした地面（中心が地形の中なら、上へ抜けた面。検証 431.3）
@@ -3700,7 +3703,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike,
   felled, crashed, blastAdd, dropCount, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
   shotGone, awayGone, L2SHIELD, L2DEVK, mapRects, regen, hurting, L2PLATES, L2DEVS, L2AT, L2MOBILE, l2Start, l2Original, l2Fit, tuneTo, bodyAt, wayTo,
-  harmAlly, chaseWay, haltX, carHaltX, leapReady, pathHits, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
+  harmAlly, chaseWay, brakeAcc, haltX, carHaltX, leapReady, pathHits, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
   VCAR, carHalt, carStep, shove, vFoot, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY,
   B, G0, PXM, LY_PX, L2_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld,
   setGravity, aside, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe,
