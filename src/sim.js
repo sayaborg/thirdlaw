@@ -1455,6 +1455,7 @@ function stepSwarm(w, e) { const K = SWARM, c = clockOf(w), px = GAME_U.g.px; if
   if (n % K.spark === 0) blastAdd(w, 'ghspark', e.x + (rnd(w) - 0.5) * K.near * px, e.y + (rnd(w) - 0.5) * K.near * px); }
 KINDS.ghswarm = { form: 'body', step: stepSwarm, box: pxBox([-16, 32, -16, 32], PXM), barY: 20 };
 const ghWpn = id => [GHWPN[id.slice(0, 2)], id[2] - 1];   // 武器の名前（種類 ＋ 段。'vg1' など）→ [行, 段 0〜4]
+const ghName = id => { const [Q, L] = ghWpn(id); return Q.name + (Q.mag.length > 1 ? ' ' + (L + 1) : ''); };
 // 遠くの砲からの弾（支援砲撃）：画面の外の左上から、45°で真っすぐ落ちて来る（読 $C4:400C。威力は表 $E5:FE05）。callFrom：的 (x, y) へ届く弾の出る所。途中に地形があれば届かないので null。view：画面の [左, 上]（m）
 function callFrom(x, y, view) { const n = Math.max(0, Math.min(x - view[0], view[1] - y)) + 1; for (let d = 0.5; d < n; d += 0.25) if (solidAt(x - d, y + d)) return null; return [x - n, y + n]; }
 function callShot(w, id, [x, y]) { const [Q, L] = ghWpn(id), v = pxf(Q.v[L], GAME_U.g.px) * Math.SQRT1_2, s = { x, y, vx: v, vy: -v, life: 8, big: 0, own: 1, art: Q.art, wd: Q.pw[L], lv: L, bl: Q.bl, p: Q.kg * v * Math.SQRT2 }; w.shots.push(s); armOut(w.m, Q.se); return s; }
@@ -2140,9 +2141,10 @@ function armsPick(w, kind) { const m = w.m; if (kind === 'H') { const over = Mat
 //  一式は機体の m.wv.kit（'v'・'l'・'l2'）で引く。武器を持たない機体（m.wv が無い。試験の世界と試験場）は 'none'：P のバルカンだけ。
 //  game：弾の威力の単位を引く作品（GAME_U[game].hit × DMGJ が威力 1 あたりの J。見直し 08 の 2.2）。fire の c は stepCore の中の物（機体・入力・砲の形・撃つ道具）
 //  next は次の武器へ進め、最後を越えたら true を返す（画面はそこで主砲に切りかえる）。first は最初の武器へ戻す
-const slotNext = (a, has = () => true) => { for (let i = a.cur + 1; i < a.slots.length; i++) if (has(a.slots[i])) { a.cur = i; return false; } return true; }, slotHud = (K, a) => K.name(a) + '（枠 ' + (a.cur + 1) + '/' + a.slots.length + '）';   // レイノス・レイノス2：枠を順に
+const slotNext = (a, has = () => true) => { for (let i = a.cur + 1; i < a.slots.length; i++) if (has(a.slots[i])) { a.cur = i; return false; } return true; };   // レイノス・レイノス2：枠を順に
 //  弾の残り（検証 412 章。試作 450）：どの武器も同じ形「弾 残り/弾倉 予備 n 込め直し」。q：弾倉 mag と予備 res の始めの数、s：今の数（rel・rest は残りの秒）
-const ammoHud = (q, s) => (q.mag === Infinity ? s.mag > 0 ? '' : ' 弾なし' : ' 弾 ' + Math.max(0, Math.ceil(s.mag)) + '/' + q.mag) + (q.res ? ' 予備 ' + s.res : '') + (s.rel > 0 ? ' 込め直し' : s.rest > 0 ? ' 戻り待ち' : '');
+// 計器の行（欄 stock。page.html の gaugePut が描く）：{ n 名前, on 手に持つ, q 残りの割合 0〜1（無ければ棒を出さない）, t 後ろに出す文 }。ammoOf は弾の行の q と t
+const ammoOf = (q, s) => ({ q: q.mag === Infinity ? null : clamp(s.mag / q.mag, 0, 1), t: [q.mag === Infinity ? s.mag > 0 ? '' : '弾なし' : Math.max(0, Math.ceil(s.mag)) + '/' + q.mag, q.res ? '予備 ' + s.res : '', s.rel > 0 ? '込め直し' : s.rest > 0 ? '戻り待ち' : ''].filter(Boolean).join(' ') });
 //  盾（欄 shield。持たない一式は null）：front は前から来た物を決まり GUARD で防ぐ（ヴァルケン。下の guardMul）。plate は機体と一緒に動く板で、板に触れた弾だけが止まる（レイノス2。下の plateContact）。
 //   down：離してから下ろしきるまでの f。その間は構えたままで、守り、撃てない（ヴァルケン $82:9194 ＋ レイノス2 の盾の物の箱。検証 550.2。プ＋実）
 //  iA：持っている武器の回しにくさ（慣性の比。いちばん軽い武器を 1）。腕が銃を振るのに使う仕事はどの武器でも同じとみて、回る速さは 1/√iA（½Iω² が同じ）。
@@ -2170,7 +2172,7 @@ const KITSE = { v: { swap: '00', guard: '31' }, l2: { swap: '84', lock: '80', re
 const KITS = {
   none: { game: 'v', ev: KITSE.v, cross: 1, shield: { front: 1, down: () => 4 }, iA: () => 1,
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; if (inp.fire && m.cdMG < HALF_F) { m.cdMG = MG.cd; fire(MG.j, MG.v, 0, mgDir()); } },
-    first: () => {}, next: () => true, name: () => 'バルカン', hud: m => 'L' + m.lv + ' P' + m.chips + '/4',
+    first: () => {}, next: () => true, name: () => 'バルカン', stock: m => [{ n: 'バルカン', on: 1, t: 'L' + m.lv + ' P' + m.chips + '/4' }],
     pick: (w, m, kind) => { m.chips++; if (m.chips >= 4) { m.chips = 0; m.lv++; } } },   // 武器を持たない機体は、前のとおり P を 4 個でレベルの数だけ上げる
   l2: { game: 'l2', ev: KITSE.l2, shield: { plate: () => L2SHIELD.plate, down: () => 6 }, iA: m => L2TURN[0] / L2TURN[Math.max(0, (L2WPN[m.wv.slots[m.wv.cur]].grpA || 0) - m.wv.fit.aim)],
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const A_ = m.wv, subs = subSlots(A_), F = 1 / 60, hand = A_.use;
@@ -2212,15 +2214,9 @@ const KITS = {
     },
     held: a => L2WPN[a.slots[a.cur]].gun,   // 手に持つ武器の絵（原作の種類の番号。無い武器は、手に何も持たない。試作 523）
     first: a => { a.cur = Math.max(0, a.slots.findIndex(nm => !L2WPN[nm].sub)); }, next: a => { a.out = true; return slotNext(a, nm => !L2WPN[nm].sub && (a.ws[nm].mag > 0 || a.ws[nm].res > 0 || L2WPN[nm].fill) && !(a.ws[nm].rest > 0)) /* 弾も予備も無い武器は飛ばす（$0602DBCE。検証 375.2。プ） */; }, name: a => a.slots[a.cur], take: a => { const nm = a.slots[a.use], q = a.ws[nm]; if (q.rel > 0) q.rel = l2Rel(a, L2WPN[nm]) / 60; q.lead = 0; }, off: a => L2WPN[a.slots[a.use]].k === 'la' ? 'hold' : 'keep', lit: a => a.ws[a.slots[a.use]].on, hum: a => { const nm = a.slots[a.use]; return L2WPN[nm].k === 'la' && a.ws[nm].on ? L2WPN[nm].se : ''; }, flat: a => L2WPN[a.slots[a.use]].flat,
-    hud: (m, a, w) => {
-      const e = a.fit.ana && w ? aimedAt(w) : null;
-      const left = i => {
-        const nm = a.slots[i], q = L2WPN[nm], state = a.ws[nm];
-        if (q.k === 'op' && !m.P.cobra) return ' この機体では使えない';
-        return ammoHud(q, state);
-      };
-      return slotHud(KITS.l2, a) + left(a.cur) + subSlots(a).map(i => '　副 ' + a.slots[i] + left(i)).join('')
-        + ' 力 ' + Math.ceil(a.pow) + '/' + a.fit.pow + ' 盾 ' + Math.ceil(a.sh.hp) + (e ? '　敵の耐久 ' + hpText(e) : '');
+    stock: (m, a, w) => { const e = a.fit.ana && w ? aimedAt(w) : null;
+      return [...a.slots.map((nm, i) => ({ n: nm, on: i === a.cur || !!L2WPN[nm].sub, ...(L2WPN[nm].k === 'op' && !m.P.cobra ? { t: 'この機体では使えない' } : ammoOf(L2WPN[nm], a.ws[nm])) })),
+        { n: '力', q: a.pow / a.fit.pow, t: Math.ceil(a.pow) + '/' + a.fit.pow }, { n: '盾', t: '' + Math.ceil(a.sh.hp) }, ...(e ? [{ n: '敵の耐久', q: e.hp / e.hp0, t: hpText(e) }] : [])];
     }, pick: () => {} },
   l: { game: 'l', shield: null, iA: m => LWPN.turn[1] / (LWPN.turn[m.wv.slots[m.wv.cur]] || LWPN.turn[1]),   // 弾を防ぐ盾は無い（原作の SHIELD は耐久力の品。レイノス 解析 02）
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const a = m.wv, id = a.slots[a.use], K = LWPN.k[id], F = 1 / 60, LP = 60 * LY_PX, pw = LWPN.pw[id]; a.cd -= dt; if (LWPN.rel[id]) { a.rel -= dt; if (a.n[a.use] <= 0 && a.rel < HALF_F) a.n[a.use] = LWPN.n[id]; }   // 込め直しの数えは、込め直せる銃を持っている間だけ進む
@@ -2241,7 +2237,7 @@ const KITS = {
       else if (K === 'bu') one(base, { path: 'bu', per: 4, bmode: 0, bf: Math.cos(base) >= 0 ? 1 : -1, life: 600 / 60 });   // BURST（レイノス 解析 32。プ：$E728・$743C・$755A）：威力 1（表は 0 だが、弾を作る処理が 1 を入れる）。動きは LYPATH   // D-D 本体は当たりを見ない（$72C8 は当たりの処理を呼ばない）
       m.ev.push('mg'); muzLit(w, fr.muz[0], fr.muz[1], LWPN.lit[id], K === 'hm' ? { vx: -Math.cos(base) * LWPN.v[id] } : {}); armOut(m, LWPN.se[id]); } },
     first: a => { a.cur = 0; }, next: slotNext, name: a => LWPN.name[a.slots[a.cur]], off: () => 'keep', flat: a => LWPN.flat[a.slots[a.use]],
-    hud: (m, a) => { const id = a.slots[a.cur]; return slotHud(KITS.l, a) + ammoHud({ mag: LWPN.n[id] }, { mag: a.n[a.cur], rel: a.n[a.cur] > 0 ? 0 : LWPN.rel[id] && a.rel }); }, pick: () => {} },   // 原作レイノスに箱は無い
+    stock: (m, a) => a.slots.map((id, i) => ({ n: LWPN.name[id], on: i === a.cur, ...ammoOf({ mag: LWPN.n[id] }, { mag: a.n[i], rel: i === a.cur && !(a.n[i] > 0) && LWPN.rel[id] ? a.rel : 0 }) })), pick: () => {} },   // 原作レイノスに箱は無い
   // ガンハザード。盾（装備の品）と特殊武器はまだ無い
   g: { game: 'g', ev: KITSE.g, shield: { plate: m => m.P.plates[m.wv.sh.size], up: m => m.P.guardF[m.wv.sh.fast], down: m => m.P.guardF[2] }, iA: () => 1,
     fire: c => { const { w, m, inp, dt, fr, P, HALF_F } = c, A_ = m.wv, a = A_.ws[A_.use], [Q, L] = ghWpn(A_.slots[A_.use]), F = 1 / 60, px = GAME_U.g.px, pw = Q.pw[L];
@@ -2268,8 +2264,8 @@ const KITS = {
       if (Q.from) impulse(m, x, y, -Math.cos(to) * p, -Math.sin(to) * p); else m.rcv += p * dirs.length / P.gunM;   // 銃口からの反動は腕で、体に付いた砲の反動は体で受ける
       for (const d of dirs) { const g = to + d * m.facing * Math.PI / 128; w.shots.push({ x, y, vx: Math.cos(g) * v + m.vx, vy: Math.sin(g) * v + m.vy, life: Q.life ? Q.life * F : Q.lob || Q.ric || Y ? 8 : 3, big: 0, own: 1, art: Q.art + (Q.same ? '' : L + 1), wd: pw, lv: L, bl: Q.bl, ...(Q.jolt && { jolt: Q.jolt[L] }), ...(Q.blast && { blast: { r: Q.blast[L], me: Q.pw[0] / 4 } }), ...(Y ? { ...Y, turn, h: g, to, base: [m.vx, m.vy], kg: Q.kg, k: 0, seek: SEEK.g } : { p }), ...(Q.tail && { tail: Q.tail }), ...(Q.salvo && { salvo: 1 }), ...(Q.pass && { pierce: 1, pass: Q.pass[L] }), ...((lob || Q.fall) && { grav: 1 }), ...(Q.ric && { ric: Q.ric[L], ricSe: armSe(m, Q.ricSe), rest: Q.rest }), ...(Q.run && { ball: { r: Q.run.r * px, e: 0, mu: 0 }, om: 0, run: pxf(Q.run.v, px) * Math.sign(Math.cos(g)) }), ...(Q.lay && { lay: { ...Q.lay, f: Q.lay.f[L] } }), ...(Q.flow && { flow: m.facing }) }); }
       if (!Y && !Q.life) muzLit(w, x, y, 'ghmuz'); armOut(m, Q.se); if (!Q.lob && !(Q.sub && Q.kg) && !(a.n % (Q.shell || 1))) casing(w, m, m.x, m.y); },
-    first: a => { a.cur = 0; }, next: a => slotNext(a, id => !ghWpn(id)[0].sub || a.ws[a.slots.indexOf(id)].n > 0) /* 弾の尽きた特殊武器は飛ばす */, name: a => { const [Q, L] = ghWpn(a.slots[a.cur]); return Q.name + (Q.mag.length > 1 ? ' ' + (L + 1) : ''); }, off: () => 'keep', flat: () => 0, hum: a => { const [Q] = ghWpn(a.slots[a.use]); return a.ws[a.use].lit ? Q.hum : ''; },
-    hud: (m, a) => { const [Q, L] = ghWpn(a.slots[a.cur]), s = a.ws[a.cur]; return KITS.g.name(a) + ammoHud({ mag: Q.mag[L] }, { mag: s.n, rel: s.n > 0 ? 0 : s.rel }); }, pick: () => {} },
+    first: a => { a.cur = 0; }, next: a => slotNext(a, id => !ghWpn(id)[0].sub || a.ws[a.slots.indexOf(id)].n > 0) /* 弾の尽きた特殊武器は飛ばす */, name: a => ghName(a.slots[a.cur]), off: () => 'keep', flat: () => 0, hum: a => { const [Q] = ghWpn(a.slots[a.use]); return a.ws[a.use].lit ? Q.hum : ''; },
+    stock: (m, a) => a.slots.map((id, i) => { const [Q, L] = ghWpn(id), s = a.ws[i]; return { n: ghName(id), on: i === a.cur, ...ammoOf({ mag: Q.mag[L] }, { mag: s.n, rel: s.n > 0 ? 0 : s.rel }) }; }), pick: () => {} },
   v: { game: 'v', ev: KITSE.v, shield: { front: 1, down: () => 4 }, iA: () => 1,
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const a = m.wv, k = a.use, L = Math.max(1, a.lv[k]) - 1, F = 1 / 60, press = inp.fire && !a.pf; a.pf = !!inp.fire; a.cd -= dt; a.rel -= dt;
       const shot = n => { muzLit(w, fr.muz[0], fr.muz[1], VWPN.lit[k]); if (VWPN.shell[k] && n % VWPN.shell[k] === 0) casing(w, m, m.x, m.y); };   // 撃った時の光と薬莢。n：何回目か（0 から）
@@ -2297,7 +2293,7 @@ const KITS = {
       w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: Math.cos(m.aim) * v + m.vx, vy: Math.sin(m.aim) * v - pxf(VWPN.npSp[a.npN++ % 3], PXM) + m.vy, life: 3, big: 0, own: 1, art: VWPN.art[k][L], wd: VWPN.npDmg, p, ric: VWPN.ric[L] }); }
     },
     first: a => { a.cur = 4; armsNext(a, 1); }, next: a => { const k0 = a.cur; armsNext(a, 1); if (a.cur <= k0) { a.cur = k0; return true; } return false; }, name: a => VWPN.name[a.cur], off: a => VWPN.off[a.use], hum: a => a.laOn ? VWPN.laHum : '', take: a => { a.cd = VWPN.take[a.use] / 60; a.rel = 0; a.told = 0; if (a.use === 1) { a.la = VWPN.laE; a.laT = 0; } if (a.use === 3) a.pu = 0; }, flat: a => VWPN.flat[a.use], pose: a => a.use === 3 && a.cd > 0 && [VWPN.art[3][Math.max(1, a.lv[3]) - 1], VWPN.puSwing - a.cd * 60],   // pose：武器が上半身ごと絵を替えている間、[絵の名前, 何 f 目か]（PUNCH の腕。試作 427）
-    hud: (m, a) => VWPN.name[a.cur] + ' L' + a.lv[a.cur] + (a.lv[a.cur] >= 3 ? ' MAX' : ' あと P' + a.p[a.cur]) + (a.cur === 1 ? ' 力' + a.la : a.cur === 4 ? ' 力' + a.np : a.cur === 2 ? ammoHud({ mag: VWPN.msN }, { mag: a.ms }) : ''),
+    stock: (m, a) => VWPN.name.flatMap((n, k) => a.lv[k] ? [{ n, on: k === a.cur, ...[{}, { q: a.la / VWPN.laE }, ammoOf({ mag: VWPN.msN }, { mag: a.ms }), {}, { q: a.np / VWPN.npE }][k], lv: 'L' + a.lv[k] + (a.lv[k] >= 3 ? ' MAX' : ' あと P' + a.p[k]) }] : []),
     //  アイテムを取ったとき（原作 $82:E18E〜）：P は今の武器の残りを 1 減らし、0 でレベルが上がる。残りが 0 の武器（育ち切った武器など）では 50 点。武器の箱は、持っていなければ L1 で持ち、持っていれば 100 点（返す値が点）
     pick: (w, m, kind) => { const a = m.wv; if (kind === 'P') { const k = a.cur; note(w, 'chipP'); if (a.p[k] <= 0) return 50; if (--a.p[k] <= 0) { note(w, 'power'); armOut(m, VWPN.up); a.lv[k]++; a.p[k] = a.lv[k] >= 3 ? 0 : VWPN.need[k][a.lv[k] - 1]; } return; }
       if (typeof kind === 'number') { if (a.lv[kind]) return 100; a.lv[kind] = 1; note(w, 'arm', VWPN.name[kind]); } } } };

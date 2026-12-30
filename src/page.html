@@ -33,6 +33,11 @@
   #msg[hidden] { display:none; }
   #clock { position:absolute; right:6px; bottom:6px; padding:2px 6px; border-radius:4px; background:rgba(12,16,20,.62); font:600 clamp(9px,1.5vw,13px)/1.4 ui-monospace,Menlo,Consolas,monospace; color:#b8e0c4; pointer-events:none; }   /* 任務の時計（src/order.js） */
   #goal { position:absolute; left:6px; top:6px; max-width:calc(100% - 12px); box-sizing:border-box; padding:2px 6px; border-radius:4px; background:rgba(12,16,20,.62); font:600 var(--goalF)/1.4 ui-monospace,Menlo,Consolas,monospace; color:#ffe6a8; pointer-events:none; }   /* 次にする事（src/order.js の goal） */
+  /* 計器：耐久・噴射・武器ごとの残弾・拾った道具の残り時間・知らせ。画面の右下、時計の上（左下はレイノス2 のレーダー）。狭い画面では会話の窓が下に出るので、左上の目標の下 */
+  #gauge { position:absolute; right:6px; bottom:calc(clamp(9px,1.5vw,13px)*1.4 + 14px); max-width:calc(100% - 12px); box-sizing:border-box; padding:3px 6px; border-radius:4px; background:rgba(12,16,20,.55); font:600 clamp(8px,1.3vw,12px)/1.35 ui-monospace,Menlo,Consolas,monospace; color:#b8e0c4; pointer-events:none; }
+  #gauge div { display:flex; gap:.6em; align-items:center; white-space:pre; } #gauge div.off { opacity:.55; } #gauge i { flex:none; width:5em; height:.5em; background:rgba(255,255,255,.18); } #gauge i::before { content:''; display:block; height:100%; width:calc(var(--q)*100%); background:var(--c); }
+  @media (max-width:600px) { #gauge { right:auto; left:6px; bottom:auto; top:calc(var(--goalF)*1.4 + 14px); } }
+  @media (max-width:600px), (max-height:500px) { #gauge div.off { display:none; } }   /* 小さい画面では、手に持つ武器だけ */
   #clock:empty, #goal:empty { display:none; }
   #msg { display:flex; gap:10px; align-items:center; } #msg canvas { flex:none; width:clamp(24px,5vw,48px); image-rendering:pixelated; } #msg canvas[hidden] { display:none; }   /* 会話の話し手の顔 */
   @media (max-width:600px) { #msg { top:auto; bottom:4px; } }   /* 狭い画面ではボタンと重なるので下に */
@@ -125,7 +130,7 @@
 <body>
 <main>
   <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 /*VER*/ ― 原作の権利者とは関係ありません</span></h1>
-  <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
+  <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div><div id="gauge"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
   <div id="menu" role="dialog" aria-label="ミッション選択">
     <h1>重装機兵 THIRD LAW</h1>
@@ -146,14 +151,7 @@
     <span><b>速度</b><span id="hSpd">0.0 m/s</span></span>
     <span><b>状態</b><span id="hMode">WALK</span></span>
     <span><b>位置</b><span id="hPos">0 m</span></span>
-    <span><b>耐久</b><span class="mt" id="bHP"><i id="mHP"></i></span></span>
-    <span><b>武器</b><span id="hLv">L1 P0/4</span></span>
-    <span><b>ブースト</b><span class="mt"><i id="mBoost" style="background:var(--cy)"></i></span></span>
-    <span><b>主砲</b><span class="mt"><i id="mCannon" style="background:var(--acc)"></i></span></span>
-    <span><b>脚の荷重</b><span class="mt"><i id="mLoad" style="background:var(--ok)"></i></span></span>
     <span id="hSlip" style="color:var(--rd)"></span>
-    <span id="hNote" style="white-space:pre"></span>
-    <span><b>表示</b><span id="hRes"></span></span>
   </div>
   <details id="dev"><summary>開発用（場面を直に選ぶ・重力・表示・試験）</summary>
   <div class="bar">
@@ -168,6 +166,9 @@
     <button id="bGod" aria-pressed="false">無敵 <kbd>G</kbd></button>
     <button id="bFallF">前へ倒す <kbd>K</kbd></button>
     <button id="bFallB">後ろへ倒す <kbd>L</kbd></button>
+    <span>主砲 <span class="mt"><i id="mCannon" style="background:var(--acc)"></i></span></span>
+    <span>脚の荷重 <span class="mt"><i id="mLoad" style="background:var(--ok)"></i></span></span>
+    <span>表示 <span id="hRes"></span></span>
     <span id="zgBar" style="display:none">
       <label>背中 <input id="inBack" type="number" value="200.1" min="0" max="2000" step="1" style="width:5em"> kN</label>
       <label>肩 <input id="inSho" type="number" value="141.5" min="0" max="2000" step="1" style="width:5em"> kN</label>
@@ -200,11 +201,11 @@
     <section>
       <h2>この版について</h2>
       <ul>
-        <li>レイノス・ヴァルケン・レイノス2 の全部の面と、ガンハザードの最初の 5 面を、一つの物理で動かす。敵の出る所と動きの決まりは原作の解析から</li>
+        <li>レイノス・ヴァルケン・レイノス2 の全部の面と、ガンハザードの任務の面を、一つの物理で動かす。敵の出る所と動きの決まりは原作の解析から</li>
         <li>機体は 1 G ＝ 9.8 m/s² の世界で、脚の力と噴射口（主噴射・背中・肩）だけで動く。敵の機体も同じ物理で歩く</li>
         <li>1 px の長さは、ヴァルケンが 14 cm、レイノスが 19 cm、レイノス2 が 16 cm、ガンハザードが 14 cm。跳ぶ高さと歩く速さは原作に合わせた</li>
         <li>武器の傷と耐久力は、どの作品も J（運動エネルギー）で数える。どの作品の機体でも、どの面にも出られる</li>
-        <li>ガンハザードは、自機 5 機と、主武器（4 種類 × 5 段）・特殊武器（10 種類 × 5 段）・盾（4 種類）が、どの面でも使える。面は、1-1（港）・1-2（街）・1-3（岩山）・1-4（基地）・1-5（監房・基地・外壁。機体を降りて始まる）・2-1（サンクトリヒの政府軍本部）・2-4（オステン村）・2-7（エレヌの丘）・2-2（アルペンヌ）・2-8（ルボンの森）・2-3（ホルン師団施設）・2-6（デュア師団施設）・2-5（ヴェント司令部）・3-1（ボルクタのレーダーサイト）・3-2（バルトフ山のヘリ）・3-3（エミルと会う橋）・3-5（廃墟の市街。途中で機体を降りる）・3-6（地雷原の洞穴）・3-7（大型兵器ツェルネンコ）・4-2（串刺しの砂漠）・4-3（陸上戦艦ガレオン）・4-4（ナヴァル要塞の崖）・4-5（ナヴァル要塞の中）・4-8（盾の博士）・5-6（故郷の街）・5-7（首相官邸）・5-8（雨の街のアーク）・5-9（抜け道のルーク）・5-4（ビーグ陸軍基地）の 29</li>
+        <li>ガンハザードは、自機 5 機と、主武器（4 種類 × 5 段）・特殊武器（16 種類）・盾（4 種類）が、どの面でも使える。稼ぎだけの面と会話だけの面は入れない</li>
         <li>クリアしたミッションには ✓、目標も全部果たすと ★ が付く（このブラウザに残る）</li>
         <li><a href="https://github.com/sayaborg/thirdlaw/blob/stage2-zero-g/docs/DESIGN.md" target="_blank" rel="noopener">機体の動きと設計</a></li>
       </ul>
@@ -1168,21 +1169,29 @@ const ART = /*ART*/;
     $('hPos').textContent = m.x.toFixed(0) + ' m';
     if (STAGES[stage].test === 'zerog') { $('hMode').textContent = 'ZERO-G'; $('hSpd').textContent = Math.hypot(m.vx, m.vy).toFixed(1) + ' m/s'; $('hZg').textContent = '噴いた量 ' + ((m.zgImp || 0) / 1000).toFixed(0) + ' kN·s'; }
     let say = null, aim = null; { const md = STAGES[stage].mod, h = md && md.hud ? md.hud(w) : {};   // 面の進行の係が出す表示（msg：言葉、goal：次にする事、pos：位置の欄に足す文、mode・spd・zg：動きの欄）
-      if (md) say = h.msg || ''; aim = h.goal; $('hPos').textContent += (h.pos || '') + WING.status(w); if (h.mode) $('hMode').textContent = h.mode; if (h.spd) $('hSpd').textContent = h.spd; if (h.zg != null) $('hZg').textContent = h.zg; }
+      if (md) say = h.msg || ''; aim = h.goal; $('hPos').textContent += (h.pos || ''); if (h.mode) $('hMode').textContent = h.mode; if (h.spd) $('hSpd').textContent = h.spd; if (h.zg != null) $('hZg').textContent = h.zg; }
     if (failWhy && !missionMsg) say = (w.st && TALK.talking(w.st) ? TALK.shown(w.st) + '　' : '') + '失敗：' + failWhy + '　― ' + STAGES[restartAt()].n + ' の始めからやり直す';   // 失敗とミッションの言葉は、係の言葉より前に出す（原作の会話が出ていれば、その後ろに続ける）
     $('goal').textContent = missionMsg || failWhy ? '' : TALK.acting(w.st) ? 'AUTO PILOT' : ORDER.goal(aim, m);
     $('clock').textContent = mission ? ORDER.clock(mission.id, GM.carry.clock) : '';
     if (missionMsg) say = missionMsg; else if (mission) $('hPos').textContent = '［' + mission.name + '］　' + $('hPos').textContent;
     if (say != null) msgPut(say, missionMsg ? null : TALK.faceOf(w.st));
-    $('mHP').style.width = (clamp(w.m.hp / w.m.hpMax, 0, 1) * 100) + '%'; { const K = lookOf().gauge, n = K && w.hurtF != null ? clockOf(w) - w.hurtF : -1; $('bHP').style.background = n >= 0 && n < K.n ? K.col : ''; }
+    gaugePut();
     { const t = '武器：' + (weapon ? '主砲' : kitOf(w.m).name(w.m.wv)); if ($('bWeapon').textContent !== t) $('bWeapon').textContent = t; }
     subShow();
     { const on = !RIDE.canAlight(w); if ($('bRide').hidden !== on) $('bRide').hidden = on; }
     { const t = '照準：' + (w.m.aimLock ? '前に固定' : '自由'); if ($('bLock').textContent !== t) $('bLock').textContent = t; }
-    $('hLv').textContent = weapon ? '主砲（120mm 滑腔砲）' : kitOf(w.m).hud(w.m, w.m.wv, w) + (GAME_U[w.game].score ? '　得点 ' + GAME_U[w.game].score * GM.carry.score[w.game] : '');
-    $('mBoost').style.width = (clamp(m.fuel, 0, 1) * 100) + '%'; $('mBoost').style.background = m.hot ? 'var(--rd)' : 'var(--cy)';   /* 赤：過熱（満タンに戻るまで噴けない。レイノス2） */ $('mCannon').style.width = ((1 - Math.max(0, m.cdCN) / CANNON.cd) * 100) + '%';
-    $('mLoad').style.width = (clamp(D.Fy / (m.P.M * G0 * m.P.fLeg2), 0, 1) * 100) + '%'; { const q = NOTE.shown(w); $('hSlip').textContent = D.slip ? 'SLIP' : ''; $('hNote').textContent = q ? q.t : ''; $('hNote').style.color = q && q.bad ? 'var(--rd)' : 'var(--ok)'; $('mHP').style.background = w.m.hp <= w.m.hpMax * GAME_U[w.game].warn ? 'var(--rd)' : 'var(--ok)'; }   // 知らせ（src/note.js）。耐久の棒は、少ない間だけ赤（原作の 4 f ごとの点滅は目にきついので、色を替えるだけ【案】）
+    $('mCannon').style.width = ((1 - Math.max(0, m.cdCN) / CANNON.cd) * 100) + '%'; $('mLoad').style.width = (clamp(D.Fy / (m.P.M * G0 * m.P.fLeg2), 0, 1) * 100) + '%'; $('hSlip').textContent = D.slip ? 'SLIP' : '';
   }
+  // 計器：行 { n 名前, q 棒の割合, t 文, c 棒の色, on（false なら薄く） }。武器の行は一式の欄 stock（src/sim.js）、最後の行は知らせ（src/note.js）
+  //  耐久の棒は、少ない間だけ赤（原作の 4 f ごとの点滅は目にきついので、色を替えるだけ【案】）。噴射の赤は過熱（満タンに戻るまで噴けない。レイノス2）
+  const TOOLS = { spare: '予備の推進剤', auto: '照準の補助', chaff: 'チャフ' };   // 拾った道具：機体の欄（残り秒）→ 名前
+  function gaugePut() { const m = w.m, U = GAME_U[w.game], K = lookOf().gauge, n = K && w.hurtF != null ? clockOf(w) - w.hurtF : -1, q = NOTE.shown(w), red = '#ff6a5a';
+    const L = [{ n: '耐久', q: m.hp / m.hpMax, c: n >= 0 && n < K.n ? K.col : m.hp <= m.hpMax * U.warn ? red : '' }, { n: '噴射', q: m.fuel, c: m.hot ? red : '#6fd0f0' },
+      ...(weapon ? [{ n: '主砲（120mm 滑腔砲）' }] : kitOf(m).stock(m, m.wv, w).map(r => ({ c: '#ffe07a', ...r, t: [r.lv, r.t].filter(Boolean).join(' ') }))),
+      ...(WING.status(w) ? [{ n: WING.status(w).trim(), w: ALLY }] : []), ...Object.keys(TOOLS).flatMap(k => m[k] > 0 ? [{ n: TOOLS[k], t: Math.ceil(m[k]) + ' 秒' }] : []), ...(U.score ? [{ n: '得点', t: '' + U.score * GM.carry.score[w.game] }] : []), ...(q ? [{ n: q.t, w: q.bad ? red : '#ffe07a' }] : [])], G = $('gauge');
+    while (G.children.length < L.length) { const d = document.createElement('div'); d.append(document.createElement('span'), document.createElement('i'), document.createElement('span')); G.append(d); }
+    while (G.children.length > L.length) G.lastChild.remove();
+    L.forEach((r, k) => { const d = G.children[k], [a, b, c] = d.children, key = JSON.stringify(r); if (d.key === key) return; d.key = key; d.className = r.on === false ? 'off' : ''; a.textContent = r.n; a.style.color = r.w || ''; b.style.display = r.q == null ? 'none' : ''; b.style.setProperty('--q', clamp(r.q || 0, 0, 1)); b.style.setProperty('--c', r.c || '#5fd38a'); c.textContent = r.t || ''; }); }
   // 画面の上の文 t と、会話の話し手の顔 who（talk.js の faceOf → 絵 face_…）。絵の無い話し手・仮の絵の版では出さない
   let faceNow = null; function msgPut(t, who) { $('msgText').textContent = t; $('msg').hidden = !t; const im = who && IMG['face_' + who], c = $('msgFace'), n = im && im.width ? who : null; if (n === faceNow) return; faceNow = n; c.hidden = !n; if (n) { c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); } }
   // 音楽（原作の音を録った物。tools/build.py が dist/sound/ に置き、BGMLIST に名前を入れる。仮の絵の版では鳴らない）。曲の番号ごと（表 SONG。romtools/valken_song.py・leynos_song.py）

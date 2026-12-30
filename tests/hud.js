@@ -1,15 +1,15 @@
 // 表示の言葉（検証 412 章。試作 450）：弾の残りと、自機への知らせ
-const S = require('../src/sim.js'); let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log((ok ? 'ok ' : 'NG ') + t); };
+const S = require('../src/sim.js'), rows = (k, w) => S.KITS[k].stock(w.m, w.m.wv, w).map(r => r.n + ' ' + r.t).join('　'); let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log((ok ? 'ok ' : 'NG ') + t); };
 S.setWorld(S.G0); S.setSolids([[-1e4, 1e4, 0, -50]]); S.setEnemies([]);
 const world = (g, wv) => { const w = S.newWorld(S.PSETS.player); S.setGame(w, g); w.m.wv = wv; S.fullHp(w, 100); return w; };
 const run = (w, f, fire) => { for (let i = 0; i < f * 4; i++) S.step(w, { mx: 0, my: 0, aimX: w.m.x + 10, aimY: w.m.y, fire: !!fire }, 1 / 240); };
 // レイノス2：銃は撃つと弾倉が減り、尽きると予備が 1 つ減って込め直しと出る
-{ const w = world('l2', S.l2Arms(['MG-120', 'MSL.45-A', 'S-COBRA'])), hud = () => S.KITS.l2.hud(w.m, w.m.wv), q = S.L2WPN['MG-120']; const h0 = hud(); say(h0.includes(' 弾 ' + q.mag + '/' + q.mag + ' 予備 ' + q.res) && !h0.includes('込め直し'), '始め：' + h0);
+{ const w = world('l2', S.l2Arms(['MG-120', 'MSL.45-A', 'S-COBRA'])), hud = () => rows('l2', w), q = S.L2WPN['MG-120']; const h0 = hud(); say(h0.includes(' ' + q.mag + '/' + q.mag + ' 予備 ' + q.res) && !h0.includes('込め直し'), '始め：' + h0);
   let t = 0; while (!hud().includes('込め直し') && t < 600) { run(w, 1, 1); t++; } say(t < 600 && hud().includes(' 予備 ' + (q.res - 1)), t + ' f 撃つ：' + hud());
   run(w, q.rel + 2, 0); say(!hud().includes('込め直し'), '待つと消える：' + hud());
-  say(hud().includes('副 MSL.45-A 弾 12/12　') && hud().includes('副 S-COBRA この機体では使えない'), '手に持たない武器は後ろに並ぶ（予備は無い。砲の無い機体の S-COBRA は使えない）：' + hud()); }
+  say(hud().includes('MSL.45-A 12/12　') && hud().includes('S-COBRA この機体では使えない'), '手に持たない武器は後ろに並ぶ（予備は無い。砲の無い機体の S-COBRA は使えない）：' + hud()); }
 // レイノス：込め直せる銃だけ、尽きると込め直しと出る
-{ const w = world('l', S.leynosArms([1, 3])), hud = () => S.KITS.l.hud(w.m, w.m.wv); say(hud().includes(' 弾 20/20'), '始め：' + hud()); let t = 0; while (!hud().includes('込め直し') && t < 600) { run(w, 1, 1); t++; } say(t < 600, t + ' f 撃つ：' + hud()); }
+{ const w = world('l', S.leynosArms([1, 3])), hud = () => rows('l', w); say(hud().includes(' 20/20'), '始め：' + hud()); let t = 0; while (!hud().includes('込め直し') && t < 600) { run(w, 1, 1); t++; } say(t < 600, t + ' f 撃つ：' + hud()); }
 // 耐久が少ない知らせ：原作の値の境（ヴァルケン 64/256、レイノス 7/16、レイノス2 12/64）
 // 知らせの文（src/note.js。検証 302.3・464.2・465.3・466.3。試作 512）。原作の文の表は node では読まないので、こちらで書いた文で見る
 const N = require('../src/note.js'), { play, frame, GM } = require('./world.js'), text = w => (N.shown(w) || { t: '' }).t, tick = w => { w.t += 1 / 60; N.step(w); };
