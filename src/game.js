@@ -237,13 +237,16 @@ const GM = (function () {
     next: w => ls.after[w.st.name] ? 'l:' + ls.after[w.st.name] : FIN, film: () => 'l_end' }));   // レイノスの残りの場面。成功したら次の面の最初の場面へ（試作 56）。無ければ結末
   // 使う機体（機体の表 MECHS の名前）：sel は画面の機体の欄の値。'auto' と知らない値（試験の仮の画面の空の値など）は面の作品の機体。試験場（作品なし）はいつもヴァルケン
   const mechOf = (stage, sel) => { const game = STAGES[stage].game; return sel === 'auto' || !MECHS[sel] || !game ? (game || 'v') : sel; };
-  // 世界を作る（面の表から）。opt：画面で選んだ値 { mech：機体の欄の値、g：重力の倍率（面の重力が 'sel' のとき）、tBack・tSho：噴射の強さ [kN]（面が thr のとき）、again：やり直しなら 1（艦に乗って入る所を飛ばす【案】。原作は始めから見せる）、enter：false なら始まりの動き（欄 enter）をせず、着いた所から始める（試験で使う） }。自機は機体の値の組の複製を持つ（newWorld）
+  // 出撃前に選ぶ僚機：面 stage に連れて行ける人の一覧と、選んだ値 pick（'none' は連れて行かない。無いか、まだ艦に居ない人なら、先に仲間になった人）で決まる人。面の表で人が決まっている面（欄 wing）では選ばない
+  const crewOf = stage => WG.aboard(MISSIONS.filter(q => q.game === STAGES[stage].game).flatMap(q => q.st), stage);
+  const along = (stage, pick) => { const L = crewOf(stage), who = L.includes(pick) ? pick : L[0]; return who && pick !== 'none' ? { who, along: 1 } : null; };
+  // 世界を作る（面の表から）。opt：wing 出撃前に選んだ僚機、画面で選んだ値 { mech：機体の欄の値、g：重力の倍率（面の重力が 'sel' のとき）、tBack・tSho：噴射の強さ [kN]（面が thr のとき）、again：やり直しなら 1（艦に乗って入る所を飛ばす【案】。原作は始めから見せる）、enter：false なら始まりの動き（欄 enter）をせず、着いた所から始める（試験で使う） }。自機は機体の値の組の複製を持つ（newWorld）
   function makeWorld(stage, opt) {
     const S = STAGES[stage]; S.start(carry);
     A.setWorld(S.g === 'sel' ? A.G0 * opt.g : A.G0, S.game || 'v'); if (S.g === 0) A.setGravity(0);
     A.setEnemies(S.enemies || []); if (S.solids) A.setSolids(S.solids);
     const mech = mechOf(stage, opt.mech), pset = MECHS[mech].pset, nw = A.newWorld(A.PSETS[pset]); Object.assign(nw.m, { mech, pset }); nw.carry = carry; nw.grade = GAMES[S.game] && GAMES[S.game].grade && opt.grade || 0; if (S.thr) { nw.m.P.tBack = (opt.tBack || 0) * 1000; nw.m.P.tSho = (opt.tSho || 0) * 1000; }   // 噴射の強さ（画面の入力）は自機の値の組へ
-    nw.stage = stage; nw.noIn = opt.enter === false; nw.mates = opt.wing === false ? null : S.wing; nw.drops = S.drops && { ...S.drops, i: 0, n: 0 }; if (S.init) S.init(nw); if (S.enter && opt.enter !== false) enterStage(nw, S.enter, opt.again); if (opt.enter !== false && S.mod && S.mod.view) S.mod.view(nw); return nw;
+    nw.stage = stage; nw.noIn = opt.enter === false; nw.mates = opt.wing === false ? null : S.wing || along(stage, opt.wing); nw.drops = S.drops && { ...S.drops, i: 0, n: 0 }; if (S.init) S.init(nw); if (S.enter && opt.enter !== false) enterStage(nw, S.enter, opt.again); if (opt.enter !== false && S.mod && S.mod.view) S.mod.view(nw); return nw;
   }
   // ── 作品の表：武器の一式（面の単位は sim.js の GAME_U と setGame）──
   //  arms：武器の一式。ヴァルケンの武器は面をまたいで持ち越し、ミッションの始めに弾と力の残りが満ちる（$80:9CEC。検証 363.2。プ＋実）。レイノスは得点 0 で持つ品（LG-GUN・25-SC・D-D）（始めの組。装備の枠で替えられる）で、弾の数はミッションの始めの場面で満タンになり、中の場面へは残りを持ち越す（原作は面の始めの 8 か所だけで満たす。$1346A。プ。試作 361）
@@ -410,6 +413,6 @@ const GM = (function () {
   // 任務を終えた時の計器の値：sec H 時からの秒、hp 残った耐久の割合 %、saved 連れ帰った人数 [人, 乗っていた人]（無い任務は null）。文にするのは src/order.js の meter
   const facts = w => { const md = STAGES[w.stage].mod; return { sec: Math.floor(w.carry.clock), hp: Math.round(100 * clamp(RD.hpRate(w), 0, 1)), saved: md && md.saved && w.st ? md.saved(w.st) : null }; };
   const PLAYED = Object.keys(GAMES).filter(g => MISSIONS.some(q => q.game === g));   // 遊ぶ面のある作品。曲・動画・失敗の見せ方の欄は、この作品だけが持つ（面の無い作品は、機体と装備だけ）
-  return { FIN, STAGES, MECHS, GAMES, PLAYED, MISSIONS, carry, keep, back, leave, songReq, menuSong, songVol, seOf, seTake, chartOf, mechJ, makeWorld, lead, mapOf, applyMech, DT, tick, facts, judge, after, dimOf, white, loud, pace, offScreen, range, gearOf, gearList, gearPut, gearOk, FIELD, LYGROUND };
+  return { FIN, STAGES, MECHS, GAMES, PLAYED, MISSIONS, carry, keep, back, leave, songReq, menuSong, songVol, seOf, seTake, chartOf, mechJ, makeWorld, lead, mapOf, crewOf, along, applyMech, DT, tick, facts, judge, after, dimOf, white, loud, pace, offScreen, range, gearOf, gearList, gearPut, gearOk, FIELD, LYGROUND };
 })();
 if (typeof module !== 'undefined') module.exports = GM;

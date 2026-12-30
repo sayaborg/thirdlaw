@@ -6,17 +6,17 @@ const WING = (function () {
   const A = node ? require('./sim.js') : { solidAt, groundAt, haltX, isThru, planted, footAt, valkenArms, ghArms }, RD = node ? require('./ride.js') : RIDE, PL = node ? require('./pilot.js') : PILOTS, TK = node ? require('./talk.js') : TALK;
   // 役割：lead 戦う時に自機より敵の側へ出る長さ（負なら、いつも自機より後ろに居る）、gap 前に出ても、相手とこれだけは間を空ける、back 自機の後ろに居てよい長さ（敵がいない間は、後ろ back から前 lead までの中なら動かない）、half 残りの耐久がこの割合を切ると、戦う時も自機の後ろへ下がる、near 立ち止まる幅、far ここまで離れたら、撃ちながら追いつくのが先、sight 撃つ相手を探す広さ、rounds 持って出る弾の数、low 残りの耐久がこの割合を切ると引く（ガンハザードの原作の決まり）
   //  lead は使い捨ての試しで効き目が一番あった値、rounds は原作の並の僚機（段 1）の値。どちらも遊んで直す【案】
-  //  unit：弾の代わりに使う物の呼び名（画面の文）。mend：直す役（撃たない。sight 0）。docs/GUNHAZARD.md の「修理」。自機の耐久が at 以下になると寄り、reach まで来て、2 機とも止まっていれば、しゃがんで time 秒、1 秒に rate（耐久の単位）ずつ直す。離れている間は直らない。その後 rest 秒休む。rounds は直せる量の合計。値は原作（間・量・割合は読・測）、reach と lead・back（いつも自機の 2〜2.8 m 後ろ）は原作の 18 ± 2 px と 20〜25 px に近い値【案】
-  const ROLE = { line: { lead: 7, gap: 9, back: 6, near: 1.2, far: 13, sight: 28, rounds: 300, half: 0.5, low: 0.25 },
-    mend: { lead: -2, gap: 0, back: 2.8, near: 0.4, far: 13, sight: 0, rounds: 750, half: 0.5, low: 0.25, unit: '修理', mend: { at: 0.5, reach: 3.2, time: 3.8, rate: 60, rest: 10 } } };
-  // 乗る人：mech 機体（game.js の表 MECHS の名前）、skin 機体の色違い（絵の名前 skin_<skin>_…。無ければ自機と同じ色）、arms 武器の一式を作る（終わりに近い任務なので、VULCAN はレベル 2）、face 会話の顔、crew 脱出した時の人（src/ride.js の表 CREW）、lines 言うこと（こちらで書いた文【案】。無い行では何も言わない）
+  //  name：選ぶ欄に出す呼び名。unit：弾の代わりに使う物の呼び名（画面の文）。mend：直す役（撃たない。sight 0）。docs/GUNHAZARD.md の「修理」。自機の耐久が at 以下になると寄り、reach まで来て、2 機とも止まっていれば、しゃがんで time 秒、1 秒に rate（耐久の単位）ずつ直す。離れている間は直らない。その後 rest 秒休む。rounds は直せる量の合計。値は原作（間・量・割合は読・測）、reach と lead・back（いつも自機の 2〜2.8 m 後ろ）は原作の 18 ± 2 px と 20〜25 px に近い値【案】
+  const ROLE = { line: { name: '前衛', lead: 7, gap: 9, back: 6, near: 1.2, far: 13, sight: 28, rounds: 300, half: 0.5, low: 0.25 },
+    mend: { name: '修理', lead: -2, gap: 0, back: 2.8, near: 0.4, far: 13, sight: 0, rounds: 750, half: 0.5, low: 0.25, unit: '修理', mend: { at: 0.5, reach: 3.2, time: 3.8, rate: 60, rest: 10 } } };
+  // 乗る人：from 出撃前に選べるようになる最初の面（ガンハザード。原作で艦に乗る会話の次の面。読 `$C3:65A5` を呼ぶ所）、mech 機体（game.js の表 MECHS の名前）、skin 機体の色違い（絵の名前 skin_<skin>_…。無ければ自機と同じ色）、arms 武器の一式を作る（LV：自機の主武器の段。ヴァルケンは終わりに近い任務なので、VULCAN はレベル 2）、face 会話の顔、crew 脱出した時の人（src/ride.js の表 CREW）、lines 言うこと（こちらで書いた文【案】。無い行では何も言わない）
   const WHO = {
     harman: { name: 'ハーマン', mech: 'v', arms: () => A.valkenArms(), role: 'line', game: 'v', face: 'v_e6', lines: {} },   // 台詞は原作の会話だけ。任務 1 の面でだけ出て、失うことが無い（面の欄 home）ので、crew は要らない
     kurtz: { name: 'カーツ', mech: 'v', arms: () => A.valkenArms({ cur: 0, lv: [2, 0, 0, 1, 0], p: [8, 3, 4, 5, 5] }), role: 'line', crew: 'kurtz', game: 'v', face: 'v_e4', lines: { join: '隊長の前を受け持ちます', rest: '機体がまだ戻りません。今回は艦に残ります。隊長、お気をつけて', hurt: '機体がもちません。引きます。先へ行ってください', empty: '弾が尽きました。引きます。先へ行ってください', lost: '脱出しました。私は無事です。拾えなければ、先へ行ってください', saved: '助かりました。後ろに乗せてもらいます' } },
-    // クラーク：原作の並の機体（ハービーG の色違い。docs/GUNHAZARD.md の「僚機」）。言うことは原作の無線の文。rest と saved は、原作に無い場面なので、こちらの文【案】
-    clark: { name: 'クラーク', mech: 'g', arms: () => A.ghArms(['vg1']), role: 'line', crew: 'clark', skin: 'ghclark', game: 'g', face: 'g_clark', lines: { join: '自分が、進路を切り開きましょう', rest: '機体の修理が、まだ終わりません。今回は艦に残ります', hurt: '機体にかなりのダメージを受けてしまいました。撤退します', empty: '弾薬がつきたようです。撤退します', lost: 'これ以上は、機体がもちません。脱出します！', saved: '助かりました。後ろに乗せてもらいます' } } };
+    // クラーク：原作の並の機体（ハービーG の色違い。docs/GUNHAZARD.md の「僚機」）。言うことは、どの人も原作の無線の文（`$C5:E6FD`〜`$F134`）。rest と saved は、原作に無い場面なので、こちらの文【案】
+    clark: { name: 'クラーク', from: 'g:3-1', mech: 'g', arms: LV => A.ghArms(['vg' + LV]), role: 'line', crew: 'clark', skin: 'ghclark', game: 'g', face: 'g_clark', lines: { join: '自分が、進路を切り開きましょう', rest: '機体の修理が、まだ終わりません。今回は艦に残ります', hurt: '機体にかなりのダメージを受けてしまいました。撤退します', empty: '弾薬がつきたようです。撤退します', lost: 'これ以上は、機体がもちません。脱出します！', saved: '助かりました。後ろに乗せてもらいます' } } };
   // エミル：補給機。自機の機体の表には無いので、体と絵をここに持つ（body：game.js の MECHS と同じ形、pic・cy：1 枚の絵の機体の絵と、足もとから絵のまん中まで px。絵のコマは gunhazard.js の POSE）
-  WHO.emil = { name: 'エミル', body: { pset: 'ghmend', hp: 300 }, look: { type: 'ghmend', pic: 'ghmend', cy: 23 * 0.14 }, arms: () => null, role: 'mend', game: 'g', face: 'g_emil', lines: {} };
+  WHO.emil = { name: 'エミル', from: 'g:3-7', body: { pset: 'ghmend', hp: 300 }, look: { type: 'ghmend', pic: 'ghmend', cy: 23 * 0.14 }, arms: () => null, role: 'mend', crew: 'emil', game: 'g', face: 'g_emil', lines: { join: 'あぶなくなったら、ぼくが回復させます', rest: '機体の修理が、まだ終わりません。今回は艦に残ります', hurt: 'このままでは危ない……。す……すみません、先に戻ります', empty: 'リペアエネルギーが、底をつきました……', lost: 'コ、コクピットに火が！　脱出しますっ！', saved: 'ありがとうございます。後ろに乗せてください' } };
   // ビショップ：面 7-1 で味方につく傭兵。機体は敵として出る時と同じ（gunhazard.js の UNIT の bis）。言うことは面の会話にある
   WHO.bishop = { name: 'ビショップ', body: { pset: 'ghbis', hp: 300 }, look: { type: 'ghbis', pic: 'ghbis', cy: 19 * 0.14 }, arms: () => A.ghArms(['vg1']), role: 'line', game: 'g', face: 'g_bishop', lines: {} };
   const KEEP = 5, SAME = 15, HOLD = 1.5, OUT = 9, CALL = 8, REACH = 0.8;   // 相手選びの重み（m に直した損得）：KEEP 今の相手は替えない、SAME 自機がねらっている相手は譲る。HOLD：選び直すまでの秒。OUT：画面の外へこれだけ出たら、引き終わり。CALL：脱出した人が、止まった自機へ走り出す近さ。REACH：そこまで行けば乗れる近さ【案】
@@ -54,9 +54,13 @@ const WING = (function () {
   const tell = (w, e, k) => { e.say = e.who.lines[k]; }, speak = (w, K, text) => TK.tell(w.st, K.game, [{ who: K.face, text: K.name + '：' + text }]);
   // この任務を休んでいるか
   const resting = w => { const q = w.mates && w.carry.wing && w.carry.wing[w.mates.who]; return !!q && q.out === 'rest'; };
-  // 出る：機体を、地図の横 at px の床に置く。at の無い人は、面が欄 wingAt に所を書いた時に出る。MECHS：機体の表
+  // 出撃前に選べる人：面の並び order（任務の順）で、面 id までに艦に乗っている人
+  const aboard = (order, id) => Object.keys(WHO).filter(k => WHO[k].from && order.indexOf(WHO[k].from) >= 0 && order.indexOf(WHO[k].from) <= order.indexOf(id));
+  // 出る所（地図の横 px）：面の表か、面の欄 wingAt。選んで連れて来た人（欄 along）は、原作と同じで自機の居る所。自機が人として歩いている間と、飛んでいる間は出ない。後から出る時は、画面の左の外から来る
+  const spot = (w, Q) => { if (!Q.along) return Q.at ?? w.st.wingAt; if (w.fly || w.m.crew) { Q.late = 1; return null; } return Q.late ? w.st.camL - 24 : w.st.mx(w.m.x); };
+  // 出る：機体を、spot の床に置く。MECHS：機体の表
   function join(w, Q, q, MECHS) {
-    const K = WHO[Q.who], x = w.st.X(Q.at ?? w.st.wingAt), e = RD.mech(w, K.mech, K.body || MECHS[K.mech], K.arms(), x, A.groundAt(x, w.m.y + 3), { pilot, role: ROLE[K.role], who: K, wing: q, tag: K.name, ...K.look }); e.w.m.skin = K.skin;
+    const K = WHO[Q.who], x = w.st.X(spot(w, Q)), e = RD.mech(w, K.mech, K.body || MECHS[K.mech], K.arms(RD.gunLv(w.m)), x, A.groundAt(x, w.m.y + 3), { pilot, role: ROLE[K.role], who: K, wing: q, tag: K.name, ...K.look }); e.w.m.skin = K.skin;
     e.hp = e.hp0 * q.hp; if (!q.met) { q.met = 1; tell(w, e, 'join'); } return e;
   }
   // 脱出した人：伏せて待ち、自機がそばで止まると走ってくる。敵は人をねらわず、伏せた人の上を弾が通る（欄 thru）。名前のある仲間は、ここでは死なない（docs/WINGMAN.md）
@@ -71,7 +75,7 @@ const WING = (function () {
   function step(w, Q, MECHS) {
     if (!Q || !w.st || w.enter) return;   // 自機が動けるようになってから。先に艦から出る所は、始まりの動きの絵が見せる
     const all = w.carry.wing || (w.carry.wing = {}), q = all[Q.who] || (all[Q.who] = { hp: 1, rounds: ROLE[WHO[Q.who].role].rounds, out: '', at: w.carry.task });
-    if (!w.wing && (Q.at ?? w.st.wingAt) == null) return;
+    if (!w.wing && spot(w, Q) == null) return;
     if (!w.wing) { if (resting(w) && !q.met && !(w.st.msgT > 0)) { q.met = 1; speak(w, WHO[Q.who], WHO[Q.who].lines.rest); } if (q.out) return; w.wing = join(w, Q, q, MECHS); w.wing.fired = 0; }
     const e = w.wing, em = e.w.m; if (e.say && !(w.st.msgT > 0)) { speak(w, e.who, e.say); e.say = ''; }
     if (e.man && picked(w, e.man)) { w.enemies.splice(w.enemies.indexOf(e.man), 1); e.man = null; q.out = 'saved'; tell(w, e, 'saved'); w.m.ev.push(['ride']); }
@@ -87,6 +91,6 @@ const WING = (function () {
   const status = w => { const e = w.wing; if (!e) return resting(w) ? '　' + WHO[w.mates.who].name + '機 休み' : ''; const q = e.wing, d = Math.round((e.man || e).w.m.x - w.m.x); return '　' + e.who.name + '機 ' + (q.out === 'saved' ? '乗員を収容' : e.man ? '脱出。乗員は' + (d > 0 ? '前方 ' : '後方 ') + Math.abs(d) + ' m' : q.out === 'lost' ? '脱出' : e.gone ? '後退した' : q.out ? '後退中' : '耐久 ' + Math.ceil(q.hp * 100) + '%　' + (e.role.unit || '弾') + ' ' + Math.max(0, Math.ceil(q.rounds)) + (Math.abs(d) > e.role.far ? (d > 0 ? '　前方 ' : '　後方 ') + Math.abs(d) + ' m' : '')); };
   // 印を付ける物：戦っている僚機か、拾われるのを待つ人
   const shown = w => { const e = w.wing; return e && (e.man || !e.gone && e) || null; };
-  const api = { ROLE, WHO, CALL, step, status, shown, resting, muster, choose };
+  const api = { ROLE, WHO, CALL, step, status, shown, resting, muster, choose, aboard };
   if (node) module.exports = api; return api;
 })();

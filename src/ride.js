@@ -10,6 +10,7 @@ const RIDE = (function () {
     al: { name: 'アルベルト', pset: 'crew', hp: 220, arms: LV => A.ghArms(['pg' + LV]), pic: 'ghal', foot: 9 },
     bren: { name: 'ブレンダ', pset: 'crew', hp: 16, arms: LV => A.ghArms(['pg' + LV]), pic: 'ghbren', foot: 9 },
     clark: { name: 'クラーク', pset: 'crew', hp: 16, arms: () => null, pic: 'ghal', foot: 9 },   // 絵はアルベルトの物【仮】（原作は、脱出した後の姿を出さない）
+    emil: { name: 'エミル', pset: 'crew', hp: 16, arms: () => null, pic: 'ghemil', foot: 9, fr: { stand: 0, walk: 0, walks: 4, crouch: 0, up: 0, fall: 0, aim: 0, airAim: 0 } },
     kurtz: { name: 'カーツ', pset: 'crew', hp: 16, arms: () => null, cells: Array.from({ length: 6 }, (_, n) => ({ pic: 'v14man' + n })), foot: 8, fr: { stand: 0, walk: 0, walks: 6, crouch: 3, up: 4, fall: 4, aim: 0, airAim: 4 } } };   // 絵はヴァルケンの場面 14 の走る人
   const PILOT = { g: 'al' };   // 面の作品 → 自機から降りる人。行の無い作品では降りられない（人の絵がまだ無い）
   const SLOW = 1;   // 降りられる速さの上限 m/s【案】
@@ -77,6 +78,6 @@ const RIDE = (function () {
     if (m.y - A.footAt(m) < (P.hStand + P.hCrouch) / 2 - P.hip[1]) return F.crouch;
     return aim ? F.aim : F.stand;
   }
-  const api = { CREW, PILOT, still, crew, member, mech, hull, alight, afoot, board, canAlight, firm, step, hpRate, frameOf };
+  const api = { gunLv, CREW, PILOT, still, crew, member, mech, hull, alight, afoot, board, canAlight, firm, step, hpRate, frameOf };
   if (node) module.exports = api; return api;
 })();
