@@ -10,6 +10,7 @@
   python3 romtools/gunhazard_field.py sky 状態.st 面の名前…    → 奥の景色の絵 gh_<面>_far.png（assets/original/bg/）の空を、画面の行ごとの色に塗り直す
   python3 romtools/gunhazard_field.py wide 状態.st 面の名前 [名前の終わり]    → 横に長い奥の景色 gh_<面>_far.png（画面を動かさずに、主記憶の表から）
   python3 romtools/gunhazard_field.py pane 状態.st 色の番号 面の名前 色の絵の名前 [左]    → 空の映る窓の型紙 gh_<面>_pane.png と、画面の行ごとの色（assets/original/sprites/gunhazard/）
+  python3 romtools/gunhazard_field.py lamp 状態.st 面の名前 色の番号…    → 時間で色の替わる灯の型紙 gh_<面>_lamp<何番めの色か>.png（色の番号は gunhazard_tables.py の lamps）と、その状態の色
   python3 romtools/gunhazard_field.py veil 状態.st 光の名前 粒の名前    → 地面へ足される行ごとの光（画面の大きさ）と、同じ背景で流れる粒の模様（assets/original/sprites/gunhazard/）
 奥の景色は、始めの画面の 1 枚だけを出す。横へ送る面の奥の景色と、画面の行ごとの塗りは gunhazard_map.py。"""
 import collections
@@ -216,6 +217,14 @@ def pane(state, number, name, light, left=0):
     Image.fromarray(np.array(rows, np.uint8)[:, None]).save(os.path.join(ROOT, 'sprites', 'gunhazard', f'{light}.png'))
 
 
+def lamp(state, name, *numbers):
+    """時間で色の替わる灯：地図の点のうち、色の番号ごとの型紙（地図と同じ大きさで、その点だけ白）"""
+    st = open(state, 'rb').read(); b = blocks(st); ram = np.frombuffer(bytes(b['RAM']), np.uint8); grid = parts(ram); path = os.path.join(ROOT, 'bg', f'gh_{name}'); size = np.asarray(Image.open(path + '.png')).shape
+    for i, n in enumerate(numbers):
+        on = picture(st, ram, grid, [int(n, 16)])[:size[0], :size[1], 3] > 0; print(name, n, '点', int(on.sum()), '#%02x%02x%02x' % tuple(rgb555(struct.unpack('>256H', b['PPU'][63:63 + 512])[int(n, 16)])))
+        Image.fromarray((np.dstack([on] * 4) * 255).astype(np.uint8)).save(f'{path}_lamp{i}.png')
+
+
 def veil(state, light, grain):
     """雪や砂の面の 3 枚目の背景（色の組 4）：番号 1・2 は地面へ足す光の濃淡（ほぼ同じ。開発版は間の値）、3 は流れる粒。どれも画面の下ほど明るい。粒の所は光の代わりに粒の色が足されるので、絵には光より明るい分だけを入れる"""
     st = open(state, 'rb').read(); T = tints(st)
@@ -241,4 +250,4 @@ def main(stage, out, *span):
 
 
 if __name__ == '__main__':
-    {'chip': chips, 'flow': flow, 'front': front, 'sky': sky, 'wide': wide, 'veil': veil, 'pane': pane}.get(sys.argv[1], lambda *a: main(sys.argv[1], *a))(*sys.argv[2:])
+    {'chip': chips, 'flow': flow, 'front': front, 'sky': sky, 'wide': wide, 'veil': veil, 'pane': pane, 'lamp': lamp}.get(sys.argv[1], lambda *a: main(sys.argv[1], *a))(*sys.argv[2:])

@@ -8,6 +8,19 @@ const GH = (function () {
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('g');
   const say = (s, id, t, sec = 5) => T.say(s, 'g', t, sec, [].concat(id).map(q => s.name + ':' + q));   // 原作の文。無い版では、こちらで書いた短い文 t
 
+  // ── 時間で色の替わる灯 ── 面のデータの欄 lamp がこの表の名前（読：$C0:0F1F・$C0:0EB1。romtools/gunhazard_tables.py の lamps）。every：1 段の f、cols：[色 A, 色 B] の並び（どの色も 32 段階で 1 段ずつ B へ寄り、そろうと 1 段待って A へ戻る）、turn：この色の並びを順に回す
+  const LAMP = {
+    pilot: { every: 4, cols: [['#001000', '#00c830']] }, green: { every: 5, cols: [['#083830', '#308058'], ['#185840', '#48b070'], ['#308058', '#60e088']] },
+    lime: { every: 4, cols: [['#000810', '#305828'], ['#102018', '#488038'], ['#203820', '#60b048'], ['#305828', '#80e058']] }, alarm: { every: 5, cols: [['#f8f838', '#000000'], ['#f05808', '#000000'], ['#702020', '#000000']] },
+    ember: { every: 2, cols: [['#f04818', '#181818']] }, amber: { every: 4, cols: [['#201820', '#684020'], ['#282028', '#c07820'], ['#606060', '#f8b060']] },
+    vault: { every: 6, turn: ['#202020', '#201820', '#201818', '#202018'] },   // 面 7-4 の岩肌（測：ghvault の状態の色 62〜65）
+  };
+  // 灯 1 組 → 色ごとの 1 周り（page.html の lampCol の形）と、型紙の名前の頭
+  const lampSet = ({ every, cols, turn }) => { const head = i => `lamp${i}_`; if (turn) return turn.map((_, i) => ({ mask: head(i), cyc: turn.map((_, k) => [turn[(i - k + turn.length) % turn.length], every]) }));
+    const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) >> 3), hex = v => '#' + v.map(q => (q << 3).toString(16).padStart(2, '0')).join(''), P = cols.map(q => q.map(rgb)), n = Math.max(...P.map(([a, b]) => Math.max(...a.map((v, i) => Math.abs(b[i] - v)))));   // n：いちばん離れた色がそろうまでの段。組の中の色は、いっしょに折り返す
+    const way = (a, b) => [...Array(n + 1).keys()].map(k => [hex(a.map((v, i) => v + Math.sign(b[i] - v) * Math.min(k, Math.abs(b[i] - v)))), every]); return P.map(([a, b], i) => ({ mask: head(i), cyc: [...way(a, b), ...way(b, a)] })); };
+  for (const d of Object.values(D || {})) if (d.lamp) d.lamps = { [d.fg]: lampSet(LAMP[d.lamp]) };
+
   const stand = { mx: 0, jump: false };
   // ── 機体の種類 ── cy：絵のまん中（原作の物の位置）が足もとから何 px 上か。hp：耐久（原作の値）。def・mind：原作の定義と行動の脚本の番地（src/brain.js。置き場や湧く敵の表に脚本があれば、そちら）
   const UNIT = {
@@ -1702,7 +1715,7 @@ const GH = (function () {
   const beaten = s => s.foes.every(e => !(e.hp > 0));
   const COCKPITS = { ph: 'down', van: null, gates: COCKPIT.gates,
     first(w, s) { sight(s, [COCKPIT.view[0]]); say(s, 'start', 'アルベルト：こちらアルベルト。内部への侵入に成功', 2); s.crew = COCKPIT.crew.map(([x, y]) => stroll(s, 'ghcrew', x, y, { step: onFoot, gait: 4, rest: 2, pace: 1.3 })); w.enemies.push(...s.crew); },
-    tick(w, s) { cloudy(s); },
+    tick(w, s) { overSea(s, -1); },
     goal: { down: '縦穴を降り、左へ進む', call: 'フェルダーの呼びかけを聞く', guards: '近衛兵を倒す', hall2: '左の倉庫へ進む', bal: '腕の飛ぶ機体を倒す', hall1: '左の倉庫へ進む', spd: '4 本足の機体を倒す', road: '左へ進み、前の艦橋へ登る', climb: '左の上の艦橋へ登る', deck: 'フェルダーに会う', chief: 'フェルダーと話す', come: 'ジェノスと話す', genos: 'ジェノスと話す', shot: 'ジェノスと話す', who: '現れた機体と話す', five: ['近衛隊長を倒す', (w, s) => s.five], leave: 'ジェノスの所へ行く', fallen: ['ジェノスのそばへ行く', (w, s) => s.gen], hurt: 'ジェノスと話す', out: ['右の扉から、奥へ進む', COCKPIT.gates[0][0]] },
     steps: {
       down(w, s) { waves(w, s); if (!pan(s, COCKPIT.view[0]) || !quiet(s)) return; s.song = { no: '0A' }; say(s, 'felder', 'フェルダー：（通信）侵入者め！　ただちに武器をすてなさい！', 24); s.ph = 'call'; },
@@ -1726,13 +1739,13 @@ const GH = (function () {
       hurt(w, s) { if (quiet(s)) s.ph = 'out'; },
       out(w, s) { const Q = COCKPIT, n = gateAt(w, s, Q); if (n != null) pass(w, s, Q, n); } } };
   const GENOS = { down: 8 };   // ジェノスの機体の絵の、膝をつく姿
-  const COCKPITB = { ...toDoor({ view: [512, 2816], posts: [], gates: { 1: [3056, 392, '10-3c'] }, waves: 1, goal: ['通路を右へ抜け、奥の扉を探す', 3056] }), tick(w, s) { cloudy(s); } };
+  const COCKPITB = { ...toDoor({ view: [512, 2816], posts: [], gates: { 1: [3056, 392, '10-3c'] }, waves: 1, goal: ['通路を右へ抜け、奥の扉を探す', 3056] }), tick(w, s) { overSea(s, -1); } };
   // 面 10-3 の奥（総統の部屋）：近衛隊長と 2 度続けて戦い、総統とフェルダーに会う。最後は機体を降りて、倒れたフェルダーのそばへ歩く
   //  view：画面の左端の [始まり, 戦う所, 総統の座]、arena：戦いの間に動ける範囲、five：近衛隊長の [横, 縦]、hp：1 度目・2 度目の耐久【案】。seat・face：総統の座と、映る顔の [横, 縦]、chief：フェルダーの [横, 縦, 倒れる横]、near：話しかける間合い px、still：総統が動かなくなってからの f、dome：倒れる時の光
   const THRONE = { view: [512, 800, 1280], arena: [672, 800], five: [1016, 120], hp: [2000, 2500], seat: [1408, 112], face: [1408, 64], chief: [1392, 150, 1444], near: 72, by: 16, still: 90, dome: [20, 4] };
   const THRONES = { ph: 'hall', van: null,
     first(w, s) { const Q = THRONE, still = { hb: [], ally: 1, thru: 1, behind: 0 }; sight(s, [Q.view[0], Q.view[1]]); s.lord = thing(s, 'ghlord', ...Q.face, still); s.five = enter(w, s, 'edl', Q.five); s.chief = stroll(s, 'ghfel', Q.chief[0], Q.chief[1], { step: onFoot, gait: 8 }); w.enemies.push(thing(s, 'ghseat', ...Q.seat, still), s.lord, s.chief); },
-    tick(w, s) { cloudy(s); },
+    tick(w, s) { overSea(s, -1); },
     goal: { hall: ['奥へ進む', THRONE.five[0]], five: '近衛隊長と話す', duel: ['近衛隊長を倒す', (w, s) => s.five], rage: '近衛隊長と話す', duel2: ['近衛隊長を倒す', (w, s) => s.five], fell: '近衛隊長の最期を見届ける', road: ['総統の座へ進む', THRONE.seat[0]], lord: '総統と話す', near: ['フェルダーのそばへ行く', THRONE.chief[0]], talk: '総統と話す', still: '総統と話す', down: '機体を降りる', walk: ['フェルダーのそばへ歩く', THRONE.chief[2]], last: 'フェルダーと話す', end: '脱出する' },
     steps: {
       hall(w, s) { if (!pan(s, THRONE.view[1])) return; s.song = { no: '49' }; say(s, 'five', '近衛隊長：高貴なる騎士“エーデルリッター”の真の力を、とくと味わうがいい！', 24); T.act(s, { look: s.five }); s.ph = 'five'; },
