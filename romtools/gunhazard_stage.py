@@ -1802,26 +1802,29 @@ def rally():
         recolor(p, src, src.rstrip('2') + 'v', foe, go, n)
 
 
+def deck(p):
+    """2 枚目の背景（表 $5000 語）に描いてある艦。256×256 で一巡する"""
+    from snesgfx import blocks, rgb555
+    b = blocks(p.e.save()); V = np.frombuffer(b['VRA'], np.uint8); cg = np.frombuffer(b['PPU'][63:575], '>u2'); im = np.zeros((256, 256, 4), np.uint8)
+    for i, e in enumerate(V.view('<u2')[0x5000:0x5400].tolist()):
+        q = np.unpackbits(V[(e & 0x3FF) * 32:][:32].reshape(2, 8, 2, 1), axis=3); t = q[0, :, 0] + 2 * q[0, :, 1] + 4 * q[1, :, 0] + 8 * q[1, :, 1]; y, x = divmod(i, 32)
+        if e & 0x4000: t = t[:, ::-1]
+        if e & 0x8000: t = t[::-1]
+        for c in range(1, 16): im[y * 8:y * 8 + 8, x * 8:x * 8 + 8][t == c] = (*rgb555(int(cg[(e >> 10 & 7) * 16 + c])), 255)
+    return im
+
+
 def bombard():
     """面 9-2：空中艦（ghraider.png。2 枚目の背景に描いてある）、落とす爆弾（ghcanis.png）、紫の盾の機体と爆撃機（ghshdv・ghbmrv.png）。地図は gunhazard_field.py 9-2。先に scratch/verify/ghstage.py（start 9-2 bomb、go bomb …）"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, two, u
-    from snesgfx import blocks, rgb555
     p = Play('/tmp/ghbomb_in.st', 'ghbomb_art'); p.save = lambda *a: None; ship = np.zeros((312, 312, 4), np.uint8); LEFT, TOP = 56, 64   # LEFT：物の位置から左へ何 px まで取るか、TOP：世界の縦 0 に当たる、背景の表の行
     here = lambda k: next((a for a in range(0xE40, 0x1340, 0x40) if u(p.w(), a) and u(p.w(), a + 0x30) == k), None)
-    def deck():   # 背景の表 $5000 語の 256×256
-        b = blocks(p.e.save()); V = np.frombuffer(b['VRA'], np.uint8); cg = np.frombuffer(b['PPU'][63:575], '>u2'); im = np.zeros((256, 256, 4), np.uint8)
-        for i, e in enumerate(V.view('<u2')[0x5000:0x5400].tolist()):
-            q = np.unpackbits(V[(e & 0x3FF) * 32:][:32].reshape(2, 8, 2, 1), axis=3); t = q[0, :, 0] + 2 * q[0, :, 1] + 4 * q[1, :, 0] + 8 * q[1, :, 1]; y, x = divmod(i, 32)
-            if e & 0x4000: t = t[:, ::-1]
-            if e & 0x8000: t = t[::-1]
-            for c in range(1, 16): im[y * 8:y * 8 + 8, x * 8:x * 8 + 8][t == c] = (*rgb555(int(cg[(e >> 10 & 7) * 16 + c])), 255)
-        return im
     for state, n, late in (('11', 330, 0), ('11', 330, 20), ('11', 330, 40), ('13', 330, 0), ('24', 260, 0), ('24', 260, 30), ('26', 200, 0)):
         p.e.load(open(f'/tmp/ghbomb_{state}.st', 'rb').read())
         for f in range(n):
             w, a = p.w(), here(0xCE4A)
             if a and f % 6 == 0 and two(w, 0x8B) < 16 and two(w, a + 0x1A) + two(w, 0x8B) < 40:   # 画面が上の端まで上がっている間だけ、上の行まで読みこまれる
-                o = np.arange(8, 248) - two(w, a + 0x16); o = o[(o >= -LEFT) & (o < 312 - LEFT)]; new, old = deck()[TOP:TOP + 104, (o + 192) % 256], ship[:104, o + LEFT]; ship[:104, o + LEFT] = np.where(old[..., 3:] == 0, new, old)
+                o = np.arange(8, 248) - two(w, a + 0x16); o = o[(o >= -LEFT) & (o < 312 - LEFT)]; new, old = deck(p)[TOP:TOP + 104, (o + 192) % 256], ship[:104, o + LEFT]; ship[:104, o + LEFT] = np.where(old[..., 3:] == 0, new, old)
             p.guard(); p.step(p.talk() or (['A'] if (f + late) % 60 < 45 else []))
     paper([Image.fromarray(ship)], 'ghraider')
     p.e.load(open('/tmp/ghbomb_24.st', 'rb').read()); seen = {}
@@ -1859,8 +1862,28 @@ def data():
     repaint('ghgru', ('/tmp/gh43_4-3B.st', 14), ('/tmp/ghbpa_in.st', 14), 'ghgruv')
 
 
+def vessel():
+    """面 9-5：空中戦艦（ghrio.png。無傷と、沈む時の 2 枚。2 枚目の背景に描いてある）、その砲塔（ghrgun.png）、紫の可変機（ghlavv.png）。地図は gunhazard_field.py 9-5。先に scratch/verify/ghstage.py start 9-5 brio と、scratch/verify/ghrio.py"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play; from ghrio import CORE, GUNS, SHIP, clean, hang, two
+    p = Play('/tmp/ghbrio_meet.st', 'c'); p.save = lambda *a: None; HALF = 264; out = []
+    for runs in ((('meet', 1, 0), ('pass', 1, 0), ('nose', 0, 0)), (('nose', 0, 1), ('nose', 1, 1), ('meet', 1, 1))):   # [状態, 艦を動かす向き, 沈めるか]
+        im = np.zeros((2 * HALF, 2 * HALF, 4), np.uint8)
+        for state, way, sink in runs:
+            p.e.load(open(f'/tmp/ghbrio_{state}.st', 'rb').read())
+            for f in range(230):
+                w = p.w(); x = two(w, SHIP + 0x16); p.guard(); clean(p, w); hang(p, w, 60, 120)
+                if sink and f == 2: p.put(SHIP + CORE, 0)
+                if f > 20: p.put(SHIP + 0x16, (x + way * 4) & 0xFFFF)
+                if f % 6 == 0 and (f > 20 or not sink) and abs(x) < 460:
+                    o = np.arange(24, 216) - x; o = o[(o >= 2 - HALF) & (o < HALF)]; new = deck(p)[:170, (o + 192) % 256]; at = (slice(HALF - 97, HALF + 73), o + HALF - 2); im[at] = np.where(new[..., 3:] > 0, new, im[at])   # −97・−2：物の位置と背景の表のずれ
+                p.step(p.talk() or [])
+        out.append(Image.fromarray(im)); print(out[-1].getbbox())
+    paper(out, 'ghrio')
+    guns(p.e, lambda a, n: sprite(p, a, n), [('meet', GUNS[2], range(256), lambda: p.e.load(open('/tmp/ghbrio_meet.st', 'rb').read()))], 'ghrgun')
+
+
 MORTAR = [(0xB566 + 0x12 * i, 2) for i in range(8)]   # 歩く 8 枚
 CANNON = [(0xB7A5 + 0x23 * i, 2) for i in range(8)] + [(0xBA1B, 2), (0xB80E, 0), (0xB7A5, 8)]   # 歩く 8 枚・腰を落とす・斜め下と斜め上へ構える
 
 
-if __name__ == '__main__': {'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
