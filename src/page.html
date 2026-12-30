@@ -76,6 +76,7 @@
   #read > div { width:min(36em, 100%); }
   #read h2 { font-size:14px; font-weight:400; color:var(--dim); margin:0 0 20px; }
   #read p { white-space:pre-line; font-size:clamp(16px, 2.2vw, 20px); line-height:2; min-height:10em; margin:0; }
+  #readL { overflow:auto; max-height:min(64vh, 40em); padding-right:8px; } #readL div { display:grid; grid-template-columns:48px 1fr; gap:4px 14px; margin:0 0 18px; } #readL canvas { width:48px; grid-row:1 / 3; image-rendering:pixelated; } #readL b { grid-column:2; color:var(--acc); font-size:14px; } #readL span { grid-column:2; white-space:pre-line; font-size:clamp(15px, 1.8vw, 17px); line-height:1.8; }   /* 通信の記録：話し手ごとに、顔・名前・言葉 */
   #readB { display:flex; gap:12px; margin-top:24px; }
   #readB button { font:inherit; padding:10px 24px; border-radius:4px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; } #readB #readN { border-color:var(--acc); }
   /* 任務の前の命令（src/order.js）：左に図、右に項目。1 画面に収め、狭い画面では縦に並べる */
@@ -145,7 +146,7 @@
         <span id="mSlots"></span></div><div class="gr" id="mGrade"></div></div>
     <div id="mGo"><label id="mMech">機体 <select id="selMech"><option value="auto"></option></select><small id="mCross"></small></label><label id="mWing">僚機 <select id="selWing"></select></label><button id="start">出撃 <kbd>Enter</kbd></button><button id="mClose">閉じる <kbd>M</kbd></button></div>
   </div>
-  <div id="read" role="dialog" aria-labelledby="readT"><div><h2 id="readT"></h2><p id="readP" aria-live="polite"></p><div id="readB"><button id="readN">次へ <kbd>Enter</kbd></button><button id="readX">飛ばす <kbd>Esc</kbd></button></div></div></div>
+  <div id="read" role="dialog" aria-labelledby="readT"><div><h2 id="readT"></h2><p id="readP" aria-live="polite"></p><div id="readL" tabindex="0"></div><div id="readB"><button id="readN">次へ <kbd>Enter</kbd></button><button id="readX">飛ばす <kbd>Esc</kbd></button></div></div></div>
   <div id="order" role="dialog" aria-labelledby="orderT"><div><header><b id="orderK"></b><h2 id="orderT"></h2><span id="orderF"></span></header><div id="orderT0"><b id="orderH"></b><span id="orderZ"></span></div><div id="orderFig"><canvas id="orderC"></canvas></div><dl id="orderL"></dl><footer><button id="orderGo">了解 <kbd>Enter</kbd></button><button id="orderX">戻る <kbd>Esc</kbd></button></footer></div></div>
   <div id="hud">
     <span><b>速度</b><span id="hSpd">0.0 m/s</span></span>
@@ -328,7 +329,11 @@ const ART = /*ART*/;
   const wordsSet = () => TALK.reword(pick.words === 'world' ? STORY.WORDS : null); wordsSet();
   // 頁を読む画面：題 t と頁 P を順に見せ、終わるか「飛ばす」で done へ。後ろの選ぶ画面は開いたままなので、ゲームは進まない
   function read(t, P, done) { if (!P.length) { done(); return; } reading = { P, i: 0, done }; $('readT').textContent = t; $('read').className = 'on'; readPut(); $('readN').focus(); }
-  function readPut() { $('readP').textContent = reading.P[reading.i]; }
+  //  頁は文か、会話 { log: 頁の並び }（TALK の頁。話し手が続く間を 1 つにまとめ、全部を 1 画面に並べる）
+  function readPut() { const p = reading.P[reading.i], L = $('readL'); $('readP').hidden = !!p.log; L.hidden = !p.log; $('readP').textContent = p.log ? '' : p; L.textContent = ''; let row = null;
+    for (const q of p.log || []) { const [, name, t] = /^(?:([^：]{1,14})：)?([^]*)$/.exec(q.text); if (name || !row) { const d = mk('div', L), im = IMG['face_' + q.who]; if (im && im.width) { const c = mk('canvas', d, { width: im.width, height: im.height }); c.getContext('2d').drawImage(im, 0, 0); } mk('b', d, { textContent: name || '' }); row = mk('span', d); } row.textContent += (row.textContent ? '\n' : '') + t; }
+    L.scrollTop = 0; }
+  const logOf = (m, side) => { const log = TALK.between(m.game, m.id, side); return log.length ? [{ log }] : []; };   // 任務の前後の会話（通信の記録）。無い任務では空
   function readNext(skip) { const r = reading; if (!r) return; if (!skip && ++r.i < r.P.length) { readPut(); return; } reading = null; $('read').className = ''; r.done(); }
   $('readN').addEventListener('click', () => readNext()); $('readX').addEventListener('click', () => readNext(true));
   // ── 任務の前の命令（src/order.js）── 図と項目を 1 画面に出し、「出撃」で go へ、「戻る」で選ぶ画面へ。命令の無い任務は、すぐ go へ
@@ -352,7 +357,8 @@ const ART = /*ART*/;
   const recordOf = (id, all) => STORY.record(id, all, ORDER.meter(id, facts[id]));
   function stepGo(s) { if (s.kind !== 'play') { read(chTitle(s.ch), STORY.pages(s, TALK.pagesOf), () => stepEnd(s)); return; }
     Object.assign(GM.carry.flag, STORY.skipped(STEPS_ON, storyDone, s));   // 飛ばした寄り道の印
-    order(s.m, () => { startMission(s.m.id, (m, all) => { const r = recordOf(m.id, all); openMenu(); read(chTitle(s.ch) + '　／　' + m.name, r ? [r] : [], () => stepEnd(s)); }); closeMenu(); }); }
+    const T = chTitle(s.ch) + '　／　' + s.m.name;
+    read(T, logOf(s.m, 'before'), () => order(s.m, () => { startMission(s.m.id, (m, all) => { const r = recordOf(m.id, all); openMenu(); read(T, [...logOf(m, 'after'), ...(r ? [r] : [])], () => stepEnd(s)); }); closeMenu(); })); }
   let menuSel = MISSIONS.find(q => !cleared.has(q.id) && STAGES[q.st[0]].has !== false) || MISSIONS[0]; const mBtn = {}, gearBox = {}, gradeBox = {};
   for (const gm in GAMES) { const list = MISSIONS.filter(o => o.game === gm), col = list.length && mk('section', $('mList')); if (col) mk('h2', col, { textContent: GAMES[gm].name });
     if (hasFilm(GAMES[gm].film)) mk('button', col, { className: 'mi', textContent: '▶ 始まりの動画' }).addEventListener('click', () => filmPlay(GAMES[gm].film, () => {}));   // 題字とデモ（原作では、題字の画面で待つと流れる）

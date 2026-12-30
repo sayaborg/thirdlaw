@@ -835,7 +835,7 @@ const GH = (function () {
   const walker = (s, pic, x, y, o) => stroll(s, pic, x, y, { step: folkStep, pace: RUIN.pace, idle: 0, span: 0, ...o });
   const upTo = (w, s, e, gap) => { e.to = s.mx(w.m.x) + gap * (Math.sign(s.mx(e.x) - s.mx(w.m.x)) || 1); return arrived(s, e); };   // 自機の手前 gap px まで寄ったか
   const CITY = { ph: 'road', van: null,
-    first(w, s) { sight(s, [RUIN.left, RUIN.stop]); s.boy = walker(s, 'ghmihail', ...RUIN.boy); w.enemies.push(s.boy); say(s, ['order', 'start'], 'ヨハンセン：もう一度だけチャンスをやろう。エミルを殺すのだ', 6); },
+    first(w, s) { sight(s, [RUIN.left, RUIN.stop]); s.boy = walker(s, 'ghmihail', ...RUIN.boy); w.enemies.push(s.boy); say(s, 'start', 'ブレンダ：この街のどこかに、エミルがいるはずよ', 6); },
     goal: { road: ['右へ進み、エミルを探す', RUIN.boy[0]], near: ['右へ進み、エミルを探す', RUIN.boy[0]], meet: '少年と話す', follow: ['少年に付いて右へ進む', (w, s) => s.boy], call: '少年と話す', down: '立ち止まり、機体を降りる', walk: ['歩いて、少年に付いて行く', (w, s) => s.boy], bank: '銀行の前の様子を見る', raid: ['銀行の前の兵を倒す', nearest], lost: '少年と話す', dad: '少年の父と話す' },
     steps: {
       road(w, s) { if (s.camL < RUIN.stop - 1 || !quiet(s)) return; say(s, 'near', 'ブレンダ：エミルが隠れているとすれば、このあたりかな？'); s.ph = 'near'; },
@@ -1642,7 +1642,7 @@ const GH = (function () {
       meet(w, s) { if (!upTo(w, s, s.hose, MANOR.by)) return; say(s, 'mayor', 'ホセ：いやあ、よく来てくださいました。私が、市長のホセ・アバブです', 16); T.act(s, { look: s.hose }); s.ph = 'mayor'; },
       mayor(w, s) { if (!quiet(s)) return; s.song = { no: '09' }; say(s, 'raid', '警護兵：ゲリラたちの襲撃だっ！！', 8); sight(s, MANOR.view); for (const e of [s.hose, ...s.men]) Object.assign(e, { to: MANOR.flee, pace: MANOR.pace }); s.ph = 'raid'; },
       raid(w, s) { for (const e of [s.hose, ...s.men]) if (arrived(s, e)) e.hp = 0; if (!raided(w, s)) return; s.wait = MANOR.rest; s.ph = 'rest'; },
-      rest(w, s) { if (--s.wait > 0 || !quiet(s)) return; s.song = { no: '24' }; say(s, ['end', 'after'], 'アニタ：ホセの手先め！！　みんな、撤退よ！', 20); s.ph = 'end'; },
+      rest(w, s) { if (--s.wait > 0 || !quiet(s)) return; s.song = { no: '24' }; say(s, 'end', 'アニタ：ホセの手先め！！　みんな、撤退よ！', 20); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
   // 面 8-1 の 2 回目の訪問：市長の館 → 地下の兵器工場（上）→ 監房 → 工場（下）。段取りは表 $C7:6DE0 から（読・測。romtools/scratch/verify/ghlair.py）
   // 館：市長が待っていて、ジェノスが緑の機体 2 つを連れて現れる。3 人は原作の脚本（BC44・BC0A）のまま、段 s.phase を合図に動く。市長とジェノスが去ると、地下への扉を探す
@@ -1714,7 +1714,7 @@ const GH = (function () {
       order(w, s) { if (!quiet(s)) return; s.marks['1CE8'] = s.hurt; s.phase = BELOW.step.order; cue(s, s.gen, 'BEE4'); s.ph = 'shot'; },
       shot(w, s) { const Q = BELOW, e = s.hurt; if (s.phase < Q.step.shot) return; A.blastAdd(w, 'ghend', e.x, e.y); e.hp = 0; s.fallen = thing(s, 'ghlukd', Q.fallen[0], Q.fallen[1], { ...aloft }); w.enemies.push(s.fallen); Object.assign(s.hose, { to: Q.out }); s.ph = 'lift'; },
       lift(w, s) { if (s.hose.hp > 0 && !arrived(s, s.hose)) return; s.hose.hp = 0; if (s.gen.hp > 0) return; s.dock.up = 1; if (s.dock.hp > 0) return; s.ph = 'pick'; },
-      pick(w, s) { if (Math.abs(w.m.x - s.fallen.x) > BELOW.by * PX) return; s.fallen.hp = 0; say(s, ['end', 'after'], 'アルベルト：しまった、逃げられた！　……ジェノスの部下を救助した。すぐに回収してくれ', 40); s.ph = 'end'; },
+      pick(w, s) { if (Math.abs(w.m.x - s.fallen.x) > BELOW.by * PX) return; s.fallen.hp = 0; say(s, 'end', 'アルベルト：しまった、逃げられた！　……ジェノスの部下を救助した。すぐに回収してくれ', 40); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
   // 地図の [a, b] を、あと n 回くり返して並べる（面の表 segs）
   const laps = ([a, b], n, W) => [[0, b, 0], ...Array.from({ length: n }, (_, i) => [a, b, b + i * (b - a)]), [b, W, b + n * (b - a)]];
@@ -2024,7 +2024,7 @@ const GH = (function () {
     steps: {
       back(w, s) { const Q = GATE96; if (s.my(w.m.y) > 2 * Q.gen[1] || !pan(s, Q.stop)) return; s.gen = unit(s, 'merc', Q.gen[0], { face: -1, ally: 1, thru: 1, y: ground(s, ...Q.gen), pilot: mindPilot }); w.enemies.push(cue(s, s.gen, 'CC5E')); s.ph = 'gate'; },
       gate(w, s) { if (s.said === 0xD182 && quiet(s)) s.ph = 'gone'; },
-      gone(w, s) { if (!off(s, s.gen)) return; say(s, ['end', 'after'], 'ジェノス：（通信）いずれ、ソサエティの本部で会うことになろう。さらばだ！', 60); s.ph = 'end'; },
+      gone(w, s) { if (!off(s, s.gen)) return; say(s, 'end', 'ジェノス：（通信）いずれ、ソサエティの本部で会うことになろう。さらばだ！', 60); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
   // 面 9-5（空中戦艦リオデサンボ）：低く飛ぶ艦の横を走り、本体を撃って落とす。艦は止まらず、画面は艦から離れられない。甲板のジェノスは、話した後に去る。段取りは表 $C7:6D2E（読・測。romtools/scratch/verify/ghrio.py）
   //  ship：始めの位置、v：進む速さ px／f、view：画面の左端が行ける範囲（艦の位置から）、deck：甲板 [左, 右, 上, 厚さ]（艦の位置から。上は上向き）。乗れる【案】、hb：弾の当たる箱（読。定義 $C2:CE4A）、hp：本体の耐久【案。原作 19200】、merc：ジェノスの立つ横（艦の位置から）、meet：ジェノスが画面の右の端からこれだけ入ると話し始める
@@ -2206,7 +2206,7 @@ const GH = (function () {
   function kidStep(w, s, e) { const Q = CUSCO, [l, r] = Q.roam, [a, b] = Q.idle; if (!s.gone && arrived(s, e) && --e.idle < 0) { e.to = l + A.dice(w, r - l); e.idle = a + A.dice(w, b - a); } if (s.gone) Object.assign(e, { to: Q.out, pace: Q.run }); if (s.gone && arrived(s, e)) e.hp = 0; onFoot(w, s, e); }
   const onFoot = (w, s, e) => { strollStep(w, s, e); e.y = Math.max(A.groundAt(e.x, e.y) + MAN.h * PX, e.y - CUSCO.fall * PX); };   // 床に沿って歩く人。段の端から先では、下の床へ降りる
   const CUSCOS = { ph: 'road', van: null, wear: { spr: 'spr2' }, lines: CUSCO.lines, step: CUSCO.step,
-    first(w, s) { sight(s, CUSCO.view); say(s, ['order', 'start'], 'ホセ：この村を攻撃してください！　ゲリラたちがひそんでいるらしいのです', 14); },
+    first(w, s) { sight(s, CUSCO.view); say(s, 'start', 'アルベルト：リーダーを倒せば、やつらもおとなしくなるはずだ', 8); },
     goal: { road: ['村を東へ進む', CUSCO.seat], hold: '残った敵を退ける', come: '現れた機体と話す', grant: '現れた機体と話す', duel: ['グラントを倒す', (w, s) => s.grt], kids: '撃つのをやめ、子供たちから離れる', anita: '子供たちが逃げるのを待つ', stop: '子供たちが逃げるのを待つ', leave: 'アニタと話す', thanks: 'アニタと話す', go: 'アニタを見送る', end: 'アニタを見送る' },
     steps: {
       road(w, s) { const Q = CUSCO; posts(w, s, { posts: Q.posts, ahead: 242 }); waves(w, s); if (pan(s, Q.view[1])) s.ph = 'hold'; },
@@ -2219,14 +2219,14 @@ const GH = (function () {
       stop(w, s) { if (!quiet(s)) return; s.phase = CUSCO.step.leave; s.ph = 'leave'; },
       leave(w, s) { const Q = CUSCO; if (s.mx(s.grt.x) < Q.come - 40 || !upTo(w, s, s.anita, Q.talk)) return; s.grt.hp = 0; say(s, 'thanks', 'アニタ：子供たちを守ってくれて、ありがとう……', 8); s.anita.rest = 5; T.act(s, { look: s.anita }); s.ph = 'thanks'; },
       thanks(w, s) { if (!quiet(s)) return; const Q = CUSCO; Object.assign(s.anita, { rest: 0, to: Q.anita[2], pace: Q.pace }); s.ph = 'go'; },
-      go(w, s) { if (!arrived(s, s.anita)) return; s.anita.hp = 0; say(s, ['end', 'after'], 'アルベルト：いや……やつら、どうもただの人殺し集団ではないようだ……', 24); s.ph = 'end'; },
+      go(w, s) { if (!arrived(s, s.anita)) return; s.anita.hp = 0; say(s, 'end', 'アルベルト：いや……やつら、どうもただの人殺し集団ではないようだ……', 24); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
   // 面 8-3（遺跡のゲリラの基地）：廃墟を右へ登り、グラントともう一度戦う。耐久が尽きると、アニタが駆けこんで止め、正体を話す。その途中で爆撃が来て、2 人は右へ退く。段取りは表 $C7:6BD7（読・測。romtools/scratch/verify/ghruins.py）
   //  view：画面の左端の始まりと、戦う所で止まる横。arena：戦いの間に画面の左端が動ける範囲。call：呼びかける横、clear：敵が湧かなくなる横、lair：グラントが待つ横
   //  anita：アニタが現れる所（画面の左の外 px）・話す横、dash・pace：駆けこむ・退く速さ。raid：爆弾が落ちる間 f・自機の先の横の範囲・流れる速さと落ちる速さ px/f・傷・重さ。爆撃は、話が終わるまで続く
   const INCA = { view: [515, 4064], arena: [4064, 4160], call: 1792, clear: 3584, lair: 4360, hp: 3000, anita: [-24, 4280], dash: 0.96, pace: 1, raid: { every: 16, over: [90, 250], v: [-1.8, -3], kg: 250 } };
   const INCAS = { ph: 'road', van: null, wear: { spr: 'spr2' },
-    first(w, s) { sight(s, INCA.view); say(s, ['order', 'start'], 'ブレンダ：ゲリラの本拠地は、このマチュピチュ遺跡にあるらしいわ', 14); },
+    first(w, s) { sight(s, INCA.view); say(s, 'start', 'アルベルト：守りはかたいな。しかし、なんとしても突破しなければ', 6); },
     goal: { road: ['遺跡を東へ進む', INCA.lair], near: ['遺跡を東へ進む', INCA.lair], grant: '待っていた機体と話す', duel: ['グラントを倒す', (w, s) => s.grt], fell: 'グラントと話す', stop: '駆けこんできた女と話す', talk: 'アニタと話す', raid: '爆撃をしのぐ', leave: '2人の退却を見送る', end: '2人の退却を見送る' },
     steps: {
       road(w, s) { const Q = INCA; waves(w, s); if (!s.called && s.camL >= Q.call && quiet(s)) { s.called = 1; say(s, 'wait', 'アルベルト：まてっ！　おれは戦いにきたんじゃない！', 8); } if (s.camL < Q.clear) return; s.grt = unit(s, 'grt', Q.lair, { pad: stand, step: null, hard: 1, face: -1 }); w.enemies.push(s.grt); s.ph = 'near'; },
@@ -2237,7 +2237,7 @@ const GH = (function () {
       stop(w, s) { if (!arrived(s, s.anita) || !quiet(s)) return; s.anita.rest = 5; say(s, 'talk', 'アニタ：私たちはゲリラではありません。ガーディアンという組織の一員です', 30); T.act(s, { look: s.anita }); s.ph = 'talk'; },
       talk(w, s) { if (!quiet(s)) return; s.song = { no: '18' }; s.till = 0; say(s, 'raid', 'ブレンダ：まずいわ！　爆撃よ！', 16); s.ph = 'raid'; },
       raid(w, s) { const Q = INCA; if (--s.till < 0) { s.till = Q.raid.every; shell(w, s, Q.raid); } if (!quiet(s)) return; Object.assign(s.anita, { rest: 0, to: s.camL + VW + 24, pace: Q.pace }); s.grt.pad = eastward(1); s.ph = 'leave'; },
-      leave(w, s) { if (!arrived(s, s.anita) || s.mx(s.grt.x) < s.camL + VW + 60) return; s.anita.hp = s.grt.hp = 0; say(s, ['end', 'after'], 'アルベルト：ガーディアンか……彼らはいったい、何者なのだ？', 24); s.ph = 'end'; },
+      leave(w, s) { if (!arrived(s, s.anita) || s.mx(s.grt.x) < s.camL + VW + 60) return; s.anita.hp = s.grt.hp = 0; say(s, 'end', 'アルベルト：ガーディアンか……彼らはいったい、何者なのだ？', 24); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
   // 爆撃：見えない高さから落とされた爆弾が、画面の上から斜めに落ちてくる
   function shell(w, s, Q) { const [a, b] = Q.over; A.foeShot(w, s.X(s.mx(w.m.x) + a + A.dice(w, b - a)), s.Y(s.camT + 2), ...Q.v, harm('burst', 2), { ...BURST, art: 'ghdrop', by: null, grav: 1, life: 8, kg: Q.kg }); }
@@ -2249,7 +2249,7 @@ const GH = (function () {
   // 輸送艦：真上へ昇り、向きを変えずに右へ加速する。地面のふたの後ろに描く
   function liftStep(w, s, e) { const Q = DEPOT.lift, t = e.age = (e.age || 0) + 1, up = Math.min(Math.max(0, t - Q.go), Q.up / Q.ease), run = Math.max(0, t - Q.go); const x = Q.at[0] + Q.acc * run * run / 2; e.x = s.X(x); e.y = s.Y(Q.at[1] - Q.up * Math.min(t, Q.go + up) + Q.ease * up * up / 2); if (x > Q.out + 218) e.hp = 0; }
   const DEPOTS = { ph: 'road', van: null, wear: { bru: 'bru2', tub: 'tub2' },
-    first(w, s) { sight(s, DEPOT.view.slice(0, 2)); say(s, 'order', 'アルベルト：アニタたちが言っていたことは、本当だろうか？', 12); },
+    first(w, s) { sight(s, DEPOT.view.slice(0, 2)); },
     goal: { road: ['隠された工場を探す', DEPOT.view[1] + 100], base: '施設を調べる', lift: '飛び立つ艦を見る', ship: '施設を調べる', walk: ['施設の奥を調べる', DEPOT.men[0]], guards: '兵の話を聞く', found: '敵に備える', fight: '守りの部隊を退ける', end: '工場を離れる' },
     steps: {
       road(w, s) { if (s.camL < DEPOT.view[1] - 1 || !quiet(s)) return; sight(s, [DEPOT.view[1], DEPOT.view[1]]); say(s, 'base', 'アルベルト：なんだ、この施設は？', 16); T.act(s); s.ph = 'base'; },
@@ -2265,7 +2265,7 @@ const GH = (function () {
         const Q = DEPOT; if (!quiet(s)) return; if (!s.ran) { s.ran = 1; s.song = { no: '09' }; s.men.forEach((e, i) => { e.to = Q.suits[i]; }); return; }
         if (!s.men.every(e => arrived(s, e))) return; for (const e of s.men) e.hp = 0; for (const e of s.suits) rouse(s, e, 'B5A4'); sight(s, Q.arena); s.ph = 'fight';
       },
-      fight(w, s) { if (!raided(w, s)) return; say(s, ['after', 'radio'], 'アルベルト：もう後もどりはできまい。よし、アニタの所へ行ってみよう', 24); s.ph = 'end'; },
+      fight(w, s) { if (!raided(w, s)) return; s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
   const STAGE = { '4-6': BULWARKS, '9-9': STORMS, '11-4': SPINES, '11-4b': HUBS, '11-4c': HEARTS, '11-4d': ESCAPES, '11-4e': DUELS, '11-3': UPPERS, '11-2': SPIRES, '11-1': ATLAS, '10-3a': COCKPITS, '10-3b': COCKPITB, '10-3c': THRONES, '10-2': ENGINES, '10-1': ESCORTS, '9-6': BAHIAS, '9-6b': BAHIAB, '9-6c': BAHIAC, '9-6d': BAHIAD, '9-6e': BAHIAE, '9-5': RIOS, '9-4': DATAS, '9-4b': DATAB, '9-4c': DATAC, '9-4d': DATAD, '9-4e': DATAE, '9-3': GALZAS, '9-2': AIRRAIDS, '9-1': RALLIES, '8-5': PURSUIT, '8-1b': RETURNS, '8-1c': WORKS, '8-1d': PRISONS, '8-1e': BELOWS, '8-4': DEPOTS, '8-3': INCAS, '8-2': CUSCOS, '8-1': MANORS, '7-12': CARRIER, '7-9a': SNOWS, '7-9b': REDFORT, '7-9c': TRAPPED, '7-9d': AEGIS, '7-8': SEABED, '7-7': SUBWAY, '7-6': FERRY, '7-5': BEACH, '7-4': VAULT, '7-3': FLOTILLA, '7-2': CONVOY, '7-1': PLATFORM, '6-7': CONFERENCE, '6-6': CAVE, '6-5': RAVINE, '6-4': VILLAGE, '6-3a': CAMP63, '6-3b': DEN, '6-3c': DEPTH, '6-2': CHASE, '6-1': CRASHED, '5-5a': ROOFS, '5-5b': HALLWAY, '5-4': BASE5S, '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
 
