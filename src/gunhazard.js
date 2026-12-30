@@ -432,9 +432,11 @@ const GH = (function () {
   const WRECK = { vent: { at: [-41, -41], size: [80, 80], hp: 288, pic: 'ghruin1', duct: 1 }, drum: { at: [-17, -33], size: [32, 40], hp: 96, pic: 'ghruin2', cut: [0, 16] }, tank: { at: [-17, -40], size: [32, 56], hp: 96, pic: 'ghruin3', cut: [0, 16] },
     cask: { at: [-8, -8], size: [16, 16], hp: 128, pic: 'ghruin4' }, chest: { at: [-24, -24], size: [32, 32], hp: 384, pic: 'ghruin5' }, stack: { at: [-24, -24], size: [32, 32], hp: 384, pic: 'ghruin6' },
     // 面 7-1 の油のタンク。silo は、まん中にはさんだ甲板ごと抜ける
-    silo: { at: [-40, -72], size: [64, 144], hp: 120, pic: 'ghruin7', cut: [64, 96] }, gauge: { at: [-24, -24], size: [32, 32], hp: 80, pic: 'ghruin8' }, pipe: { at: [-24, -40], size: [32, 64], hp: 40, pic: 'ghruin9' }, vat: { at: [-40, -40], size: [64, 64], hp: 80, pic: 'ghruin10' }, vatfoot: { at: [-40, -24], size: [64, 48], hp: 80, pic: 'ghruin11' } };   // cut：抜ける床の上と下（絵の上の端から px）
+    silo: { at: [-40, -72], size: [64, 144], hp: 120, pic: 'ghruin7', cut: [64, 96] }, gauge: { at: [-24, -24], size: [32, 32], hp: 80, pic: 'ghruin8' }, pipe: { at: [-24, -40], size: [32, 64], hp: 40, pic: 'ghruin9' }, vat: { at: [-40, -40], size: [64, 64], hp: 80, pic: 'ghruin10' }, vatfoot: { at: [-40, -24], size: [64, 48], hp: 80, pic: 'ghruin11' },
+    // 面 7-3 のイオンノズル：甲板の上の物と、艦の底の物
+    noz: { at: [-24, -40], size: [48, 64], hp: 256, pic: 'ghruin12' }, keel: { at: [-24, -40], size: [48, 64], hp: 256, pic: 'ghruin13' } };   // cut：抜ける床の上と下（絵の上の端から px）
   function wreck(w, s, k, x, y) { const Q = WRECK[k], [W, H] = Q.size, l = x + Q.at[0], t = y + Q.at[1]; w.enemies.push(thing(s, null, x, y, { type: 'ghwreck', hide: 1, hb: A.pxBoxes([Q.at[0], W, Q.at[1], H], PX), ...A.hpOf('g', Q.hp),
-    onFell: () => { s.patch({ ...(Q.cut && { cut: [[l, t + Q.cut[0], l + W, t + Q.cut[1]]] }), cells: [[l, t, l + W, t + H]], pic: 'vx_shot_' + Q.pic, at: [l, t] }); A.blastAdd(w, 'ghend', s.X(l + W / 2), s.Y(t + H / 2)); if (Q.duct) (s.ducts ||= []).push([x, y]); } })); }
+    onFell: () => { (s.wrecks ||= {})[k] = (s.wrecks[k] || 0) + 1; s.patch({ ...(Q.cut && { cut: [[l, t + Q.cut[0], l + W, t + Q.cut[1]]] }), cells: [[l, t, l + W, t + H]], pic: 'vx_shot_' + Q.pic, at: [l, t] }); A.blastAdd(w, 'ghend', s.X(l + W / 2), s.Y(t + H / 2)); if (Q.duct) (s.ducts ||= []).push([x, y]); } })); }
   // 置いてある物：[何, 横, 縦] を並べた表 posts から、自機が ahead px まで近づいた物を置く（どちら側からでも）。縦にも広い面は、縦の近さの限りも tall に書く
   //  敵の脚本は、原作の置き場の表 BR.posts の、同じ所の行から取る。無ければ種類の mind
   // 面 3-1 の背の低い砲撃機（実）：狙わず、いつも同じ山なりに撃つ。at：砲口（物の位置から前と上へ px）、go：横の速さ px／f、time：同じ高さへ落ちるまでの f
@@ -1305,7 +1307,18 @@ const GH = (function () {
       lull(w, s) { if (--s.wait) return; const [x, hp] = RAIL.foe; s.last = unit(s, 'raid', s.camL + x, { face: -1, rank: 1, pilot: mindPilot }); Object.assign(cue(s, s.last, '97A8'), A.hpOf('g', hp)); w.enemies.push(s.last); s.ph = 'boss'; },
       boss(w, s) { if (s.last.hp > 0) return; s.wait = RAIL.rest.end; s.ph = 'end'; },
       end(w, s) { if (s.wait && --s.wait) return; if (!s.over) { s.over = 1; say(s, 'end', 'アルベルト：これで敵ヴァンツァーは全滅したようだな', 5); return; } if (quiet(s)) s.clear = true; } } };
-  const STAGE = { '7-2': CONVOY, '7-1': PLATFORM, '6-7': CONFERENCE, '6-6': CAVE, '6-5': RAVINE, '6-4': VILLAGE, '6-3a': CAMP63, '6-3b': DEN, '6-3c': DEPTH, '6-2': CHASE, '6-1': CRASHED, '5-5a': ROOFS, '5-5b': HALLWAY, '5-4': BASE5S, '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
+  // 面 7-3（水上艦隊）：艦の甲板の上と底にあるイオンノズルを全部壊して、艦隊を止める。壊した数で会話が進む。段取りは $C4:643B（読・測。romtools/scratch/verify/ghfleet.py）
+  //  left・right：画面の左端の限り、deck・keel：ノズルの [横, 縦]、talk：壊した数 → 会話、rest：最後の 1 基から終わりの会話までの f
+  const FLEET = { left: 515, right: 6397, deck: [[744, 184], [2248, 168], [2600, 168], [4280, 168], [4680, 168], [5368, 184]], keel: [[1016, 392], [1112, 392], [1784, 328], [2712, 392], [2840, 392], [3416, 328], [3912, 328], [4792, 392], [4920, 392], [5640, 392], [6328, 344], [6392, 344]], rest: 60,
+    talk: [[1, 'one', 'アルベルト：1基破壊したぞ。これでいいんだな？', 9], [6, 'sway', 'ブレンダ：（通信）敵艦の動きが不安定になってきたわ！', 8], [12, 'more', 'アルベルト：まだやらなくちゃならないのか！？', 8], [17, 'last', 'エミル：（通信）アルベルトさん！　あともう一息です！', 6]] };
+  const FLOTILLA = { ph: 'ride', van: null, noz: s => s.wrecks ? (s.wrecks.noz || 0) + (s.wrecks.keel || 0) : 0, all: FLEET.deck.length + FLEET.keel.length,
+    first(w, s) { const Q = FLEET; sight(s, [Q.left, Q.right]); for (const [x, y] of Q.deck) POST.noz(w, s, x, y); for (const [x, y] of Q.keel) POST.keel(w, s, x, y); s.pods = w.enemies.slice(-FLOTILLA.all); say(s, 'start', 'エミル：（通信）敵艦のイオンノズルを破壊してください！', 25); },
+    goal: { ride: [(w, s) => `艦隊のイオンノズルを壊す（${FLOTILLA.noz(s)}／${FLOTILLA.all}基）`, (w, s) => (s.pods || []).filter(e => e.hp > 0).sort((a, b) => Math.hypot(a.x - w.m.x, a.y - w.m.y) - Math.hypot(b.x - w.m.x, b.y - w.m.y))[0]], end: '艦隊から離れる' },
+    steps: {
+      ride(w, s) { waves(w, s); const Q = FLEET, n = FLOTILLA.noz(s), q = Q.talk[s.calls || 0]; if (q && n >= q[0] && quiet(s)) { s.calls = (s.calls || 0) + 1; if (n < FLOTILLA.all) say(s, ...q.slice(1)); }
+        if (n < FLOTILLA.all) return; s.wait = Q.rest; s.ph = 'end'; },
+      end(w, s) { if (s.wait && --s.wait) return; if (!s.over) { s.over = 1; say(s, 'end', 'ブレンダ：（通信）艦隊は機能を失ったわ！　もう大丈夫よ', 9); return; } if (quiet(s)) s.clear = true; } } };
+  const STAGE = { '7-3': FLOTILLA, '7-2': CONVOY, '7-1': PLATFORM, '6-7': CONFERENCE, '6-6': CAVE, '6-5': RAVINE, '6-4': VILLAGE, '6-3a': CAMP63, '6-3b': DEN, '6-3c': DEPTH, '6-2': CHASE, '6-1': CRASHED, '5-5a': ROOFS, '5-5b': HALLWAY, '5-4': BASE5S, '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
 
   // 画面の縦の限り（主記憶 $012C・$012E。実。romtools/scratch/verify/ghview.py：20 の面の全部）：左上は、上は 3、下は地図の高さ（256 の倍数）− 259 まで。上の限りの違う面は、面の係の欄 roof
   const RIM = 3;
