@@ -44,7 +44,7 @@ const BRAIN = (function () {
   const side = (b, o, x, y) => { b.leap = [s16(x), -s16(y)]; head(b, o, o.tx); if (b.leap[0] < 0) b.dir = -b.dir; }, hop = (b, o, gap, x, y, any) => { b.leap = [x, -s16(y) - o.dice(any + 1)]; head(b, o, o.tx - Math.sign(o.tx - o.at) * gap); };   // hop：相手の gap px 手前へ、横 x で跳ぶ。跳ぶ速さは any までのくじで弱まる（読 $C1:ECC8）
   // side：跳びかかる（読 $C1:ED09）：定義の跳ぶ速さの代わりに、leap の [横, 縦] 1/256 px／f で跳ぶ。横は相手の側へ、負なら反対の側へ。向きは、踏みこみ始めに決める
   const ACT = {
-    skip() {}, move(b, o) { b.duck = 0; return settled(b, o, 1); }, stop: (b, o) => settled(b, o, 0), dash(b) { b.go = 1; } /* 体の係を、ダッシュの物に替える（読 $C1:F746）。止まっていても動きだす */, wait: (b, o, n) => (b.f < n ? STAY : 0),
+    skip() {}, sound(b, o, v) { o.sound((v & 255).toString(16).padStart(2, '0')); } /* 効果音の頼み */, move(b, o) { b.duck = 0; return settled(b, o, 1); }, stop: (b, o) => settled(b, o, 0), dash(b) { b.go = 1; } /* 体の係を、ダッシュの物に替える（読 $C1:F746）。止まっていても動きだす */, wait: (b, o, n) => (b.f < n ? STAY : 0),
     jump(b, o) { b.jump = land(o) && !o.hover && b.f < LEG ? 1 : 0; b.sheer = AWAY.includes((list(b)[b.i + 1] || [])[0]) ? 0 : 1; const n = list(b).slice(b.i + 1).find(q => q[0] !== 'dirX' && q[0] !== 'toward'); if (n && n[0] === 'lift') b.up = -s16(n[1]); if (n && n[0] === 'leap' && (b.f === 1 || !b.leap)) (n.length > 3 ? hop : side)(b, o, ...n.slice(1)); if (b.jump) return STAY; }, falling: (b, o) => (!land(o) && o.vy > 0 ? STAY : 0),
     dirX(b) { b.go = 1; b.sheer = 0; }, toward(b, o) { b.dir = Math.sign(o.tx - o.x) || b.dir; }, leap(b) { b.go = 1; b.sheer = 0; b.hop = b.dir; } /* hop：跳びかかった向き。宙で向き直っても、体はそのまま飛ぶ */, lift() {},   // lift：定義の跳ぶ速さの代わりに、この速さで真上へ跳ぶ（読 $C1:ED35）。横は歩く速さのまま
     goal(b, o, v) { b.goal = s16(v); }, goalAny(b, o) { b.goal = o.dice(256); },
