@@ -258,6 +258,7 @@ PDEF.ghgru = { from: 'ghbig' };   // 面 2-7 の太い腕の敵：絵の高さ 5
 PDEF.ghldr = { from: 'ghraid' };   // 面 2-7 の隊長機：原作も奇襲の敵と同じ定義
 PDEF.ghpor = { from: 'ghbig', jump: [6.5, 0.334], dash: [2.3, PXM] };   // 面 2-2 のポッドを運ぶ機体（76 px）：形は奇襲の敵と同じとする【案】。ダッシュは原作の実測（空で 2.0〜2.55、載せて 2.0）の間
 PDEF.ghhop = { from: 'valken', ...foeJet(2.625), o: () => ({ ...grown(29, () => ({}), PXM) }), walk: [1.6, PXM], dash: [2.6, PXM], jump: [10.3, 0.15], acc: [null, 0.0405, PXM, 0x2600 / 65536] };   // 面 1-5c の跳ぶ機体（57 px）：絵の高さ 29 px
+PDEF.ghaeg = { from: 'ghbig', o: r => { const { guardBox } = ghPlate([-2, 20, -28, 54], 27)(r); return { guardBox }; }, walk: [1.4, PXM], dash: [2.1, PXM], jump: [5, 0.105] };   // 面 4-6 の盾の機体エイジス（54 px）。盾は構えなくても、いつも前にある（$C2:9923 の札 3 の箱）
 PDEF.ghbrd = { from: 'ghbig', walk: [1.6, PXM], dash: [2.6, PXM], jump: [5, 0.105] };   // 面 4-2 の銃の機体（54 px）。速さと跳ぶ速さは定義 $C2:AFCE
 PDEF.ghspr = { from: 'valken', ...foeJet(2.625), o: () => ({ ...grown(33, () => ({}), PXM) }), walk: [1.6, PXM], dash: [2.6, PXM], jump: [10.5, 0.15], acc: [null, 0.07, PXM, 0x2600 / 65536] };   // 面 4-3 の跳ぶ機体：絵の高さ 33 px
 PDEF.ghhow = { from: 'ghbig', walk: [1.4, PXM], dash: [2.1, PXM], jump: [3.75, 0.105] };   // 面 4-4 の曲射砲の機体（41 px）。速さと跳ぶ速さは定義 $C2:B17E

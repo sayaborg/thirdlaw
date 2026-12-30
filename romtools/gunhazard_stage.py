@@ -1809,6 +1809,27 @@ def meteor():
     for i, n in enumerate(('storm', 'stormb', 'stormc', 'storm2', 'stormb2', 'stormc2')): Image.fromarray(P[(0, 2, 3, 6, 5, 4)[i]][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{n}.png'))
 
 
+def aegis():
+    """面 4-6：盾の機体エイジス（ghaeg.png。立つ・歩く 6 枚）、その後ろで撃つ緑の銃の機体（ghbrdg.png）、兵士の顔（faces/g_aegis.png）。先に scratch/verify/ghaegis.py"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, SUIT, two, u
+    WALK = [0xAE4D, 0xAE7A, 0xAE8F, 0xAEA4, 0xAEB9, 0xAECE, 0xAEE3]; p = Play('/tmp/ghaegis_boss.st', 'ghaegis_art'); p.save = lambda *a: None; got = {}; rows = {}
+    foes = lambda w: [(a, u(w, a + 0x30)) for a in range(0xE80, 0x1240, 0x40) if u(w, a)]
+    while len(rows) < 2:   # 後ろの銃の機体（耐久 350）と、湧く銃の機体（120）が並ぶ所で、色の組を読む
+        w = p.w(); rows = {two(w, a + 0x24) > 130: 8 + (int(w[a + 0xB]) >> 1 & 7) for a, d in foes(w) if d == 0xAFCE and p.f > 110}; [p.put(a + 0x24, 350) for a, d in foes(w) if d == 0xAFCE and two(w, a + 0x24) > 130]; p.guard(); t = p.talk(); p.step(t or [])
+    open('/tmp/ghaegis_pair.st', 'wb').write(p.e.save())
+    p.e.load(open('/tmp/ghaegis_boss.st', 'rb').read()); p.e.step([]); f = 0
+    while set(WALK) - set(got) and f < 2000:   # 盾の機体だけを残して、姿を撮る
+        w = p.w(); mx = two(w, SUIT + 0x16)
+        for a, d in foes(w):
+            if d != 0xB2E8: p.put(a, 0) if f > 104 else None; continue
+            x, y, k = two(w, a + 0x16), two(w, a + 0x1A), u(w, a + 8); p.put(a + 0x24, 40)
+            if f > 108 and k in WALK and k not in got and 34 < x < 222 and 34 < y < 190 and abs(x - mx) > 48: im = alone(sprite(p, a, 40)); got[k] = im if u(w, a + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT)
+        p.guard(); t = p.talk(); k = f // 45 % 4; p.step(t if t is not None else ['B'] * (f > 150 and k < 2) + ['LEFT'] * (k == 2) + ['RIGHT'] * (k == 0) + ['Y'] * (f % 4 < 2)); f += 1
+    print(rows, [hex(k) for k in got]); paper([got[k] for k in WALK], 'ghaeg')
+    repaint('ghbrd', ('/tmp/ghaegis_pair.st', rows[False]), ('/tmp/ghaegis_pair.st', rows[True]), 'ghbrdg')
+    Image.fromarray(np.load('/tmp/ghaegis_talk.npy')[0][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', 'g_aegis.png'))
+
+
 def deck(p):
     """2 枚目の背景（表 $5000 語）に描いてある艦。256×256 で一巡する"""
     from snesgfx import blocks, rgb555
@@ -2099,4 +2120,4 @@ def heart():
     im, solid, far = field('/tmp/ghcD_in.st'); Image.fromarray(im[:, :512]).save(os.path.join(ROOT, 'bg', 'gh_11-4e.png')); Image.fromarray(far).save(os.path.join(ROOT, 'bg', 'gh_11-4e_far.png'))
 
 
-if __name__ == '__main__': {'meteor': meteor, 'heart': heart, 'summit': summit, 'spire': spire, 'ascent': ascent, 'bridge': bridge, 'engines': engines, 'sentinel': sentinel, 'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+if __name__ == '__main__': {'aegis': aegis, 'meteor': meteor, 'heart': heart, 'summit': summit, 'spire': spire, 'ascent': ascent, 'bridge': bridge, 'engines': engines, 'sentinel': sentinel, 'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
