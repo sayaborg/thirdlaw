@@ -1356,4 +1356,45 @@ def peace():
     for i, name in ((21, 'elgar2'), (25, 'keel2'), (26, 'balm'), (29, 'balm2')): Image.fromarray(talk[i][7:47, 16:48]).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{name}.png'))
 
 
-if __name__ == '__main__': {'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+SCHWARZ = [0xC9DA, 0xC9FB, 0xCA1C, 0xCA3D, 0xC7C3, 0xC977, 0xC998, 0xC9B9, 0xCB5D, 0xC903, 0xC924]   # 面 7-1 のシヴァルツの機体：歩く 8 枚・踏みこむ・昇る・宙
+DIVER = [0xCD46, 0xCD67, 0xCD88, 0xCDA9, 0xCDCA, 0xCDEB, 0xCE0C, 0xCE2D, 0xCE76, 0xCE9E]   # 水中用の機体：歩く 8 枚・腕を出す・宙
+RUIN71 = {7: (984, 264, -40, -72, 64, 144), 8: (1720, 88, -24, -24, 32, 32), 9: (1240, 520, -24, -40, 32, 64), 10: (1944, 72, -40, -40, 64, 64), 11: (1944, 136, -40, -24, 64, 48)}   # 壊れたタンク 5 種：物の横・縦と、替わる絵の左・上・幅・高さ
+
+
+def plant():
+    """面 7-1：シヴァルツの機体（ghsch.png）・水中用の機体（ghdiv.png）・作業員（ghhand.png：立つ・走る 4 枚・手を振る）・作業機械の腕の部品（ghcrane.png：台車・鎖の輪・鎖の板・手首・頭。右の腕の向き）と頭の筒（ghnoz.png。下から反時計回りの 16 コマ）・壊れたタンク 5 種（ghruin7〜11.png）・顔。先に ghplant.py の deep・fly・duel・broke・sea と、gunhazard_field.py /tmp/ghplant_broke.st /tmp"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplant import glide; from ghplay import Play, two, u
+    from snesgfx import obj_list
+    p = Play('/tmp/ghplant_2D.st', 'ghplant_art'); p.save = lambda *a: None; way = lambda f: ['LEFT'] if f // 200 % 2 else ['RIGHT']
+    for name, st, foe, n, fm, hp, L in (('ghsch', '2D', 0xB74A, 48, 1900, 800, SCHWARZ), ('ghdiv', 'sea', 0xBA9B, 40, 1500, 500, DIVER)):
+        q = poses(p, f'/tmp/ghplant_{st}.st', foe, n, fm, keys=way, own=True, hp=hp); print('無い', [hex(i) for i in L if i not in q]); paper([q[i] for i in L if i in q], name)
+    p.e.load(open('/tmp/ghplant_16.st', 'rb').read()); p.e.step([]); at, got = [(1048, 200), (1250, 560), (1230, 560)], {}
+    for f in range(300):
+        w = p.w()
+        if at and glide(p, *at[0]): at.pop(0)
+        for a in range(0xE40, 0x1340, 0x40):
+            if u(w, a) and u(w, a + 0x30) == 0xD4C2 and 16 < two(w, a + 0x16) < 240 and 24 < two(w, a + 0x1A) < 200:
+                im = sprite(p, a, 16, True)
+                if im.getbbox() is None: continue
+                im = alone(im); im = im if u(w, a + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT); m = int((np.array(im)[..., 3] > 0).sum()); k = u(w, a + 8); got[k] = min(got.get(k, (m, im)), (m, im), key=lambda v: v[0])
+        p.guard(); p.step(p.talk() or [])
+    paper([got[k][1] for k in (0xE490, 0xE484, 0xE48A, 0xE496, 0xE48A, 0xE49C)], 'ghhand')
+    p.e.load(open('/tmp/ghplant_3E.st', 'rb').read()); p.e.step([]); parts, noz = {}, {}   # 腕の部品は、物の絵の番号ごとに 1 つずつ描く
+    for f in range(1240):
+        if f > 150 and f % 10 == 0:
+            st = parse2(p.e.save()); O = [o for o in obj_list(st, 3) if o['y'] < 224 or o['size'] == 32]
+            for o in O:
+                one = lambda: Image.fromarray(render2(st, 3, 0x6000, sel=lambda q: (q['x'], q['y'], q['name'], q['pal']) == (o['x'], o['y'], o['name'], o['pal'])))
+                if o['pal'] == 6 and o['hf'] and o['name'] not in parts and 0 < o['x'] < 256 - o['size'] and (o['y'] < 150 or o['name'] == 256): r = 16; cut = Image.new('RGBA', (300, 300)); cut.paste(one(), (20, 20)); cx, cy = o['x'] + o['size'] // 2 + 20, (o['y'] - 256 if o['y'] > 224 else o['y']) + 1 + o['size'] // 2 + 20; parts[o['name']] = cut.crop((cx - r, cy - r, cx + r, cy + r))
+                if o['pal'] == 5 and not o['hf'] and o['name'] not in noz and 0 < o['x'] < 240: noz[o['name']] = one().crop((o['x'], o['y'] + 1, o['x'] + 16, o['y'] + 17))
+        p.guard(); p.step(p.talk() or [])
+    print('部品', sorted(parts), sorted(noz)); paper([parts[k] for k in (256, 260, 262, 292, 328)], 'ghcrane'); low = [noz[k] for k in (364, 264, 266, 268, 270)]; up = [q.transpose(Image.FLIP_TOP_BOTTOM) for q in low[:4]][::-1]; right = low + up
+    paper(right + [q.transpose(Image.FLIP_LEFT_RIGHT) for q in right[1:8]][::-1], 'ghnoz')
+    broke = Image.open('/tmp/gh_ghplant_broke.png').convert('RGBA')
+    for i, (x, y, l, t, W, H) in RUIN71.items(): paper([broke.crop((x + l, y + t, x + l + W, y + t + H))], f'ghruin{i}')
+    for sheet, L in (('ghplant_talk', ((1, 'regnev'), (22, 'hand'), (17, 'bishop2'))), ('ghplant2_talk', ((19, 'shiv'), (26, 'shiv2'))), ('ghplant3_talk', ((11, 'shiv3'), (13, 'shark')))):
+        talk = np.load(f'/tmp/{sheet}.npy')
+        for i, name in L: Image.fromarray(talk[i][7:47, 16:48]).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{name}.png'))
+
+
+if __name__ == '__main__': {'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()

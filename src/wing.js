@@ -17,6 +17,8 @@ const WING = (function () {
     clark: { name: 'クラーク', mech: 'g', arms: () => A.ghArms(['vg1']), role: 'line', crew: 'clark', skin: 'ghclark', game: 'g', face: 'g_clark', lines: { join: '自分が、進路を切り開きましょう', rest: '機体の修理が、まだ終わりません。今回は艦に残ります', hurt: '機体にかなりのダメージを受けてしまいました。撤退します', empty: '弾薬がつきたようです。撤退します', lost: 'これ以上は、機体がもちません。脱出します！', saved: '助かりました。後ろに乗せてもらいます' } } };
   // エミル：補給機。自機の機体の表には無いので、体と絵をここに持つ（body：game.js の MECHS と同じ形、pic・cy：1 枚の絵の機体の絵と、足もとから絵のまん中まで px。絵のコマは gunhazard.js の POSE）
   WHO.emil = { name: 'エミル', body: { pset: 'ghmend', hp: 300 }, look: { type: 'ghmend', pic: 'ghmend', cy: 23 * 0.14 }, arms: () => null, role: 'mend', game: 'g', face: 'g_emil', lines: {} };
+  // ビショップ：面 7-1 で味方につく傭兵。機体は敵として出る時と同じ（gunhazard.js の UNIT の bis）。言うことは面の会話にある
+  WHO.bishop = { name: 'ビショップ', body: { pset: 'ghbis', hp: 300 }, look: { type: 'ghbis', pic: 'ghbis', cy: 19 * 0.14 }, arms: () => A.ghArms(['vg1']), role: 'line', game: 'g', face: 'g_bishop', lines: {} };
   const KEEP = 5, SAME = 15, HOLD = 1.5, OUT = 9, CALL = 8, REACH = 0.8;   // 相手選びの重み（m に直した損得）：KEEP 今の相手は替えない、SAME 自機がねらっている相手は譲る。HOLD：選び直すまでの秒。OUT：画面の外へこれだけ出たら、引き終わり。CALL：脱出した人が、止まった自機へ走り出す近さ。REACH：そこまで行けば乗れる近さ【案】
   const view = w => { const s = w.st; return [s.X(s.camL), s.X(s.camL + s.vw)]; };
   const foes = w => w.enemies.filter(e => e.hp > 0 && !e.ally && !e.hard && !e.deco && !e.hide && !e.child && !A.isThru(e) && isFinite(e.x));
