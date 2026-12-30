@@ -1903,4 +1903,19 @@ MORTAR = [(0xB566 + 0x12 * i, 2) for i in range(8)]   # 歩く 8 枚
 CANNON = [(0xB7A5 + 0x23 * i, 2) for i in range(8)] + [(0xBA1B, 2), (0xB80E, 0), (0xB7A5, 8)]   # 歩く 8 枚・腰を落とす・斜め下と斜め上へ構える
 
 
-if __name__ == '__main__': {'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+def sentinel():
+    """面 10-1（センチネルの護衛艦隊）：長い機首の攻撃機（ghjav.png）、吊り下がる照準機（ghspot.png。光は開発版で描く）、紫のシヴァルツ（ghschv.png）。先に scratch/verify/ghstage.py start 117 sen。地図は gunhazard_field.py を /tmp/ghsen_in.st で"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import SUIT, Play, two, u
+    p = Play('/tmp/ghsen_in.st', 'c'); p.save = lambda *a: None; p.f = 0
+    def go():
+        p.guard(); [p.put(SUIT + o, v) for o, v in ((0x16, 30), (0x1A, 190))]; p.step(p.talk() or []); p.f += 1
+    for foe, name in ((0xB796, 'ghjav'), (0xB3D6, 'ghspot')):
+        while True:
+            go(); w = p.w(); a = next((q for q in range(0xE80, 0x1340, 0x40) if u(w, q) and u(w, q + 0x30) == foe), None)
+            if a and 60 < two(w, a + 0x16) < 190 and 60 < two(w, a + 0x1A) < 170 and u(w, a + 8) in (0x9C42, 0xB70C) and alone(sprite(p, a, 48, True)).getbbox()[3] < 90: break
+        paper([alone(sprite(p, a, 48, True))], name)
+    recolor(p, 'ghsch', 'ghschv', 0xB74A, go, 2600)
+    p.e.em = None
+
+
+if __name__ == '__main__': {'sentinel': sentinel, 'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
