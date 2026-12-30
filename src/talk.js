@@ -16,7 +16,8 @@ const TALK = (function () {
   };
   // 会話の出方と音（作品ごと。プ＋実：romtools/scratch/verify/vtalksnd.py・lytalksnd.py・l2talksnd.py。試作 463）：
   //  open・close 窓が開く・閉じる音の番号、type [1 文字ごとの f, その音の番号]（無ければ文は一度に出る）。ヴァルケンは 5 f、レイノスは 4 f に 1 文字ずつ出て鳴る。レイノス2 は 1 f に 8 px ＝ 1.5 f に 1 文字（$06033A30。文字の音も声も、原作に無い）
-  const HEAR = { v: { open: '10', close: '10', type: [5, '20'] }, l: { type: [4, '00'] }, l2: { open: '0c', type: [1.5, ''] }, g: { type: [2, ''] } };
+  //  next 読み終えた人が先へ送った時の音
+  const HEAR = { v: { open: '10', close: '10', type: [5, '20'] }, l: { type: [4, '00'] }, l2: { open: '0c', type: [1.5, ''] }, g: { type: [2, ''], next: '16' } };
   const pageSec = p => p.sec || Math.max(3, p.text.length / 10);
   // 番地（1 つか並び）から頁の並び。文の表が無い版では空
   function pagesOf(game, ids) { const b = BOOKS[game], T = b && b.table(); if (!T || !ids) return []; return [].concat(ids).reduce((a, id) => a.concat(b.pages(T, id)), []).map(q => ({ ...q, text: worded(game, q.text) })); }
@@ -30,8 +31,8 @@ const TALK = (function () {
   function say(s, game, t, sec, ids) { const pg = pagesOf(game, ids); if (!ids && talking(s)) return 0; s.conv = null; if (ids) begin(s, game, pg, ids); if (pg.length) return pg.reduce((a, p) => a + pageSec(p), 0); s.pages = null; put(s, t, sec || 4); return s.msgL; }   // 返すのは、全部の頁を出し終わるまでの秒。原作の会話が出ている間は、こちらで書いた知らせは出さない（会話を途中で切らない）
   // 毎フレーム（物理の 1 歩ごと）：残りの秒を減らし、尽きたら次の頁
   function step(s, dt) { if (s.msgT > 0) { s.msgT -= dt; if (s.msgT <= 0 && s.pages && s.pages.length) show(s, s.pages); } }
-  // 読み終えた人が先へ送る（原作の会話だけ。こちらで書いた知らせは時間で消える）：次の頁へ。最後の頁なら会話を終える
-  function next(s) { if (!talking(s) || !s.conv) return; if (s.pages.length) show(s, s.pages); else s.msgT = 0; }
+  // 読み終えた人が先へ送る（原作の会話だけ。こちらで書いた知らせは時間で消える）：次の頁へ。最後の頁なら会話を終える。返すのは、その時に鳴る音
+  function next(s) { if (!talking(s) || !s.conv) return ''; if (s.pages.length) show(s, s.pages); else s.msgT = 0; return HEAR[s.conv].next || ''; }
   // 画面に今出す分。遊びは止まらない（ユーザーの決定 2026-12-22）ので、長い頁は文の切れ目で PART 字までの小分けにし、頁の長さの中で字の数に比例して順に出す（頁の時間は変わらない）。
   //  原作の文の字送りの空き（2 つ以上の空白）も切れ目とみなす
   const PART = 64, partsOf = t => t.split(/(?<=[。！？!?」])|[ \u3000]{2,}|\n/).map(q => q.trim()).filter(q => q).reduce((a, q) => { const e = a[a.length - 1]; if (e != null && e.length + q.length <= PART) a[a.length - 1] = e + q; else a.push(q); return a; }, []);

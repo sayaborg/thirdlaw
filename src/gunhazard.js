@@ -25,7 +25,7 @@ const GH = (function () {
   const stand = { mx: 0, jump: false };
   // ── 機体の種類 ── cy：絵のまん中（原作の物の位置）が足もとから何 px 上か。hp：耐久（原作の値）。def・mind：原作の定義と行動の脚本の番地（src/brain.js。置き場や湧く敵の表に脚本があれば、そちら）
   // 回りながら飛ぶ、当たると火の玉になる弾（原作の弾の係 $C1:DAD0）。v は段ごとの速さ（$C2:FCF0 の ＋14 から）
-  const SPIT = { pw: 'mid', v: [2, 2.5, 2.75, 3, 3.25], art: 'ghspit', se: '2b', bl: 'ghfire' };
+  const SPIT = { pw: 'mid', v: [2, 2.5, 2.75, 3, 3.25], art: 'ghspit', se: '4b', bl: 'ghfire' };
   // 浮く戦車（B482）の欄：機体の体を持たず、床から浮いて進む（skimStep）。物の位置は体の中心
   // 車の体の敵の、弾の当たる箱（定義の表 box）。表は右を向いた時の値なので、左を向くと左右を返す（mirB）
   const boxed = def => ({ hb: A.pxBoxes(BR.foes[def].box, PX), mirB: 1 });
@@ -59,7 +59,7 @@ const GH = (function () {
     brd: { type: 'ghbrd', def: 'AFCE', mind: 'B120', pset: 'ghbrd', pic: 'ghbrd', cy: 27 * PX, col: '#8a7a68', gun: { at: [22, 14] } },
     brdg: { type: 'ghbrd', def: 'AFCE', mind: 'B120', pset: 'ghbrd', pic: 'ghbrdg', cy: 27 * PX, col: '#5a7a4a', gun: { at: [22, 14] } }, aeg: { type: 'ghaeg', def: 'B2E8', mind: 'D024', pset: 'ghaeg', pic: 'ghaeg', cy: 27 * PX, col: '#6a8a5a' },   // 面 4-6：色違いと、大きな盾の機体
     how: { type: 'ghhow', def: 'B17E', mind: 'B462', pset: 'ghhow', pic: 'ghhow', cy: 21 * PX, col: '#9a8878', gun: { at: [9, 18] } },
-    vlt: { type: 'ghvlt', def: 'BDBF', mind: 'AC6C', pset: 'ghvlt', pic: 'ghvlt', cy: 50 * PX, keep: 1, rank: 1, col: '#70789a', gun: { rank: 0, at: [47, -1] } },
+    vlt: { type: 'ghvlt', def: 'BDBF', mind: 'AC6C', pset: 'ghvlt', pic: 'ghvlt', tone: '3f' /* 回る翼（$C3:72B9） */, cy: 50 * PX, keep: 1, rank: 1, col: '#70789a', gun: { rank: 0, at: [47, -1] } },
     spr2: { type: 'ghspr', def: 'B506', mind: 'A45A', pset: 'ghspr', pic: 'ghspr2', cy: 17 * PX, col: '#a8b8c8', gun: { at: [16, 4] } },
     spr: { type: 'ghspr', def: 'B506', mind: 'A45A', pset: 'ghspr', pic: 'ghspr', cy: 17 * PX, col: '#8a8070', gun: { at: [16, 4] } },
     tub: { type: 'ghtub', def: 'B1B8', mind: 'B2EE', pset: 'ghtub', pic: 'ghtub', cy: 26 * PX, col: '#8a7a68' },
@@ -137,7 +137,7 @@ const GH = (function () {
   function think(w, s, e) { const m = e.w && e.w.m; if (e.w && !m || e.hard && !e.shut) return stand; if (e.jolt > 0) { e.fly = 0; e.path = null; return stand; } aimStep(w, e); if (m && alight(w, s, e, m)) return stand; const q = mark(w, e), b = e.br, y = m ? A.footAt(m) : e.y - MAN.h * PX, way = b.go && !b.duck ? b.dir : 0, air = m ? A.inAir(m) : !e.hover && !!e.vy, wall = way && (m ? A.walled(m, way) : e.stuck);
     BR.think(b, { x: s.mx(here(e, m, s)) - s.camL, at: s.mx(e.x) - s.camL, y: s.my(y), wy: s.my(y), sy: s.my(y) - s.camT - e.cy / PX, cam: s.camL, tx: s.mx(q.x) - s.camL, ty: s.my(q.feet ? A.footAt(q) : q.y - MAN.h * PX), tface: q.lf || q.face || 1, tman: !!q.crew, tguard: !!q.shield, tfire: firing(q), air, hover: !!e.hover, vy: m ? m.vy : e.vy, wall, ramp: !!wall && ramp(e, y, way), thin: !air && A.thinAt(e.x, A.groundAt(e.x, y + FOE.thin * PX), 1),
       low: e.spent ? 0 : e.hp / e.hp0, marks: s.marks ||= {}, self: e, midOf: q => s.my(q.y) - s.camT, hurt: e.hp < (e.was ?? e.hp), dial: v => { e.dial = v / 256; }, over: arms(w.m.wv) > (e.rank || 0), order: s.recall, sea: m && m.wet ? s.my(w.sea.y) - s.camT : null, phase: s.phase || 0, waits: n => s.phase < n, advance() { if (s.phase) s.phase++; if (e.passed) e.passed(); }, t: e.t, dice: n => A.dice(w, n), solid: (x, y) => A.solidAt(e.x + x * PX, e.y - y * PX), spot: (x, y) => touched(w, e, [x, 1, y, 1]), strike: (x, y) => rocket(w, s, e.x + x * PX, e.y - y * PX, e.rank), mid: s.my(e.y + (m ? e.cy : 0)) - s.camT, tmid: s.my(q.y) - s.camT, say: id => !!e.say && (e.say(id), true), shut: v => { e.shut = 1; e.hard = v; }, talking: () => !quiet(s), face: e.face, about() { e.spin = 1; }, die() { e.after = null; e.hp = 0; A.felled(w, e); }, task: (id, pic, f) => move(w, s, e, m, MOVES[pic], f), crowd: () => w.enemies.filter(q => q.def && q.hp > 0).length,
-      drop: (def, mind) => { const [x, y] = e.kin && e.kin.lay || [0, 0]; w.enemies.push(foeOf(s, def, mind, s.mx(e.x) - (e.face || -1) * x, 0, { y: e.y - y * PX, face: e.face })); }, shoot: k => { if (off(s, e)) return; if (e.shoot) e.shoot(w, e, k); else fire(w, e); } }); e.was = e.hp;
+      drop: (def, mind) => { const [x, y] = e.kin && e.kin.lay || [0, 0]; w.enemies.push(foeOf(s, def, mind, s.mx(e.x) - (e.face || -1) * x, 0, { y: e.y - y * PX, face: e.face })); }, sound: v => A.seOut(w.m, v), shoot: k => { if (off(s, e)) return; if (e.shoot) e.shoot(w, e, k); else fire(w, e); } }); e.was = e.hp;
     if (m) m.guardUp = b.duck; if (b.gone || !e.keep && !e.pod && strayed(s.mx(e.x) - s.camL, s.my(y) - s.camT - e.cy / PX)) leave(s, e, s.my(y) - (e.cy / PX || MAN.h), b.gone === 1);   // 戻す高さは体の中心（足もとだと、床にわずかに沈んだ時に、次に出る床が見つからない）
     e.fly = m && (b.burn > 1 || b.burn && (air || m.wet)) ? 1 : 0; if (e.fly) return hold(w, s, e, b, m); e.path = null; const lunge = m && !air && b.jump && b.leap, sheer = m && !air && b.jump && b.sheer, set = !sheer || m.jump || Math.abs(m.vx) < FOE.set * m.P.vWalk, mx = b.go && !b.duck && !sheer ? (air ? (b.sheer ? 0 : bound(b)) : b.dir) * (lunge ? Math.min(1, leapV(b) / m.P.vWalk) : air && m && m.P.dashJet ? airGo(b, e, m) : 1) : 0, push = m && air && mx && m.vy <= 0 && !beside(e, y, mx) && m.vx * bound(b) < FOE.push * (m.P.dashJet ? Math.abs(mx) * m.P.dashJet : b.fast ? m.P.vDash : m.P.vWalk);   // 真上へ跳ぶ命令（b.sheer）は、決まった所から跳ぶ。溜める間は脚の力を抜いて止まれないので、先に止まってから（set）溜める。原作は跳ぶと横の速さがすぐ付く。ここでは、壁を越えた所で、噴射で横へ押す。すぐ横に壁がある間は押さない（押しつけたまま浮き続ける）。降りて、跳び直す
     if (m && !air) e.top = b.jump ? y + rise(b, e) : null; else if (m && m.vy <= 0) e.top = null;   // 跳び：脚だけで原作の高さ top に届かない時（壁に当たった直後など）は、足りない分を主噴射で昇る
@@ -849,7 +849,7 @@ const GH = (function () {
     const n = e.shed == null ? Infinity : e.t - e.shed; e.fr = n < BOMBS.flash ? 1 + (n >> 1 & 1) : n < BOMBS.flash + 5 * BOMBS.again ? 3 + Math.floor((n - BOMBS.flash) / BOMBS.again) : 0; }
   const shed = (w, e) => { e.shed = e.t; A.foeShot(w, e.x, e.y - BOMBS.at * PX, 0, 0, harm('burst'), { ...BURST, art: 'ghbomb', by: e, grav: 1, life: 8, kg: 20, vx: e.vx }); };
   const bomber = (s, x, mind, o) => wakes(s, { type: 'ghbmr', pic: 'ghbmr', def: 'BB7F', mind, shoot: shed, ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, vx: 0, vy: 0, free: 1, hover: 1, car: A.VCAR.ghbmr, x: s.X(x), y: s.Y(s.camT + BOMBS.up), ...boxed('BB7F'), step: bomberStep, ...o, ...A.hpOf('g', BOMBS.hp) }, x);
-  const CHOPPER = { type: 'ghheli', pic: 'ghheli', def: 'B712', ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, free: 1, hover: 1, car: A.VCAR.ghheli, ...boxed('B712') };
+  const CHOPPER = { type: 'ghheli', pic: 'ghheli', def: 'B712', ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, free: 1, hover: 1, tone: '3f', car: A.VCAR.ghheli, ...boxed('B712') };
   function heliIn(w, s) { const Q = NIGHT.heli, [x, y] = Q.from, e = wakes(s, { ...CHOPPER, keep: 1, rank: 1, mind: '899C', x: s.X(s.camL + x), y: s.Y(s.camT + y), step: heliStep, beam: { pic: 'ghlight', at: Q.lamp }, ...A.hpOf('g', Q.hp) }, 0);
     e.after = burn(s, e, Q.wide, () => { s.sent++; if (s.sent < NIGHT.at.length) { s.wave = NIGHT.at[s.sent][1]; s.ph = 'seek'; } else { say(s, 'won', 'アルベルト：全てのヘリを撃墜した。このあたりには、やつらの物資が隠されているはずだ。少し探索していこう', 7); s.ph = 'search'; } }); w.enemies.push(s.heli = e); }
   const CHOPS = { ph: 'seek', van: null,
@@ -1621,7 +1621,7 @@ const GH = (function () {
   const TUNNEL = { left: 560, plan: 640, mate: [604, 760], charges: [928, 1440, 1952, 2464, 2976, 3488, 4000], y: 184, blink: [32, 4], lay: 71, lead: [195, 64], pass: [2, 2048, 2], train: [4176, 140], bed: [4124, 4282, 143, 4], meet: 4096, seat: 4208, leap: 62, hold: 4144, go: [120, 0xC0 / 65536, 4], leave: 120, boom: 4, foe: [300, VW + 60], hp: 3000, dome: [106, 3], rest: 120, step: { fell: 11 },
     work: [[5, 8], [10, 9], [14, 10], [16, 16], [18, 17], [19, 15], [22, 11], [26, 12], [29, 11], [31, 16], [33, 17], [36, 13], [40, 14], [43, 13], [45, 16], [47, 17], [50, 11], [54, 12], [57, 11], [59, 16], [61, 17], [64, 13], [68, 14], [71, 13], [173, 10], [178, 9], [183, 8]],
     lines: { 0x95F5: ['boss', 'ルヴェン：（通信）なんだ、あのでかいヴァンツァーは！？', 14], 0x9663: ['fell', 'パイロット：（通信）この基地が……たった2人のパイロットのために……', 6] } };
-  const wagon = (s, x, o) => thing(s, 'ghwagon', x, TUNNEL.train[1], { ally: 1, thru: 1, hb: [], ...o });
+  const wagon = (s, x, o) => thing(s, 'ghwagon', x, TUNNEL.train[1], { tone: '4f', ally: 1, thru: 1, hb: [], ...o });
   const laidStep = (w, s, e) => { const [n, lit] = TUNNEL.blink; e.fr = e.t % n < lit ? 1 : 0; e.x += (s.vRail || 0) * PX; };
   // ルヴェン：行く先 e.goal で止まり、爆弾を仕掛ける所なら仕掛ける。荷台の手前からは、荷台へ跳び乗る
   function sapStep(w, s, e) { const Q = TUNNEL, m = e.w && e.w.m; if (!m) return; const go = s.X(e.goal) - A.haltX(m) > 0, low = !A.inAir(m), up = e.goal > Q.meet && low && s.my(A.footAt(m)) > Q.bed[2] + 8;
