@@ -876,7 +876,7 @@ function zgAlloc(P, D, tau, e, prev, gain = 1, main = true) {
 }
 
 // 面をまたいで持ち越す物の入れ物：v＝ヴァルケンの武器（原作どおり持ち越す）、won＝結末を分ける目標を果たした場面（vscene.js が書く）
-const newCarry = () => ({ v: null, l: null, gate: null, wing: {}, task: '', hp: 1, score: { v: 0, l: 0 }, count: 0, won: {}, flag: {}, warned: 0, seed: 20261130, clock: 0 });   // clock：任務の経過（H 時からの秒。自機が動き出す前はマイナス。src/order.js の時計）。v・l：武器の一式（ヴァルケン・レイノス。中身は game.js の GAMES が入れる）。hp：自機の耐久力の割合。warned：耐久が少ない警告の会話を、もう出した（1 ＝ 満タン。機体を替えても使えるように、J ではなく上限に対する割合。検証 363）。score：ヴァルケンの得点（下の VPTS）。flag：面をまたぐ物語の印（レイノス2 の任務 3 の late3 など）。seed：レイノスの、面が替わっても続く乱数の種（面の状態の欄 luck から引く）
+const newCarry = () => ({ v: null, l: null, gate: null, wing: {}, task: '', hp: 1, found: [] /* この任務で拾った装備（ガンハザード） */, score: { v: 0, l: 0 }, count: 0, won: {}, flag: {}, warned: 0, seed: 20261130, clock: 0 });   // clock：任務の経過（H 時からの秒。自機が動き出す前はマイナス。src/order.js の時計）。v・l：武器の一式（ヴァルケン・レイノス。中身は game.js の GAMES が入れる）。hp：自機の耐久力の割合。warned：耐久が少ない警告の会話を、もう出した（1 ＝ 満タン。機体を替えても使えるように、J ではなく上限に対する割合。検証 363）。score：ヴァルケンの得点（下の VPTS）。flag：面をまたぐ物語の印（レイノス2 の任務 3 の late3 など）。seed：レイノスの、面が替わっても続く乱数の種（面の状態の欄 luck から引く）
 // 積んだ装甲の重さ：機体の重さを、値の組の k 倍にする。力（脚・噴射・車輪・制動）は変わらないので、重さの倍数か加速で書いた値は k で割る。だから重いほど、跳び・走り出し・上昇が鈍る
 //  形は同じとして、慣性も k 倍。姿勢の戻しなどの制御の強さは変えない（出せる力の上限の中で働く）。何度呼んでも、いつも値の組から数えた k 倍（m.load）になる
 const FORCES = ['fLeg1', 'fLeg2', 'fJump', 'thrust', 'rcs', 'aWalk', 'aDrive', 'pw', 'aBrake', 'bWalk', 'drag'];
@@ -1183,9 +1183,9 @@ function shotDmg(s, row) { if (s.pw) return armDmg(s.pw[shotStage(s)], s.pt || 0
 const SEEK = { l2: { jit: 128 }, v: { ring: 1, reach: 255 }, g: { ring: 1, reach: Infinity } };
 const preyOf = en => en.hp > 0 && !en.ally && !en.hard && !isThru(en) && !kindOf(en).gives;   // 自機がねらう相手になる物
 // 照準の先の敵（装置 ENEMY D-ANALYZER）：画面の中で、銃の向きから 32 方向の 1 つ分（11.25 度）の中にいる、いちばん近い物。原作は自動の照準がねらっている敵。試作の照準は手で動かすので、銃の向きで決める【案】
-function aimedAt(w) { const m = w.m, off = en => { const d = Math.atan2(en.y - m.y, en.x - m.x) - m.aim; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); }, far = en => Math.hypot(en.x - m.x, en.y - m.y);
-  return w.enemies.filter(en => preyOf(en) && !(w.sight && !w.sight(en)) && off(en) <= Math.PI / 16).reduce((a, en) => a && far(a) <= far(en) ? a : en, null); }
-function seekOf(w, s) { if (!s.own) return lureOf(w, s) || w.m; if (s.seek && s.tgt && s.tgt.hp > 0 && w.enemies.includes(s.tgt)) return s.tgt;
+function aimedAt(w, dir = w.m.aim, cone = Math.PI / 16) { const m = w.m, off = en => { const d = Math.atan2(en.y - m.y, en.x - m.x) - dir; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); }, far = en => Math.hypot(en.x - m.x, en.y - m.y);
+  return w.enemies.filter(en => preyOf(en) && !(w.sight && !w.sight(en)) && off(en) <= cone).reduce((a, en) => a && far(a) <= far(en) ? a : en, null); }
+function seekOf(w, s) { if (!s.own) return lureOf(w, s) || (w.m.chaff > 0 ? null : w.m); if (s.seek && s.tgt && s.tgt.hp > 0 && w.enemies.includes(s.tgt)) return s.tgt;
   const ok = en => preyOf(en) && !(s.seek && w.sight && !w.sight(en));
   if (s.seek && s.seek.ring) { const R = s.seek.reach * PXM, q = w.enemies.filter(en => ok(en) && Math.abs(en.x - s.x) <= R && Math.abs(en.y - s.y) <= R); return (s.tgt = q.length ? q[s.k % q.length] : null); }
   const J = s.seek ? s.seek.jit * L2_PX : 0, j = () => J ? (rnd(w) * 2 - 1) * J : 0; let best = null, bd = Infinity;
@@ -1465,7 +1465,13 @@ const GHSHIELD = { sh1: { name: 'シールド（短い）', size: 0, fast: 0 }, 
 const GHPLATE = Object.fromEntries([96, 192, 384, 768, 1536].map((hp, i) => ['pl' + (i + 1), { name: 'アーマープレート ' + (i + 1), hp }])), PLATE_KG = 1 / 8;
 // 殴っている機体の、今の動きの行（機体の表 swing）。殴っていなければ null
 const ghSwing = m => { const q = m.wv?.kit === 'g' && m.wv.ws.find(q => q.sw != null); if (!q) return null; let f = Math.floor(q.sw * 60 + 1e-6); return m.P.swing.find(r => (f -= r[0]) < 0) || null; };
-function ghArms(gear = ['vg1'], base = 0) { const slots = gear.filter(id => id && !GHSHIELD[id] && !GHPLATE[id]), sh = GHSHIELD[gear.find(id => GHSHIELD[id])], more = base && gear.reduce((n, id) => n + (GHPLATE[id] ? GHPLATE[id].hp : 0), 0) / base; return { kit: 'g', fit: { hp: 1 + more, load: 1 + more * PLATE_KG }, slots, sh: sh ? { ...sh, hp: Infinity } : { hp: 0 }, cur: 0, use: 0, ws: slots.map(id => { const [Q, L] = ghWpn(id); return { n: Q.mag[L], cd: 0, rel: 0, back: 0 }; }) }; }
+function ghArms(gear = ['vg1'], base = 0) { const slots = gear.filter(id => id && !GHSHIELD[id] && !GHPLATE[id]), sh = GHSHIELD[gear.find(id => GHSHIELD[id])], more = base && gear.reduce((n, id) => n + (GHPLATE[id] ? GHPLATE[id].hp : 0), 0) / base; return { kit: 'g', gear, base, fit: { hp: 1 + more, load: 1 + more * PLATE_KG }, slots, sh: sh ? { ...sh, hp: Infinity } : { hp: 0 }, cur: 0, use: 0, ws: slots.map(id => { const [Q, L] = ghWpn(id); return { n: Q.mag[L], cd: 0, rel: 0, back: 0 }; }) }; }
+// 面の中で拾った装備を足す（ガンハザード）。ghGear：組 gear に品 id を足した組。同じ種類を持っていれば段の高い方を残し、足しても良くならなければ元の組のまま。ghEquip：機体 m の一式に足し、足せたかを返す。持っている武器の残りの弾は変わらない
+const ghSort = id => GHSHIELD[id] ? 'sh' : id.slice(0, 2);
+function ghGear(gear, id) { const i = gear.findIndex(q => q && ghSort(q) === ghSort(id)); return i < 0 ? gear.concat(id) : gear[i] < id ? gear.with(i, id) : gear; }
+function ghEquip(m, id) { const a = m.wv, gear = ghGear(a.gear, id); if (gear === a.gear) return false;
+  const b = ghArms(gear, a.base), held = ghSort(a.slots[a.cur]), cur = b.slots.findIndex(q => ghSort(q) === held), k = b.fit.hp / a.fit.hp; b.ws = b.slots.map((q, i) => a.ws[a.slots.indexOf(q)] || b.ws[i]);
+  m.hp += m.hpMax * (k - 1); m.hpMax *= k; if (k !== 1) setLoad(m, b.fit.load); Object.assign(a, b, { cur, use: cur, sh: ghSort(id) === 'sh' ? b.sh : a.sh }); return true; }
 const keMG = () => 0.5 * MG.j * MG.v;   // バルカン 1 発の運動エネルギー [J]（47.0 kJ）。3 作の武器のエネルギーの物差し（試作 182）
 //  反動（試作 182。ユーザーの決定 2026-12-04：威力は弾の運動エネルギーで決める。J で比べ、ゲームの数への換算は最後）
 //   弾の運動エネルギー ＝ 原作の威力 × バルカン 1 発の運動エネルギー（威力 1 ＝ バルカンの威力 18 として）。反動の力積 ＝ 2 × 運動エネルギー ÷ 弾の速さ（運動量の保存）。散弾は 3 発ぶん
@@ -2554,8 +2560,10 @@ function reboundMe(w, q) { const m = w.m; if (!meetMe(w, q)) return false; const
 //  足が離れていて、床が届く距離にあるあいだ：磁石が足（重さのある点）を床へ引く。反作用は床が受ける。
 // 段階 3：この機体がこのステップで感じる重力 gM と磁石の状態（magN・magOn）は、step が求めて stepCore へ渡す。
 // 噴射の燃料を進める（値は機体の表：L2HEAT の上の説明）。thr：噴いている強さ（0 なら離している）、re：離している間に満タンまで戻る秒
-function fuelStep(m, P, dt, thr, re) { m.fuel = Math.min(1, m.fuel + (m.hot ? dt / P.fuelHot : thr ? -dt * thr / P.fuelT : dt / re));
+// m.spare：拾った予備の推進剤 [s]。噴く時は、これを先に使う
+function fuelStep(m, P, dt, thr, re) { if (thr && m.spare > 0) { m.spare -= dt * thr; return; } m.fuel = Math.min(1, m.fuel + (m.hot ? dt / P.fuelHot : thr ? -dt * thr / P.fuelT : dt / re));
   if (thr && m.fuel <= 0 && P.fuelHot) { m.hot = true; m.fuel = 0; } else if (m.fuel >= 1) m.hot = false; }
+const AUTO_CONE = Math.PI / 8;   // 照準の補助が敵へ寄せる角の幅（片側）【案】
 const PAD0 = { mx: 0, my: 0 };   // 入力の無い欄は「押していない」
 // 無敵（試験用）で、無重力の地形をすり抜けるか。操縦を面の係が持つ間（w.held）は、すり抜けない（甲板に着けなくなる）
 const slips = w => w.ghost && !w.held;
@@ -2655,6 +2663,9 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   } else if (lower) {
     inp = { ...inp, aimX: m.x + m.facing * 30, aimY: m.y + 1 };
   }
+  // 拾った道具（src/gunhazard.js の TOOL）の残り [s]。auto：照準の補助。ねらった向きの近くの敵へ、照準を寄せる。chaff：誘導弾が自機を見失う（seekOf）
+  for (const k of ['auto', 'chaff']) if (m[k] > 0) m[k] -= dt;
+  const mark = m.auto > 0 && !off && inp.aimX != null && aimedAt(w, Math.atan2(inp.aimY - m.y, inp.aimX - m.x), AUTO_CONE); if (mark) inp = { ...inp, aimX: mark.x, aimY: mark.y + (mark.cy || 0) };
   const tilt = Math.abs(wrap(m.th));
   if (off || lies(m)) { m.jump = false; for (const f of m.feet) f.st = 'AIR'; } // 股関節の可動範囲を超えた → 脚は支えられない
   // ── 向きと照準 ──
@@ -3767,5 +3778,5 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
   CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, mkOf, PDEF, VK_WALK,
-  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, GHPLATE, ghWpn, ghArms, lureOf, firm, callFrom, callShot, casing, footPuff, clearField, dieStep, trunkM, subSlots, origY,
+  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, GHPLATE, ghWpn, ghArms, ghGear, ghEquip, ghHp, lureOf, firm, callFrom, callShot, casing, footPuff, clearField, dieStep, trunkM, subSlots, origY,
 };
