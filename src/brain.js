@@ -21,7 +21,7 @@ const BRAIN = (function () {
   const COND = {
     face: b => { b.look = 1; }, faceGo: b => { b.look = 0; }, end: () => HERE, skip: () => 0, hover(b) { b.go = 1; },   // hover：床から浮いて進む体の係（$C4:7A10）。いつも行く向きへ動く
    
-    ordered: (b, o) => o.order, wall: (b, o) => o.wall && land(o), weak: (b, o) => o.low <= 0.25, half: (b, o) => o.low <= 0.5, spent: (b, o) => o.low <= 0, hurt: (b, o) => o.hurt, hurtBeat: (b, o) => o.hurt && o.t & 256,
+    ordered: (b, o) => o.order, wall: (b, o) => o.wall && land(o), weak: (b, o) => o.low <= 0.25, half: (b, o) => o.low <= 0.5, rage: (b, o) => o.low <= 0.5 && !b.raged && (b.raged = b.fast = 1), spent: (b, o) => o.low <= 0, hurt: (b, o) => o.hurt, hurtBeat: (b, o) => o.hurt && o.t & 256,
     closer: (b, o, n) => Math.abs(o.tx - o.x) < n,
     strayed: (b, o, n) => b.home !== null && Math.abs(b.home - o.cam - o.at) >= n && (b.dir = b.home - o.cam < o.at ? -1 : 1),   // 離れすぎた時だけ、置き場の方へ向く（読 $C4:7BAE）
     offscreen(b, o, n) { const m = s16(n); if (o.at > -24 - m && o.at < 280 + m) return 0; b.dir = o.at < 128 ? 1 : -1; return 1; },
@@ -35,10 +35,11 @@ const BRAIN = (function () {
     call(b, o, at) { b.back = { id: b.id, at: b.at, i: b.i, f: b.f, till: b.till, run: o.ramp }; b.id = null; return go(b, at); } };
   const fall = (b, o) => { if (b.down) { if (land(o) && b.f < 30) return STAY; b.down = 0; return HERE; } if (o.thin && o.y - o.ty < -10) { b.down = 1; return STAY; } };   // 足場から下の相手の方へ降りる。HERE：降りた
   const settled = (b, o, go) => { b.go = go; b.burn = 0; return land(o) ? 0 : STAY; };   // 進む・止まるは、跳んだり落ちたりしている間は、着地まで次の命令へ移らない（読 $C1:F712・F75B、体の状態 $34 の 0080）。噴いて浮いている体は、噴くのをやめて降りる（旗 $2E の 0080 を消す）
-  const side = (b, o, x, y) => { b.leap = [s16(x), -s16(y)]; head(b, o, o.tx); if (b.leap[0] < 0) b.dir = -b.dir; };   // 跳びかかる（読 $C1:ED09）：定義の跳ぶ速さの代わりに、leap の [横, 縦] 1/256 px／f で跳ぶ。横は相手の側へ、負なら反対の側へ。向きは、踏みこみ始めに決める
+  const side = (b, o, x, y) => { b.leap = [s16(x), -s16(y)]; head(b, o, o.tx); if (b.leap[0] < 0) b.dir = -b.dir; }, hop = (b, o, gap, x, y, any) => { b.leap = [x, -s16(y) - o.dice(any + 1)]; head(b, o, o.tx - Math.sign(o.tx - o.at) * gap); };   // hop：相手の gap px 手前へ、横 x で跳ぶ。跳ぶ速さは any までのくじで弱まる（読 $C1:ECC8）
+  // side：跳びかかる（読 $C1:ED09）：定義の跳ぶ速さの代わりに、leap の [横, 縦] 1/256 px／f で跳ぶ。横は相手の側へ、負なら反対の側へ。向きは、踏みこみ始めに決める
   const ACT = {
     skip() {}, move(b, o) { b.duck = 0; return settled(b, o, 1); }, stop: (b, o) => settled(b, o, 0), dash(b) { b.go = 1; } /* 体の係を、ダッシュの物に替える（読 $C1:F746）。止まっていても動きだす */, wait: (b, o, n) => (b.f < n ? STAY : 0),
-    jump(b, o) { b.jump = land(o) && b.f < LEG ? 1 : 0; const n = list(b)[b.i + 1]; if (n && n[0] === 'leap' && (b.f === 1 || !b.leap)) side(b, o, n[1], n[2]); if (b.jump) return STAY; }, falling: (b, o) => (!land(o) && o.vy > 0 ? STAY : 0),
+    jump(b, o) { b.jump = land(o) && b.f < LEG ? 1 : 0; const n = list(b)[b.i + 1]; if (n && n[0] === 'leap' && (b.f === 1 || !b.leap)) (n.length > 3 ? hop : side)(b, o, ...n.slice(1)); if (b.jump) return STAY; }, falling: (b, o) => (!land(o) && o.vy > 0 ? STAY : 0),
     dirX(b) { b.go = 1; }, leap(b) { b.go = 1; },
     goal(b, o, v) { b.goal = s16(v); }, goalAny(b, o) { b.goal = o.dice(256); },
     range(b, o, far, slack) { b.goal = Math.max(16, Math.min(240, o.tx + (o.tx > o.x ? -far : far))); return head(b, o, b.goal) < slack ? 0 : STAY; },
@@ -49,7 +50,7 @@ const BRAIN = (function () {
     set(b, o, v) { mark(b, v, 1); if (v & 0x8000) o.shoot(0); if (v & 0x4000) o.shoot(1); }, unset(b, o, v) { mark(b, v, 0); }, level(b, o, v) { b.level = (v & 255) * 4 - 768; },   // 欄 $2E：0200・0100 は撃ち続ける（主・副）、8000・4000 は 1 発（主・副）。level：床から浮く高さ px（$C1:EC61）
     levelFoe(b, o) { b.level = o.tmid; }, about(b, o) { o.about(); }, die(b, o) { o.die(); return STAY; },   // 相手と同じ高さへ・振り向く姿（定義の ＋22）を始める・耐久を 0 にする（読 $C1:EEE4・F7ED・F6C2）
     levelAny(b, o) { b.level = (198 + o.dice(48)) * 4 - 768; }, levelHere(b, o) { b.level = o.mid; }, levelBy(b, o, n) { b.level = o.tmid + s16(n); },   // 今の高さ・相手の高さから n px 下に保つ（読 $C1:EEFB・EED4）
-    task: (b, o, id, pic) => (o.task(id, pic, b.f) ? STAY : 0),   // 係を替える（読 $C1:F915）：殴る・蹴り下ろすなど、脚本の外の 1 つの動き。体の側（gunhazard.js の MOVES）が、終わるまで真を返す
+    task: (b, o, id, pic) => { if (o.task(id, pic, b.f)) return STAY; if (id === 'C812') b.go = 1; return 0; },   // 立って撃つ・殴る係 C812 が終わると、止まる旗も消えて歩きへ戻る（測：$34 が 9100 → 8486 → 1100）。 係を替える（読 $C1:F915）：殴る・蹴り下ろすなど、脚本の外の 1 つの動き。体の側（gunhazard.js の MOVES）が、終わるまで真を返す
     burn(b) { b.burn = 1; }, fly(b) { b.burn = 2; b.go = 1; }, coast(b) { b.burn = 0; },   // 噴射で level の高さを保つ。burn：宙にいる間だけ、fly：床からも飛び立つ
     flag(b, o, v) { if (v & 16) b.fast = 1; if (v & 256) b.hold = 1; }, unflag(b, o, v) { if (v & 16) b.fast = 0; if (v & 256) b.hold = 0; }, put(b, o, field, v) { if (field === 0x36) b.aim = v; },   // 欄 $36：砲の向き aim（1 周が 0x10000）。旗 0100（hold）の間は、相手を追って回さない
     brace(b) { b.brace = 1; b.go = 0; },   // 座りこむ（読 $C1:F889）。脚本は待たずに進む。姿は体の側が見る

@@ -1318,4 +1318,42 @@ def cave():
     for i, name in ((10, 'axel'), (32, 'axel2'), (31, 'elgar')): Image.fromarray(talk[i][7:47, 16:48]).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{name}.png'))
 
 
-if __name__ == '__main__': {'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+BALMING = [0xA862, 0xA88B, 0xA8B1, 0xA8D7, 0xA8FD, 0xA923, 0xA949, 0xA96F, 0xAA07, 0xAA2D, 0xAD98, 0xADE4, 0xABF7, 0xAC2A, 0xAC55, 0xAC85, 0xACB5, 0xACE5, 0xAD15]   # バルミングの機体：歩く 8 枚・踏みこむ・昇る・宙・蹴る・腕の盾を立てる・拳を出す 6 枚
+
+
+def peace():
+    """面 6-7：バルミングの機体（ghbal.png）・首相（ghpm.png：立つ・歩く 8 枚・うずくまる）・キール（ghkeel.png：構える・歩く 3 枚・撃つ・火・倒れる）・車（ghsedan.png）と、3 人の顔。先に ghpeace.py・ghpeace.py deep・ghpeace.py on"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import SUIT, Play, cam, two, u
+    p = Play('/tmp/ghpeace_on.st', 'ghpeace_art'); p.save = lambda *a: None
+    q = poses(p, '/tmp/ghpeace_on.st', 0xBC85, 48, 1900, keys=lambda f: ['LEFT'] if f // 200 % 2 else ['RIGHT'], own=True, hp=8000)
+    print('無い', [hex(i) for i in BALMING if i not in q]); paper([q[i] for i in BALMING if i in q], 'ghbal')
+    layer = lambda n: Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000, sel=lambda o: o['pal'] == n)); men, keel, car, fist = {}, {}, None, None
+    p.e.load(open('/tmp/ghpeace_on.st', 'rb').read()); p.e.step([])   # 拳から出る光る弾は、色の組 6
+    for f in range(1000):
+        w = p.w()
+        for a in range(0xBC0, 0xE00, 0x40):
+            x, y = two(w, a + 0x16), two(w, a + 0x1A)
+            if fist is None and u(w, a + 8) == 0xAE22 and 24 < x < 232: q = layer(6).crop((x - 24, y - 24, x + 24, y + 24)); fist = q if q.getbbox() == (8, 17, 40, 33) else None
+        p.guard(); p.step(p.talk() or (['LEFT'] if f // 200 % 2 else ['RIGHT']))
+    paper([fist], 'ghfist')
+    def man(a): im = sprite(p, a, 16, True); return im if u(p.w(), a + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT)
+    p.e.load(open('/tmp/ghpeace_6.st', 'rb').read()); p.e.step([]); p.pages = []; seen = None; SHOT = dict(zip((191, 198, 204, 230, 228, 916), range(1, 7)))
+    for f in range(2300):
+        w = p.w(); c = cam(w); t = p.talk(); seen = f if seen is None and u(w, 0x1CE4) == 7 else seen
+        for a in range(0xE40, 0x1340, 0x40):
+            if not u(w, a) or f % 4 or u(w, a + 0x30) not in (0xD53A, 0xD580): continue
+            x, y = two(w, a + 0x16), two(w, a + 0x1A)
+            if u(w, a + 0x30) == 0xD580: car = car or (f == 100 and x == 1079 - c[0] and alone(layer(3).crop((x - 32, y - 32, x + 32, y + 32)))) or None; continue
+            if u(w, a + 8) not in men: men[u(w, a + 8)] = man(a)
+        if f in SHOT or f == 281: x = (1064 if f > 230 else 1072 + max(0, 223 - f)) - c[0]; keel[SHOT.get(f, 0)] = layer(7).crop((x - 16, 423 - c[1] - 16, x + 16, 423 - c[1] + 16))
+        p.guard(); p.put(0xE40 + 0x24, 600); p.step(t if t is not None else [])
+    p.e.load(open('/tmp/ghpeace_A.st', 'rb').read()); p.e.step([])   # 歩く姿は、車（同じ色の組）のそばを離れた終わりの場面から
+    for f in range(170):
+        w = p.w(); a = next(a for a in range(0xE40, 0x1340, 0x40) if u(w, a) and u(w, a + 0x30) == 0xD53A)
+        if two(w, a + 0x16) + cam(w)[0] < 880: men[u(w, a + 8)] = man(a)
+        p.guard(); p.step(p.talk() or [])
+    print([hex(k) for k in men], sorted(keel)); paper([men[k] for k in (0xE520, 0xE4B4, 0xE4C0, 0xE4CC, 0xE4D8, 0xE4E4, 0xE4F0, 0xE4FC, 0xE508, 0xE544)], 'ghpm'); paper([keel[k] for k in sorted(keel)], 'ghkeel'); paper([car], 'ghsedan'); talk = np.load('/tmp/ghpeace_talk.npy')
+    for i, name in ((21, 'elgar2'), (25, 'keel2'), (26, 'balm'), (29, 'balm2')): Image.fromarray(talk[i][7:47, 16:48]).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{name}.png'))
+
+
+if __name__ == '__main__': {'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
