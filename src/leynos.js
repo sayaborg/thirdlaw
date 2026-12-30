@@ -25,7 +25,6 @@ const LS = (function () {
   // 水のある場面の、水面の高さ（地図の px。原作の $B778：4b は $2D3、5 は $2D2。ほかの場面は画面の外）
   const SEA = { '4b': 723, '5': 722 };
   // 機体の足が水に入った f と出た f に、大きい水しぶき（$1CF4 → $779A）。自機も、機体のある敵・味方も
-  const wetStep = (w, m) => { const on = A.inSea(w, m.x, A.footAt(m)); if (on !== !!m.wet) { m.wet = on; A.splash(w, m.x, 1); } };
   // 面の重力を替える（g：m/s²。0 は無重力）
   const weigh = (s, g) => { A.setGravity(g); s.zeroG = !g; };
   function init(w, name) {
@@ -696,7 +695,7 @@ const LS = (function () {
   for (const k in TMSG) if (SC[k]) SC[k].time = (SC[k].time || []).concat(TMSG[k].map(q => [q[0], s => { if (!q[3] || q[3](s)) say(s, q[2], 5, q[1]); }]));
   function tick(w) {
     const s = w.st, m = w.m, sc = SC[s.name]; s.f++;
-    if (w.sea) { wetStep(w, m); for (const e of w.enemies) if (e.w) wetStep(w, e.w.m); }
+    if (w.sea) { A.wetStep(w, m); for (const e of w.enemies) if (e.w) A.wetStep(w, e.w.m); }
     if (s.name === '7a') { const inside = s.camL >= COLONY[0] && s.camL < COLONY[1]; weigh(s, inside ? A.atOrig(COLONY[2]) : 0); farTo(s, inside ? '7a_in' : null); }   // 居住区の中だけ重力（原作：$2024C で入り、画面の横 5118 で 0 に戻る）
     if (!sc) return;
     for (const q of sc.time || []) if (s.f === q[0]) q[1](s, w);                                  // 時刻表

@@ -1530,7 +1530,10 @@ function ballStep(o, dt, b) {
 //  描くだけの小さい物もここに置く（出すのは fleck 1 つ）。欄：life 残りの秒（尽きると消える）、run 毎 f 次のコマ、hop 初めて床に着いた時に跳ね返る割合（2 度目で消える）、light 軽くて、まわりの空気 w.air といっしょに動く物、skid 床に着いてから流れる速さ m/s（fly の物だけ）、fly［横, 上］m/s²：火や煙の絵で、重さの無い演出。決まった加速で進む
 // 水面（世界の欄 w.sea ＝ { y 水面の高さ, at [[左, 右]…] } m。水のある面だけ）：inSea は点が水の中か、splash は水面に上がる水しぶき 1 つ（big：大きい方（爆発する弾と、機体。レイノス $7720・$779A））
 const inSea = (w, x, y) => !!w.sea && y < w.sea.y && w.sea.at.some(q => x > q[0] && x < q[1]);
-function splash(w, x, big) { w.m.ev.push(['pic', x, w.sea.y, big ? 'lsplashb' : 'lsplash']); }
+function splash(w, x, big) { w.m.ev.push(['pic', x, w.sea.y, w.sea.pic || (big ? 'lsplashb' : 'lsplash')]); }
+const wetStep = (w, m) => { const on = inSea(w, m.x, footAt(m)); if (on !== !!m.wet) { m.wet = on; splash(w, m.x, 1); } };   // 足が水面を越えた時の水しぶき
+//  潜れる水（欄 lift・drag のある水面。無い水面は、しぶきだけ）：沈んだ割合だけ、体が押しのけた水の重さ（体の重さの lift 倍）が体を軽くし、水の抵抗が速さの 2 乗で止める（drag：1 m あたり。まわりの気流 w.air と同じ道で、胴と足に働く）。弾は、水面で止まらずに進む
+const sunkIn = (w, m) => w.sea && w.sea.lift && inSea(w, m.x, footAt(m)) ? clamp((w.sea.y - footAt(m)) / m.P.hStand, 0, 1) : 0;
 function stepLoose(w, dt) { w.loose = w.loose.filter(o => { const end = () => { if (o.burst) blastAdd(w, o.burst, o.x, o.y, { of: o, wreck: 1 }); return false; }; if (o.life != null && (o.life -= dt) <= 0) return end(); if (o.run) o.fr = Math.floor((o.age = (o.age || 0) + dt * 60) * o.run);
   if (o.spin) o.th += o.spin * dt;   // 回る速さ rad/s（出た時のまま。力を受けないので変わらない）
   if (o.light || o.fly) { const a = w.air, f = o.fly; if (f) { o.vx += f[0] * dt; o.vy += f[1] * dt; } else { o.vx = a ? a.vx : 0; o.vy = a ? a.vy : 0; } o.x += o.vx * dt; o.y += o.vy * dt;
@@ -2501,6 +2504,7 @@ function step(w, inp, dt) {
   inp = Object.assign({}, PAD0, off ? {} : inp); if (off) m.getup = 0;
   if (!inp.mx || P.man) inp.dash = false;   // ダッシュは、向きを押している間だけ（検証 620.1。プ＋実）
   if (m.pack) { m.packF = m.packA || [0, 0]; m.packA = null; }
+  const dip = sunkIn(w, m); if (dip) gM *= 1 - w.sea.lift * dip;
   if (magOn) {
     if (planted(m)) gM = aMag;
     else if (Math.abs(wrap(m.th)) < 0.9) magN = m.feet.some(f => magGap(m, f.mass ? f.px : f.x, f.mass ? f.py : f.y) < P.dMag);
@@ -2559,7 +2563,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   // 熱を持つ機体は無重力で方向＋ジャンプを押すと加速する。肩の噴射口は上腕と一緒に向きを変える。
   const zgHeat = gM === 0 && P.fuelHot > 0;
   // 気流は胴と空中の足を、それぞれの質量と対気速度に応じて押す。無敵中は押されない。
-  const air = !w.ghost && w.air;
+  const sunkK = sunkIn(w, m), air = sunkK ? { vx: 0, vy: 0, k: w.sea.drag * sunkK * Math.hypot(m.vx, m.vy) } : !w.ghost && w.air;
   // レイノス2 は気流に対して制動する。
   const rvx = (zgHeat ? air?.vx : null) ?? (w.refVx || 0), rvy = (zgHeat ? air?.vy : null) ?? (w.refVy || 0);
   const directed = !!(inp.mx || inp.my);
@@ -3595,7 +3599,7 @@ function hopShot(w, s, dt, k) { const m = w.m;
   let dead = ended || (s.rim == null ? s.life <= 0 || shotGone(w, s) : s.life < -1e-9);   // 弾は、自機の弾も画面から離れると消える（GAME_U の keep。検証 348.3）
   // solidFrom：地形を見始めるフレーム（出てからの数）。無ければ初めから、Infinity は見ない。例：天井から落ちるかけら。ヴァルケン 44 は 6 フレーム目から。解析 84 の 4 章）
   // skid：地形に当たったら消えずに、横の速さをこの倍にし、縦を 0 にして、重力で落ちる（そのあとは地形を見ない。原作 $82:BF19 → $82:E661）
-  const sunk = w.sea && s.age >= (s.solidFrom || 0) && inSea(w, s.x, s.y); if (sunk) { splash(w, s.x, s.bl); dead = true; }   // 水に入った弾は、水しぶきを上げて止まる（爆発しない）
+  const sunk = w.sea && !w.sea.lift && s.age >= (s.solidFrom || 0) && inSea(w, s.x, s.y); if (sunk) { splash(w, s.x, s.bl); dead = true; }   // 水に入った弾は、水しぶきを上げて止まる（爆発しない）
   let wall = !sunk && s.age >= (s.solidFrom || 0) && solidAt(s.x, s.y);
   if (s.skim) { const r = solidAt(s.x, s.y); if (!!r !== !!s.dug) m.ev.push(['spark', s.x, s.y, 'wall', fxOf(w, s, r || s.dug, dt)]); s.dug = r; }   // skim：地形をすり抜け、入る時と出る時に火花を出す弾（レイノス2 の門の弾。$060A452C。検証 627.2。プ＋実）
   if (wall && s.skid) { s.vx *= s.skid; s.vy = 0; s.grav = 1; s.solidFrom = Infinity; s.skid = 0; wall = false; }
@@ -3666,7 +3670,7 @@ function stepShots(w, fr, dt) {
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
 if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す時は終わりの行に（同時に直しても重ならないように分けてある）
-  onBody, inSea, splash, isThru, clashMe, meetMe, reboundMe, footAt, e7d3, packPush, packHelp,
+  onBody, inSea, splash, wetStep, isThru, clashMe, meetMe, reboundMe, footAt, e7d3, packPush, packHelp,
   PACK, packAt, onFeet, waiting, bothWait, vGunAt, spotOf, aimDir, a256, dir32, offFloor, ballStep, BOUNCE, shotOut, splitPush, turn8, aim8, sees8, sway8, tlist,
   VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad,
   SHED, chaseTau, humsOf, rolls, jetsOn, quake, quaking, needHp, hpOf, mkOf, hpText, aimedAt,

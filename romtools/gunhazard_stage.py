@@ -1284,4 +1284,38 @@ def trail():
 WALKBOMB = [0x9DAF, 0x9DBF, 0x9DCF, 0x9DDF, 0x9DEF, 0x9DFF, 0x9E0F, 0x9E1F, 0x9E2F, 0x9E3F, 0x9E4F, 0x9E8F, 0x9E9F]   # 自爆する機体：歩く 8 枚、座りこむ 1 枚と震える 2 枚、落ちる 2 枚
 
 
-if __name__ == '__main__': {'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+def cave():
+    """面 6-6：底の水（ghsea.png。64 px で横にくり返す 7 コマ。上から 9 行めが水面）・アクセルの機体（ghaxl.png）・首相（ghelg.png）・2 人の顔・水しぶき（ghsplash.png。物の点が水面）。先に ghcave.py と ghcave.py deep"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghden import carry; from ghplay import SUIT, Play, cam, two, u
+    p = Play('/tmp/ghcave_go.st', 'ghcave_art'); p.save = lambda *a: None; path = os.path.join(OUT, 'ghsea.png')
+    def seen(x, y, n):
+        carry(p, x, y, 16); out = []
+        for _ in range(n): c = cam(p.w()); p.put(SUIT + 0x16, x - c[0]); p.put(SUIT + 0x1A, y - c[1]); p.put(SUIT + 0x10, 0); p.guard(); p.step([]); veil(p.e.save(), 'ghsea'); out.append(np.array(Image.open(path))[:, :64])
+        return out
+    waves = []
+    for q in seen(900, 2350, 56):
+        if not any((q[:32] == o[:32]).all() for o in waves): waves.append(q)
+    low = seen(900, 2440, 1)[0]; tall = np.concatenate([waves[0][:176], low[176:], low[:7]]); print('水のコマ', len(waves))
+    Image.fromarray(np.concatenate([np.concatenate([q[:32], tall[32:]]) for q in waves], 1)).save(path)
+    got = {}; p.e.load(open('/tmp/ghcave_go.st', 'rb').read()); p.e.step([]); carry(p, 700, 2225, 12)
+    for f in range(40):   # 自機を水面へ落とす
+        w = p.w(); c = cam(w)
+        if f < 30: p.put(SUIT + 0x16, 700 - c[0]); p.put(SUIT + 0x1A, 2225 + 3 * f - c[1])
+        p.guard(); p.step([]); w = p.w()
+        for a in range(0x2C0, 0xE00, 0x30):
+            if u(w, a) == 0x9F64 and u(w, a + 8) not in got: got[u(w, a + 8)] = sprite(p, a, 40, True)
+    print('水しぶき', [hex(k) for k in got]); paper([got[k] for k, n in ((0xFA77, 1), (0xFA82, 3), (0xFA9C, 6), (0xFABB, 3), (0xFAD0, 3), (0xFAE0, 3)) for _ in range(n)], 'ghsplash'); got = {}
+    for st, n in (('7', 60), ('12', 400), ('15', 200)):
+        p.e.load(open(f'/tmp/ghcave_{st}.st', 'rb').read()); p.e.step([])
+        for f in range(n):
+            w = p.w(); p.put(SUIT + 0x24, 7000)
+            for a in range(0xE80, 0x1340, 0x40):
+                if f % 5 == 0 and u(w, a) and u(w, a + 0x30) in (0xDC82, 0xD53A):
+                    im = sprite(p, a, 24 if u(w, a + 0x30) == 0xDC82 else 16, True); k = u(w, a + 8); size = (np.array(im)[..., 3] > 0).sum()
+                    if size and (k not in got or size < got[k][1]): got[k] = im, size
+            p.step(p.talk() or [])
+    paper([got[0xF7DA][0]], 'ghaxl'); paper([got[k][0] for k in (0xE520, 0xE514, 0xE52C)], 'ghelg'); talk = np.load('/tmp/ghcave_talk.npy')
+    for i, name in ((10, 'axel'), (32, 'axel2'), (31, 'elgar')): Image.fromarray(talk[i][7:47, 16:48]).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{name}.png'))
+
+
+if __name__ == '__main__': {'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()

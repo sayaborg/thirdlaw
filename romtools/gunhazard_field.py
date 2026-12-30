@@ -72,7 +72,8 @@ SLOPE = {0x82: (0, 16, 0, 16), 0x83: (0, 16, 0, 8), 0x84: (0, 16, 8, 16), 0x88: 
 BACK = {0x83: 0x94, 0x84: 0x93, 0x85: 0x97, 0x86: 0x96, 0x87: 0x95}   # 2 升・3 升で 1 本の坂は、上りでも左の升から順に番号が付く
 SLOPE |= {BACK.get(k, k + 0x10): (16 - b, 16 - a, r, l) for k, (a, b, l, r) in SLOPE.items()}   # 上り。下りの左右を返した形
 # 傾いた天井：種類 → 升の中の [左, 右, 下の面の左の端の高さ, 右の端の高さ]。まわりの升と絵から（45 度は面 1-4、横 2 升で 1 本のゆるい物と、縦 2 升で 1 本の急な物は面 3-1）。$A_ は右、$B_ は左が壁
-CEIL = {0xA2: (0, 16, 0, 16), 0xA3: (0, 16, 0, 8), 0xA4: (0, 16, 8, 16), 0xB2: (0, 16, 16, 0), 0xB3: (0, 16, 16, 8), 0xB4: (0, 16, 8, 0), 0xA9: (8, 16, 16, 0), 0xA8: (0, 8, 16, 0), 0xB9: (0, 8, 0, 16), 0xB8: (8, 16, 0, 16)}
+CEIL = {0xA2: (0, 16, 0, 16), 0xA3: (0, 16, 0, 8), 0xA4: (0, 16, 8, 16), 0xB2: (0, 16, 16, 0), 0xB3: (0, 16, 16, 8), 0xB4: (0, 16, 8, 0), 0xA9: (8, 16, 16, 0), 0xA8: (0, 8, 16, 0), 0xB9: (0, 8, 0, 16), 0xB8: (8, 16, 0, 16),
+        **{0xA5 + i: (0, 16, 16 * i / 3, 16 * (i + 1) / 3) for i in range(3)}, **{0xB5 + i: (0, 16, 16 * (3 - i) / 3, 16 * (2 - i) / 3) for i in range(3)}}   # 横 3 升で 1 本（面 6-6B）
 
 
 def boxes(solid):
@@ -95,7 +96,7 @@ def boxes(solid):
     for kind, (a, b, l, r) in CEIL.items():
         for y, x in np.argwhere(solid == kind).tolist():
             X, Y = x * 16, y * 16
-            out.append([X + a, Y, X + b, Y + 16, 0, Y, Y, Y + l, Y + r])
+            out.append([X + a, Y, X + b, Y + 16, 0, Y, Y, round(Y + l, 2), round(Y + r, 2)])
             if kind in (0xA9, 0xB9): out.append([X, Y, X + 8, Y + 16] if kind == 0xA9 else [X + 8, Y, X + 16, Y + 16])   # 急な天井の上の升は、残りの半分が壁
     return sorted(out)
 
@@ -128,6 +129,24 @@ def chips(stage, name, *span):
     print(f"{name}：chip: {{ pic: 'ghchip_{name}', rows: {rows} }}".replace(' ', ''))
 
 
+def flow(stage, name, beat=2, n=8):
+    """動く升（滝と水たまり）：[コマを縦、升を横に並べた絵 gh_<name>_flow.png, 行の並び（形は chips と同じ）]。beat f おきに n コマで一巡する"""
+    g = opened(stage); ram = np.frombuffer(bytes(g.e.ram()[WRAM]), np.uint8); grid = parts(ram); im = []
+    for _ in range(int(n)):
+        im.append(picture(g.e.save(), ram, grid))
+        for _ in range(int(beat)): g.e.step([])
+    im = np.stack(im); pics, rows = {}, []
+    for y in range(grid.shape[0]):
+        run = None
+        for x in range(grid.shape[1]):
+            box = im[:, y * 16:y * 16 + 16, x * 16:x * 16 + 16]
+            if (box == box[:1]).all(): run = None; continue
+            if run is None: run = [y, x]; rows.append(run)
+            run.append(pics.setdefault(box.tobytes(), len(pics)))
+    Image.fromarray(np.concatenate([np.frombuffer(b, np.uint8).reshape(-1, 16, 4) for b in pics], 1)).save(os.path.join(ROOT, 'bg', f'gh_{name}_flow.png'))
+    print(f"flow: {{ pic: 'ghflow_{name}', n: {n}, beat: {beat}, rows: {rows} }}".replace(' ', ''))
+
+
 def front(stage, name, left=0):
     g = opened(stage)
     ram = np.frombuffer(bytes(g.e.ram()[WRAM]), np.uint8); grid = parts(ram); path = os.path.join(ROOT, 'bg', f'gh_{name}'); was = np.asarray(Image.open(path + '.png').convert('RGBA'))[:, :, 3] > 0
@@ -149,4 +168,4 @@ def main(stage, out, *span):
 
 
 if __name__ == '__main__':
-    {'chip': chips, 'front': front}.get(sys.argv[1], lambda *a: main(sys.argv[1], *a))(*sys.argv[2:])
+    {'chip': chips, 'flow': flow, 'front': front}.get(sys.argv[1], lambda *a: main(sys.argv[1], *a))(*sys.argv[2:])
