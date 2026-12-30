@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""ガンハザードの敵の、体と腕の絵。物の絵（枠の ＋8。バンクは枠の ＋5）は、部品の並びで、体の並びの中の命令 08 が「ここへ腕を重ねる」印になっている（$C1:0FC3・12C0・1703）。
+胴も、その印で重ねる物の 1 つで、中に腕の印を持つ（over）。腕の絵は、武器の記録の ＋2 の語が指すバンク C4 の表に、撃てる角度の順で並ぶ（$C1:D4F4。角度は gunhazard_brain.aims）。
+使い方: python3 romtools/gunhazard_arms.py [絵の名前…] → aim_<名前>.png。後で tools/add_gunhazard_art.py
+"""
+import os, sys
+import numpy as np
+from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from gunhazard_brain import ROM, aims, at
+from snesgfx import parse2, rgb555, tile4
+
+LONG = {0x02: 3, 0x04: 3, 0x06: 8, 0x08: 7, 0x0A: 10, 0x0E: 6, 0x10: 8, 0x12: 6, 0x14: 8, 0x16: 8, 0x1A: 6, 0x1C: 6}   # 命令の長さ
+s8 = lambda v: (v ^ 0x80) - 0x80
+s16 = lambda v: (v ^ 0x8000) - 0x8000
+
+
+def parts(a, bank=0xE8):
+    """絵 a の並び：('絵', 横, 縦, 一辺, 札) と ('腕', 横, 縦, 係) と ('転送', 命令, バイト列)。前にある物ほど手前に出る"""
+    a += (bank & 0x3F) << 16; out = []
+    while True:
+        c = ROM[a] & 0x7E
+        if c == 0x0C: return out
+        if c == 0: out.append(('絵', s8(ROM[a + 1]), s8(ROM[a + 2]), 32 if ROM[a] & 1 else 16, at(a + 3)))
+        elif c == 8: out.append(('腕', s16(at(a + 1)), s16(at(a + 3)), at(a + 5)))
+        elif c not in LONG: out.append(('不明', c)); return out
+        else: out.append(('転送', c, bytes(ROM[a + 1:a + LONG[c]])))
+        a = a + (5 if c == 0 else LONG[c]) if not (c == 0 and ROM[a] & 0x80) else a + 5
+
+
+def arms(d):
+    """定義 d の、角度ごとの腕の絵の番地"""
+    n = len(aims(d)) - 2; t = 0x40000 + at(0x70000 + at(0x20000 + d + 0x38) + 2); return [at(t + 2 * i) for i in range(n)]
+
+
+def over(k):
+    """係 k（C1 の番地 −1）が重ねる物：('固', 絵の番地) か ('角',)＝砲の角の番号の腕、の並び。噴射の炎など、ほかの物は入れない。
+    形は 3 つ：LDX #表／JMP D433（表の ＋2 が描く係。D4AE は角の腕、D525・D537 は A の絵）、LDA #絵／JSR か JMP 7ECE、LDA #絵／STA $08／JMP 0F97"""
+    a, pic, tab, out = 0x10000 + ((k + 1) & 0xFFFF), None, None, []
+    for _ in range(12):
+        c = ROM[a]
+        if c == 0xA9: pic = at(a + 1); a += 3
+        elif c == 0xA2: tab = at(a + 1); a += 3
+        elif c in (0x5A, 0x7A): a += 1
+        elif c == 0xC0: a += 5   # CPY・BMI：枠の番号で武器の表を替えるだけ
+        elif c == 0x85: a += 2
+        elif c == 0xB9: a += 3
+        elif c == 0x20 and at(a + 1) == 0x7ECE: out.append(('固', pic)); a += 3
+        elif c == 0x4C:
+            j = at(a + 1); draw = at(0x70000 + tab + 2) if j == 0xD433 else 0
+            if draw == 0xD4AE: out.append(('角',))
+            elif draw in (0xD525, 0xD537) or j in (0x7ECE, 0x0F97): out.append(('固', pic))
+            return out
+        else: return out
+    return out
+
+
+def flat(a, bank, arm, x=0, y=0, deep=0):
+    """絵 a に、重ねる物と腕の絵 arm を入れて、部品 [横, 縦, 一辺, 札] だけの並び（手前から）にほどく"""
+    out = []
+    for p in parts(a, bank):
+        if p[0] == '絵': out.append((x + p[1], y + p[2], p[3], p[4]))
+        elif p[0] == '腕' and deep < 3:
+            for q in over(p[3]): out += flat(arm if q[0] == '角' else q[1], bank, arm, x + p[1], y + p[2], deep + 1)
+    return out
+
+
+def paint(P, base, group, n, big=(16, 32)):
+    """部品 [横, 縦, 一辺, 札] の組を、VRAM と色から、右向きのまま一辺 2n px に描く。base は枠の ＋0A"""
+    im = np.zeros((2 * n, 2 * n, 4), np.uint8)
+    for x, y, size, t in reversed(group):
+        t = (t + (base & 0x0FFF)) & 0xFFFF; hf, vf, pal, name = t >> 14 & 1, t >> 15, t >> 9 & 7, t & 0x1FF; k = size // 8
+        for v in range(k):
+            for u in range(k):
+                q = (name & 0x100) | ((name + ((k - 1 - v if vf else v) << 4)) & 0xF0) | ((name + (k - 1 - u if hf else u)) & 15)
+                g = tile4(P['vram'], ((0x6000 + (q << 4)) & 0x7FFF) * 2); g = g[:, ::-1] if hf else g; g = g[::-1] if vf else g
+                for py, px in zip(*np.nonzero(g)):
+                    X, Y = n + x + 8 * u + px, n + 1 + y + 8 * v + py
+                    if 0 <= X < 2 * n and 0 <= Y < 2 * n: im[Y, X] = (*rgb555(P['cg'][128 + pal * 16 + g[py, px]]), 255)
+    return Image.fromarray(im)
+
+
+# 角ごとの姿を書き出す敵：絵の名前 → [定義, その敵の居る状態, 今の絵の表のコマの順の体の絵の番地（None は、角を持たない姿なので今の絵のまま）, 色違いの絵の名前]
+run = lambda a, step, n: [a + step * i for i in range(n)]
+FOES = {
+    'ghshd': [0xAF46, 'ghway_3', [0x886B, 0x8829, 0x88AD, 0x888C, 0x8959, 0x884A, None], ['ghshdv', 'ghshdb']],
+    'ghraid': [0xAF8A, 'gh91a_5', [0x8CFB, 0x8D3D, 0x8D5E, 0x8CB9, 0x8CFB, 0x8CFB, None], ['ghldr', 'ghraidv']],
+    'ghgru': [0xB0D0, 'ghvault_1', [0x9261, 0x919B, 0x91BC, 0x921F, 0x91DD, 0x9261, 0x92E5], ['ghgru2', 'ghgruv']],
+    'gharc': [0xBB33, 'ghhome_17', [0xD653, 0xD67E, 0xD628, 0xD6A9, 0xD7D6, 0xD808, 0xDAB1, 0xDAB1, 0xDAD5], ['ghlav', 'ghlavv']],
+    'ghbrd': [0xAFCE, 'ghnaval_tub', [0x916D, *run(0x916D, 43, 6), 0x91C3, 0x929A, 0x93D9, 0x9704, None], ['ghbrdg']],
+    'ghbig': [0xB230, 'ghwall_crate', [0x9F6E, None], ['ghbigv']],
+    'ghcan2': [0xB1F6, 'gh91a_8', [0x9C47, 0x9C68, 0x9C47, 0x9C47], ['ghcan3', 'ghcanv']],
+    'ghhop': [0xB012, 'ghwall_ship', [0x8BCA, 0x8A5F, 0x8A48, 0x8A31, 0x8AD9, 0x8AF7], []],
+    'ghbug': [0xB81C, 'galeB_jump', run(0x9CBB, 23, 8), []],
+    'ghcsr': [0xB40E, 'ghbpb_in', [*run(0xB7A5, 35, 8), 0xBA1B, 0xB80E, 0xB7A5], []],
+    'ghrok': [0xB090, 'ghden_foe', [*run(0x8DF6, 30, 9), 0x8F30, 0x8F71, 0x9086, 0x90CB, 0x90EC, 0x9114, 0x9164, 0x913C], ['ghrokv']],
+    'ghjun': [0xB056, 'chk_26', [*run(0x8C19, 25, 8), 0x8D41, 0x8D01, 0x8D21], []],
+    'ghsch': [0xB74A, 'gheng_s1', [0xC9DA, 0xC9FB, 0xCA1C, 0xCA3D, 0xC7C3, 0xC977, 0xC998, 0xC9B9, 0xCB5D, 0xC903, 0xC924], ['ghschv']],
+    'ghbis': [0xBBFD, 'ghjang_5', [*run(0xA3DF, 35, 8), 0xA583, 0xA5AD, 0xA560, 0xA74E, 0xA5D7], []],
+    'ghdiv': [0xBA9B, 'fl_875', [*run(0xCD46, 33, 8), 0xCE76, 0xCE9E], []],
+    'ghmar': [0xBAE7, 'gh712_0', [*run(0xD159, 38, 8), 0xD310, 0xD289, 0xD2E3], []],
+    'ghroy': [0xC498, 'ghbri_0_5', [0xD8AD, 0xD8D1, 0xD8F2, 0xD913, 0xD934, 0xD955, 0xD8F2, 0xD997, 0xD9FA, 0xDA7E, None], []],
+    'ghuni': [0xC454, 'gh113_kB85A', [0xD484, *run(0xD36C, 40, 7), 0xD4AC, 0xD5A5, 0xD5D4], []],
+    'ghspd': [0xC138, 'ghbri_0_34', [*run(0xBA3B, 75, 8), 0xBD4C, 0xBE64, 0xBDCE], []]}
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../assets/original/sprites/gunhazard/')
+cells = lambda name: (lambda im: [im.crop((i, 0, i + im.height, im.height)) for i in range(0, im.width, im.height)])(Image.open(OUT + name + '.png').convert('RGBA'))
+
+
+def sheet(name, d, state, pics, kin):
+    """aim_<名前>.png：横が今の絵の表と同じコマ、縦が砲の角の番号（gunhazard_brain.aims の並び）。色は今の絵の表に合わせる（色違いも、同じ画素の色の対応で塗りかえる）"""
+    P = parse2(open('/tmp/' + state + '.st', 'rb').read()); w = P['ram'][:0x20000]; u = lambda a: w[a] | w[a + 1] << 8
+    a = next(q for q in range(0xE80, 0x1340, 0x40) if u(q) and u(q + 0x30) == d); base, bank = u(a + 0xA), w[a + 5]; rows = []
+    for who in (name, *kin):
+        now = cells(who); n = now[0].height // 2; top = len(arms(d)); dye, bad = {}, 0
+        if not rows: rows = [[f and np.array(paint(P, base, flat(f, bank, k), n).transpose(Image.FLIP_LEFT_RIGHT)) for f in pics] for k in arms(d)]
+        for i, q in enumerate(now):
+            if pics[i] is None: continue
+            q = np.array(q); r = min((rows[k][i] for k in range(top)), key=lambda r: int(((r[..., 3] > 0) != (q[..., 3] > 0)).sum())); both = (r[..., 3] > 0) & (q[..., 3] > 0); bad += int((q[..., 3] > r[..., 3]).sum())
+            for x, y in zip(map(tuple, r[both].tolist()), map(tuple, q[both].tolist())): dye.setdefault(x, {}).setdefault(y, 0); dye[x][y] += 1
+        dye = {x: max(v, key=v.get) for x, v in dye.items()}; lost = {tuple(c) for k in rows for r in k if r is not None for c in r[r[..., 3] > 0].tolist()} - set(dye)
+        O = Image.new('RGBA', (2 * n * len(now), 2 * n * top))
+        for k in range(top):
+            for i, q in enumerate(now):
+                r = rows[k][i]; z = q
+                if r is not None: z = r.copy(); on = r[..., 3] > 0; z[on] = np.array([dye.get(tuple(c), tuple(c)) for c in r[on].tolist()], np.uint8).reshape(-1, 4); z = Image.fromarray(z)
+                O.paste(z, (2 * n * i, 2 * n * k))
+        O.save(OUT + 'aim_' + who + '.png', optimize=True); print(who, '角', top, 'コマ', len(now), '今の絵にだけある画素', bad, '対応の無い色', len(lost))
+
+
+if __name__ == '__main__':
+    for q in sys.argv[1:] or FOES: sheet(q, *FOES[q])
