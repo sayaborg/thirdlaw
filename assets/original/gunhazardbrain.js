@@ -40,6 +40,7 @@ const GHBRAIN = {
     "BA9B": {"walk": [447, 358, 340, 320, 253, 80, 56], "dash": [672, 537, 510, 480, 380, 120, 85], "acc": 4608, "up": 1280, "gap": [48, 0], "hp": 64, "xp": 18, "end": "ghkill", "tall": 47, "slam": 1, "box": [[-15, 30, -15, 41]]},
     "B6D8": {"walk": [447, 358, 340, 320, 253, 80, 56], "dash": [672, 537, 510, 480, 380, 120, 85], "acc": 4608, "up": 1, "gap": [48, 0], "hp": 90, "xp": 40, "end": "ghkill", "tall": 31, "slam": 1, "box": [[-7, 37, -13, 29], [-34, 27, -18, 28]]},
     "BAE7": {"walk": [447, 358, 340, 320, 253, 80, 56], "dash": [672, 537, 510, 480, 380, 120, 85], "acc": 4608, "up": 1280, "gap": [48, 0], "hp": 72, "xp": 19, "end": "ghkill", "tall": 47, "slam": 1, "box": [[-26, 45, -25, 49]]},
+    "C17E": {"walk": [607, 486, 461, 435, 343, 108, 76], "dash": [912, 729, 692, 652, 515, 163, 115], "acc": 4608, "up": 1408, "gap": [48, 112], "hp": 1000, "xp": 100, "end": "", "tall": 92, "slam": 1, "box": [[19, 19, -31, 45], [-59, 78, -31, 32]]},
     "BCFE": {"walk": [607, 486, 461, 435, 343, 108, 76], "dash": [912, 729, 692, 652, 515, 163, 115], "acc": 4608, "up": 1408, "gap": [16, 0], "hp": 2, "xp": 100, "end": "", "tall": 112, "slam": 1, "box": [[16383, 65526, 16383, 65526]]},
     "C04F": {"walk": [607, 486, 461, 435, 343, 108, 76], "dash": [912, 729, 692, 652, 515, 163, 115], "acc": 4608, "up": 1, "gap": [16, 0], "hp": 400, "xp": 100, "end": "", "tall": 31, "slam": 1, "box": [[-24, 48, -24, 48]]},
     "DC3E": {"walk": [512, 409, 388, 366, 289, 91, 64], "dash": [832, 665, 631, 595, 470, 148, 105], "acc": 5120, "up": 992, "gap": [48, 0], "hp": 56, "xp": 15, "end": "ghkill", "tall": 46, "slam": 1, "box": [[-13, 25, -17, 39]]},
@@ -52,8 +53,7 @@ const GHBRAIN = {
     "C088": {"walk": [607, 486, 461, 435, 343, 108, 76], "dash": [912, 729, 692, 652, 515, 163, 115], "acc": 4608, "up": 640, "gap": [104, 0], "hp": 900, "xp": 100, "end": "", "tall": 122, "slam": 0, "box": [[-15, 56, -24, 47]]},
     "BC85": {"walk": [447, 358, 340, 320, 253, 80, 56], "dash": [672, 537, 510, 480, 380, 120, 85], "acc": 4608, "up": 1280, "gap": [0, 0], "hp": 1000, "xp": 100, "end": "", "tall": 47, "slam": 1, "box": [[-28, 40, -23, 49]]},
     "B74A": {"walk": [607, 486, 461, 435, 343, 108, 76], "dash": [912, 729, 692, 652, 515, 163, 115], "acc": 4608, "up": 1280, "gap": [48, 0], "hp": 56, "xp": 17, "end": "ghkill", "tall": 56, "slam": 1, "box": [[-23, 43, -34, 62]]},
-    "BE3B": {"walk": [607, 486, 461, 435, 343, 108, 76], "dash": [912, 729, 692, 652, 515, 163, 115], "acc": 4608, "up": 1056, "gap": [0, 0], "hp": 1024, "xp": 100, "end": "", "tall": 88, "slam": 0, "box": [[-27, 52, -40, 84]]},
-    "C17E": {"walk": [607, 486, 461, 435, 343, 108, 76], "dash": [912, 729, 692, 652, 515, 163, 115], "acc": 4608, "up": 1408, "gap": [48, 112], "hp": 1000, "xp": 100, "end": "", "tall": 92, "slam": 1, "box": [[19, 19, -31, 45], [-59, 78, -31, 32]]} },
+    "BE3B": {"walk": [607, 486, 461, 435, 343, 108, 76], "dash": [912, 729, 692, 652, 515, 163, 115], "acc": 4608, "up": 1056, "gap": [0, 0], "hp": 1024, "xp": 100, "end": "", "tall": 88, "slam": 0, "box": [[-27, 52, -40, 84]]} },
   scripts: {
     "AE9A": ["AEB6", [["face"], ["end"], ["ordered"], ["script", "B058"], ["wall"], ["call", "E8FA"], ["offscreen", 65520], ["goto", "AEE8"]], {"AEE8": [["move"], ["dash"], ["fast"], ["goal", 128], ["reachIn", 80], ["slow"], ["move"], ["goal", 176], ["auto"], ["reachIn", 80], ["cease"]], "E8FA": [["move"], ["downElse", "E90E"], ["markY"], ["jump"], ["dirX"], ["move"], ["ifSameY", "E912"]], "E912": [["flip"], ["move"], ["wait", 48]], "E90E": [["move"]], "AEB6": [["lot", [128, "AEE8"], [0, "AEBA"], [32, "AED8"], [96, "E95A"]]], "E95A": [["move"], ["fast"], ["range", 0, 64], ["slow"], ["stop"], ["wait", 32], ["move"]], "AED8": [["move"], ["goal", 48], ["auto"], ["reachIn", 48], ["cease"]], "AEBA": [["auto"], ["move"], ["dash"], ["fast"], ["goal", 48], ["reach"], ["auto"], ["slow"], ["goal", 192], ["reach"], ["move"], ["cease"]]}],
     "B058": ["B06E", [["offscreen", 48], ["goto", "E84A"], ["faceGo"], ["end"], ["wall"], ["goto", "E8FA"]], {"E8FA": [["move"], ["downElse", "E90E"], ["markY"], ["jump"], ["dirX"], ["move"], ["ifSameY", "E912"]], "E912": [["flip"], ["move"], ["wait", 48]], "E90E": [["move"]], "E84A": [["gone"]], "B06E": [["move"], ["awayNear"], ["stay"]]}],
@@ -130,6 +130,9 @@ const GHBRAIN = {
     "EBB0": ["EBD0", [["face"], ["end"], ["skip", "7B48"], ["script", "EC1A"], ["ordered"], ["goto", "EC04"], ["wall"], ["goto", "EC0A"], ["foot"], ["goto", "EC04"]], {"EC04": [["coast"], ["script", "EB74"]], "EC0A": [["coast"], ["move"], ["jump"], ["burn"], ["levelAny"], ["reachIn", 32]], "EBD0": [["flag", 512], ["lot", [128, "EBD8"], [48, "EBEE"], [80, "EBA6"]]], "EBA6": [["skip", "F099"]], "EBEE": [["auto"], ["levelAny"], ["goal", 192], ["reach"], ["cease"], ["levelAny"], ["goal", 160], ["reach"]], "EBD8": [["auto"], ["levelAny"], ["goal", 64], ["reach"], ["cease"], ["levelAny"], ["goal", 80], ["reach"]]}],
     "EC1A": ["EC22", [["face"], ["end"]], {"EC22": [["coast"], ["leap", 384, 64000], ["falling"], ["script", "EB74"]]}],
     "9C48": ["9C50", [["face"], ["end"]], {"9C50": [["skip", "EE67"], ["move"], ["reach"], ["stop"], ["fire"], ["await", 7], ["die"]]}],
+    "A380": ["A396", [["hover", 64], ["end"], ["ordered"], ["goto", "A3CC"], ["weak"], ["goto", "A3CE"]], {"A3CE": [["cease"], ["level", 208], ["goal", 296], ["reach"], ["left"]], "A3CC": [["fast"], ["cease"], ["level", 208], ["goal", 296], ["reach"], ["left"]], "A396": [["level", 202], ["goal", 128], ["reach"], ["auto"], ["goal", 176], ["reach"], ["stop"], ["wait", 64], ["cease"], ["move"], ["goal", 48], ["reach"], ["goal", 176], ["auto"], ["reach"], ["stop"], ["wait", 64], ["move"], ["cease"]]}],
+    "9E9A": ["9E9E", [], {"9E9E": [["skip", "F5C9"], ["shut", 0], ["move"], ["range", 64, 48], ["stop"], ["await", 4], ["say", 43574], ["wait", 48], ["bare"], ["unset", 8], ["move"], ["advance"], ["script", "FE12"]]}],
+    "FE12": ["FE28", [["face"], ["end"], ["wall"], ["call", "E8FA"], ["offscreen", 48], ["goto", "EAE8"]], {"EAE8": [["move"], ["flag", 16], ["range", 96, 32], ["unflag", 16], ["stop"], ["wait", 32]], "E8FA": [["move"], ["downElse", "E90E"], ["markY"], ["jump"], ["dirX"], ["move"], ["ifSameY", "E912"]], "E912": [["flip"], ["move"], ["wait", 48]], "E90E": [["move"]], "FE28": [["lot", [96, "EA0E"], [40, "E9E0"], [56, "FE2C"], [48, "FE4E"], [16, "E99E"]]], "E99E": [["move"], ["jump"], ["dirX"], ["while", 1]], "FE4E": [["flag", 256], ["put", 54, 16384], ["stop"], ["skip", "EDFA"], ["jump"], ["leap", 65024, 64768], ["toward"], ["burst", 8199], ["move"], ["fast"], ["range", 0, 32], ["slow"], ["unflag", 256], ["wait", 48], ["stop"]], "FE2C": [["move"], ["goal", 128], ["reach"], ["stop"], ["skip", "EDFA"], ["move"], ["wait", 64], ["fire2"], ["wait", 48], ["fire2"], ["range", 128, 32]], "E9E0": [["stop"], ["wait", 16], ["burst", 8199], ["cease"], ["wait", 16]], "EA0E": [["move"], ["flag", 16], ["range", 112, 16], ["unflag", 16], ["stop"], ["auto"], ["wait", 32], ["cease"], ["move"]]}],
     "9C62": ["9C66", [], {"9C66": [["goal", 240], ["move"], ["reach"], ["stop"], ["say", 38711], ["wait", 32], ["crouch"], ["wait", 32], ["advance"], ["wait", 112], ["wait", 56], ["rise"], ["advance"], ["say", 38741], ["wait", 32], ["stop"], ["await", 15], ["goal", 232], ["move"], ["reach", 16], ["stop"], ["crouch"], ["wait", 48], ["wait", 112], ["rise"], ["stop"], ["wait", 96], ["goto", "9CA6"]], "9CA6": [["crouch"], ["wait", 48], ["wait", 112], ["rise"], ["stop"], ["wait", 96], ["goto", "9CA6"]]}],
     "9D22": ["9D2E", [["phaseAt", 11], ["goto", "9DB4"]], {"9DB4": [["still"], ["advance"], ["wait", 16], ["say", 39991], ["put", 44, 16], ["put", 28, 76], ["stay"]], "9D2E": [["goal", 240], ["move"], ["reach"], ["stop"], ["say", 39469], ["wait", 32], ["crouch"], ["wait", 32], ["advance"], ["wait", 112], ["rise"], ["stop"], ["wait", 16], ["skip", "F101"], ["say", 39100], ["wait", 112], ["advance"], ["wait", 112], ["wait", 112], ["skip", "F510"], ["goal", 232], ["move"], ["reach", 16], ["stop"], ["wait", 16], ["crouch"], ["wait", 144], ["rise"], ["wait", 16], ["goal", 208], ["reach"], ["stop"], ["skip", "F51F"], ["stop"], ["wait", 64], ["auto"], ["wait", 127], ["wait", 64], ["cease"], ["wait", 64], ["goto", "9D6E"]], "9D6E": [["skip", "F510"], ["goal", 232], ["move"], ["reach", 16], ["stop"], ["wait", 16], ["crouch"], ["wait", 144], ["rise"], ["wait", 16], ["goal", 208], ["reach"], ["stop"], ["skip", "F51F"], ["stop"], ["wait", 64], ["auto"], ["wait", 127], ["wait", 64], ["cease"], ["wait", 64], ["goto", "9D6E"]]}],
     "97A8": ["97AC", [], {"97AC": [["goal", 176], ["move"], ["reach"], ["stop"], ["say", 34907], ["skip", "FCCC"], ["wait", 32], ["move"], ["shut", 550], ["unset", 8], ["script", "D9FE"]]}],
@@ -258,7 +261,8 @@ const GHBRAIN = {
     "7-9c": [2, [], 0],
     "7-12": [2, [[0, 16383, 0, 16383, 2, 120, [["BAE7", 1, "EB74", 128, 2], ["BAE7", 0, "EB74", 128, 2]]]], 3500],
     "8-1": [2, [[16, 1280, 0, 32767, 3, 60, [["B506", 0, "A45A", 48, 2]]]], 4000],
-    "8-2": [2, [[768, 3072, 0, 32767, 2, 150, [["B506", 1, "A45A", 96, 2], ["B506", 0, "A45A", 64, 2], ["B7D0", 1, "B55C", 48, 2]]]], 8000] },
+    "8-2": [2, [[768, 3072, 0, 32767, 2, 150, [["B506", 1, "A45A", 96, 2], ["B506", 0, "A45A", 64, 2], ["B7D0", 1, "B55C", 48, 2]]]], 8000],
+    "8-3": [2, [[256, 3072, 16, 20479, 2, 32, [["B506", 1, "A45A", 48, 2], ["B506", 0, "A45A", 48, 2], ["B7D0", 1, "A380", 48, 2], ["B81C", 1, "B382", 48, 2]]]], 18000] },
   posts: {
     "1-1": [],
     "1-2": [],
@@ -320,7 +324,8 @@ const GHBRAIN = {
     "7-9c": [[744, 72, "B056", "9C48", 2], [712, 168, "B056", "9C48", 2]],
     "7-12": [],
     "8-1": [],
-    "8-2": [] },
+    "8-2": [],
+    "8-3": [[4360, 280, "C17E", "9E9A", 2]] },
   boxes: {
     "1-1": [],
     "1-2": [],
@@ -382,5 +387,6 @@ const GHBRAIN = {
     "7-9c": [],
     "7-12": [],
     "8-1": [],
-    "8-2": [] } };
+    "8-2": [],
+    "8-3": [] } };
 if (typeof module !== 'undefined') module.exports = { GHBRAIN };

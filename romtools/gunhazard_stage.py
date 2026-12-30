@@ -1662,6 +1662,17 @@ def village():
     f = os.path.join(ROOT, 'bg', 'gh_8-2_far.png'); im = np.array(Image.open(f).convert('RGBA')); Image.fromarray(np.concatenate([np.repeat(im[:1], 8, 0), im[:-8]])).save(f)
 
 
+def ruins():
+    """面 8-3（遺跡）：爆撃の爆弾（ghdrop.png。真下を向いた姿を、右向きに回す）と、奥の景色のずれ（面 8-2 と同じ 8 行）。先に ghruins.py go で段 9 の状態を作る"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play
+    p = Play('/tmp/ghruins_9.st', 'ghruins_art'); p.save = lambda *a: None; F = {}
+    for f in range(87): p.guard(); t = p.talk(); p.step(t if t is not None else []); F[f] = np.array(p.e.img().convert('RGB').crop((0, 0, 256, 170)))
+    a = F[86]; on = (a != F[52]).any(2); on[:16] = False; on[:, :195] = on[:, 235:] = False; y, x = np.nonzero(on)
+    im = np.rot90(np.dstack([a, on * 255]).astype(np.uint8)[y.min():y.max() + 1, x.min():x.max() + 1]); h, w = im.shape[:2]; o = np.zeros((32, 32, 4), np.uint8); o[(32 - h) // 2:(32 - h) // 2 + h, (32 - w) // 2:(32 - w) // 2 + w] = im
+    Image.fromarray(o).save(os.path.join(ROOT, 'sprites', 'gunhazard', 'ghdrop.png'))
+    f = os.path.join(ROOT, 'bg', 'gh_8-3_far.png'); Image.fromarray(np.roll(np.array(Image.open(f).convert('RGB')), 8, 0)).save(f)
+
+
 KIDS = [0xE634, 0xE628, 0xE62E, 0xE634, 0xE63A]   # 子供：立つ・歩く 4 枚
 ANITA = [0xE849, 0xE843, 0xE849, 0xE84F, 0xE855, 0xE874]
 
