@@ -45,7 +45,7 @@ const BRAIN = (function () {
   const ACT = {
     skip() {}, move(b, o) { b.duck = 0; return settled(b, o, 1); }, stop: (b, o) => settled(b, o, 0), dash(b) { b.go = 1; } /* 体の係を、ダッシュの物に替える（読 $C1:F746）。止まっていても動きだす */, wait: (b, o, n) => (b.f < n ? STAY : 0),
     jump(b, o) { b.jump = land(o) && b.f < LEG ? 1 : 0; const n = list(b).slice(b.i + 1).find(q => q[0] !== 'dirX' && q[0] !== 'toward'); if (n && n[0] === 'lift') b.up = -s16(n[1]); if (n && n[0] === 'leap' && (b.f === 1 || !b.leap)) (n.length > 3 ? hop : side)(b, o, ...n.slice(1)); if (b.jump) return STAY; }, falling: (b, o) => (!land(o) && o.vy > 0 ? STAY : 0),
-    dirX(b) { b.go = 1; }, toward(b, o) { b.dir = Math.sign(o.tx - o.x) || b.dir; }, leap(b) { b.go = 1; }, lift() {},   // lift：定義の跳ぶ速さの代わりに、この速さで真上へ跳ぶ（読 $C1:ED35）。横は歩く速さのまま
+    dirX(b) { b.go = 1; }, toward(b, o) { b.dir = Math.sign(o.tx - o.x) || b.dir; }, leap(b) { b.go = 1; b.hop = b.dir; } /* hop：跳びかかった向き。宙で向き直っても、体はそのまま飛ぶ */, lift() {},   // lift：定義の跳ぶ速さの代わりに、この速さで真上へ跳ぶ（読 $C1:ED35）。横は歩く速さのまま
     goal(b, o, v) { b.goal = s16(v); }, goalAny(b, o) { b.goal = o.dice(256); },
     range(b, o, far, slack) { b.goal = Math.max(16, Math.min(240, o.tx + (o.tx > o.x ? -far : far))); return head(b, o, b.goal) < slack ? 0 : STAY; },
     // 目標へ動く。着けば次へ。test：これが成り立つまでは、着いてもそこで止まって待ち、次へ移らない（読 $C1:F372）
@@ -55,6 +55,7 @@ const BRAIN = (function () {
     near(b, o) { const x = Math.abs(o.tx - o.x); return x >= NEAR[0] && x < NEAR[1] && Math.abs(o.ty - o.y) < NEAR[2] ? 0 : STAY; },   // 相手がすぐそばへ来るまで待つ（読 $C1:F1DE）
     reachIn(b, o, n) { const now = b.f >= n; b.go = now || head(b, o, b.goal) > 8 ? 1 : 0; return now ? 0 : STAY; },   // 目標の辺りに n f 居る。早く着いても、そこで止まって待つ（読 $C1:F3D3。測：面 8-5 のボス）
     sway(b, o, n) { if (!(b.f - 1 & 8)) b.goal = o.tx - o.tface * n; return head(b, o, b.goal) < 16 ? 0 : STAY; },   // 相手の後ろへ回りこむ
+    swayFront: (b, o, n) => ACT.sway(b, o, -n), away(b, o) { b.dir = Math.sign(o.x - o.tx) || -b.dir; },   // 相手の前へ寄る・相手と反対の側を向く（読 $C1:F421・EDFA）
     auto(b) { b.auto[0] = 1; }, cease(b) { b.auto[0] = 0; }, auto2(b) { b.auto[1] = 1; }, cease2(b) { b.auto[1] = 0; },
     set(b, o, v) { mark(b, v, 1); if (v & 0x8000) o.shoot(0); if (v & 0x4000) o.shoot(1); }, unset(b, o, v) { mark(b, v, 0); }, level(b, o, v) { b.level = (v & 255) * 4 - 768; },   // 欄 $2E：0200・0100 は撃ち続ける（主・副）、8000・4000 は 1 発（主・副）。level：床から浮く高さ px（$C1:EC61）
     // 面で共有する印（番地ごと。読 $C1:F0EC・F510・F5C9・F5B4）：n 以上なら行く・1 足す・自分を入れる・空にする。levelDice：下 8 bit までのくじ＋上 8 bit の高さ。levelMate：印 1CEE に入っている仲間の 16 px 下に並ぶ。居なければくじ、段 15 からは相手の高さ（読 $C1:EEBF）
@@ -95,7 +96,7 @@ const BRAIN = (function () {
     let n = 0; if (b.id) for (let L = B.scripts[b.id][1], i = 0; i < L.length;) { if (++n >= b.till) break; const [op, ...a] = L[i++]; if (!COND[op](b, o, ...a)) { i++; continue; }
       const [then, ...q] = L[i] || ['end']; COND[then](b, o, ...q); if (then === 'goto') b.till = n; break; }   // 成り立った条件より下の条件は、行き先の態が終わるまで見ない
     while (b.i >= list(b).length) { if (b.back) { Object.assign(b, b.back); b.back = null; } else { go(b, B.scripts[b.id][0]); b.till = ALL; } }   // 態の終わり：割りこみなら元の命令へ、でなければ初めの態へ
-    b.f++; if (b.back && b.back.run) b.back.f++; b.jump = 0; if (land(o) && b.f === 1) b.leap = b.up = null; const [op, ...a] = list(b)[b.i], r = ACT[op](b, o, ...a); if (r !== STAY && r !== HERE) { b.i++; b.f = 0; }
+    b.f++; if (b.back && b.back.run) b.back.f++; b.jump = 0; if (land(o) && b.f === 1) b.leap = b.up = b.hop = null; const [op, ...a] = list(b)[b.i], r = ACT[op](b, o, ...a); if (r !== STAY && r !== HERE) { b.i++; b.f = 0; }
     for (const k of [0, 1]) if (b.auto[k] && b.gap[k] && --b.cd[k] < 0) { b.cd[k] = b.gap[k] + 5; o.shoot(k); }   // 5：間に足される端数（$C4:73E1）
     return b; }
   // 湧く敵：画面の左上がある範囲の表を引く。枠が空いている間だけ、4 f のうち 3 f で数え、間がたつと 1 体。種類は重みのくじで、外れたらすぐ引き直す。返す値 [定義, 出る側, 脚本, 強さの段]
