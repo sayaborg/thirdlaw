@@ -10,7 +10,7 @@ const BRAIN = (function () {
   const swap = (b, id) => { b.id = id; b.back = null; Object.assign(b, first(id)); return HERE; };
   const head = (b, o, x) => { b.dir = x < o.x ? -1 : 1; return Math.abs(x - o.x); };
   const land = o => !o.air, mark = (b, v, on) => { if (v & 0x200) b.auto[0] = on; if (v & 0x100) b.auto[1] = on; };
-  // 体の様子 o（gunhazard.js の body）：x・y 画面の px（x は今の速さから止まる所、at は今いる所。行き先と比べるのは x、離れすぎ・画面の外を見るのは at。y は足もと。sy は物の位置）、tx・ty・tface 相手の所と向き、air 宙、vy 上へ正、wall 行く向きの壁、thin 降りられる床の上、low 残りの耐久の割合、hurt この f に傷を受けた、order 面の段取りが引かせる、t 出てからの f、phase 面の段取りの段、dice(n) 0〜n−1
+  // 体の様子 o（gunhazard.js の body）：x・y 画面の px（x は今の速さから止まる所、at は今いる所。行き先と比べるのは x、離れすぎ・画面の外を見るのは at。y は足もと。sy は物の位置）、tx・ty・tface 相手の所と向き、air 宙、vy 上へ正、wall 行く向きの壁、ramp その壁が急な坂（原作は歩いて登るので、跳び越える間も元の命令の時を進める。止めると、坂のたびに行き過ぎる）、thin 降りられる床の上、low 残りの耐久の割合、hurt この f に傷を受けた、order 面の段取りが引かせる、t 出てからの f、phase 面の段取りの段、dice(n) 0〜n−1
   // 探照灯で探すヘリ（読 $C4:7E54）：横 side px に地形があれば離れて昇る。灯の真下 at の列を step px ずつ steps 回下へ見て、地形があれば、その over px 上まで高さを合わせ、自機がいれば（rest f に 1 度）ロケットを呼ぶ。どちらも無ければ降りる
   const LAMP = { side: 80, at: -32, step: 16, steps: 9, over: 128, climb: 4, low: 252, push: 0x1800, rest: 120 };
   function scout(b, o) { b.go = 1; const L = LAMP, side = o.solid(-L.side, 0) ? 1 : o.solid(L.side, 0) ? -1 : 0; b.push = side * L.push; if (side) { b.level -= L.climb; return 0; }
@@ -31,7 +31,7 @@ const BRAIN = (function () {
     behind: (b, o) => !(o.t & 63) && Math.abs(o.tx - o.at) >= 24 && (o.tx < o.at ? -1 : 1) !== o.face,   // 64 f ごとに見て、相手が背の側へ 24 px より離れている（読 $C4:7984）
     behindFoot: (b, o) => land(o) && COND.behind(b, o),   // 同じ事を、立っているか歩いている間だけ見る（$C4:7990）
     script: (b, o, id) => swap(b, id), goto: (b, o, at) => go(b, at),
-    call(b, o, at) { b.back = { id: b.id, at: b.at, i: b.i, f: b.f, till: b.till }; b.id = null; return go(b, at); } };
+    call(b, o, at) { b.back = { id: b.id, at: b.at, i: b.i, f: b.f, till: b.till, run: o.ramp }; b.id = null; return go(b, at); } };
   const fall = (b, o) => { if (b.down) { if (land(o) && b.f < 30) return STAY; b.down = 0; return HERE; } if (o.thin && o.y - o.ty < -10) { b.down = 1; return STAY; } };   // 足場から下の相手の方へ降りる。HERE：降りた
   const settled = (b, o, go) => { b.go = go; b.burn = 0; return land(o) ? 0 : STAY; };   // 進む・止まるは、跳んだり落ちたりしている間は、着地まで次の命令へ移らない（読 $C1:F712・F75B、体の状態 $34 の 0080）。噴いて浮いている体は、噴くのをやめて降りる（旗 $2E の 0080 を消す）
   const side = (b, o, x, y) => { b.leap = [s16(x), -s16(y)]; head(b, o, o.tx); if (b.leap[0] < 0) b.dir = -b.dir; };   // 跳びかかる（読 $C1:ED09）：定義の跳ぶ速さの代わりに、leap の [横, 縦] 1/256 px／f で跳ぶ。横は相手の側へ、負なら反対の側へ。向きは、踏みこみ始めに決める
@@ -77,7 +77,7 @@ const BRAIN = (function () {
     let n = 0; if (b.id) for (let L = B.scripts[b.id][1], i = 0; i < L.length;) { if (++n >= b.till) break; const [op, ...a] = L[i++]; if (!COND[op](b, o, ...a)) { i++; continue; }
       const [then, ...q] = L[i] || ['end']; COND[then](b, o, ...q); if (then === 'goto') b.till = n; break; }   // 成り立った条件より下の条件は、行き先の態が終わるまで見ない
     while (b.i >= list(b).length) { if (b.back) { Object.assign(b, b.back); b.back = null; } else { go(b, B.scripts[b.id][0]); b.till = ALL; } }   // 態の終わり：割りこみなら元の命令へ、でなければ初めの態へ
-    b.f++; b.jump = 0; if (land(o) && b.f === 1) b.leap = null; const [op, ...a] = list(b)[b.i], r = ACT[op](b, o, ...a); if (r !== STAY && r !== HERE) { b.i++; b.f = 0; }
+    b.f++; if (b.back && b.back.run) b.back.f++; b.jump = 0; if (land(o) && b.f === 1) b.leap = null; const [op, ...a] = list(b)[b.i], r = ACT[op](b, o, ...a); if (r !== STAY && r !== HERE) { b.i++; b.f = 0; }
     for (const k of [0, 1]) if (b.auto[k] && b.gap[k] && --b.cd[k] < 0) { b.cd[k] = b.gap[k] + 5; o.shoot(k); }   // 5：間に足される端数（$C4:73E1）
     return b; }
   // 湧く敵：画面の左上がある範囲の表を引く。枠が空いている間だけ、4 f のうち 3 f で数え、間がたつと 1 体。種類は重みのくじで、外れたらすぐ引き直す。返す値 [定義, 出る側, 脚本, 強さの段]
