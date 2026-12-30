@@ -1438,4 +1438,17 @@ def rail():
     Image.fromarray(np.load('/tmp/ghrail_talk.npy')[2][7:47, 16:48]).save(os.path.join(ROOT, 'sprites', 'faces', 'g_shark2.png'))
 
 
-if __name__ == '__main__': {'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+def fleet():
+    """面 7-3：空（gh_7-3sky_far.png。画面に止まっている雲。VRAM の $5000 語の地図）・海面の裏（gh_7-3_far.png。地図と同じ縦の 512 px）・壊れたノズル 2 種（ghruin12・13.png）。先に ghfleet.py・ghfleet.py run と、gunhazard_field.py 7-3・gunhazard_field.py /tmp/ghfleet_n17.st（どちらも /tmp へ）"""
+    from snesgfx import blocks, rgb555
+    BG = os.path.join(ROOT, 'bg'); b = blocks(open('/tmp/ghfleet_n5.st', 'rb').read()); V = np.frombuffer(b['VRA'], np.uint8); cg = np.frombuffer(b['PPU'][63:575], '>u2'); im = np.zeros((256, 256, 4), np.uint8)
+    for i, e in enumerate(V.view('<u2')[0x5000:0x5400].tolist()):
+        q = np.unpackbits(V[0x6000 + (e & 0x3FF) * 16:][:16].reshape(8, 2, 1), axis=2); t = q[:, 0] + 2 * q[:, 1]; y, x = divmod(i, 32); t = t[:, ::-1] if e & 0x4000 else t; t = t[::-1] if e & 0x8000 else t
+        for c in range(4): im[y * 8:y * 8 + 8, x * 8:x * 8 + 8][t == c] = (*rgb555(int(cg[(e >> 10 & 7) * 4 + c])), 255)
+    Image.fromarray(np.roll(im, -1, 0)).save(os.path.join(BG, 'gh_7-3sky_far.png'))   # 画面の 1 行めは、絵の 2 行め（測）
+    a = np.array(Image.open('/tmp/gh_7-3_far.png').convert('RGBA')); o = np.zeros((512, 256, 4), np.uint8); o[224:304] = a[176:256]; o[304:] = a[255, 0]; Image.fromarray(o).save(os.path.join(BG, 'gh_7-3_far.png'))   # 絵の縦は地図より 48 px 上（測）
+    broke = Image.open('/tmp/gh_ghfleet_n17.png').convert('RGBA'); Image.open('/tmp/gh_7-3.png').save(os.path.join(BG, 'gh_7-3.png'))
+    for i, (x, y) in ((12, (744, 184)), (13, (1112, 392))): paper([broke.crop((x - 24, y - 40, x + 24, y + 24))], f'ghruin{i}')
+
+
+if __name__ == '__main__': {'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
