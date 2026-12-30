@@ -612,9 +612,9 @@ def repaint(src, old, new, name):
     Image.fromarray(out).save(os.path.join(OUT, name + '.png'))
 
 
-def sprite(p, a, n, own=False):   # 枠 a の物を、位置をまん中にした一辺 2n px に切る。own：同じ色の組（枠の ＋0A の bit 9〜11）の絵だけ
+def sprite(p, a, n, own=False):   # 枠 a の物を、位置をまん中にした一辺 2n px に切る。own：同じ色の組（枠の ＋0A の bit 9〜11。体が 2 組を使う物は、組の番号の並び）の絵だけ
     from ghplay import two
-    w = p.w(); x, y = two(w, a + 0x16) + 100, two(w, a + 0x1A) + 100; pal = (int(w[a + 0xB]) >> 1) & 7; im = Image.new('RGBA', (500, 500)); im.paste(Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000, sel=(lambda o: o['pal'] == pal) if own else None)), (100, 100)); return im.crop((x - n, y - n, x + n, y + n))
+    w = p.w(); x, y = two(w, a + 0x16) + 100, two(w, a + 0x1A) + 100; pal = own if isinstance(own, tuple) else ((int(w[a + 0xB]) >> 1) & 7,); im = Image.new('RGBA', (500, 500)); im.paste(Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000, sel=(lambda o: o['pal'] in pal) if own else None)), (100, 100)); return im.crop((x - n, y - n, x + n, y + n))
 
 
 def clark():
@@ -842,7 +842,9 @@ def atlas():
 
 
 # 大型兵器ツェルネンコのコマ：物の絵の番地（枠の ＋8）。立つ・歩く 8 枚・殴る（下から 95BE と、正面へ 9548 の、それぞれ振りかぶる・伸ばす・戻す）・しゃがむ・昇る・落ちる・蹴り下ろす・着地
-ZERN = (0xD5C8, 0xD5EF, 0xD616, 0xD642, 0xD66E, 0xD69A, 0xD6C6, 0xD6F2, 0xD911, 0xD932, 0xD953, 0xD9F8, 0xDA2B, 0xDA85, 0xDAD2, 0xDAF3, 0xDB4E, 0xDBBE, 0xDD10, 0xDD5E, 0xDD85, 0xDDAC, 0xDDFA, 0xDDD3)
+ZERN = (0xD5C8, 0xD5EF, 0xD616, 0xD642, 0xD66E, 0xD69A, 0xD6C6, 0xD6F2, 0xD911, 0xD932, 0xD953, 0xD9F8, 0xDA2B, 0xDA85, 0xDAD2, 0xDAF3, 0xDB4E, 0xDBBE, 0xDD10, 0xDD5E, 0xDD85, 0xDDAC, 0xDDFA, 0xDDD3, 0xDE1D, 0xDE44, 0xDE6B, 0xDE92, 0xDEB9, 0xDEE0)   # 終わりの 6 枚は着地：沈んで立つ間に腕を振る
+ZLEG = (0xD84E, 0xD81E, 0xD7EE, 0xD7BE, 0xD78E, 0xD75E)   # 残る脚：分かれてから構えるまで
+LEAN = (0x43, 0x33, 0x23, 0x13, 0x53)   # 砲の向き：水平・上へ 27°・45°・65°・下へ 25°（この値の前後で絵と弾の向きが替わる）
 ZTOP = (0xD719, 0xE09F, 0xE0DC, 0xE14D)   # 飛ぶ上半身：浮く・ためる・伸ばす・伸びきる
 OFFICER = {'eremiya': 4, 'escort': 2, 'escort2': 8}   # 会話の頁 → 顔（士官・叫ぶ兵・兵）
 
@@ -851,30 +853,38 @@ def zern():
     """面 3-7 の大型兵器ツェルネンコ（一体の時・飛ぶ上半身・残る脚）・脚の砲の弾・士官と兵の顔。先に ghzern.py。炎や爆発の重ならない姿を選ぶため、同じ番地の絵のうち、いちばん画素の少ないコマを取る"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import SUIT, Play, two, u
     p = Play('/tmp/ghzern_ph14.st', 'ghzern_art'); p.save = lambda *a: None; LOW, TOP, best, most, seen = 0xF40, 0xF80, {}, {}, {}
+    hue = lambda: tuple(int(c) for c in parse2(p.e.save())['cg'][224:256]); plain = []   # 体の色の組 6・7。撃たれて白く光るコマは使わない
     size = lambda im: int((np.array(im)[..., 3] > 0).sum())
     def tick(gap):   # 自機を、ボスから gap px（負なら左の端）の所に置く
         w = p.w(); d = two(w, LOW + 0x16) - two(w, SUIT + 0x16); far = two(w, SUIT + 0x16) > 14
         if u(w, LOW) in (0xC812, 0xC818): p.put(SUIT + 0x16, 8 if two(w, LOW + 0x16) > 128 else 248)   # 殴る間は、自機を絵の外へどける
         p.put(SUIT + 0x24, 7000); k = p.talk(); p.step(k if k is not None else (['LEFT'] if far else []) if gap < 0 else ['RIGHT'] if d > gap else ['LEFT'] if d < -gap else [])
-    def look(a, tag):
-        w = p.w(); x, k = two(w, a + 0x16), (tag, u(w, a + 8))
+    def look(a, tag, turn=0):   # turn：脚の砲の向き（枠の ＋36 の上の字）
+        w = p.w(); x, k = two(w, a + 0x16), (tag, u(w, a + 8), *([turn] if turn else []))
         if not u(w, a) or not 72 < x < 184 or seen.get(k, 0) > 14: return
-        seen[k] = seen.get(k, 0) + 1; im = alone(sprite(p, a, 72)); im = im.transpose(Image.FLIP_LEFT_RIGHT) if not u(w, a + 0xA) & 0x4000 else im; n = size(im)
+        if not plain: plain.append(hue())
+        if tag != 'top' and hue() != plain[0]: return
+        seen[k] = seen.get(k, 0) + 1; im = sprite(p, a, 72, tag != 'top' and (6, 7))
+        if not size(im): return   # 点滅で消えているコマ
+        im = alone(im); im = im.transpose(Image.FLIP_LEFT_RIGHT) if not u(w, a + 0xA) & 0x4000 else im; n = size(im)
         if k not in best or n < size(best[k]): best[k] = im
         if k not in most or n > size(most[k]): most[k] = im
     for _ in range(140): tick(-1)
     at = p.e.save()
     for _ in range(1700): look(LOW, 'one'); tick(40)
-    p.e.load(at); p.e.step([]); p.put(LOW + 0x24, 1300); shot = None
+    p.e.load(at); p.e.step([]); p.put(LOW + 0x24, 1300); shot, apart = None, 0
     for f in range(1500):
-        if u(p.w(), TOP): look(TOP, 'top')
-        if f == 700: p.put(LOW + 0x16, 180)   # 脚は画面の端で半分隠れているので、中へ動かす
-        if u(p.w(), TOP) and f > 700: look(LOW, 'legs')
+        two_ = bool(u(p.w(), TOP)); apart = apart + 1 if two_ else 0
+        if 60 < apart <= 700: look(TOP, 'top')
+        if 0 < apart <= 60: p.put(TOP + 0x16, 20)   # 分かれてから脚が構えるまでは、上半身を画面の左へどける
+        if apart in (1, 700): p.put(LOW + 0x16, 170)   # 脚は画面の端で半分隠れているので、中へ動かす
+        if 1 < apart <= 60: look(LOW, 'legs')
+        if apart > 700: n, t = divmod(apart - 701, 12); aim = LEAN[n % len(LEAN)]; [p.put(*q) for q in ((LOW + 0x36, aim << 8), (LOW + 0x16, 170), (TOP + 0x16, 20), (TOP + 0x1A, 40))]; t == 11 and look(LOW, 'legs', aim)
         w = p.w(); b = [a for a in range(0xB80, 0xE00, 0x40) if u(w, a) in (0xDAD0, 0xDAD3) and 40 < two(w, a + 0x16) < 200 and abs(two(w, a + 0x16) - two(w, TOP + 0x16)) > 60]
         if b and shot is None: shot = alone(sprite(p, b[0], 12))
         tick(-1)
-    print('無い', [hex(k) for k in ZERN if ('one', k) not in best], [hex(k) for k in ZTOP if ('top', k) not in best])
-    paper([best['one', k] for k in ZERN], 'ghzer'); paper([best['top', k] for k in ZTOP] + [most['top', ZTOP[0]]], 'ghzert'); paper([next(v for k, v in best.items() if k[0] == 'legs')], 'ghzerl'); paper([shot], 'ghtail')
+    print('無い', [hex(k) for k in ZERN if ('one', k) not in best], [hex(k) for k in ZTOP if ('top', k) not in best], [hex(k) for k in ZLEG if ('legs', k) not in best])
+    paper([best['one', k] for k in ZERN], 'ghzer'); paper([best['top', k] for k in ZTOP] + [most['top', ZTOP[0]]], 'ghzert'); paper([best['legs', 0xD739, t] for t in LEAN] + [best['legs', k] for k in ZLEG], 'ghzerl'); paper([shot], 'ghtail')
     P = np.load('/tmp/ghzern_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in OFFICER.items()]
 
 
