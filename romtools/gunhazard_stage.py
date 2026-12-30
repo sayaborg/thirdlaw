@@ -1591,4 +1591,36 @@ def midg():
     print([hex(k) for k in sorted(heads)], [k[0] for k in hulls]); paper([heads[k] for k in sorted(heads)], 'ghmidh'); paper([h for k, h in sorted(hulls.items(), key=lambda q: q[0][0])], 'ghmid')
 
 
-if __name__ == '__main__': {'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+MAYOR, SUITS = [0xE8C3, 0xE8BD, 0xE8C3, 0xE8C9, 0xE8CF, 0xE8EE], [0xD1BD, 0xD1B7, 0xD1BD, 0xD1C3, 0xD1C9, 0xD1CF]   # 市長ホセ・黒服の警護兵：立つ・歩く 4 枚・身ぶり
+
+
+def visage(no, name):
+    """会話の顔 no を、面を通さずに取り出す：市長の会話（$C6:A06C）の顔の番号だけを替えた ROM で、その 1 頁目を開く"""
+    import gunhazard; from ghplay import Play
+    at = gunhazard.data.index(0x53, 0x6A06C); was = gunhazard.data[at]; gunhazard.data[at] = no
+    p = Play('/tmp/ghmanor_3.st', 'ghface'); p.save = lambda *a: None; gunhazard.data[at] = was
+    while not p.pages: p.guard(); p.step(p.talk() or [])
+    Image.fromarray(p.pages[0][0][7:47, 16:48]).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{name}.png'))
+
+
+def manor():
+    """面 8-1（市長の館）：市長（ghjose.png）と警護兵（ghsuit.png）、襲ってくる跳ぶ機体の色違い（ghspr2.png）、会話の顔、遺跡の見える奥の景色（gh_8-1_far.png）。先に ghmanor.py
+    奥の景色は画面に止まっている。空と霧の色は、行ごとに変わる固定色の引き算（地の色の点だけ）で付くので、実際の画面から行ごとの差を取って足す"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplant import glide; from ghplay import Play, cam
+    p = Play('/tmp/ghmanor_2.st', 'ghmanor_art'); p.save = lambda *a: None
+    for name, slot, foe, L in (('ghjose', 0x1280, 0xD85E, MAYOR), ('ghsuit', 0x1200, 0xC3CA, SUITS)): paper(people(p, '/tmp/ghmanor_2.st', slot, foe, L), name)
+    P = np.load('/tmp/ghmanor_talk.npy'); [Image.fromarray(P[i][7:47, 16:48].astype(np.uint8)).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{k}.png')) for k, i in {'jose': 1, 'suit': 0, 'suit2': 8}.items()]
+    bg = os.path.join(ROOT, 'bg', 'gh_8-1'); far = np.array(Image.open(bg + '_far.png').convert('RGBA')); wall = np.array(Image.open(bg + '.png').convert('RGBA'))[..., 3] > 0; base = far[88, 60, :3].copy(); dark = {}
+    p.e.load(open('/tmp/ghmanor_0.st', 'rb').read())
+    for x0, y0 in ((620, 869), (700, 790)):
+        for _ in range(45): glide(p, x0, y0, 14); p.step([])
+        c = cam(p.w()); shot = np.array(p.e.em.get_screen()).astype(int)
+        for y in range(27, 217):
+            x = np.arange(8, 248); x = x[~wall[min(c[1] + y, 1023), c[0] + x] & (np.abs(x - (x0 - c[0])) > 36) & (far[y, x, :3] == base).all(1)]
+            if len(x): dark[y] = np.median(shot[y - 1, x] - base, 0)
+    for y, d in dark.items(): on = (far[y, :, :3] == base).all(1); far[y, on, :3] = np.clip(base + d, 0, 255)
+    Image.fromarray(far).save(bg + '_far.png')
+    visage(0x1F, 'anita')
+    p.e.load(open('/tmp/ghmanor_7.st', 'rb').read()); recolor(p, 'ghspr', 'ghspr2', 336, lambda: (p.guard(), p.step(p.talk() or (['LEFT'] if p.f % 700 < 330 else []))), 1500)
+
+if __name__ == '__main__': {'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()

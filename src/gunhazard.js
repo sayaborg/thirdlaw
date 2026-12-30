@@ -30,6 +30,7 @@ const GH = (function () {
     brd: { type: 'ghbrd', def: 'AFCE', mind: 'B120', pset: 'ghbrd', pic: 'ghbrd', cy: 27 * PX, col: '#8a7a68', gun: { at: [22, 14], low: [30, -8], slant: Math.PI / 4 } },
     how: { type: 'ghhow', def: 'B17E', mind: 'B462', pset: 'ghhow', pic: 'ghhow', cy: 21 * PX, col: '#9a8878', gun: { at: [9, 18] } },
     vlt: { type: 'ghvlt', def: 'BDBF', mind: 'AC6C', pset: 'ghvlt', pic: 'ghvlt', cy: 50 * PX, keep: 1, rank: 1, sag: 0, col: '#70789a', gun: { rank: 0, at: [47, -1], low: [47, -12], high: [46, 18], slant: Math.atan(0.5) } },
+    spr2: { type: 'ghspr', def: 'B506', mind: 'A45A', pset: 'ghspr', pic: 'ghspr2', cy: 17 * PX, col: '#a8b8c8', gun: { at: [16, 4] } },
     spr: { type: 'ghspr', def: 'B506', mind: 'A45A', pset: 'ghspr', pic: 'ghspr', cy: 17 * PX, col: '#8a8070', gun: { at: [16, 4] } },
     tub: { type: 'ghtub', def: 'B1B8', mind: 'B2EE', pset: 'ghtub', pic: 'ghtub', cy: 26 * PX, col: '#8a7a68' },
     sak: { type: 'ghsak', pset: 'ghsak', pic: 'ghsak', cy: 28 * PX, hp: 600, ally: 1, thru: 1, hard: 1, col: '#4a9a78' },
@@ -180,7 +181,7 @@ const GH = (function () {
   const raided = (w, s) => { waves(w, s); return !s.quota && !waving(w); };   // 奇襲を退けたか：点の合計を倒し終え、残りもいない
   // 原作の定義の番地から、その敵を出す。KIND：定義ごとの種類（UNIT か MEN の名前）
   const KIND = { DF7A: 'foe', B056: 'jun', AF46: 'shd', AF8A: 'raid', B0D0: 'gru', B230: 'big', B1F6: 'can', B012: 'hop', C34E: 'por', DF36: 'grd', B4CE: 'bru', B482: 'hov', B10A: 'low', AFCE: 'brd', B1B8: 'tub', B506: 'spr', B17E: 'how', BB7F: 'bmr', B144: 'quad', BBBD: 'bom', AECA: 'man', AF08: 'gue', BA7D: 'mine', B090: 'rok', BA9B: 'div', BAE7: 'mar', B6D8: 'jet' };
-  const foeOf = (s, def, mind, x, y, o) => { const k = KIND[def]; return k === 'mine' ? mine(s, x, y, { def, ...o, y: (o.y ?? ground(s, x, y)) + MINE.up * PX }) : MEN[k] ? man(s, x, y, k, { mind, ...o }) : k === 'bmr' ? bomber(s, x, mind, o) : k === 'jet' ? jet(s, x, { mind, ...o }) : k === 'quad' ? quad(s, x, y, { mind, ...o, y: (o.y ?? ground(s, x, y)) + A.VCAR.ghquad.h * PX }) : unit(s, k, x, { mind, ...KINDS[k], y: ground(s, x, y), ...o }); };
+  const foeOf = (s, def, mind, x, y, o) => { const kind = KIND[def], k = STAGE[s.name].wear?.[kind] || kind; return k === 'mine' ? mine(s, x, y, { def, ...o, y: (o.y ?? ground(s, x, y)) + MINE.up * PX }) : MEN[k] ? man(s, x, y, k, { mind, ...o }) : k === 'bmr' ? bomber(s, x, mind, o) : k === 'jet' ? jet(s, x, { mind, ...o }) : k === 'quad' ? quad(s, x, y, { mind, ...o, y: (o.y ?? ground(s, x, y)) + A.VCAR.ghquad.h * PX }) : unit(s, k, x, { mind, ...KINDS[k], y: ground(s, x, y), ...o }); };
 
   // 面 1-1（港）
   const AT = { talk: 980, quay: 2496, hold: 2398, leros: 2583, limo: 2484, men: [2504, 2496], pres: 2524, spawn: 2640, boxes: [1340, 1500, 1676, 1900], van: 892, near: 48, stop: 45, hall: 300, guard: 2556 };   // guard：会話の場面で自機が立つ所。大統領とアークの間【案】
@@ -1545,7 +1546,21 @@ const GH = (function () {
       back(w, s) { if (raided(w, s)) { s.wait = CV712.rest; s.ph = 'rest'; } },
       rest(w, s) { if (--s.wait > 0 || !quiet(s)) return; s.song = { no: '22' }; say(s, 'end', 'ブレンダ：よし、いいわ！　この艦、私たちがもらってしまいましょう', 14); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
-  const STAGE = { '7-12': CARRIER, '7-9a': SNOWS, '7-9b': REDFORT, '7-9c': TRAPPED, '7-9d': AEGIS, '7-8': SEABED, '7-7': SUBWAY, '7-6': FERRY, '7-5': BEACH, '7-4': VAULT, '7-3': FLOTILLA, '7-2': CONVOY, '7-1': PLATFORM, '6-7': CONFERENCE, '6-6': CAVE, '6-5': RAVINE, '6-4': VILLAGE, '6-3a': CAMP63, '6-3b': DEN, '6-3c': DEPTH, '6-2': CHASE, '6-1': CRASHED, '5-5a': ROOFS, '5-5b': HALLWAY, '5-4': BASE5S, '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
+  // 面 8-1（市長の館。最初の訪問）：館の広間で市長に迎えられた所へゲリラの機体が来る。市長と警護兵は奥へ逃げ、自機は外の庭へ戻って退ける。段取りは表 $C7:6DE0（読・測。romtools/scratch/verify/ghmanor.py）
+  //  湧くのは画面の左端が 16〜1280 の間だけ（BR.wave の範囲）なので、奥で待っていても終わらない。view：画面の左端が行ける範囲、yard：敵の湧く範囲の右の端、hall：市長と話す時の画面の左端、by：警護兵が話しかける・市長が立ち止まる間合い、hose・men・gate：市長・奥の警護兵・入口の警護兵の立つ所、flee：逃げる先、rest：最後の敵を倒してからの f
+  const MANOR = { view: [515, 1520], yard: 1280, hall: 1520, by: 64, hose: [1768, 872], men: [1704, 1720], gate: [1128, 840], flee: 1900, pace: 2, rest: 512 };
+  const MANORS = { ph: 'gate', van: null, wear: { spr: 'spr2' },   // wear：この面で色の違う敵（種類 → UNIT の名前）
+    first(w, s) { const Q = MANOR, at = ([x, y]) => [x, s.my(ground(s, x, y)) - MAN.h]; sight(s, Q.view); s.hose = stroll(s, 'ghjose', ...at(Q.hose)); s.men = Q.men.map(x => stroll(s, 'ghsuit', ...at([x, Q.hose[1]]))); s.gate = stroll(s, 'ghsuit', ...at(Q.gate)); w.enemies.push(s.gate, ...s.men, s.hose); say(s, 'start', 'ブレンダ：ここがホセ邸ね', 8); },
+    goal: { gate: ['市長の館へ入る', (w, s) => s.gate], in: ['館の奥で市長に会う', (w, s) => s.hose], meet: '市長と話す', mayor: '市長と話す', raid: ['外の庭へ戻り、襲ってきた機体を退ける', (w, s) => s.camL > MANOR.yard ? s.gate : s.band?.[0]], rest: '市長の無事を確かめる', end: '市長の無事を確かめる' },
+    steps: {
+      gate(w, s) { if (!quiet(s) || s.mx(w.m.x) < MANOR.gate[0] - MANOR.by) return; say(s, 'gate', '警護兵：アルベルトさんですね。ホセ市長がお待ちです', 5); s.ph = 'in'; },
+      in(w, s) { if (pan(s, MANOR.hall) && quiet(s)) { s.song = { no: '18' }; s.ph = 'meet'; } },
+      meet(w, s) { if (!upTo(w, s, s.hose, MANOR.by)) return; say(s, 'mayor', 'ホセ：いやあ、よく来てくださいました。私が、市長のホセ・アバブです', 16); T.act(s, { look: s.hose }); s.ph = 'mayor'; },
+      mayor(w, s) { if (!quiet(s)) return; s.song = { no: '09' }; say(s, 'raid', '警護兵：ゲリラたちの襲撃だっ！！', 8); sight(s, MANOR.view); for (const e of [s.hose, ...s.men]) Object.assign(e, { to: MANOR.flee, pace: MANOR.pace }); s.ph = 'raid'; },
+      raid(w, s) { for (const e of [s.hose, ...s.men]) if (arrived(s, e)) e.hp = 0; if (!raided(w, s)) return; s.wait = MANOR.rest; s.ph = 'rest'; },
+      rest(w, s) { if (--s.wait > 0 || !quiet(s)) return; s.song = { no: '24' }; say(s, ['end', 'after'], 'アニタ：ホセの手先め！！　みんな、撤退よ！', 20); s.ph = 'end'; },
+      end(w, s) { if (quiet(s)) s.clear = true; } } };
+  const STAGE = { '8-1': MANORS, '7-12': CARRIER, '7-9a': SNOWS, '7-9b': REDFORT, '7-9c': TRAPPED, '7-9d': AEGIS, '7-8': SEABED, '7-7': SUBWAY, '7-6': FERRY, '7-5': BEACH, '7-4': VAULT, '7-3': FLOTILLA, '7-2': CONVOY, '7-1': PLATFORM, '6-7': CONFERENCE, '6-6': CAVE, '6-5': RAVINE, '6-4': VILLAGE, '6-3a': CAMP63, '6-3b': DEN, '6-3c': DEPTH, '6-2': CHASE, '6-1': CRASHED, '5-5a': ROOFS, '5-5b': HALLWAY, '5-4': BASE5S, '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
 
   // 画面の縦の限り（主記憶 $012C・$012E。実。romtools/scratch/verify/ghview.py：20 の面の全部）：左上は、上は 3、下は地図の高さ（256 の倍数）− 259 まで。上の限りの違う面は、面の係の欄 roof
   const RIM = 3;
