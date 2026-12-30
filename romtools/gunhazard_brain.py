@@ -84,6 +84,7 @@ WORDS = {0xEE43: 'goalHere', 0x78E5: 'faceMate', 0xF0EC: 'ifMark', 0xF510: 'bump
          0xEBF7: 'stay', 0xEFC2: 'ifState', 0xF009: 'ifFire', 0xF01B: 'ifFaced', 0xF570: 'burn', 0xF568: 'coast', 0xF5D3: 'put', 0xF8F0: 'fly', 0xEF2C: 'shut', 0xEF39: 'bare', 0xEF96: 'ifClear', 0xEE97: 'levelAny', 0xFD13: 'snipe', 0xF975: 'say', 0xF8DC: 'coast', 0xED8C: 'dirX', 0xEC97: 'lot', 0xED09: 'leap', 0xECC8: 'leap', 0xF998: 'drop', 0xF9C4: 'volley', 0xF052: 'crowd', 0xF915: 'task', 0xF889: 'brace', 0xF171: 'range', 0xEEFB: 'levelHere', 0xEED4: 'levelBy', 0x7E54: 'scout', 0xF315: 'reachAt', 0xED35: 'lift', 0xEE28: 'dirX', 0xEE30: 'dirX', 0xF1DE: 'near', 0xF7F8: 'crouch', 0xF81B: 'rise', 0xEDB7: 'wait', 0xF7ED: 'about', 0xFA0E: 'awayNear', 0xFA06: 'awayRight', 0xED6E: 'dirX', 0xED43: 'dirX',
          0x7757: 'phase', 0x7B32: 'wet', 0x7B48: 'dry', 0xF099: 'ifWet', 0x77FF: 'drift', 0x7984: 'behind', 0x7990: 'behindFoot', 0x7BE3: 'bared', 0x777A: 'stateIs', 0x76A5: 'foot', 0x77C8: 'block', 0x77CC: 'high', 0x7AAB: 'low', 0x7A10: 'hover', 0x78A7: 'face', 0x78A0: 'face', 0x75FC: 'end', 0x76E0: 'ordered', 0x77B2: 'wall', 0x7BAE: 'strayed', 0x76F0: 'offscreen', 0x79E7: 'faceGo', 0x79FE: 'faceGo', 0x77E1: 'closer', 0x7660: 'weak', 0x7683: 'half', 0x7F1B: 'rage', 0x788F: 'face', 0x778A: 'hurtBeat', 0x77A3: 'hurt', 0x7654: 'script', 0x760F: 'call', 0x7624: 'call', 0x75FF: 'goto', 0x7B24: 'spent'}
 MADE = {'4-6': (48, 0), '9-9': (116, 0), '11-1': (122, 0), '11-2': (123, 0), '11-3': (124, 0), '11-4': (125, 0), '11-4b': (126, 0), '11-4c': (127, 0), '11-4d': (126, 1), '11-4e': (128, 1), '1-1': (0, 0), '1-2': (1, 0), '1-3': (2, 0), '1-5b': (5, 0), '1-5c': (6, 0), '2-1': (12, 0), '2-2': (13, 0), '2-3a': (14, 0), '2-3b': (15, 0), '2-4': (16, 0), '2-5a': (17, 0), '2-5b': (18, 0), '2-5c': (19, 0), '2-6a': (20, 0), '2-6b': (21, 0), '2-7': (22, 0), '2-8': (23, 0), '3-1': (26, 0), '3-2': (27, 0), '3-3': (28, 0), '3-5': (30, 0), '3-6': (31, 0), '3-7': (32, 0), '4-2': (38, 0), '4-3b': (40, 0), '4-3c': (42, 0), '4-3e': (39, 3), '4-4': (44, 0), '4-5a': (45, 0), '4-5b': (46, 0), '4-8': (50, 0), '5-6': (60, 0), '5-7': (61, 0), '5-8': (62, 0), '5-9': (63, 0), '5-4': (56, 0), '5-5a': (59, 0), '5-5b': (58, 0), '6-1': (65, 0), '6-2': (66, 0), '6-3a': (67, 0), '6-3b': (68, 0), '6-3c': (69, 0), '6-4': (70, 0), '6-5': (71, 0), '6-6': (73, 1), '6-7': (74, 0), '7-1': (80, 0, 1), '7-2': (81, 0), '7-3': (82, 0), '7-4': (83, 0), '7-5': (84, 0), '7-6': (85, 0), '7-7': (86, 1), '7-8': (87, 0), '7-9a': (88, 0), '7-9b': (89, 0), '7-9c': (90, 0), '7-12': (93, 0), '8-1': (94, 0), '8-2': (97, 0), '8-3': (98, 0), '8-4': (99, 0), '8-1b': (94, 2), '8-1c': (95, 0), '8-1e': (95, 1), '9-1': (102, 0), '9-2': (103, 0), '9-3': (104, 0), '9-4': (105, 0), '9-4b': (106, 0), '9-4c': (107, 0), '9-4d': (108, 0), '9-5': (110, 0), '9-6': (111, 0), '9-6b': (112, 0), '9-6c': (113, 0), '10-1': (117, 0), '10-2': (118, 0), '10-3a': (119, 0), '10-3b': (120, 0)}   # 面の番号と場面。3 つ目：場面が進むと、横の範囲で湧く敵が足される面の、その場面
+STILL = {'1-4': 3, '1-5a': 4, '4-3a': 39, '4-3d': 43, '4-5c': 47, '7-9d': 91, '8-1d': 96, '8-5': 100, '9-4e': 109, '9-6d': 114, '9-6e': 115, '10-3c': 121}   # 湧く敵も置き場の表も使わない面の番号。強さの段だけを入れる
 CAST = {0xAFCE: [0xCF9C, 0xCFE4], 0xB2E8: [0xCFBC, 0xD024], 0xB482: [0xF100, 0xF242, 0xF16E, 0xF27A, 0xF1E4, 0xF2B2], 0xBF97: [0xDF36], 0xBF5E: [0xF536], 0xBCFE: [0x9C62, 0x9D22], 0xAF8A: [0x97A8], 0xBB33: [0x812E, 0xA49E, 0xC31E, 0xBFB0, 0xBFFE, 0xC492, 0xC4BE], 0xBD73: [0xBD1E], 0xC202: [0xDD2A, 0xDDA2, 0xA0E6, 0xBC44, 0xB73A, 0xC03C, 0xC090, 0xC220, 0xC250, 0xC662, 0x93A8, 0x93C0, 0x9680, 0xCB14, 0xCB46, 0xCC5E, 0xECAE, 0xDDDC, 0xECE0, 0xED18, 0xED4C, 0xED6E], 0xDF36: [0xC4D0, 0xC506, 0xC638], 0xC009: [0xC58C], 0xC04F: [0xA808], 0xDC3E: [0xBCE6, 0xC19A, 0xC1E0, 0x93D8, 0x97CE, 0x9838], 0xC248: [0x98B2, 0x98D4], 0xB2AA: [0x908A], 0xB056: [0xDBD4], 0xB712: [0x899C], 0xC28E: [0xAAD4], 0xC2D4: [0xABA2], 0xBE7F: [0xA920], 0xBDBF: [0xAC6C], 0xC088: [0xA87E, 0xA8A8], 0xBBFD: [0x913A, 0x9174, 0x919E, 0x91EC, 0x9636, 0x9AA4, 0x9AF2], 0xBC85: [0x94F2], 0xB74A: [0xA550, 0xA5A6, 0x9740, 0x976C, 0x9FEC, 0x9F4A, 0x9F0C], 0xB796: [0x9FBE, 0x9F94], 0xB3D6: [0x9FBE, 0x9FCC], 0xC0F4: [0xA042], 0xD8A2: [0xA0D0], 0xC498: [0xF680], 0xC138: [0xA1E4], 0xC308: [0xA112, 0xD1BE, 0xD258, 0xF7DE], 0xE002: [0xC9EC, 0xC92A, 0xC946], 0xDCC6: [0xC978], 0xB0D0: [0x9ACC], 0xBE3B: [0xDE4E], 0xC17E: [0xA704, 0xC6C6, 0xFE12]}   # 面の表に無く、段取りが出す敵と、その行動の脚本（アーク：飛ぶ段から地上の一騎打ち 81AE へ移る。面 3-2 のヘリ。面 3-7 のツェルネンコの、一体の時と、飛ぶ上半身。面 4-2 の砲艦。面 4-4 のヴァルチャー。面 4-5 の浮く戦車）
 DROP = 0xF998
 SOUND, MUTE = 0xF9E5, (0x33, 0x3B)   # 効果音の頼みと、頼んでも音の出ない番号（実）
@@ -122,6 +123,24 @@ def body(d):
             'tall': at(0x20000 + at(0x20000 + d + 0x0A) + 2), 'slam': int(not at(0x20000 + d + 4) & 0x307), 'jolt': at(0x20000 + d + 4) >> 3 & 1, 'box': boxes(d)}
 
 
+TIERS = 0x26A44   # 強さの段の色（$C2:6A42。1 組 16 色で、先頭は透明）。$C1:2E95〜・303C が、組の段と面の段を足した番号（4 まで）で選ぶ
+
+
+def livery():
+    """機体の敵の色。tiers：段 0〜4 の色の並び（BGR555）、base：絵 → その絵がどの段の色で描いてあるか（色の 7 割と 7 種類以上が並びと合う絵だけ）"""
+    import glob
+    from collections import Counter
+    from PIL import Image
+    tiers = [[ROM[a] | ROM[a + 1] << 8 for a in range(TIERS + 32 * t, TIERS + 32 * t + 30, 2)] for t in range(5)]; base = {}
+    for f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'original', 'sprites', 'gunhazard', 'gh*.png'))):
+        n = os.path.basename(f)[:-4]
+        if n.startswith('gh_') or n.startswith('ghruin'): continue
+        c = Counter(r >> 3 | g >> 3 << 5 | b >> 3 << 10 for r, g, b, a in Image.open(f).convert('RGBA').getdata() if a); total = sum(c.values()) or 1
+        fit = [(sum(c[v] for v in t) / total, len(c.keys() & set(t))) for t in tiers]; t = max(range(5), key=lambda i: fit[i])
+        if fit[t][0] >= 0.7 and fit[t][1] >= 7: base[n] = t
+    return {'tiers': tiers, 'base': base}
+
+
 def data():
     foes, scripts, waves, posts, boxes_, traps = {}, {}, {}, {}, {}, {}
 
@@ -147,6 +166,7 @@ def data():
         traps[name] = [[x, y, '%04X' % q['foe'], k if q['foe'] == 0xBA7D else 5 if q['attr'] & 0x8000 else 6, v if q['foe'] != 0xBA7D else q['par']] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if k < 0x38 for q in [T.kind(p, k)] if q['foe'] in (0xBA7D, 0xB85A)]   # しかけた物：[横, 縦, 定義, 付いた面（3 床・4 天井・5 左の壁・6 右の壁）, 値]
         boxes_[name] = [[x, y, k - 0x38, v & 0x7F] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if 0x38 <= k < 0x40]
         for t in (posts, boxes_): t[name] = [q for i, q in enumerate(t[name]) if q not in t[name][:i]]   # 範囲が 2 つある面でも、同じ物は 1 度だけ
+    for name, n in STILL.items(): waves[name] = [T.row(n, 0 if n != 3 else 1)[3], [], 0]
     for d, L in CAST.items():
         for q in L: foe(d, q, True)
     for k in scripts:   # 番地の引数は、行き先と同じ書き方にそろえる
@@ -167,8 +187,9 @@ def data():
         f.write('// ガンハザードの敵の湧き方・置き場・行動の脚本・速さの表（ROM の表。romtools/gunhazard_brain.py data が書く。手で直さない）。動かすのは src/brain.js。\n'
                 '//  foes：敵の定義の番地ごとに、速さの限り walk・dash（1/256 px／f。[宙, 平地, 坂…]）、加速 acc（1/65536 px／f²）、跳ぶ速さ up（1/256 px／f）、武器の間 gap [主, 副] f、撃てる角度 aim [砲の向きの下限, 上限, [境, 水平から上への角, 弾の出る所の前, 上] …]（1 周 256。境と下限・上限は真上が 0）と、砲の回る速さ turn（1 f に 1/256 周の何倍か）、耐久 hp、倒した時の点 xp、倒れた時の爆発の組 end、\n'
                 '//   地形に当たる縦の長さ tall px、ダッシュの自機とぶつかるか slam（C1:A8BF）、パラライザーで止まるか jolt（C4:3442）、弾の当たる箱 box［左, 幅, 上の端, 高さ, 弾を止める板なら 1］（右を向いた時の、物の位置から px）\n'
+                '//  livery：機体の敵の色。tiers 強さの段ごとの色の並び（BGR555）、base 絵 → その絵の段\n'
                 '//  scripts：[初めの態, 条件, 態]。命令は [名前, 引数…]。waves：面ごとに [強さ, 範囲, 倒す点の合計]。範囲は [[左, 右, 上, 下（画面の左上がこの中の時）, 同時に居る数, 間, [[定義, 出る側（0 左・1 右・2 上・3 下）, 脚本, 重み, 強さの段]…]]…]。posts：[横, 縦, 定義, 脚本, 強さの段]。boxes：箱と中身 [横, 縦, 何（0 修理キット・1 品・2 特殊武器の弾・3 武器・4 部品・5 特殊武器・6 お金。C0:6BB9）, 番号か量]。traps：しかけた物 [横, 縦, 定義, 付いた面（3 床・4 天井・5 左の壁・6 右の壁）, 値]\n'
-                f"const GHBRAIN = {{\n  foes: {line(foes)},\n  scripts: {line(scripts)},\n  waves: {line(waves)},\n  posts: {line(posts)},\n  boxes: {line(boxes_)},\n  traps: {line(traps)} }};\nif (typeof module !== 'undefined') module.exports = {{ GHBRAIN }};\n")
+                f"const GHBRAIN = {{\n  foes: {line(foes)},\n  scripts: {line(scripts)},\n  waves: {line(waves)},\n  posts: {line(posts)},\n  boxes: {line(boxes_)},\n  traps: {line(traps)},\n  livery: {line(livery())} }};\nif (typeof module !== 'undefined') module.exports = {{ GHBRAIN }};\n")
     print(len(foes), len(scripts), os.path.getsize(out))
 
 
