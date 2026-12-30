@@ -170,8 +170,8 @@ const GH = (function () {
     const e = foeOf(s, def, mind, x, at - 1, { wave: 1, rank, face: x < s.mx(w.m.x) ? 1 : -1 }); s.band.push(e); w.enemies.push(e); }
   const raided = (w, s) => { waves(w, s); return !s.quota && !waving(w); };   // 奇襲を退けたか：点の合計を倒し終え、残りもいない
   // 原作の定義の番地から、その敵を出す。KIND：定義ごとの種類（UNIT か MEN の名前）
-  const KIND = { DF7A: 'foe', B056: 'jun', AF46: 'shd', AF8A: 'raid', B0D0: 'gru', B230: 'big', B1F6: 'can', B012: 'hop', C34E: 'por', DF36: 'grd', B4CE: 'bru', B482: 'hov', B10A: 'low', AFCE: 'brd', B1B8: 'tub', B506: 'spr', B17E: 'how', BB7F: 'bmr', B144: 'quad', BBBD: 'bom', AECA: 'man', AF08: 'gue', BA7D: 'mine', B090: 'rok', BA9B: 'div' };
-  const foeOf = (s, def, mind, x, y, o) => { const k = KIND[def]; return k === 'mine' ? mine(s, x, y, { def, ...o, y: (o.y ?? ground(s, x, y)) + MINE.up * PX }) : MEN[k] ? man(s, x, y, k, { mind, ...o }) : k === 'bmr' ? bomber(s, x, mind, o) : k === 'quad' ? quad(s, x, y, { mind, ...o, y: (o.y ?? ground(s, x, y)) + A.VCAR.ghquad.h * PX }) : unit(s, k, x, { mind, ...KINDS[k], y: ground(s, x, y), ...o }); };
+  const KIND = { DF7A: 'foe', B056: 'jun', AF46: 'shd', AF8A: 'raid', B0D0: 'gru', B230: 'big', B1F6: 'can', B012: 'hop', C34E: 'por', DF36: 'grd', B4CE: 'bru', B482: 'hov', B10A: 'low', AFCE: 'brd', B1B8: 'tub', B506: 'spr', B17E: 'how', BB7F: 'bmr', B144: 'quad', BBBD: 'bom', AECA: 'man', AF08: 'gue', BA7D: 'mine', B090: 'rok', BA9B: 'div', B6D8: 'jet' };
+  const foeOf = (s, def, mind, x, y, o) => { const k = KIND[def]; return k === 'mine' ? mine(s, x, y, { def, ...o, y: (o.y ?? ground(s, x, y)) + MINE.up * PX }) : MEN[k] ? man(s, x, y, k, { mind, ...o }) : k === 'bmr' ? bomber(s, x, mind, o) : k === 'jet' ? jet(s, x, { mind, ...o }) : k === 'quad' ? quad(s, x, y, { mind, ...o, y: (o.y ?? ground(s, x, y)) + A.VCAR.ghquad.h * PX }) : unit(s, k, x, { mind, ...KINDS[k], y: ground(s, x, y), ...o }); };
 
   // 面 1-1（港）
   const AT = { talk: 980, quay: 2496, hold: 2398, leros: 2583, limo: 2484, men: [2504, 2496], pres: 2524, spawn: 2640, boxes: [1340, 1500, 1676, 1900], van: 892, near: 48, stop: 45, hall: 300, guard: 2556 };   // guard：会話の場面で自機が立つ所。大統領とアークの間【案】
@@ -808,8 +808,9 @@ const GH = (function () {
   //  面は艦に固定。外の砂は、艦の走る速さ v px／f で後ろへ流れる床（field.js の belt）で、奥の景色も同じ速さで流れる。原作は砂を止めたまま画面を 1 px／f 送り、草と岩だけを流して、走って見せている
   //  guns：舷側の砲台の横、gunY 縦、hatch：[横, 縦, 耐久]、litter：流れる草と岩 [絵, 縦（絵のまん中）]、gap その間 px
   const SHIP = { v: 1, left: 519, stop: 2160, guns: [2248, 2056, 1864, 1672, 1480, 1288, 1192], gunY: 568, hatch: [2216, 440, 160], hb: [-30, 60, -8, 14], litter: [['ghweed', 676], ['ghrock', 682], ['ghtuft', 668], ['ghweed', 706], ['ghtuft', 690], ['ghrock', 712]], gap: 74 };
-  function litter(w, s) { for (const [i, [pic, y]] of SHIP.litter.entries()) w.enemies.push(thing(s, pic, 0, y, { ally: 1, thru: 1, hb: [], at: i * SHIP.gap, step: litterStep })); }
-  function litterStep(w, s, e) { const L = SHIP.gap * SHIP.litter.length, x = lap(e.at - SHIP.v * s.f - s.camL, L); e.x = s.X(s.camL + x - (L - VW) / 2); }   // 画面のまわりの長さ L で一巡する
+  function litter(w, s) { const L = SHIP.litter; for (const [i, [pic, y]] of L.entries()) w.enemies.push(thing(s, pic, 0, y, { ally: 1, thru: 1, hb: [], at: i * SHIP.gap, v: SHIP.v, span: L.length * SHIP.gap, step: driftStep })); }
+  // 画面のまわりの長さ e.span で一巡しながら、左へ e.v px／f で流れる物（草・岩・街灯）
+  function driftStep(w, s, e) { e.x = s.X(s.camL + lap(e.at - e.v * s.f - s.camL, e.span) - (e.span - VW) / 2); }
   const BOARD = { ph: 'chase', van: null,
     first(w, s) { sight(s, [SHIP.left, SHIP.stop]); litter(w, s); for (const x of SHIP.guns) turret(w, s, x, SHIP.gunY, -Math.PI / 2, { ...TUR, hp: FAC.gun, swing: Math.PI, dmg: harm('light') });
       const [x, y, hp] = SHIP.hatch; s.hatch = thing(s, null, x, y, { type: 'ghhatch', hide: 1, hb: A.pxBoxes(SHIP.hb, PX), ...A.hpOf('g', hp) }); w.enemies.push(s.hatch); say(s, 'start', 'アルベルト：ガレオンに接近したぞ'); },
@@ -1279,7 +1280,32 @@ const GH = (function () {
       blow(w, s) { if (s.wait && --s.wait) return; if (!s.blown) { s.blown = 1; s.song = { no: '4A' }; say(s, 'blow', '部下：こうなったら、プラントを爆破してでも、お前を倒してやる！', 10); return; } if (!quiet(s)) return; s.rigs = 0; s.round = 0; s.ph = 'rigs'; },
       rigs(w, s) { if (s.rigs) return; if (s.round++ < PLAT.rounds) { s.rigs = 2; rig(w, s, 1); rig(w, s, -1); return; } say(s, 'end', '部下：うわあっ、シヴァルツ様……失敗しました！　あれの完成を急いで……', 7); s.wait = PLAT.rest[1]; s.ph = 'end'; },
       end(w, s) { if (quiet(s) && s.wait-- <= 0) s.clear = true; } } };
-  const STAGE = { '7-1': PLATFORM, '6-7': CONFERENCE, '6-6': CAVE, '6-5': RAVINE, '6-4': VILLAGE, '6-3a': CAMP63, '6-3b': DEN, '6-3c': DEPTH, '6-2': CHASE, '6-1': CRASHED, '5-5a': ROOFS, '5-5b': HALLWAY, '5-4': BASE5S, '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
+  // 面 7-2（鉄橋のトラック隊）：食料を運ぶトラック 4 台と並んで橋を走り、倒す点の合計が尽きるまで守る。最後に残った機体が、撃つ前に話す。段取りは $C7:6948（読・測。romtools/scratch/verify/ghrail.py）
+  //  面は隊列に固定する：トラック・自機・敵は止まった床の上にいる形で動き、橋の絵と街灯だけが左へ road px／f で流れる（原作も同じ形。機体の足の車輪は、隊列と同じ速さで回り続けている）
+  //  left・right：画面の左端の限り、cars：トラックの横（まん中）、y その絵のまん中の縦、hb 当たる箱、hp 耐久（測）、lamp：街灯の間と縦、cloud：雲の帯 [画面の行, 左へ px／f]（どれも測）、foe：最後の機体の [横（画面の左端から）, 耐久]、rest：段の間の f
+  const RAIL = { left: 256, right: 1024, road: 3, cars: [384, 640, 896, 1152], y: 154, hb: [-60, 118, -14, 46], hp: 480, wheel: 4, fire: 9, lamp: { gap: 128, n: 5, y: 141 }, far: 9, cloud: [[0, 0], [26, 4], [55, 3], [74, 2], [89, 1], [90, 3], [106, 0]], foe: [288, 550], rest: { boss: 180, end: 120 },
+    lines: { 0x885B: ['boss', '兵士：きさま……なかなかやるな。それが、フェルダー司令から受けた命令だ！', 14] } };
+  // トラック：敵の弾で傷つき、耐久が尽きると荷台が焼けたまま走り続ける
+  function truckStep(w, s, e) { e.fr = e.i * 4 + (e.burnt ? 2 : 0) + Math.floor(e.t / RAIL.wheel) % 2; if (e.burnt && e.t % RAIL.fire === 0) A.blastAdd(w, 'ghfire', e.x + (A.dice(w, 80) - 20) * PX, e.y + (A.dice(w, 24) - 8) * PX); }
+  function truck(w, s, x, i) { const e = thing(s, 'ghtruck', x, RAIL.y, { type: 'ghtruck', i, ally: 1, thru: 1, face: 1, hb: A.pxBoxes(RAIL.hb, PX), step: truckStep, ...A.hpOf('g', RAIL.hp) });
+    e.after = { quiet: 1, go: w2 => { Object.assign(e, { burnt: 1, hard: 1, hb: [], after: null }); A.blastAdd(w2, 'ghend', e.x, e.y); s.burnt = (s.burnt || 0) + 1; if (s.burnt === RAIL.cars.length) s.lost = '輸送隊が全滅した'; } }; return e; }
+  const lampStep = (w, s, e) => { driftStep(w, s, e); e.fr = A.clamp(Math.floor((s.mx(e.x) - s.camL) / 32), 0, 7); };   // 灯の向きは、画面の横 32 px ごとに変わる
+  // 攻撃ヘリ（原作 B6D8）：自機の上を左右に行き来し、機首の銃で自機をねらう。銃は水平から low まで下を向く。at：銃口（前と下へ px）、v：弾の速さ px／f（どれも測）
+  const JET = { hb: [[-34, 27, -28, 28], [-7, 37, -16, 29]], up: 48, at: [18, 12], v: 2.83, low: 50 * Math.PI / 180 };
+  const jetFire = (w, e) => { const Q = JET, f = e.face || -1, x = e.x + f * Q.at[0] * PX, y = e.y - Q.at[1] * PX, a = A.clamp(Math.atan2(y - w.m.y, f * (w.m.x - x)), 0, Q.low); A.foeShot(w, x, y, f * Q.v * Math.cos(a), -Q.v * Math.sin(a), harm('light', e.rank), { by: e, art: 'ghvul1', lit: 'ghmuz' }); };
+  function jetStep(w, s, e) { const b = e.br; b.go = b.still ? 0 : 1; glide(s, e, think(w, s, e)); soar(s, e, b); e.fr = e.t >> 1 & 1; }
+  const jet = (s, x, o) => { const e = wakes(s, { type: 'ghjet', pic: 'ghjet', def: 'B6D8', shoot: jetFire, ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, vx: 0, vy: 0, free: 1, hover: 1, sag: HOLD.sag, car: A.VCAR.ghjet, x: s.X(x), hb: JET.hb.flatMap(q => A.pxBoxes(q, PX)), step: jetStep, ...o, y: s.Y(s.camT + JET.up + HOLD.sag) }, x); return Object.assign(e, A.hpOf('g', tough(e))); };
+  const CONVOY = { ph: 'ride', van: null, lines: RAIL.lines,
+    first(w, s) { const Q = RAIL, L = Q.lamp; sight(s, [Q.left, Q.right]); s.cars = Q.cars.map((x, i) => truck(w, s, x, i)); s.rain = { pic: 'ghsnow', step: [8, -4] }; s.glow = 'ghmist';
+      w.enemies.push(...s.cars, ...Array.from({ length: L.n }, (_, i) => thing(s, 'ghlamp', 0, L.y, { ally: 1, thru: 1, hb: [], at: i * L.gap, v: Q.road, span: L.n * L.gap, step: lampStep }))); say(s, 'start', 'ブレンダ：（通信）トラックがやられないように、テロリストたちから守って！', 5); },
+    tick(w, s) { const Q = RAIL; s.roll = Q.road * s.f; s.farAt = Q.cloud.map(([y, v]) => [y, 0, v * s.f, 0, Q.far, 256]); },
+    goal: { ride: (w, s) => `トラックを守る（残り${RAIL.cars.length - (s.burnt || 0)}／${RAIL.cars.length}台）`, lull: '次の敵に備える', boss: ['最後の機体を倒す', (w, s) => s.last], end: 'トラック隊を見送る' },
+    steps: {
+      ride(w, s) { if (!raided(w, s)) return; s.wait = RAIL.rest.boss; s.song = { no: '26' }; s.ph = 'lull'; },
+      lull(w, s) { if (--s.wait) return; const [x, hp] = RAIL.foe; s.last = unit(s, 'raid', s.camL + x, { face: -1, rank: 1, pilot: mindPilot }); Object.assign(cue(s, s.last, '97A8'), A.hpOf('g', hp)); w.enemies.push(s.last); s.ph = 'boss'; },
+      boss(w, s) { if (s.last.hp > 0) return; s.wait = RAIL.rest.end; s.ph = 'end'; },
+      end(w, s) { if (s.wait && --s.wait) return; if (!s.over) { s.over = 1; say(s, 'end', 'アルベルト：これで敵ヴァンツァーは全滅したようだな', 5); return; } if (quiet(s)) s.clear = true; } } };
+  const STAGE = { '7-2': CONVOY, '7-1': PLATFORM, '6-7': CONFERENCE, '6-6': CAVE, '6-5': RAVINE, '6-4': VILLAGE, '6-3a': CAMP63, '6-3b': DEN, '6-3c': DEPTH, '6-2': CHASE, '6-1': CRASHED, '5-5a': ROOFS, '5-5b': HALLWAY, '5-4': BASE5S, '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
 
   // 画面の縦の限り（主記憶 $012C・$012E。実。romtools/scratch/verify/ghview.py：20 の面の全部）：左上は、上は 3、下は地図の高さ（256 の倍数）− 259 まで。上の限りの違う面は、面の係の欄 roof
   const RIM = 3;

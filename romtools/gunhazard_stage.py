@@ -1397,4 +1397,45 @@ def plant():
         for i, name in L: Image.fromarray(talk[i][7:47, 16:48]).save(os.path.join(ROOT, 'sprites', 'faces', f'g_{name}.png'))
 
 
-if __name__ == '__main__': {'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
+def rail():
+    """面 7-2：トラック（ghtruck.png：4 台それぞれに、車輪の 2 コマと、荷台の焼けた 2 コマ。1 コマ 128 px 四方で車輪の下端は 96 行目）・街灯（ghlamp.png：画面の横 32 px ごとの灯の向き 8 枚）・ヘリ（ghjet.png：回転翼の 2 コマ）・霧（ghmist.png）・兵士の正面の顔。先に ghrail.py を終わりまで。
+    トラックは物の絵でなく、画面の途中で差し替わる地図（VRAM $5000 語）に描かれている"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, two, u, cam
+    import bg; regs = bg.regs
+    def low(ppu): r, m = regs(ppu); r[0] = dict(r[0], sc=0x5000, scs=0); return r, m
+    def truck(p):
+        bg.regs = low; im = Image.fromarray(bg.bgmap(p.e.save(), 0)[0].astype('uint8')); bg.regs = regs; o = Image.new('RGBA', (128, 128)); o.paste(im.crop((0, 0, 128, 64)), (0, 32)); return o.transpose(Image.FLIP_LEFT_RIGHT)
+    p = Play('/tmp/ghrail_1.st', 'ghrail_art'); p.save = lambda *a: None; got, keep, lamp, heli = {}, {}, {}, {}
+    def tick(f, keys, foes=True):
+        w = p.w()
+        for a in range(0xF00, 0x12C0, 0x40):
+            if u(w, a) and (foes or u(w, a + 0x30) == 0xAF8A): p.put(a + 0x24, 0)
+        p.guard(); p.step(p.talk() or keys)
+    for f in range(560):   # 橋の端から端まで歩き、画面に 1 台だけの時の地図を取る
+        tick(f, ['LEFT'] if 130 < f < 260 else ['RIGHT'] if f > 260 else []); c = {200: 0, 250: 0, 360: 1, 390: 1, 420: 2, 450: 2, 510: 3, 540: 3}.get(f)
+        if c is not None: got.setdefault(c, []).append(truck(p)); keep.setdefault(c, p.e.save())
+        if f > 300:
+            st = parse2(p.e.save()); im = np.array(render2(st, 3, 0x6000, sel=lambda o: o['pal'] == 3)); col = np.where(im[140:150, :, 3].any(0))[0]
+            for g in np.split(col, np.where(np.diff(col) > 3)[0] + 1) if len(col) else []:
+                x = int(g[0] + g[-1]) // 2 + 1
+                if len(g) > 8 and 14 < x < 242: k = Image.new('RGBA', (92, 92)); k.paste(Image.fromarray(im[60:152, x - 14:x + 14]), (32, 0)); lamp.setdefault(x >> 5, k)
+    for c, b in keep.items():
+        p.e.load(b); p.e.step([]); area = lambda q: int((np.array(q)[..., 3] > 0).sum())
+        for f in range(200):
+            tick(0, []); p.put(min((0xE80, 0xEC0), key=lambda a: abs(two(p.w(), a + 0x16) - 64)) + 0x24, 0); q = truck(p)
+            if area(q) < area(got[c][0]) - 200 and q.tobytes() not in [v.tobytes() for v in got[c]]: got[c].append(q)
+            if len(got[c]) > 3: break
+    for k, L in sorted(got.items()): print('車輪', k, len(L), len({q.tobytes() for q in L}))
+    paper([q for _, L in sorted(got.items()) for q in L], 'ghtruck'); paper([lamp[k] for k in range(8)], 'ghlamp')
+    p.e.load(open('/tmp/ghrail_1.st', 'rb').read()); p.e.step([])
+    for f in range(560):
+        tick(f, [], False); w = p.w(); H = [a for a in range(0xF00, 0x1340, 0x40) if u(w, a) and u(w, a + 0x30) == 0xB6D8]
+        X = [two(w, a + 0x16) for a in H]
+        if not H or not 58 < X[0] < 198 or any(abs(x - X[0]) < 130 for x in X[1:]): continue
+        x, y, t = two(w, H[0] + 0x16), two(w, H[0] + 0x1A), u(w, H[0] + 0xA); o = Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000, sel=lambda q: q['pal'] == t >> 9 & 7)); c = Image.new('RGBA', (144, 144)); c.paste(o.crop((x - 72, y - 60, x + 72, y + 60)), (0, 12)); heli.setdefault(len(heli) if len(heli) < 2 and not any(q.tobytes() == (c if t & 0x4000 else c.transpose(Image.FLIP_LEFT_RIGHT)).tobytes() for q in heli.values()) else 9, c.transpose(Image.FLIP_LEFT_RIGHT) if not t & 0x4000 else c)
+    paper([heli[0], heli[1]], 'ghjet')
+    row = np.array([min(120, max(0, int((v - 118) * 1.5)) // 8 * 8) for v in range(224)]); Image.fromarray(np.dstack([np.repeat(np.repeat(row[:, None, None], 256, 1), 3, 2), np.full((224, 256, 1), 255)]).astype(np.uint8)).save(os.path.join(OUT, 'ghmist.png'))
+    Image.fromarray(np.load('/tmp/ghrail_talk.npy')[2][7:47, 16:48]).save(os.path.join(ROOT, 'sprites', 'faces', 'g_shark2.png'))
+
+
+if __name__ == '__main__': {'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'safad': safad, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'faces': faces, 'cars': cars, 'hurt': hurt, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt, 'brenda': brenda}[sys.argv[1]]()
