@@ -657,7 +657,8 @@ const ART = /*ART*/;
     const cols = L.map(q => lampCol(q.cyc)), id = cols.join(); let q = lampCv[key]; if (q && q.id === id) return q.cv; q = lampCv[key] = { id, cv: paper(q && q.cv, im.width, im.height) }; const c = q.cv.getContext('2d'); c.drawImage(im, 0, 0);
     L.forEach(({ at }, i) => { c.fillStyle = cols[i]; for (const r of at) c.fillRect(...r); }); return q.cv; };
   // 地図の絵 q を、並べ方（field.js の s.layout）の区切りごとに置く
-  const laid = (c, q, X0, Y0, X1, Y1) => { for (const [a, b, o, , d = 0] of w.st.segs) { const x0 = Math.max(o, X0), x1 = Math.min(o + b - a, X1); if (x1 > x0) for (const [r, y, h] of FLD.bands(w.st, Y0, Y1)) c.drawImage(q, x0 - o + a, r - d, x1 - x0, h, x0 - X0, y - Y0, x1 - x0, h); } };
+  const laid = (c, q, X0, Y0, X1, Y1) => { for (const [a, b, o, , d = 0] of w.st.segs) { const n = b - a, k = ((Math.round(w.st.roll || 0) % n) + n) % n;   // roll：絵だけが左へ流れる px。区切りの中で一巡する
+      for (const p of k ? [o - k, o - k + n] : [o]) { const x0 = Math.max(p, o, X0), x1 = Math.min(p + n, o + n, X1); if (x1 > x0) for (const [r, y, h] of FLD.bands(w.st, Y0, Y1)) c.drawImage(q, x0 - p + a, r - d, x1 - x0, h, x0 - X0, y - Y0, x1 - x0, h); } } };
   function bgVS() { const k0 = w.st.d.pic || 'vs' + String(w.st.map).padStart(2, '0'), kz = k0 + 'z' + w.st.zk, key = w.st.zk && (IMG[kz] || IMG[kz + 't']) ? kz : k0, im = IMG[key], L = w.st.camL, T = w.st.camT; backdrop(L, T);
       mapDraw(L, T, (c, X0, Y0, X1, Y1, pic) => {
       // 絵の名前：レイノス2 の区域を読みこんだあと（s.zk）はその区域の絵 vs<場面>z<区域>（無ければ地形が同じなので前の絵。検証 75 章。試作 258）
