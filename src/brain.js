@@ -59,7 +59,8 @@ const BRAIN = (function () {
     flip(b) { b.dir = -b.dir; }, awayNear(b, o) { b.dir = o.x < 128 ? -1 : 1; }, awayRight(b) { b.dir = 1; }, stay: () => STAY, gone(b) { b.gone = 1; return STAY; }, left(b) { b.gone = 2; return STAY; },
     ifMine(b, o, lo, hi, at) { if (o.tx >= lo && o.tx < hi) return go(b, at); },   // 相手が画面の横 lo〜hi にいれば行く（読 $C1:F0A3）
     ifState(b, o, n, at) { if (n & 0x8000 ? o.tman : n === 4 && o.tguard) return go(b, at); }, ifFire(b, o, keys, at) { if (o.tfire) return go(b, at); }, ifFaced(b, o, at) { if ((o.tx - o.x) * o.tface < 0) return go(b, at); },   // 相手の体の状態（4 盾を構えている、負なら機体を降りた人）・自機が撃っているか・相手がこちらを向いているか（読 $C1:EFC2・F009・F01B）
-    still(b) { b.still = 1; }, free(b) { b.still = 0; }, lock(b) { b.lock = 1; }, unlock(b) { b.lock = 0; }, turnL(b) { b.turn = -1; }, turnR(b) { b.turn = 1; },   // 宙に浮く体の印：still 進まない、lock 向きを固める、turn この向きへ向き直る（読 $C1:F550・F548・F560・F558・F500・F508）。体の側が見る
+    still(b) { b.still = 1; }, free(b) { b.still = 0; }, lock(b) { b.lock = 1; }, unlock(b) { b.lock = 0; }, turnL(b) { b.turn = -1; }, turnR(b) { b.turn = 1; }, mask(b, o, v) { if (v & 0x4000) b.turn = -1; }, unmask(b, o, v) { if (v & 0x4000) b.turn = 1; },   // mask・unmask：性質（欄 $0A）の印を立てる・消す。4000 は左を向く印（読 $C1:F4EE・F4E6）
+      // 宙に浮く体の印：still 進まない、lock 向きを固める、turn この向きへ向き直る（読 $C1:F550・F548・F560・F558・F500・F508）。体の側が見る
     shut(b, o, n) { o.shut(n ? 0 : 1); }, bare(b, o) { o.shut(0); },   // 残りの耐久を n にする・定義の値に戻す（読 $C1:EF2C・EF39）。0 の間は傷つかない。n の値は、面の段取りの側が入れる
     await: (b, o, n) => (o.waits(n) ? STAY : 0), advance(b, o) { o.advance(); },   // 面の段取りの段が n になるまで待つ・段を 1 つ進める（読 $C1:F578・F519）。段を数えていない面では、待たずに進む
     ifClear(b, o, field, bit, at) { if (!b.broke) return go(b, at); },   // 欄 $2E の旗 1000（付いた物が壊れた）が立っていなければ行く（読 $C1:EF96）
