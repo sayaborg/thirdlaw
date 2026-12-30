@@ -708,7 +708,7 @@ const GH = (function () {
   // 運び屋：撃たずに、いちばん近いポッドへ走り、背に載せて右へ逃げる。走り方と壁の越え方は行動の脚本
   const nearPod = (s, x) => s.pods.filter(p => p.hp > 0).sort((a, b) => !!a.by - !!b.by || Math.abs(a.x - x) - Math.abs(b.x - x))[0];
   function porterStep(w, s, e) { const p = e.pod || nearPod(s, e.x), x = !p ? e.x : e.pod ? s.X(s.W) : p.x; e.br.goal = s.mx(x) - s.camL; mindStep(w, s, e); if (!p || e.pod && p.load < 1) e.pad = stand;   // 行き先（脚本の goal）は、ポッドか、載せた後は右の端
-    if (e.pod || !p || p.by || p.vx || p.vy || !e.w || A.inAir(e.w.m) || Math.abs(p.x - e.x) > POD.reach * PX) return; Object.assign(p, { by: e, load: 0, from: [p.x, p.y] }); e.pod = p; }
+    if (e.pod || !p || p.by || p.vx || p.vy || !e.w || A.inAir(e.w.m) || Math.abs(p.x - e.x) > POD.reach * PX) return; Object.assign(p, { by: e, load: 0, from: [p.x, p.y] }); e.pod = p; A.seOut(w.m, '77'); }
   const ALPEN = { ph: 'road', van: null,
     first(w, s) { s.lim[0] = s.bound[0] = ALPS.view[0]; s.lim[1] = s.bound[1] = ALPS.view[1] + VW; s.rain = { pic: 'ghrain', step: [66, -4] }; s.gone = 0; s.pods = ALPS.pods.map(p => stroll(s, 'ghpod', ...p, { step: freightStep })); w.enemies.push(...s.pods); },
     goal: { road: ['右へ進み、墜ちた輸送機を探す', ALPS.stop], find: ['輸送機のポッドに近づく', ALPS.pods[0][0]], raid: ['ポッドを守り、ゲリラを倒す', nearest] },
@@ -732,10 +732,13 @@ const GH = (function () {
   function pan(s, to, lead = 128) { if (!s.pan) { if (Math.abs(s.camL - to) > lead) return false; s.pan = s.camL; } s.pan += A.clamp(to - s.pan, -1, 1); sight(s, [s.pan, s.pan]); if (s.pan !== to) return false; s.pan = 0; return true; }
   const sight = (s, [l, r = s.W - VW]) => { s.lim[0] = s.bound[0] = l; s.lim[1] = s.bound[1] = r + VW; };   // 画面の左の端が行ける範囲
   const HIDE = { near: 12, ahead: 242, tall: 200 };
-  // 面をつなぐ扉 gates：番号 → [横, 縦, 行き先]。行き先が無い扉は、面の表の to へ。前に立つと、面 to の同じ番号の扉へ出る（無い番号なら、その面の始まりの所）。出てきた扉は、いったん離れるまで開かない。くぐった扉は carry.gate に残り、次の面の init が見る
-  const gateAt = (w, s, Q) => { const n = Q.gates && Object.keys(Q.gates).find(k => Math.abs(s.mx(w.m.x) - Q.gates[k][0]) <= Q.near && Math.abs(s.my(w.m.y) - Q.gates[k][1]) <= 2 * Q.near && !A.inAir(w.m)); if (n == null) s.off = 1; return s.off ? n : null; };
+  // 面をつなぐ扉 gates：番号 → [横, 縦, 行き先]。行き先が無い扉は、面の表の to へ。前に立つと▽の印 GATE が出て、下を押すと、面 to の同じ番号の扉へ出る（無い番号なら、その面の始まりの所）。下を押したまま出てきた時は、いったん放すまで入らない。くぐった扉は carry.gate に残り、次の面の init が見る
+  //  印〔$C1:2A7F・実〕：扉の up px 上から beat f で 1 px ずつ下がる動きを繰り返し、2 回に 1 度鳴る。原作の入り方は下とジャンプ。指で操作する時は同時に押せないので、下だけで入る【案】
+  const GATE = { up: 48, beat: 16, se: '98' };
+  function sign(w, s, [x, y]) { if (!s.sign) w.enemies.push(s.sign = thing(s, 'ghdown', x, y, { ally: 1, thru: 1, hb: [], fore: 1, hp: 1 })); const t = s.f % GATE.beat; Object.assign(s.sign, { x: s.X(x), y: s.Y(y - GATE.up + t), hide: 0 }); if (s.f % (2 * GATE.beat) === GATE.beat) A.seOut(w.m, GATE.se); }
+  const gateAt = (w, s, Q) => { const n = Q.gates && Object.keys(Q.gates).find(k => Math.abs(s.mx(w.m.x) - Q.gates[k][0]) <= Q.near && Math.abs(s.my(w.m.y) - Q.gates[k][1]) <= 2 * Q.near && !A.inAir(w.m)); if (n != null) sign(w, s, Q.gates[n]); if (!s.low) s.off = 1; return n != null && s.off && s.low ? n : null; };
   const pass = (w, s, Q, n) => { const to = Q.gates[n][2] || Q.to; w.carry.gate = { to, n }; s.next = to; };
-  // 扉を探す面：view 画面の左の端が行ける範囲、door 扉（いくつもあれば gates）、to 次の面。扉の前に立つと、会話 open のあと次へ
+  // 扉を探す面：view 画面の左の端が行ける範囲、door 扉（いくつもあれば gates）、to 次の面。扉に入ると、会話 open のあと次へ
   const toDoor = q => { const Q = { ...HIDE, ...(q.door && { gates: { 0: q.door } }), ...q }; return { ph: 'yard', van: null, gates: Q.gates,
     first(w, s) { sight(s, Q.view); if (Q.start) say(s, 'start', Q.start); },
     goal: { yard: Q.goal || '基地の扉を探し、中へ入る' },
@@ -2351,14 +2354,14 @@ const GH = (function () {
   function slams(w) { const m = w.m, fast = Math.abs(m.vx) >= SLAM.from * VPF;
     for (const e of w.enemies) { const Q = BR.foes[e.def]; if (!Q || !Q.slam || !e.w || e.ally || e.hp <= 0) continue; if (!A.meetMe(w, e.w.m)) { e.slam = false; continue; }
       if (!fast || !A.reboundMe(w, e.w.m) || e.slam) continue; e.slam = true; A.seOut(m, '67'); if (Q.tall >= SLAM.tall) A.hurt(w, SLAM.dmg); } }
-  function tick(w) { const s = w.st; s.f++; slams(w); if (w.sea) for (const m of [w.m, ...w.enemies.filter(e => e.w).map(e => e.w.m)]) A.wetStep(w, m); FL.stepSkin(s); FL.gasStep(s); s.beltStep(1 / FPS); const Q = STAGE[s.name]; Q.steps[s.ph](w, s); if (Q.tick) Q.tick(w, s); if (s.van) drive(w, s, s.van); shards(w);
+  function tick(w) { const s = w.st; s.f++; if (s.sign) s.sign.hide = 1; slams(w); if (w.sea) for (const m of [w.m, ...w.enemies.filter(e => e.w).map(e => e.w.m)]) A.wetStep(w, m); FL.stepSkin(s); FL.gasStep(s); s.beltStep(1 / FPS); const Q = STAGE[s.name]; Q.steps[s.ph](w, s); if (Q.tick) Q.tick(w, s); if (s.van) drive(w, s, s.van); shards(w);
     for (const e of w.enemies) if (e.hp > 0) { e.t++; if (e.step) e.step(w, s, e); pose(s, e); } w.enemies = w.enemies.filter(e => e.hp > 0); }
   function step(w, dt) { const s = w.st; if (s.f === undefined) start(w); s.t += dt; T.step(s, dt); A.perFrame(s, dt, FPS, () => tick(w)); cam(w); }
   // 任務の目標（面の表 goal。段ごとに、文か [文か (w, s) から文を返す関数, 行く先]）：行く先は、面の横 px か、(w, s) から物を返す関数。向きと距離は共通の側（src/order.js の goal）が足す
   const aim = (w, s) => { const [text, to] = [].concat(STAGE[s.name].goal[s.ph] || ''); if (!text) return null; const p = typeof to === 'function' ? to(w, s) : to && { x: s.X(to) }; return { text: (typeof text === 'function' ? text(w, s) : text) + (s.ph === 'duel' && s.arc && s.arc.hp > 0 ? '　アークの耐久 ' + A.hpText(s.arc) : ''), ...(p && { to: { x: p.x, y: p.y } }) }; };
   // pos：原作の計器にある、湧く敵の残り（点の合計のうち、まだ倒していない割合）
   const hud = w => { const s = w.st; return { msg: T.shown(s), goal: aim(w, s), pos: s.quota === undefined ? '' : '　敵の残り ' + Math.ceil(100 * s.quota / BR.quota(s.name)) + '%' }; };   // 湧く敵の段に入るまでは、残りを出さない
-  const api = { init, step, input: (w, inp) => (w.st.numb ? stand : RUN.keepUp(w.st, w, inp)), cam, hud, PX, VW, VH, has: id => !!(D && D[STAGE[id].map || id]), saved: s => STAGE[s.name].saved ? STAGE[s.name].saved(s) : null, goal: (id, carry) => STAGE[id].saved ? !!carry.won[id] : null,   // map：ほかの面の地図を使う面（d：その上で変える欄）。saved：連れ帰った人数 [人, 居た人]。goal：その全員を連れ帰ったか（人を連れて帰る面だけ）
+  const api = { init, step, input: (w, inp) => (w.st.low = !!inp.crouch, w.st.numb ? stand : RUN.keepUp(w.st, w, inp)), cam, hud, PX, VW, VH, has: id => !!(D && D[STAGE[id].map || id]), saved: s => STAGE[s.name].saved ? STAGE[s.name].saved(s) : null, goal: (id, carry) => STAGE[id].saved ? !!carry.won[id] : null,   // map：ほかの面の地図を使う面（d：その上で変える欄）。saved：連れ帰った人数 [人, 居た人]。goal：その全員を連れ帰ったか（人を連れて帰る面だけ）
     STAGE, kit: { A, T, RD, PX, FPS, say, unit, man, stroll, strollStep, thing, quiet, nearest, sight, leadPilot, ground, MAN } };   // 面を別のファイルから足す時に使う（src/ghcut.js）
   if (node) { module.exports = api; require('./ghcut.js'); } return api;
 })();

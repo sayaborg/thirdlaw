@@ -17,6 +17,7 @@ const NOTE = (function () {
     msl: { t: '誘導弾が来る', bad: 1, n: 28, when: w => w.enemies.some(e => e.alert && e.hp > 0) } };   // 物の欄 alert
   const powBar = w => { const a = w.m.wv || {}; return Math.floor(a.pow / (a.fit || {}).pow * 64); };
   const ROWS = {
+    g: { door: { t: '下を押すと、扉に入る', n: 1, when: w => w.st && w.st.sign && !w.st.sign.hide } },   // 扉の▽の印が出ている間
     // ヴァルケン（出す道具 $84:E22A、処理 $82:EC2D。プ＋実）
     v: { ...ALL, low: { key: 'A796', t: low.t, bad: 1, idle: 1, every: 256, when: w => w.m.hp > 0 && A.hpN(w) < 64 },   // $82:93B8：耐久 1〜63
       hot: { t: '噴射を使い切った', bad: 1, n: 1, idle: 1, when: w => w.m.hot || w.m.fuel <= 0 },   // 計器の「OVH」（$82:93A3。検証 466.2）
