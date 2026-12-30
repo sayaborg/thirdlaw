@@ -207,7 +207,7 @@ const GH = (function () {
   // 原作の定義の番地から、その敵を出す。KIND：定義ごとの種類（UNIT か MEN の名前）
   const KIND = { DF7A: 'foe', B056: 'jun', AF46: 'shd', AF8A: 'raid', B0D0: 'gru', B230: 'big', B1F6: 'can', B012: 'hop', C34E: 'por', DF36: 'grd', B4CE: 'bru', B482: 'hov', B10A: 'low', AFCE: 'brd', B1B8: 'tub', B506: 'spr', B17E: 'how', BB7F: 'bmr', B144: 'quad', BBBD: 'bom', AECA: 'man', C386: 'gua', AF08: 'gue', B7D0: 'bike', B81C: 'bug', BA7D: 'mine', BB33: 'lavv', B090: 'rok', B39C: 'kel', B40E: 'csr', BA9B: 'div', BAE7: 'mar', B6D8: 'jet', B74A: 'sch', C498: 'roy', C454: 'uni', BFD0: 'orb' };
   const worn = (s, k) => STAGE[s.name].wear?.[k] || k;   // その面で着る色（面の表 wear）
-  const foeOf = (s, def, mind, x, y, o) => { const kind = KIND[def], k = worn(s, kind); return k === 'mine' ? mine(s, x, y, { def, ...o, y: (o.y ?? ground(s, x, y)) + MINE.up * PX }) : MEN[k] ? man(s, x, y, k, { mind, ...o }) : kind === 'bmr' ? bomber(s, x, mind, { pic: 'gh' + k, ...o }) : k === 'bug' ? bug(s, x, y, { mind, ...o }) : k === 'bike' ? bike(s, x, y, { mind, ...o }) : k === 'jet' ? jet(s, x, { mind, ...o }) : k === 'quad' ? quad(s, x, y, { mind, ...o, y: (o.y ?? ground(s, x, y)) + A.VCAR.ghquad.h * PX }) : unit(s, k, x, { mind, ...KINDS[kind], ...KINDS[k], y: ground(s, x, y), ...o }); };
+  const foeOf = (s, def, mind, x, y, o) => { const kind = KIND[def], k = worn(s, kind); return k === 'mine' ? mine(s, x, y, { def, ...o, y: (o.y ?? ground(s, x, y)) + MINE.up * PX }) : MEN[k] ? man(s, x, y, k, { mind, ...o }) : kind === 'bmr' ? bomber(s, x, mind, { pic: 'gh' + k, ...o }) : k === 'orb' ? orb(s, ORB, x, y, { mind, ...o }) : k === 'bug' ? bug(s, x, y, { mind, ...o }) : k === 'bike' ? bike(s, x, y, { mind, ...o }) : k === 'jet' ? jet(s, x, { mind, ...o }) : k === 'quad' ? quad(s, x, y, { mind, ...o, y: (o.y ?? ground(s, x, y)) + A.VCAR.ghquad.h * PX }) : unit(s, k, x, { mind, ...KINDS[kind], ...KINDS[k], y: ground(s, x, y), ...o }); };
 
   // 面 1-1（港）
   const AT = { talk: 980, quay: 2496, hold: 2398, leros: 2583, limo: 2484, men: [2504, 2496], pres: 2524, spawn: 2640, boxes: [1340, 1500, 1676, 1900], van: 892, near: 48, stop: 45, hall: 300, guard: 2556 };   // guard：会話の場面で自機が立つ所。大統領とアークの間【案】
@@ -1774,8 +1774,8 @@ const GH = (function () {
     sky: [[2560, { pic: 'ghrain', step: [66, -4] }], [500, { pic: 'ghcloud', step: [-10, 2] }], [435, null], [-1, { pic: 'ghsun', lit: [56, 56] }]], crash: [8, 200, 96], mouth: 750 };
   function carrStep(w, s, e) { const { hull, deck: [l, r, y, h] } = e.form; e.x = s.X(e.at[0] + hull[0]); e.y = s.Y(e.at[1] + hull[1]); board(s, e, [s.X(e.at[0] + l), s.X(e.at[0] + r), s.Y(e.at[1] + y), s.Y(e.at[1] + y + h)], e.go[0] * VPF, -e.go[1] * VPF); }
   const carrier = (w, s, pic, form, at) => { const e = s.carr = thing(s, pic, 0, 0, { ...aloft, form, at: [...at], go: [0, 0], step: carrStep }); w.enemies.push(e); carrStep(w, s, e); };   // form：絵のまん中 hull と屋根 deck
-  // 母艦を、区間 leg の行き先へ進める。着く所で速さが 0 になるように、手前から減速する。着いたら真
-  function ferry(s, { to, v, acc }) { const e = s.carr; to.forEach((q, i) => { const d = q - e.at[i], n = Math.abs(d), p = Math.min(v, Math.abs(e.go[i]) + acc, Math.max(acc, Math.sqrt(2 * acc * n))); e.go[i] = n <= p ? 0 : Math.sign(d) * p; e.at[i] = n <= p ? q : e.at[i] + e.go[i]; }); return e.at.every((q, i) => q === to[i]); }
+  // 母艦（や昇降機 e）を、区間 leg の行き先へ進める。着く所で速さが 0 になるように、手前から減速する。着いたら真
+  function ferry(s, { to, v, acc }, e = s.carr) { to.forEach((q, i) => { const d = q - e.at[i], n = Math.abs(d), p = Math.min(v, Math.abs(e.go[i]) + acc, Math.max(acc, Math.sqrt(2 * acc * n))); e.go[i] = n <= p ? 0 : Math.sign(d) * p; e.at[i] = n <= p ? q : e.at[i] + e.go[i]; }); return e.at.every((q, i) => q === to[i]); }
   const ATLAS = { ph: 'talk', van: null,
     floor(w, s) { const Q = ASCENT; carrier(w, s, 'ghcarr', Q, Q.from); w.enemies.push(...Q.talons.map(x => thing(s, 'ghtalon', x, Q.hang, aloft))); },   // 自機は、この動く床の上から始める
     first(w, s) { w.m.facing = w.m.lf = 1; say(s, 'start', 'ブレンダ：（通信）壁面にそって、侵入できる場所をさがしてみましょう', 4); },
@@ -1791,11 +1791,13 @@ const GH = (function () {
       plan(w, s) { if (!quiet(s)) return; s.song = { no: '' }; s.ph = 'dive'; },
       dive(w, s) { const Q = ASCENT, [gap, wide, high] = Q.crash, there = ferry(s, Q.leg.dive), nose = s.carr.at[0] + Q.deck[1]; if (nose > Q.mouth && s.f % gap === 0) A.blastAdd(w, s.f % (3 * gap) ? 'ghburst' : 'ghend', s.X(nose - A.dice(w, wide)), s.Y(s.carr.at[1] + Q.deck[2] + 32 - high + A.dice(w, high) * 1.5)); if (!there) return; say(s, 'end', 'ブレンダ：（通信）さあ、早く中へ！', 5); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
-  // 目の回る小型機（定義 BFD0。面 11-3）：浮いて漂い、壁に当たると行き先を替え、自機をねらって光弾を撃つ。置き場から 240 px 離れると壊れる（脚本 F460）。目は spin f で 1 周し、rest f 休む（測）。耐久は原作（768）の 1/4【案】
-  const ORB = { r: 10, spin: 28, rest: 30, hp: 192 };
+  // 目の回る黒い球：浮いて漂い、壁に当たると行き先を替え、自機をねらって光弾を撃つ。r：壁に当たる半径 px、look：目の 1 周の、コマごとの f（測）
+  //  ORB：小型機（定義 BFD0。面 11-3 から）。置き場から 240 px 離れると壊れる（脚本 F460）。耐久は原作（768）の 1/4【案】。BULB：小型機を放つ大きい球（定義 BF5E。面 11-4）。耐久は原作（12288）の 1/16【案】
+  const ORB = { pic: 'ghorb', def: 'BFD0', r: 10, hp: 192, look: [...Array(13).fill(2), 32] }, BULB = { pic: 'ghbulb', def: 'BF5E', r: 16, hp: 768, look: [20, 4, 4, 6, 4, 4] };
   const orbFire = (w, e) => { const a = Math.atan2(w.m.y - e.y, w.m.x - e.x), v = QUICK[e.rank]; A.foeShot(w, e.x, e.y, v * Math.cos(a), v * Math.sin(a), harm('mid', e.rank), { by: e, art: 'ghlaz', lit: 'ghmuz' }); };
-  function orbStep(w, s, e) { const { x, y } = e, r = ORB.r * PX; floatStep(w, s, e); e.stuck = !!e.vx && A.solidAt(e.x + Math.sign(e.vx) * r, y); if (e.stuck) { e.x = x; e.vx = 0; } if (e.vy && A.solidAt(e.x, e.y + Math.sign(e.vy) * r)) { e.y = y; e.vy = 0; } e.fr = Math.min(ORB.spin / 2 - 1, e.t % (ORB.spin + ORB.rest) >> 1); }
-  POST.orb = (w, s, x, y) => w.enemies.push(wakes(s, { type: 'ghorb', pic: 'ghorb', def: 'BFD0', shoot: orbFire, ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, free: 1, hover: 1, rank: BR.level(s.name), hb: A.pxBoxes(BR.foes.BFD0.box, PX), step: orbStep, ...script(s, 'BFD0', x, y), x: s.X(x), y: s.Y(y), ...A.hpOf('g', ORB.hp) }, x));
+  function orbStep(w, s, e) { const { x, y } = e, { look } = e.orb, r = e.orb.r * PX; floatStep(w, s, e); e.stuck = !!e.vx && A.solidAt(e.x + Math.sign(e.vx) * r, y); if (e.stuck) { e.x = x; e.vx = 0; } if (e.vy && A.solidAt(e.x, e.y + Math.sign(e.vy) * r)) { e.y = y; e.vy = 0; } let n = e.t % look.reduce((a, b) => a + b); e.fr = look.findIndex(d => (n -= d) < 0); }
+  const orb = (s, Q, x, y, o) => wakes(s, { type: Q.pic, pic: Q.pic, def: Q.def, orb: Q, shoot: orbFire, ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, free: 1, hover: 1, rank: BR.level(s.name), hb: A.pxBoxes(BR.foes[Q.def].box, PX), step: orbStep, x: s.X(x), y: s.Y(y), ...o, ...A.hpOf('g', Q.hp) }, x);
+  POST.orb = (w, s, x, y) => w.enemies.push(orb(s, ORB, x, y, script(s, 'BFD0', x, y)));
   // 面 11-2（アトラスの中）：母艦を降り、廊下と縦穴の迷路を上へ登る。左上の廊下に着くと母艦が左から来て、屋根に乗ると終わる。段取りは表 $C7:6D6E（読・測。romtools/scratch/verify/ghspire.py）
   //  母艦の位置は、艦首の先の横と、屋根の縦で数える。low：始めの所、high：迎えに来る廊下での屋根の縦（面ごと）、top：迎えに来る時［画面の左端・上端がこれより小さくなったら］、left：迎えの間の画面の左の限り（母艦の絵の左の端）、ride：乗ってから終わるまで f
   const HULK = { hull: [-136, 120], deck: [-258, 0, 0, 40] };
@@ -1812,6 +1814,40 @@ const GH = (function () {
   const SPIRES = spire({ low: [721, 2896], high: 112, posts: works('11-2'), start: 'アルベルト：おれはこのまま、内部を破壊しながら上へ向かう' });
   // 面 11-3（アトラスの上の階）：同じ段取りの、別の迷路。回る小型機が加わる。原作では母艦の中で話す会話を、屋根の上で話す【案】
   const UPPERS = spire({ low: [718, 3184], high: 239, posts: works('11-3'), start: 'ブレンダ：心配したわ……。中の状況はどう？' });
+  // 昇降機（枠 A0C5）：下から抜けられる台。上に乗る間だけ to の縦まで昇り、降りると元の所 at へ戻る【案】（原作は、一度動くと昇りきる）。台の位置は、枠の横と、台の上の面の縦で数える
+  //  guard：[球の数, 自機の足の縦, 横の範囲（無ければ縦穴の中）]。そこへ来ると、画面の上から大きい球が降りる。始めの組を倒すまで動かない。said：縦穴に入ると始まる会話。near：その高さと見る幅、hop：乗っていると見る、台からの高さ、over：球が出る、画面の上の端からの高さ
+  const HOIST = { hull: [109, 20], deck: [-19, 237, 0, 40], v: 1, acc: 0.008, near: 100, hop: 120, over: 32 };
+  function hoistStep(w, s, e) {
+    const Q = HOIST, { at, to, guard = [], said } = e.q, x = s.mx(w.m.x), y = s.my(A.footAt(w.m)), shaft = Q.deck.slice(0, 2).map(q => at[0] + q), within = ([l, r]) => x > l && x < r, inside = within(shaft), next = guard[e.n], home = e.at[1] === at[1];
+    if (inside && said && !e.told && Math.abs(y - at[1]) < Q.near) { e.told = 1; say(s, ...said); }
+    if (next && within(next[2] || shaft) && Math.abs(y - next[1]) < Q.near) { for (let i = 0; i < next[0]; i++) e.foes.push(cue(s, orb(s, BULB, s.camL + VW / 2, s.camT - Q.over, { drive: orbStep, keep: 1 }), 'F536')); w.enemies.push(...e.foes.slice(-next[0])); e.n++; }
+    const on = inside && y < e.at[1] + 4 && y > e.at[1] - Q.hop, held = home && (guard.length && !e.n || e.foes.some(q => q.hp > 0) || !quiet(s));
+    ferry(s, { to: [at[0], on && !held ? to : at[1]], ...Q }, e); carrStep(w, s, e);
+  }
+  const hoists = (w, s, Q) => { s.hoists = Q.hoists.map(q => thing(s, 'ghhoist', 0, 0, { ...aloft, behind: 1, form: HOIST, at: [...q.at], go: [0, 0], q, n: 0, foes: [], step: hoistStep })); w.enemies.push(...s.hoists); s.hoists.forEach(e => carrStep(w, s, e)); };
+  // 面 11-4（アトラスの最後の迷路）：母艦を帰し、昇降機 3 つを乗り継いで、中枢のある階へ昇る。段取りは表の番号 125（読・測。romtools/scratch/verify/ghspire.py）
+  const SPINE = { ...HIDE, low: [721, 2896], posts: works('11-4'),
+    hoists: [{ at: [1531, 2944], to: 1775, guard: [[1, 2944], [1, 2021]] }, { at: [517, 1936], to: 1023, guard: [[2, 2235, [558, 800]], [1, 1260], [1, 1121]] }, { at: [1019, 528], to: 63, said: ['lift', 'アルベルト：これが、最上階につながるエレベーターに違いない', 8] }] };
+  const SPINES = { ph: 'talk', van: null,
+    floor(w, s) { carrier(w, s, 'ghhulk', HULK, SPINE.low); hoists(w, s, SPINE); },
+    first(w, s) { w.m.facing = w.m.lf = 1; say(s, 'start', 'ブレンダ：アルベルト！　アトラスの対空砲火が復活したわ！', 20); },
+    goal: { talk: 'ブレンダと話す', climb: (w, s) => s.hoists.some(e => e.foes.some(q => q.hp > 0)) ? '上から降りてきた大きな球を壊す' : '昇降機を乗り継いで、最上階を目指す' },
+    steps: {
+      talk(w, s) { if (quiet(s)) s.ph = 'climb'; },
+      climb(w, s) { ferry(s, { to: [SPIRE.away, SPINE.low[1]], ...SPIRE.slow }); posts(w, s, SPINE); waves(w, s); const e = s.hoists.at(-1); if (e.at[1] === e.q.to) s.next = '11-4b'; } } };
+  // 面 11-4 の中枢の階：昇降機の上でブレンダと別れ、廊下で待つジェノスと合流して、右のコアへ向かう。段取りは表の番号 126（読・測。romtools/scratch/verify/ghspire.py）
+  //  gen：ジェノスの [横, 縦]、high：画面の上端がここまで昇ると現れる、near：会話の始まる間合い px、out：右の出口、step：段の番号
+  const HUB = { hoists: [{ at: [768, 389], to: 239 }], gen: [1160, 116], high: 160, near: 72, out: 1740, step: { met: 3 },
+    lines: { 0xF3AD: ['gen', 'ジェノス：（通信）遅かったな。中枢部コアはこっちだ', 12] } };
+  const HUBS = { ph: 'rise', van: null, lines: HUB.lines, step: HUB.step,
+    floor(w, s) { hoists(w, s, HUB); },
+    first(w, s) { w.m.facing = w.m.lf = 1; say(s, 'start', 'アルベルト：ここからは、もう、もどらないつもりだ。安全な所へ退避していてくれ', 20); },
+    goal: { rise: '昇降機で、中枢のある階へ昇る', meet: ['廊下で待つ機体に近づく', HUB.gen[0]], talk: 'ジェノスと話す', go: ['ジェノスを追って、東へ進む', HUB.out] },
+    steps: {
+      rise(w, s) { const Q = HUB; if (s.camT > Q.high) return; s.phase = 0; s.gen = cue(s, unit(s, 'merc', Q.gen[0], { face: -1, ally: 1, thru: 1, y: ground(s, ...Q.gen), pilot: mindPilot }), 'ECAE'); w.enemies.push(s.gen); s.ph = 'meet'; },
+      meet(w, s) { const Q = HUB; if (s.mx(w.m.x) < Q.gen[0] - Q.near || A.inAir(w.m)) return; s.phase = Q.step.met; s.ph = 'talk'; },
+      talk(w, s) { if (s.said && quiet(s)) s.ph = 'go'; },
+      go(w, s) { const e = s.gen; if (e.hp > 0 && s.mx(e.x) > s.camL + VW + 24) leave(s, e, 0, true); if (s.mx(w.m.x) > HUB.out) s.clear = true; } } };
   // 面 10-1（センチネルの護衛艦隊）：噴射器を背負い、すれ違う艦隊の間を右へ飛び続ける。段取りは表 $C7:6D3A、敵の時刻表は $C7:4C6D（読・測。romtools/scratch/verify/ghstage.py）
   //  way：画面の左端の [始め, 終わり]、pace：画面の速さ px/f、live：同時に居る数（これより多くなる行は飛ばす。実）、from：出る横（画面の左端から）、foes：[画面の左端, 種類, 脚本, 出る縦]
   const ESCORT = { way: [605, 4224], top: 3, pace: 1, live: 2, from: VW + 32, foes: [[671, 'jav', '9FBE', 128], [851, 'sch', '9F4A', 192], [1031, 'jav', '9F94', 128], [1091, 'spot', '9FBE', 48], [1271, 'sch', '9F0C', 32], [1451, 'spot', '9FCC', 48], [1631, 'jav', '9FBE', 64], [1811, 'sch', '9F0C', 32], [1991, 'spot', '9FCC', 48], [2111, 'sch', '9F4A', 192], [2291, 'jav', '9F94', 128],
@@ -2104,7 +2140,7 @@ const GH = (function () {
       },
       fight(w, s) { if (!raided(w, s)) return; say(s, ['after', 'radio'], 'アルベルト：もう後もどりはできまい。よし、アニタの所へ行ってみよう', 24); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
-  const STAGE = { '11-3': UPPERS, '11-2': SPIRES, '11-1': ATLAS, '10-3a': COCKPITS, '10-3b': COCKPITB, '10-3c': THRONES, '10-2': ENGINES, '10-1': ESCORTS, '9-6': BAHIAS, '9-6b': BAHIAB, '9-6c': BAHIAC, '9-6d': BAHIAD, '9-6e': BAHIAE, '9-5': RIOS, '9-4': DATAS, '9-4b': DATAB, '9-4c': DATAC, '9-4d': DATAD, '9-4e': DATAE, '9-3': GALZAS, '9-2': AIRRAIDS, '9-1': RALLIES, '8-5': PURSUIT, '8-1b': RETURNS, '8-1c': WORKS, '8-1d': PRISONS, '8-1e': BELOWS, '8-4': DEPOTS, '8-3': INCAS, '8-2': CUSCOS, '8-1': MANORS, '7-12': CARRIER, '7-9a': SNOWS, '7-9b': REDFORT, '7-9c': TRAPPED, '7-9d': AEGIS, '7-8': SEABED, '7-7': SUBWAY, '7-6': FERRY, '7-5': BEACH, '7-4': VAULT, '7-3': FLOTILLA, '7-2': CONVOY, '7-1': PLATFORM, '6-7': CONFERENCE, '6-6': CAVE, '6-5': RAVINE, '6-4': VILLAGE, '6-3a': CAMP63, '6-3b': DEN, '6-3c': DEPTH, '6-2': CHASE, '6-1': CRASHED, '5-5a': ROOFS, '5-5b': HALLWAY, '5-4': BASE5S, '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
+  const STAGE = { '11-4': SPINES, '11-4b': HUBS, '11-3': UPPERS, '11-2': SPIRES, '11-1': ATLAS, '10-3a': COCKPITS, '10-3b': COCKPITB, '10-3c': THRONES, '10-2': ENGINES, '10-1': ESCORTS, '9-6': BAHIAS, '9-6b': BAHIAB, '9-6c': BAHIAC, '9-6d': BAHIAD, '9-6e': BAHIAE, '9-5': RIOS, '9-4': DATAS, '9-4b': DATAB, '9-4c': DATAC, '9-4d': DATAD, '9-4e': DATAE, '9-3': GALZAS, '9-2': AIRRAIDS, '9-1': RALLIES, '8-5': PURSUIT, '8-1b': RETURNS, '8-1c': WORKS, '8-1d': PRISONS, '8-1e': BELOWS, '8-4': DEPOTS, '8-3': INCAS, '8-2': CUSCOS, '8-1': MANORS, '7-12': CARRIER, '7-9a': SNOWS, '7-9b': REDFORT, '7-9c': TRAPPED, '7-9d': AEGIS, '7-8': SEABED, '7-7': SUBWAY, '7-6': FERRY, '7-5': BEACH, '7-4': VAULT, '7-3': FLOTILLA, '7-2': CONVOY, '7-1': PLATFORM, '6-7': CONFERENCE, '6-6': CAVE, '6-5': RAVINE, '6-4': VILLAGE, '6-3a': CAMP63, '6-3b': DEN, '6-3c': DEPTH, '6-2': CHASE, '6-1': CRASHED, '5-5a': ROOFS, '5-5b': HALLWAY, '5-4': BASE5S, '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
 
   // 画面の縦の限り（主記憶 $012C・$012E。実。romtools/scratch/verify/ghview.py：20 の面の全部）：左上は、上は 3、下は地図の高さ（256 の倍数）− 259 まで。上の限りの違う面は、面の係の欄 roof
   const RIM = 3;
