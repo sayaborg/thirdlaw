@@ -205,9 +205,9 @@ const GH = (function () {
     const e = foeOf(s, def, mind, x, at - 1, { wave: 1, rank, face: x < s.mx(w.m.x) ? 1 : -1 }); s.band.push(e); w.enemies.push(e); }
   const raided = (w, s) => { waves(w, s); return !s.quota && !waving(w); };   // 奇襲を退けたか：点の合計を倒し終え、残りもいない
   // 原作の定義の番地から、その敵を出す。KIND：定義ごとの種類（UNIT か MEN の名前）
-  const KIND = { DF7A: 'foe', B056: 'jun', AF46: 'shd', AF8A: 'raid', B0D0: 'gru', B230: 'big', B1F6: 'can', B012: 'hop', C34E: 'por', DF36: 'grd', B4CE: 'bru', B482: 'hov', B10A: 'low', AFCE: 'brd', B1B8: 'tub', B506: 'spr', B17E: 'how', BB7F: 'bmr', B144: 'quad', BBBD: 'bom', AECA: 'man', C386: 'gua', AF08: 'gue', B7D0: 'bike', B81C: 'bug', BA7D: 'mine', BB33: 'lavv', B090: 'rok', B39C: 'kel', B40E: 'csr', BA9B: 'div', BAE7: 'mar', B6D8: 'jet', B74A: 'sch', C498: 'roy', C454: 'uni', BFD0: 'orb' };
+  const KIND = { DF7A: 'foe', B056: 'jun', AF46: 'shd', AF8A: 'raid', B0D0: 'gru', B230: 'big', B1F6: 'can', B012: 'hop', C34E: 'por', DF36: 'grd', B4CE: 'bru', B482: 'hov', B10A: 'low', AFCE: 'brd', B1B8: 'tub', B506: 'spr', B17E: 'how', BB7F: 'bmr', B144: 'quad', BBBD: 'bom', AECA: 'man', C386: 'gua', AF08: 'gue', B7D0: 'bike', B81C: 'bug', BA7D: 'mine', BB33: 'lavv', B090: 'rok', B39C: 'kel', B40E: 'csr', BA9B: 'div', BAE7: 'mar', B6D8: 'jet', B74A: 'sch', C498: 'roy', C454: 'uni', BFD0: 'orb', D402: 'stuck' };
   const worn = (s, k) => STAGE[s.name].wear?.[k] || k;   // その面で着る色（面の表 wear）
-  const foeOf = (s, def, mind, x, y, o) => { const kind = KIND[def], k = worn(s, kind); return k === 'mine' ? mine(s, x, y, { def, ...o, y: (o.y ?? ground(s, x, y)) + MINE.up * PX }) : MEN[k] ? man(s, x, y, k, { mind, ...o }) : kind === 'bmr' ? bomber(s, x, mind, { pic: 'gh' + k, ...o }) : k === 'orb' ? orb(s, ORB, x, y, { mind, ...o }) : k === 'bug' ? bug(s, x, y, { mind, ...o }) : k === 'bike' ? bike(s, x, y, { mind, ...o }) : k === 'jet' ? jet(s, x, { mind, ...o }) : k === 'quad' ? quad(s, x, y, { mind, ...o, y: (o.y ?? ground(s, x, y)) + A.VCAR.ghquad.h * PX }) : unit(s, k, x, { mind, ...KINDS[kind], ...KINDS[k], y: ground(s, x, y), ...o }); };
+  const foeOf = (s, def, mind, x, y, o) => { const kind = KIND[def], k = worn(s, kind); return k === 'stuck' ? stuck(s, x, o) : k === 'mine' ? mine(s, x, y, { def, ...o, y: (o.y ?? ground(s, x, y)) + MINE.up * PX }) : MEN[k] ? man(s, x, y, k, { mind, ...o }) : kind === 'bmr' ? bomber(s, x, mind, { pic: 'gh' + k, ...o }) : k === 'orb' ? orb(s, ORB, x, y, { mind, ...o }) : k === 'bug' ? bug(s, x, y, { mind, ...o }) : k === 'bike' ? bike(s, x, y, { mind, ...o }) : k === 'jet' ? jet(s, x, { mind, ...o }) : k === 'quad' ? quad(s, x, y, { mind, ...o, y: (o.y ?? ground(s, x, y)) + A.VCAR.ghquad.h * PX }) : unit(s, k, x, { mind, ...KINDS[kind], ...KINDS[k], y: ground(s, x, y), ...o }); };
 
   // 面 1-1（港）
   const AT = { talk: 980, quay: 2496, hold: 2398, leros: 2583, limo: 2484, men: [2504, 2496], pres: 2524, spawn: 2640, boxes: [1340, 1500, 1676, 1900], van: 892, near: 48, stop: 45, hall: 300, guard: 2556 };   // guard：会話の場面で自機が立つ所。大統領とアークの間【案】
@@ -1847,7 +1847,75 @@ const GH = (function () {
       rise(w, s) { const Q = HUB; if (s.camT > Q.high) return; s.phase = 0; s.gen = cue(s, unit(s, 'merc', Q.gen[0], { face: -1, ally: 1, thru: 1, y: ground(s, ...Q.gen), pilot: mindPilot }), 'ECAE'); w.enemies.push(s.gen); s.ph = 'meet'; },
       meet(w, s) { const Q = HUB; if (s.mx(w.m.x) < Q.gen[0] - Q.near || A.inAir(w.m)) return; s.phase = Q.step.met; s.ph = 'talk'; },
       talk(w, s) { if (s.said && quiet(s)) s.ph = 'go'; },
-      go(w, s) { const e = s.gen; if (e.hp > 0 && s.mx(e.x) > s.camL + VW + 24) leave(s, e, 0, true); if (s.mx(w.m.x) > HUB.out) s.clear = true; } } };
+      go(w, s) { const e = s.gen; if (e.hp > 0 && s.mx(e.x) > s.camL + VW + 24) leave(s, e, 0, true); if (s.mx(w.m.x) > HUB.out) s.next = '11-4c'; } } };
+  // 面 11-4 のコアの部屋（地図は 11-4C）：ジェノスが殻を爆破し、中のコアを 4 段階で壊す。段取りは表の番号 127（読・測 $C1:93B5〜9605）
+  //  コアは、耐久が 1/4 を切るたびに満タンへ戻って次の段階に移る：0 自機を追う雷の球 1 つ、1 速くて曲がりにくい雷の球を続けて、2 小型機を 3 機まで、3 炉から抜け出して自機へ突っこむ。hp：1 段階の耐久【案。原作は 24576】
+  //  gap・lull：球を出す間と、段階の始めの待ち f。ball：[速さ px/f, 曲がりやすさ, 消えるまでの f]。brood：小型機の [同時の数, 出す間, 3 機そろった後の間]。dive：突っこむ時の最高の速さ [横, 縦] px/f、low：下がる限り、rest：上で待つ f、ease：残りの距離の何分の 1 ずつ進むか。vane：遮蔽板の [上, 下, 往復の間 f, 移る f]（どれも読・測。球の曲がり方だけ【案】）
+  const HEART = { gen: [640, 340], stop: 881, stand: 1010, back: 953, arena: [880, 1040], exit: 560, step: { go: 12, set: 13 }, bomb: [1065, 275], fuse: 140, at: [1088, 224], dome: [1088, 224, 60, 4], hp: 1000, hb: [-26, 52, -30, 60], hit: [-22, 44, -26, 52],
+    lull: 120, gap: [640, 260], ball: [[2.25, 0.08, 400], [3.5, 0.03, 250]], brood: [3, 128, 480], dive: [5, 4.125], low: 302, rest: 120, ease: 16, vane: [200, 236, 520, 100], n: 16, r: 64, tall: 32 };
+  const MIDGE = { pic: 'ghmidge', def: 'BF97', r: 10, hp: 384, look: [3, 3, 3, 3] };   // 黒い小型機。耐久は原作（1536）の 1/4【案】
+  //  雷の球：粒を引きながら自機へ曲がり、当たると傷を与えて消える。撃っても壊れない
+  const mote = (s, x, y) => thing(s, 'ghmote', 0, 0, { ...aloft, x, y, fr: 3, step(w, s2, e) { e.fr = 3 - (e.t >> 2); if (e.fr < 0) e.hp = 0; } });
+  function ballStep(w, s, e) { const [v, k, life] = e.ball, dx = w.m.x - e.x, dy = w.m.y - e.y, d = Math.hypot(dx, dy) || 1; e.go = [dx, dy].map((q, i) => e.go[i] + (q / d * v - e.go[i]) * k); e.x += e.go[0] * PX; e.y += e.go[1] * PX; if (e.t % 4 === 0) w.enemies.push(mote(s, e.x, e.y));
+    e.top = { pic: 'ghzap', fr: A.dice(w, 5) }; const on = touched(w, e, [-8, 16, -8, 16]); if (on) { A.hurt(w, harm(e.pw, 2)); A.blastAdd(w, 'ghfire', e.x, e.y); } if (on || e.t > life) e.hp = 0; }
+  const ball = (s, e, k) => thing(s, 'ghplas', 0, 0, { ...aloft, x: e.x, y: e.y, ball: HEART.ball[k], pw: ['heavy', 'light'][k], go: [0, k ? 3 : -1], step: ballStep });
+  //  寄る：残りの距離の ease 分の 1 ずつ、最高の速さまで。着いたら真
+  const nearing = (s, e, [x, y]) => { const Q = HEART, d = [x - s.mx(e.x), y - s.my(e.y)]; [e.x, e.y] = [e.x + A.clamp(d[0] / Q.ease, -Q.dive[0], Q.dive[0]) * PX, e.y - A.clamp(d[1] / Q.ease, -Q.dive[1], Q.dive[1]) * PX]; return Math.hypot(...d) < 4; };
+  const ATTACK = [
+    (w, s, e) => { if (e.wait-- > 0) return; w.enemies.push(ball(s, e, 0)); e.wait = HEART.gap[0]; },
+    (w, s, e) => { if (e.wait-- > 0) return; w.enemies.push(ball(s, e, 1)); e.wait = HEART.gap[1]; },
+    (w, s, e) => { const [n, gap, rest] = HEART.brood; e.brood = (e.brood || []).filter(q => q.hp > 0); if (e.wait-- > 0) return; if (e.brood.length >= n) { e.wait = rest; return; } const q = orb(s, MIDGE, s.camL + 32 + A.dice(w, VW - 64), s.camT - 16, { mind: 'DF36', keep: 1 }); e.brood.push(q); w.enemies.push(q); e.wait = gap; },
+    (w, s, e) => { const Q = HEART; if (e.wait-- > 0) return; e.goal = e.goal || [s.mx(w.m.x), s.my(w.m.y)]; if (e.t % 8 === 0) w.enemies.push(mote(s, e.x + (A.dice(w, 48) - 24) * PX, e.y + (A.dice(w, 48) - 24) * PX));
+      if (!nearing(s, e, e.goal) && (e.up || s.my(e.y) < Q.low)) return; e.up = !e.up; e.goal = e.up ? [s.camL + A.dice(w, VW), s.camT + 32] : null; if (!e.up) e.wait = Q.rest; }];
+  function heartStep(w, s, e) { const Q = HEART; e.fr = [0, 1, 0, 2][e.t >> 1 & 3]; if (e.k < 3 && e.hp <= Q.hp / 4) { e.k++; Object.assign(e, { wait: Q.lull }, A.hpOf('g', Q.hp)); A.blastAdd(w, 'ghburst', e.x, e.y); A.seOut(w.m, '67'); } ATTACK[e.k](w, s, e);
+    if (e.k === 3 && !(e.sore-- > 0) && touched(w, e, Q.hit)) { A.hurt(w, harm('burst', 2)); e.sore = FPS; } }
+  //  回る遮蔽板：n 枚の輪の手前の半分が弾をさえぎる。1 f に 1 コマ、16 コマで 1 枚ぶん回る。3 段階までは上と下を行き来し、最後はコアに付いて動く
+  const PANES = Array.from({ length: 16 }, (_, k) => Array.from({ length: 8 }, (_, i) => { const a = (i - 4 + (16 - k) / 16) * 2 * Math.PI / HEART.n, half = 7 * Math.cos(a); return [HEART.r * Math.sin(a) - half, 2 * half, -HEART.tall / 2, HEART.tall]; }).filter(q => q[1] > 2));
+  function vaneStep(w, s, e) { const Q = HEART, h = s.heart, [top, low, every, move] = Q.vane, t = e.t % (2 * every), k = A.clamp((t % every) / move, 0, 1), p = t < every ? k : 1 - k; e.fr = e.t % 16; e.hb = PANES[e.fr].map(q => A.pxBoxes(q, PX)).flat(); if (h.k === 3) { e.x = h.x; e.y = h.y + 8 * PX; } else e.y = s.Y(low + (top - low) * p); }
+  //  殻にしかけた爆弾：爆発するまで、その場で光る
+  const stuck = (s, x, { y }) => thing(s, 'ghcharge', x, 0, { ...aloft, y, step(w, s2, e) { e.fr = e.t >> 2 & 3; if (s.ph !== 'set') e.hp = 0; } });
+  const HEARTS = { map: '11-4C', ph: 'hall', van: null,
+    first(w, s) { const Q = HEART; sight(s, [512, Q.stop]); s.phase = 0; w.m.facing = w.m.lf = 1; s.gen = cue(s, unit(s, 'merc', Q.gen[0], { face: 1, ally: 1, thru: 1, y: ground(s, ...Q.gen), pilot: mindPilot }), 'DDDC'); w.enemies.push(s.gen); },
+    goal: { hall: ['ジェノスと一緒に、コアの部屋へ進む', HEART.at[0]], talk: 'ジェノスと話す', set: 'ジェノスが爆弾をしかけるのを待つ', run: '殻から離れる', fight: [(w, s) => `コアを壊す（あと ${4 - s.heart.k} 段階）${s.heart.k < 3 ? '　回る板のすき間をねらう' : '　突っこんでくるコアをかわす'}`, (w, s) => s.heart], burn: 'コアが崩れる', dead: 'コアを壊した', back: ['爆発する部屋を出て、左の通路をもどる', HEART.exit] },
+    tick(w, s) { if (s.ph === 'back') crumble(w, s); },
+    steps: {
+      hall(w, s) { const Q = HEART; if (!pan(s, Q.stop)) return; say(s, 'core', 'ジェノス：（通信）私が外壁を破壊する。そのスキに、やつをたたくのだ', 20); T.act(s, { to: s.X(Q.stand), look: { x: s.X(Q.at[0]), y: s.Y(Q.at[1]) } }); s.ph = 'talk'; },
+      talk(w, s) { if (!quiet(s)) return; s.phase = HEART.step.go; s.wait = HEART.fuse; s.ph = 'set'; },
+      set(w, s) { const Q = HEART; if (s.phase < Q.step.set || s.wait-- > 0) return; A.blastAdd(w, 'ghend', s.X(Q.bomb[0]), s.Y(Q.bomb[1])); A.seOut(w.m, '67'); say(s, 'run', 'ジェノス：（通信）まずい！　逃げろっ！', 12); T.act(s, { to: s.X(Q.back), look: { x: s.X(Q.at[0]), y: s.Y(Q.at[1]) } }); s.ph = 'run'; },
+      run(w, s) { const Q = HEART; if (!quiet(s)) { if (s.f % 12 === 0) A.blastAdd(w, 'ghfire', s.X(Q.at[0] + A.dice(w, 160) - 80), s.Y(Q.at[1] + A.dice(w, 160) - 80)); return; }
+        flash(s, Q, 0); s.gen.hp = 0; s.heart = thing(s, 'ghheart', ...Q.at, { shine: 1, k: 0, wait: Q.lull, hb: A.pxBoxes(Q.hb, PX), step: heartStep, ...A.hpOf('g', Q.hp) }); s.heart.after = burn(s, s.heart, [70, 70], () => { s.vane.hp = 0; s.song = { no: '3C' }; say(s, 'dead', 'アルベルト：コアを破壊した！！　これでアトラスは無力だ', 6); s.ph = 'dead'; });
+        s.vane = thing(s, 'ghvane', Q.at[0], Q.vane[1], { step: vaneStep, ...A.hpOf('g', 1e6) }); w.enemies.push(thing(s, 'ghreactor', ...Q.at, aloft), s.heart, s.vane); sight(s, Q.arena); s.ph = 'fight'; },
+      fight() {},
+      burn() {},
+      dead(w, s) { if (!quiet(s)) return; for (const e of w.enemies) if (e.orb || e.ball) e.hp = 0; aflame(s); sight(s, [512, HEART.arena[1]]); s.ph = 'back'; },
+      back(w, s) { if (s.mx(w.m.x) < HEART.exit) s.next = '11-4d'; } } };
+  // 面 11-4 の脱出：中枢の階を左へもどる。ジェノスが先に立ち、左の端の脱出ポッドの部屋へ向かう。段取りは表の番号 126 の 2 度目（読・測）
+  const ESCAPE = { gen: [1560, 116], near: 100, out: 60, step: { met: 2 }, lines: { 0xF5F8: ['hurry', 'ジェノス：（通信）このまま進め。この先に脱出ポッドがあるはずだ', 10] } };
+  const ESCAPES = { map: '11-4b', d: { start: [1730, 108] }, ph: 'meet', van: null, lines: ESCAPE.lines, step: ESCAPE.step,
+    first(w, s) { const Q = ESCAPE; sight(s, [0]); s.phase = 0; w.m.facing = w.m.lf = -1; aflame(s); s.gen = cue(s, unit(s, 'merc', Q.gen[0], { face: 1, ally: 1, thru: 1, y: ground(s, ...Q.gen), pilot: mindPilot }), 'ECE0'); w.enemies.push(s.gen); },
+    tick: crumble,
+    goal: { meet: ['左へもどる', ESCAPE.gen[0]], go: ['左の端の、脱出ポッドの部屋へ急ぐ', ESCAPE.out] },
+    steps: {
+      meet(w, s) { const Q = ESCAPE; if (s.mx(w.m.x) - Q.gen[0] > Q.near) return; s.phase = Q.step.met; s.ph = 'go'; },
+      go(w, s) { const e = s.gen; if (e.hp > 0 && s.said && quiet(s) && s.mx(e.x) < s.camL - 24) leave(s, e, 0, true); if (s.mx(w.m.x) < ESCAPE.out) s.next = '11-4e'; } } };
+  // 面 11-4 の最後（脱出ポッドの部屋）：ジェノスとの決闘。ジェノスは倒せない。自機が左の床 zone に立つと、突進してきて自機をポッドへ押しこむ。段取りは表の番号 128（読・測）
+  //  view：画面の左端の [決闘, ポッド]、pod・cowl：ポッドの体と上の部分の置き場、shut：かぶさる所の縦、fall：かぶさる速さ px/f、rush：ぶつかったと見る突進の速さ px/f、push：押される速さ、seat：自機が収まる横、floor：ポッドの床、gone：ここまで落ちたら終わり。ポッドは 1 G で落ちる【案】（原作は約 4 倍の速さで落ちる）
+  const DUEL = { view: [110, 16], gen: [152, 180], zone: [174, 206], near: 30, rush: 1, push: 3.5, seat: 84, pod: [74, 205], cowl: [86, 82], shut: 170, fall: 4, gone: 470, form: { hull: [0, 0], deck: [-26, 64, 25, 8] }, step: { met: 5, duel: 6, zone: 10, shove: 12 },
+    lines: { 0xF641: ['duel', 'ジェノス：（通信）ここで、きさまとの決着をつけさせてもらうぞ、アルベルト！', 40] } };
+  const DUELS = { ph: 'in', van: null, lines: DUEL.lines, step: DUEL.step,
+    floor(w, s) { const Q = DUEL; s.cowl = thing(s, 'ghcowl', ...Q.cowl, { ...aloft, fore: 1 }); w.enemies.push(s.cowl); carrier(w, s, 'ghcradle', Q.form, Q.pod); s.carr.fore = 1; },
+    first(w, s) { const Q = DUEL; sight(s, [Q.view[0]]); s.phase = 0; w.m.facing = w.m.lf = -1; say(s, 'start', 'アルベルト：よし、これで助かりそうだ', 4); s.gen = cue(s, unit(s, 'merc', Q.gen[0], { face: 1, ally: 1, thru: 1, y: ground(s, ...Q.gen), pilot: (w2, e) => (s.hit ? stand : mindPilot(w2, e)), ...A.hpOf('g', 1e6) }), 'ED18'); w.enemies.push(s.gen); },
+    goal: { in: ['左の脱出ポッドへ進む', DUEL.gen[0]], talk: 'ジェノスと話す', duel: ['ジェノスの攻撃をかわし、左の脱出ポッドへ急ぐ', DUEL.zone[0]], pod: '脱出ポッドの前で止まる', shove: 'ジェノスの突進', seat: 'ジェノスと話す', drop: 'アトラスを離れる' },
+    steps: {
+      in(w, s) { if (s.camL > DUEL.view[0] || !quiet(s)) return; s.phase = DUEL.step.met; s.ph = 'talk'; },
+      talk(w, s) { if (!s.said || !quiet(s)) return; Object.assign(s.gen, { ally: 0, thru: 0 }); s.song = { no: '19' }; s.ph = 'duel'; },
+      duel(w, s) { const Q = DUEL, x = s.mx(w.m.x); if (s.phase < Q.step.duel || x > Q.zone[1] || A.inAir(w.m)) return; s.phase = Q.step.zone; s.numb = 1; s.ph = 'pod'; },
+      pod(w, s) { const Q = DUEL; if (!pan(s, Q.view[1])) return; s.phase = Q.step.shove; s.ph = 'shove'; },
+      shove(w, s) { const Q = DUEL, m = w.m, e = s.gen, b = e.w.m, d = s.mx(b.x) - s.mx(m.x);   // ぶつかると、突進の勢いが自機へ移り、ジェノスはその場に止まる
+        if (!s.hit) { if (d < 0 || d > Q.near || b.vx > -Q.rush * VPF) return; s.hit = 1; b.vx = 0; A.seOut(m, '67'); }
+        if (s.mx(m.x) > Q.seat) { m.vx = Math.min(m.vx, -Q.push * VPF); return; } m.vx = 0; say(s, 'last', 'ジェノス：（通信）きさまは、私のようにはなるなよ……さらばだ、アルベルト！', 24); s.ph = 'seat'; },
+      seat(w, s) { const Q = DUEL, c = s.cowl; w.m.vx = 0; c.y = Math.max(s.Y(Q.shut), c.y - Q.fall * PX); if (quiet(s) && c.y === s.Y(Q.shut)) s.ph = 'drop'; },
+      drop(w, s) { const e = s.carr, d = A.getG() / FPS / VPF; w.m.vx = 0; e.go[1] += d; e.at[1] += e.go[1]; s.cowl.y -= e.go[1] * PX; if (e.at[1] > DUEL.gone) s.clear = true; } } };
   // 面 10-1（センチネルの護衛艦隊）：噴射器を背負い、すれ違う艦隊の間を右へ飛び続ける。段取りは表 $C7:6D3A、敵の時刻表は $C7:4C6D（読・測。romtools/scratch/verify/ghstage.py）
   //  way：画面の左端の [始め, 終わり]、pace：画面の速さ px/f、live：同時に居る数（これより多くなる行は飛ばす。実）、from：出る横（画面の左端から）、foes：[画面の左端, 種類, 脚本, 出る縦]
   const ESCORT = { way: [605, 4224], top: 3, pace: 1, live: 2, from: VW + 32, foes: [[671, 'jav', '9FBE', 128], [851, 'sch', '9F4A', 192], [1031, 'jav', '9F94', 128], [1091, 'spot', '9FBE', 48], [1271, 'sch', '9F0C', 32], [1451, 'spot', '9FCC', 48], [1631, 'jav', '9FBE', 64], [1811, 'sch', '9F0C', 32], [1991, 'spot', '9FCC', 48], [2111, 'sch', '9F4A', 192], [2291, 'jav', '9F94', 128],
@@ -2140,7 +2208,7 @@ const GH = (function () {
       },
       fight(w, s) { if (!raided(w, s)) return; say(s, ['after', 'radio'], 'アルベルト：もう後もどりはできまい。よし、アニタの所へ行ってみよう', 24); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
-  const STAGE = { '11-4': SPINES, '11-4b': HUBS, '11-3': UPPERS, '11-2': SPIRES, '11-1': ATLAS, '10-3a': COCKPITS, '10-3b': COCKPITB, '10-3c': THRONES, '10-2': ENGINES, '10-1': ESCORTS, '9-6': BAHIAS, '9-6b': BAHIAB, '9-6c': BAHIAC, '9-6d': BAHIAD, '9-6e': BAHIAE, '9-5': RIOS, '9-4': DATAS, '9-4b': DATAB, '9-4c': DATAC, '9-4d': DATAD, '9-4e': DATAE, '9-3': GALZAS, '9-2': AIRRAIDS, '9-1': RALLIES, '8-5': PURSUIT, '8-1b': RETURNS, '8-1c': WORKS, '8-1d': PRISONS, '8-1e': BELOWS, '8-4': DEPOTS, '8-3': INCAS, '8-2': CUSCOS, '8-1': MANORS, '7-12': CARRIER, '7-9a': SNOWS, '7-9b': REDFORT, '7-9c': TRAPPED, '7-9d': AEGIS, '7-8': SEABED, '7-7': SUBWAY, '7-6': FERRY, '7-5': BEACH, '7-4': VAULT, '7-3': FLOTILLA, '7-2': CONVOY, '7-1': PLATFORM, '6-7': CONFERENCE, '6-6': CAVE, '6-5': RAVINE, '6-4': VILLAGE, '6-3a': CAMP63, '6-3b': DEN, '6-3c': DEPTH, '6-2': CHASE, '6-1': CRASHED, '5-5a': ROOFS, '5-5b': HALLWAY, '5-4': BASE5S, '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
+  const STAGE = { '11-4': SPINES, '11-4b': HUBS, '11-4c': HEARTS, '11-4d': ESCAPES, '11-4e': DUELS, '11-3': UPPERS, '11-2': SPIRES, '11-1': ATLAS, '10-3a': COCKPITS, '10-3b': COCKPITB, '10-3c': THRONES, '10-2': ENGINES, '10-1': ESCORTS, '9-6': BAHIAS, '9-6b': BAHIAB, '9-6c': BAHIAC, '9-6d': BAHIAD, '9-6e': BAHIAE, '9-5': RIOS, '9-4': DATAS, '9-4b': DATAB, '9-4c': DATAC, '9-4d': DATAD, '9-4e': DATAE, '9-3': GALZAS, '9-2': AIRRAIDS, '9-1': RALLIES, '8-5': PURSUIT, '8-1b': RETURNS, '8-1c': WORKS, '8-1d': PRISONS, '8-1e': BELOWS, '8-4': DEPOTS, '8-3': INCAS, '8-2': CUSCOS, '8-1': MANORS, '7-12': CARRIER, '7-9a': SNOWS, '7-9b': REDFORT, '7-9c': TRAPPED, '7-9d': AEGIS, '7-8': SEABED, '7-7': SUBWAY, '7-6': FERRY, '7-5': BEACH, '7-4': VAULT, '7-3': FLOTILLA, '7-2': CONVOY, '7-1': PLATFORM, '6-7': CONFERENCE, '6-6': CAVE, '6-5': RAVINE, '6-4': VILLAGE, '6-3a': CAMP63, '6-3b': DEN, '6-3c': DEPTH, '6-2': CHASE, '6-1': CRASHED, '5-5a': ROOFS, '5-5b': HALLWAY, '5-4': BASE5S, '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
 
   // 画面の縦の限り（主記憶 $012C・$012E。実。romtools/scratch/verify/ghview.py：20 の面の全部）：左上は、上は 3、下は地図の高さ（256 の倍数）− 259 まで。上の限りの違う面は、面の係の欄 roof
   const RIM = 3;
@@ -2167,7 +2235,7 @@ const GH = (function () {
   const aim = (w, s) => { const [text, to] = [].concat(STAGE[s.name].goal[s.ph] || ''); if (!text) return null; const p = typeof to === 'function' ? to(w, s) : to && { x: s.X(to) }; return { text: (typeof text === 'function' ? text(w, s) : text) + (s.ph === 'duel' && s.arc && s.arc.hp > 0 ? '　アークの耐久 ' + A.hpText(s.arc) : ''), ...(p && { to: { x: p.x, y: p.y } }) }; };
   // pos：原作の計器にある、湧く敵の残り（点の合計のうち、まだ倒していない割合）
   const hud = w => { const s = w.st; return { msg: T.shown(s), goal: aim(w, s), pos: s.quota === undefined ? '' : '　敵の残り ' + Math.ceil(100 * s.quota / BR.quota(s.name)) + '%' }; };   // 湧く敵の段に入るまでは、残りを出さない
-  const api = { init, step, input: (w, inp) => RUN.keepUp(w.st, w, inp), cam, hud, PX, VW, VH, has: id => !!(D && D[STAGE[id].map || id]), saved: s => STAGE[s.name].saved ? STAGE[s.name].saved(s) : null, goal: (id, carry) => STAGE[id].saved ? !!carry.won[id] : null,   // map：ほかの面の地図を使う面（d：その上で変える欄）。saved：連れ帰った人数 [人, 居た人]。goal：その全員を連れ帰ったか（人を連れて帰る面だけ）
+  const api = { init, step, input: (w, inp) => (w.st.numb ? stand : RUN.keepUp(w.st, w, inp)), cam, hud, PX, VW, VH, has: id => !!(D && D[STAGE[id].map || id]), saved: s => STAGE[s.name].saved ? STAGE[s.name].saved(s) : null, goal: (id, carry) => STAGE[id].saved ? !!carry.won[id] : null,   // map：ほかの面の地図を使う面（d：その上で変える欄）。saved：連れ帰った人数 [人, 居た人]。goal：その全員を連れ帰ったか（人を連れて帰る面だけ）
     STAGE, kit: { A, T, RD, PX, FPS, say, unit, man, stroll, strollStep, thing, quiet, nearest, sight, leadPilot, ground, MAN } };   // 面を別のファイルから足す時に使う（src/ghcut.js）
   if (node) { module.exports = api; require('./ghcut.js'); } return api;
 })();
