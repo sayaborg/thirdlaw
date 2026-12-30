@@ -332,7 +332,7 @@ const GM = (function () {
       ].filter(Boolean).join('　');
     } };
   // ガンハザード：主武器 1 つと特殊武器 1 つを、種類と段から選ぶ（育成の代わり。docs/GUNHAZARD.md の 5）
-  const ghList = sub => Object.keys(A.GHWPN).filter(k => !A.GHWPN[k].man && !!A.GHWPN[k].sub === sub).flatMap(k => A.GHWPN[k].mag.map((_, i) => [k + (i + 1), A.GHWPN[k].name + ' ' + (i + 1)]));
+  const ghList = sub => Object.keys(A.GHWPN).filter(k => !A.GHWPN[k].man && !A.GHWPN[k].crew && !!A.GHWPN[k].sub === sub).flatMap(k => A.GHWPN[k].mag.map((_, i) => [k + (i + 1), A.GHWPN[k].name + ' ' + (i + 1)]));
   const GHMAIN = ghList(false), GHGEAR = { list: GHMAIN, init: ['vg1', 'hn1', 'sh1'] /* 原作の新しいゲームの始めの持ち物（実。主記憶 $7E7547〜） */, most: () => Infinity, parts: { 0: { name: '主武器', list: GHMAIN }, 1: { name: '特殊武器', list: EMPTY.concat(ghList(true)) }, 2: { name: '盾', list: EMPTY.concat(Object.keys(A.GHSHIELD).map(k => [k, A.GHSHIELD[k].name])) } }, spec: v => { if (!v) return ''; if (A.GHSHIELD[v]) return '前の弾を止める。壊れない'; const Q = A.GHWPN[v.slice(0, 2)], i = v[2] - 1;
     if (Q.arm) return '威力 ' + Q.pw[i] + '。腕を伸ばして殴る。押すたびに 1 回。弾は要らない';
     return shot(Q.pw[i] + (Q.dirs ? ' × ' + Q.dirs[i].length : ''), Q.mag[i], Q.sub ? '戻らない' : Q.rel ? '撃ち切ると ' + (Q.rel[i] / 60).toFixed(2) + ' 秒で込め直し' : '撃たない間、' + (Q.fill[i] / 60).toFixed(2) + ' 秒に 1 発戻る', Q.gap ? 0 : Q.cd[i]); } };

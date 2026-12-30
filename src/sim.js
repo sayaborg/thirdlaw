@@ -286,6 +286,8 @@ PDEF.ghkel = { from: 'ghspr', walk: [1.4, PXM], dash: [2.1, PXM] };   // 面 9-4
 PDEF.ghcsr = { from: 'gh5', ...foeJet(2.625), o: () => ({ ...grown(58, () => ({}), PXM) }), walk: [1.4, PXM], dash: [2.1, PXM] };   // 面 9-4 の背に砲を積んだ機体（61 px）：形は 5 番の機体を大きくした物とする【案】
 PDEF.ghjun = { from: 'ghspr', walk: [1.4, PXM], dash: [2.1, PXM], jump: [10.1, 0.15] };   // 面 6-1 の迷彩の機体（31 px）：絵の高さ 38 px。速さは定義 $C2:B056。形と跳ぶばねの強さは、同じ背の高さの ghspr と同じとする【案】
 PDEF.ghchf = { from: 'gh5', ...foeJet(2.625), o: () => ({ ...grown(63, () => ({}), PXM) }), walk: [1, PXM], dash: [1.4, PXM] };   // 面 6-1 の隊長機（63 px）：形は 5 番の機体を大きくした物とする【案】。速さは定義 $C2:B2AA
+PDEF.ghrvn = { from: 'ghmend', o: () => ({ ...grown(38, () => ({}), PXM) }) };   // ルヴェンの機体：絵の高さ 38 px。速さは補給機と同じとする【案】
+PDEF.ghaxm = { from: 'ghspr', o: () => ({ ...grown(38, () => ({}), PXM) }) };   // アクセルの機体：絵の高さ 38 px。身軽なので、跳ぶ機体 ghspr の速さとする【案】
 PDEF.ghluk = { from: 'ghmend' };   // 面 5-9 のルークの機体（51 px）：絵の高さ 46 px。速さ・加速・跳ぶ速さは定義 $C2:DC3E で、補給機と同じ値
 PDEF.ghzer = { from: 'gh5', ...foeJet(3.56), o: () => ({ ...grown(80, () => ({}), PXM) }), walk: [1.9, PXM], dash: [2.7, PXM], jump: [5.5, 0.105] };   // 面 3-7 の大型兵器ツェルネンコ（86 px ＝ 12 m）：形は 5 番の機体を大きくした物とする【案】。速さと跳ぶ速さは定義 $C2:C28E
 PDEF.gharc = { from: 'gh5', ...foeJet(2.6, 2) /* 2：噴いて浮く間、遅れて付く脚も背中と肩だけで引く余裕【案】 */, lean: 0.1, walk: [1.6, PXM], dash: [2.6, PXM], jump: [5.2, 0.054], acc: [null, 0.0405 * 2, PXM, 0x2600 / 65536] };   // 2 倍：高さを保ちながら昇り降りする分【案】
@@ -1372,11 +1374,15 @@ const BOUNCE = { e: 0.83, mu: 0.6 };
 //  弾の重さ（バルカン・ショットガン）：段 1 の威力がそのまま運動エネルギーになる重さ。上の段も同じ口径なので重さは同じで、威力の残りは炸薬とみる【案】（ヴァルケンの VULCAN が、段によらず同じ反動なのと同じ）
 //  熟練度の倍率を掛ける：待ち時間は、数え終わるまでの lag f（無ければ 1）が足される（実：ghmag.py・ghspgap.py）。育成は入れない（docs/GUNHAZARD.md）。段は出撃の前に選ぶ
 const ghFit = T => { const each = (Q, k, f) => Q[k] && { [k]: Q[k].map(f) };
-  return Object.fromEntries(Object.entries(T).map(([k, Q]) => [k, { ...Q, ...each(Q, 'pw', GHSKILL.pow), ...each(Q, 'drone', GHSKILL.pow), ...each(Q, 'mag', GHSKILL.more), ...each(Q, Q.wait ?? 'cd', v => GHSKILL.less(v) + (Q.lag ?? 1)) }])); };
+  return Object.fromEntries(Object.entries(T).map(([k, Q]) => [k, Q.crew ? Q : { ...Q, ...each(Q, 'pw', GHSKILL.pow), ...each(Q, 'drone', GHSKILL.pow), ...each(Q, 'mag', GHSKILL.more), ...each(Q, Q.wait ?? 'cd', v => GHSKILL.less(v) + (Q.lag ?? 1)) }])); };
 const GHWPN = ghFit({
   vg: { name: '25mm バルカン', mag: [40, 50, 60, 70, 80], pw: [16, 32, 64, 128, 256], cd: [14, 12, 10, 8, 6], fill: [25, 25, 23, 21, 19], v: [13, 13, 13.25, 13.5, 13.75], art: 'ghvul', shell: 4, bl: ['ghhit', 'ghspark', 'ghspark'], se: '19' },
   sg: { name: '35mm ショットガン', mag: [20, 25, 30, 35, 40], pw: [24, 72, 120, 216, 408], wait: 'rel', cd: [33, 30, 27, 24, 21], rel: [128, 122, 117, 112, 106], v: [13, 13, 13, 13, 13], dirs: [[12, 0, -12], [12, 0, -12], [16, 4, -4, -16], [16, 4, -4, -16], [16, 8, 0, -8, -20]], art: 'ghsg', bl: ['ghhit', 'ghflash', 'ghflash'], se: '1d' },
   lg: { name: 'レーザーガン', mag: [70, 75, 80, 85, 90], pw: [14, 32, 70, 126, 238], wait: 'rel', cd: [2, 2, 2, 2, 2], rel: [72, 70, 70, 68, 68], gap: 8, r: [2, 3, 4, 5, 6], art: 'ghla', bl: ['ghglow', 'ghflashq', 'ghflashq'], hum: '1f', se: '25' },
+  // 僚機の武器（crew。威力は $C2:FD2E から、速さと間は僚機を動かして測った値。熟練度の倍率は掛けない。弾の数は src/wing.js の ROLE が持つ）：cc ルークの砲、cm アクセルとアニタの機関砲、cb ルヴェンの爆雷
+  cc: { name: '僚機の砲', crew: 1, mag: Array(5).fill(Infinity), pw: [40, 110, 300, 760, 1840], cd: [65, 65, 65, 65, 65], v: [9, 9, 9, 9, 9], kg: 40, art: 'ghbolt', same: 1, bl: 'ghfire', se: '38' },
+  cm: { name: '僚機の機関砲', crew: 1, mag: Array(5).fill(Infinity), pw: [12, 36, 96, 240, 576], cd: [34, 34, 34, 34, 34], v: [6, 6, 6, 6, 6], kg: 1, art: 'ghvul', bl: ['ghhit', 'ghspark', 'ghspark'], se: '19' },
+  cb: { name: '僚機の爆雷', crew: 1, mag: Array(5).fill(Infinity), pw: [24, 48, 96, 192, 384], cd: [48, 48, 48, 48, 48], v: [2.83, 2.83, 2.83, 2.83, 2.83], lob: 1, ric: [2, 2, 2, 2, 2], rest: 0.5, kg: 40, art: 'ghlob', same: 1, bl: 'ghgren', blast: [18, 20, 22.5, 24.5, 27], se: '2b', ricSe: '2c' },
   pg: { name: '拳銃', man: 1, mag: Array(5).fill(Infinity), pw: [8, 16, 32, 48, 64], cd: [22, 20, 18, 16, 14], lag: 8 /* 構える f */, v: [4, 4, 4, 4, 4], kg: 0.12, art: 'ghvul', bl: ['ghhit', 'ghspark', 'ghspark'], se: '5b' },   // 機体を降りた人の銃（表 $C2:EDA3 の 25 番から。読＋実：ghman.py）。弾は限りなし。kg【案】：遅い弾なので反動は小さく、威力は炸薬とみる
   ng: { name: 'ナパームガン', mag: [20, 24, 28, 32, 36], pw: [56, 140, 280, 504, 1008], cd: [48, 46, 44, 42, 40], fill: [81, 81, 65, 65, 65], v: [7, 7, 7, 7, 7], lob: 1, ric: [2, 2, 2, 2, 2], rest: 0.5, kg: 40, art: 'ghnap', same: 1, bl: 'ghfire', se: '97', ricSe: '2c' },
   // 特殊武器（sub。表 $C2:EDA3 の 30 番から。弾の係は docs/GUNHAZARD.md の「特殊武器」。読＋実：ghspecial.py）。弾は戻らない。same：弾の絵が段によらない。from：出る所（body 体のまん中、top 頭の上。無ければ銃口）、way：向き（front 正面、up 真上。無ければ照準）
