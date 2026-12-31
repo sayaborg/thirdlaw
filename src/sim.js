@@ -1193,7 +1193,7 @@ const preyOf = en => en.hp > 0 && !en.ally && !en.hard && !isThru(en) && !kindOf
 // 照準の先の敵（装置 ENEMY D-ANALYZER）：画面の中で、銃の向きから 32 方向の 1 つ分（11.25 度）の中にいる、いちばん近い物。原作は自動の照準がねらっている敵。試作の照準は手で動かすので、銃の向きで決める【案】
 function aimedAt(w, dir = w.m.aim, cone = Math.PI / 16) { const m = w.m, off = en => { const d = Math.atan2(en.y - m.y, en.x - m.x) - dir; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); }, far = en => Math.hypot(en.x - m.x, en.y - m.y);
   return w.enemies.filter(en => preyOf(en) && !(w.sight && !w.sight(en)) && off(en) <= cone).reduce((a, en) => a && far(a) <= far(en) ? a : en, null); }
-function seekOf(w, s) { if (!s.own) return lureOf(w, s) || (w.m.chaff > 0 ? null : w.m); if (s.seek && s.tgt && s.tgt.hp > 0 && w.enemies.includes(s.tgt)) return s.tgt;
+function seekOf(w, s) { if (!s.own) return lureOf(w, s) || (s.prey && w.enemies.some(e => e.hp > 0 && e.w && e.w.m === s.prey) ? s.prey : w.m.chaff > 0 ? null : w.m); if (s.seek && s.tgt && s.tgt.hp > 0 && w.enemies.includes(s.tgt)) return s.tgt;
   const ok = en => preyOf(en) && !(s.seek && w.sight && !w.sight(en));
   if (s.seek && s.seek.ring) { const R = s.seek.reach * PXM, q = w.enemies.filter(en => ok(en) && Math.abs(en.x - s.x) <= R && Math.abs(en.y - s.y) <= R); return (s.tgt = q.length ? q[s.k % q.length] : null); }
   const J = s.seek ? s.seek.jit * L2_PX : 0, j = () => J ? (rnd(w) * 2 - 1) * J : 0; let best = null, bd = Infinity;
