@@ -3,7 +3,7 @@
 // 敵も自機と同じ物理の機体で、係は「どこへ、どの速さで行きたいか」だけを渡す。
 const GH = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { GAME_U, paceB, paceTau, pacePad, closeV, closeD, setGame, ghWpn, ghArms, ghEquip, ghHp, GHSHIELD, GHPLATE, GHBODY, ghRise, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carHaltX, wrap, carStep, VCAR, pxBoxes, felled, seOut, shove, hurl, footAt, lureOf, isThru, trunkM, dice, hurt, solidAt, touchMe, meetMe, reboundMe, blastAdd, BOUNCE, fleck, airK, GHWPN, groundRect, thinAt, wetStep, getG: () => G };
+  const A = node ? require('./sim.js') : { GAME_U, paceB, paceTau, pacePad, closeV, closeD, setGame, ghWpn, ghArms, ghEquip, ghHp, GHSHIELD, GHPLATE, GHBODY, ghRise, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carHaltX, wrap, carStep, VCAR, pxBoxes, felled, seOut, shove, hurl, footAt, lureOf, isThru, trunkM, dice, hurt, solidAt, touchMe, meetMe, reboundMe, blastAdd, BOUNCE, fleck, airK, GHWPN, groundRect, shelfAt, thinAt, wetStep, getG: () => G };
   const { GUNHAZARD: D } = node ? require('./data.js') : DATA, T = node ? require('./talk.js') : TALK, CV = node ? require('./cam.js') : CAM, FL = node ? require('./field.js') : FLD, RD = node ? require('./ride.js') : RIDE, BR = node ? require('./brain.js') : BRAIN, PL = node ? require('./pilot.js') : PILOTS;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('g');
   const say = (s, id, t, sec = 5) => T.say(s, 'g', t, sec, [].concat(id).map(q => s.name + ':' + q));   // 原作の文。無い版では、こちらで書いた短い文 t
@@ -1093,8 +1093,8 @@ const GH = (function () {
     cask: { at: [-30, 16], n: 7, up: 1, g: 0.148 }, dart: { at: -49, sink: 0.31, wait: 60, push: 3 / 16, slope: 1 / 2, hp: 192, hb: [-14, 28, -8, 16] } };
   function caskDrop(w, e) { const Q = CLIFF.cask, f = e.face || -1, n = e.salvo = (e.salvo || 0) + 1, x = e.x + f * Q.at[0] * PX, y = e.y + e.cy + Q.at[1] * PX, h = (y - A.groundAt(x, y)) / PX, t = (Q.up + Math.sqrt(Q.up ** 2 + 2 * Q.g * h)) / Q.g;
     foeOut(w, x, y, f * n, A.getG() * t / FPS / 2 / VPF - h / t, harm('burst', e.rank), { ...BURST, se: '2a', art: 'ghcask', by: e, lit: null, grav: 1, life: 8, kg: 40 }); if (n === Q.n) { e.salvo = 0; e.br.auto[1] = 0; } }
-  // 自分で飛ぶロケット弾の終わり：自機か固い所に当たるか、landed（床に落ちた）なら破裂し、画面から離れすぎると消える
-  function warhead(w, s, e, hb, dmg = harm('burst', 1), landed = false) { const hit = touched(w, e, hb); if (hit) A.hurt(w, dmg); if (hit || landed || A.solidAt(e.x, e.y)) { e.hp = 0; A.blastAdd(w, 'ghend', e.x, e.y); } else if (strayed(s.mx(e.x) - s.camL, s.my(e.y) - s.camT)) { e.hp = 0; e.fled = 1; } }
+  // 自分で飛ぶロケット弾の終わり：自機か地形に当たると破裂し、画面から離れすぎると消える。foot：地形に触れる下の端（まん中から px）
+  function warhead(w, s, e, hb, dmg = harm('burst', 1), foot = 0) { const hit = touched(w, e, hb), tip = e.y - foot * PX, wall = A.solidAt(e.x, tip) || A.shelfAt(e.x, e.tip ?? tip, tip); e.tip = tip; if (hit) A.hurt(w, dmg); if (hit || wall) { e.hp = 0; A.blastAdd(w, 'ghend', e.x, e.y); } else if (strayed(s.mx(e.x) - s.camL, s.my(e.y) - s.camT)) { e.hp = 0; e.fled = 1; } }
   function dartStep(w, s, e) { const Q = CLIFF.dart; if (e.t > Q.wait) { if (e.t === Q.wait + 1) A.seOut(w.m, '2a'); e.vx += e.face * Q.push * VPF; e.vy -= Q.push * Q.slope * VPF; } e.x += e.vx / FPS; e.y += e.vy / FPS;
     warhead(w, s, e, Q.hb); }
   // 荷台を引く機体（面 9-8 の B26A。測：romtools/scratch/verify/ghtug.py）：しゃがむと荷台のふたが開き、真上へミサイルを 2 発、every f おきに撃つ。ミサイルは画面の上へ抜けて弧の頂を回り、撃ってから over f 後に、その時の自機の真上から落ちてくる
@@ -2226,7 +2226,7 @@ const GH = (function () {
   //  ship：[絵のまん中の横, 縦, 入ってくる横]（横は画面の左端から、縦は世界の px）、glide：入る速さの限りと、寄る割合の逆数、climb：去る速さ px/f。bomb：every 落とす間 f、wide 落とす横の幅、lead 走る間に右へずらす px、turn 1 コマの f、foot 床に触れる下の端、hp・hb。shell：爆撃が続いてから、次の通信までの f、land：通信からジェノスまでの f、merc：ジェノスの出る [画面の横, 縦]
   const AIRRAID = { view: 515, stop: 2688, loop: [1536, 2560], laps: 4, part: 900, ship: [156, 156, -143], glide: [6, 6], climb: 4, bomb: { every: 32, wide: 256, lead: 80, from: 8, turn: 8, foot: 20, hp: 16, hb: [-7, 14, -15, 30] }, shell: 300, land: 30, merc: [32, -48], step: { genos: 21, met: 22, gone: 25 } };
   function raiderStep(w, s, e) { const Q = AIRRAID, B = Q.bomb; if (s.phase >= Q.step.gone) { e.y += Q.climb * PX; if (s.my(e.y) < -Q.ship[1]) { e.hp = 0; return; } } else { e.at += A.clamp((Q.ship[0] - e.at) / Q.glide[1], -Q.glide[0], Q.glide[0]); if (e.t % B.every === 0) w.enemies.push(thing(s, 'ghcanis', s.camL + A.dice(w, B.wide) + (s.auto ? B.lead : 0), B.from, { step: canisStep, vx: s.scroll || 0, hb: A.pxBoxes(B.hb, PX), ...A.hpOf('g', B.hp) })); } e.x = s.X(s.camL + e.at); }
-  function canisStep(w, s, e) { const B = AIRRAID.bomb, foot = e.y - B.foot * PX; e.vy -= A.getG() / FPS; e.x += e.vx / FPS; e.y += e.vy / FPS; e.fr = Math.min(2, Math.floor(e.t / B.turn)); warhead(w, s, e, B.hb, undefined, e.y - B.foot * PX <= A.groundAt(e.x, foot)); }   // 空中艦と同じ速さで進みながら、1 G で落ちる。下から抜けられる高架にも、上からは当たる
+  function canisStep(w, s, e) { const B = AIRRAID.bomb; e.vy -= A.getG() / FPS; e.x += e.vx / FPS; e.y += e.vy / FPS; e.fr = Math.min(2, Math.floor(e.t / B.turn)); warhead(w, s, e, B.hb, undefined, B.foot); }   // 空中艦と同じ速さで進みながら、1 G で落ちる
   const AIRRAIDS = { ph: 'near', van: null, step: AIRRAID.step, lines: { 0xC24C: ['genos', 'ジェノス：手をひけ', 40] },
     segs: D && laps(AIRRAID.loop, AIRRAID.laps, D['9-2'].W),
     tick(w, s) { RUN.autoScroll(s, (s.ph === 'run' || s.ph === 'out') && s.camL < s.W - VW - 1, w.m); },
