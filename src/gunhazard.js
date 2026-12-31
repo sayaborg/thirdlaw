@@ -3,7 +3,7 @@
 // 敵も自機と同じ物理の機体で、係は「どこへ、どの速さで行きたいか」だけを渡す。
 const GH = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { quake, GAME_U, paceB, paceTau, pacePad, closeV, closeD, setGame, ghWpn, ghArms, ghEquip, ghHp, GHSHIELD, GHPLATE, GHBODY, ghRise, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carHaltX, wrap, carStep, VCAR, pxBoxes, felled, seOut, shove, hurl, footAt, lureOf, isThru, trunkM, dice, hurt, solidAt, touchMe, meetMe, reboundMe, blastAdd, BOUNCE, fleck, airK, GHWPN, groundRect, shelfAt, thinAt, wetStep, getG: () => G };
+  const A = node ? require('./sim.js') : { quake, GAME_U, paceB, paceTau, pacePad, closeV, closeD, setGame, ghWpn, ghArms, ghEquip, ghHp, GHSHIELD, GHPLATE, GHBODY, ghRise, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carHaltX, wrap, carStep, VCAR, pxBoxes, felled, seOut, shove, hurl, footAt, lureOf, isThru, trunkM, dice, hurt, solidAt, touchMe, shieldMeets, meetMe, reboundMe, blastAdd, BOUNCE, fleck, airK, GHWPN, groundRect, shelfAt, thinAt, wetStep, getG: () => G };
   const { GUNHAZARD: D } = node ? require('./data.js') : DATA, T = node ? require('./talk.js') : TALK, CV = node ? require('./cam.js') : CAM, FL = node ? require('./field.js') : FLD, RD = node ? require('./ride.js') : RIDE, BR = node ? require('./brain.js') : BRAIN, PL = node ? require('./pilot.js') : PILOTS;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('g');
   const say = (s, id, t, sec = 5) => T.say(s, 'g', t, sec, [].concat(id).map(q => s.name + ':' + q));   // 原作の文。無い版では、こちらで書いた短い文 t
@@ -161,7 +161,7 @@ const GH = (function () {
   //  frames：[この f まで, 絵のコマ]。len：長さ f。hit：振りの並び。1 回の振りは［始めの f, 終わりの f, 箱（前へ, 幅, 上の端, 高さ。体の中心から px）］の並びで、当たるのは 1 度だけ。拳（fists）の箱は、どの機体も 8 × 8 px で、姿の絵にある拳の印と一緒に動く（読 $C1:DC21）、dmg 傷、cool：続けて当て直せるまでの f（無ければ 1 振りに 1 度）、punch：拳の速さ px／f（当たった相手は、この速さへ押される。重さの比で、打った側も押し返される）
   //  shot：銃を 1 発撃つ f。shots：［f, 前へ px, 上へ px, 角］の並びで、その所から銃の弾を放つ。spray：[始めの f, 終わりの f, 間 f, 角の散り（上下に、この角まで）] で撃ち続ける。wait：構える f、thrust：噴射で、体の速さを burn f の間に［前, 下］px／f へそろえる（それまでの速さは残らない。読 $C1:700B・7035）。体ごとぶつかって傷を与え（hit のある技は、武器の先だけが当たる）、床に着くか len で終わる
   const balls = size => (...L) => [L.map(([a, b, x, y]) => [a, b, x - size / 2, size, y - size / 2, size])], fists = balls(8), tips = balls(1);   // tips：槍の先の鎚は、まん中の 1 点で当たる（読 $C1:01E4）
-  const MACE = { dmg: 46, punch: 5, cool: 32 }, ORBIT = [[18, 37], [0, 39], [-18, 37], [-36, 18], [-32, 0], [-36, -18], [-32, -32], [-18, -40], [36, -44], [0, -40], [19, -36], [31, -31], [37, -19], [38, 0], [37, 20], [33, 32]];
+  const MACE = { dmg: 46, punch: 5, cool: 32, clang: '27' }, ORBIT = [[18, 37], [0, 39], [-18, 37], [-36, 18], [-32, 0], [-36, -18], [-32, -32], [-18, -40], [36, -44], [0, -40], [19, -36], [31, -31], [37, -19], [38, 0], [37, 20], [33, 32]];
   const MOVES = {
     // 面 10-3 の近衛隊長の、先に鎚の付いた槍（MACE は共通の強さ）：しゃがんで突き出す・構えて駆けこむ・跳んで昇る・降りる・立って回す（1 周 32 f）。from：撃ち続ける間は、終わりからこの f へ戻る。
     //  鎚の所は、姿の絵にある印（gunhazard_arms.py の parts）と、回す時の 2 f ごとの表 $C2:CA14（まん中は [-4, -4]）。傷の元は 48 で、段によらない。当たると、次に当たるまで cool f（読 $C1:7E14）。絵と回る速さは測（romtools/scratch/verify/ghbridge.py）
@@ -174,7 +174,7 @@ const GH = (function () {
     '93EC': { len: 66, shots: [22, 33, 44].map(f => [f, 48, -12, 0]), frames: [[3, 0], [7, 13], [11, 14], [17, 15], [21, 16], [22, 17], [26, 18], [32, 16], [33, 17], [37, 18], [43, 16], [44, 17], [48, 18], [54, 16], [58, 15], [62, 14], [66, 13]] },   // 面 7-7 のブロンテス：上の拳の 3 突き。突くたびに、拳から機銃の弾を放つ（読 $C1:7916。以下 4 つの姿、測：romtools/scratch/verify/ghtunnel.py fight）
     '9421': { len: 49, shots: [13, 22, 31].map(f => [f, 40, -28, -14 / 128 * Math.PI]), frames: [[4, 19], [8, 20], [12, 21], [13, 22], [17, 23], [21, 21], [22, 22], [26, 23], [30, 21], [31, 22], [35, 23], [39, 21], [43, 20], [47, 19], [49, 0]] },   // 下の拳の 3 突き
     '9450': { len: 68, hit: fists([32, 34, 32, 4], [35, 37, 64, 4], [38, 40, 80, 4], [41, 44, 96, 4], [45, 48, 112, 4], [49, 55, 108, 4], [56, 57, 96, 4], [58, 59, 64, 4], [60, 61, 32, 4]), dmg: 158, punch: 5, frames: [[5, 28], [13, 29], [20, 30], [27, 31], [31, 32], [34, 33], [37, 34], [40, 35], [42, 36], [44, 37], [48, 38], [55, 39], [57, 36], [59, 34], [61, 33], [63, 32], [68, 31]] },   // 鎖でつながった腕を飛ばす
-    '9485': { len: 113, spray: [15, 99, 3, Math.PI / 4], frames: [[8, 24], [15, 25], ...Array.from({ length: 12 }, (_, i) => [22 + 7 * i, 26 + i % 2]), [106, 25], [113, 24]] },   // 胸の機銃
+    '9485': { len: 120, spray: [15, 105, 3, Math.PI / 4], frames: [[8, 24], [15, 25], ...Array.from({ length: 13 }, (_, i) => [22 + 7 * i, 26 + i % 2]), [113, 25], [120, 24]] },   // 胸の機銃
     '9548': { len: 39, hit: fists([17, 17, 45, 3], [18, 20, 72, 3], [21, 30, 78, 1], [31, 33, 72, 3], [34, 35, 64, 3], [36, 37, 45, 3], [38, 39, 32, 11]), dmg: 62, punch: 5, frames: [[1, 30], [2, 31], [4, 8], [15, 9], [16, 10], [17, 32], [20, 11], [30, 12], [33, 11], [35, 33], [37, 32], [39, 34]] },   // 面 3-7 のツェルネンコ：遠い相手への突き
     '95BE': { len: 38, hit: fists([25, 25, 24, 11], [26, 26, 48, 11], [27, 27, 59, 16], [28, 32, 72, 19], [33, 33, 59, 16], [34, 35, 48, 11]), dmg: 62, punch: 5, frames: [[5, 35], [9, 13], [13, 36], [24, 14], [25, 15], [26, 37], [27, 16], [28, 38], [31, 17], [32, 38], [33, 16], [35, 37], [38, 35]] },   // 近い相手への突き
     '9623': { len: 53, hit: fists([26, 27, 45, 17], [28, 30, 72, 17], [31, 40, 78, 15], [41, 44, 72, 17], [45, 48, 64, 17], [49, 51, 45, 17], [52, 53, 32, 25]), dmg: 62, punch: 5, frames: [[3, 5], [7, 6], [12, 7], [23, 1], [25, 8], [27, 2], [30, 9], [40, 3], [44, 9], [48, 10], [51, 2], [53, 11]] },   // 飛ぶ上半身の突き
@@ -193,7 +193,8 @@ const GH = (function () {
     if (V.thrust && f > V.wait) { const t = f - V.wait; if (t <= V.burn) { const q = m || e; A.hurl(e, ...V.thrust.map((v, i) => ((i ? -1 : d) * v * VPF - (i ? q.vy : q.vx)) / (V.burn - t + 1))); } if (t === 1) A.seOut(w.m, '67');
       if (!V.hit && !e.struck && (m ? A.meetMe(w, m) : touched(w, e, BODY))) { e.struck = 1; if (m) A.reboundMe(w, m); else blow(w, e, d, V.thrust[0], e.car.M); A.hurt(w, V.dmg); return end(e); } if (t > V.burn && low) return end(e); }
     const at = r => r.find(([a, b]) => f >= a && f <= b), n = V.hit ? V.hit.findIndex(at) + 1 : 0; if (e.cool > 0) e.cool--; if (n && (V.cool ? !e.cool : e.struck !== n)) { const [, , x, W, y, H] = at(V.hit[n - 1]), y0 = e.y + (m ? e.cy : 0), a = e.x + d * x * PX, b = a + d * W * PX;
-      if (A.touchMe(w, [Math.min(a, b), y0 - (y + H) * PX, Math.max(a, b), y0 - y * PX])) { e.struck = n; e.cool = V.cool || 0; blow(w, e, d, V.punch, m ? A.trunkM(m) : e.car.M); A.seOut(w.m, '67'); A.hurt(w, V.dmg); } }
+      const box = [Math.min(a, b), y0 - (y + H) * PX, Math.max(a, b), y0 - y * PX], kept = A.shieldMeets(w, e.x, box);   // 構えた盾に触れた拳は、押すだけで傷にならない（$C1:DC46）
+      if (kept || A.touchMe(w, box)) { e.struck = n; e.cool = V.cool || 0; blow(w, e, d, V.punch, m ? A.trunkM(m) : e.car.M); A.seOut(w.m, kept ? V.clang || '28' : '27'); if (!kept) A.hurt(w, V.dmg); } }
     if (V.part && f === V.len) e.parted = 1;
     return f < V.len || end(e); }
   // 近衛隊長の槍：脚本が「撃ち続ける」と命じている間、体の姿で決まる形で振る。振る間も、脚本どおりに動く（free）。1 発だけの命令は、槍を 1 度出す f だけ続く
@@ -471,7 +472,7 @@ const GH = (function () {
   const gunner = (w, e, pic, pin) => { e.top = { pic, fr: bore(w, e, e.gun).n, x: e.x + e.face * pin[0] * PX, y: e.y + pin[1] * PX }; };
   function sockStep(w, s, e) { const Q = e.Q, f = e.face; aimStep(w, e); const B = bore(w, e, e.gun);
     if (e.cd > 0) e.cd--; if (e.cd > 0 || !inShot(s, e)) return; e.cd = BR.every(BR.foes[Q.def].gap[0], Q.rank); foeOut(w, e.x + f * B.at[0] * PX, e.y + B.at[1] * PX, f * Math.cos(B.a) * Q.v, Math.sin(B.a) * Q.v, Q.dmg, { by: null, lit: 'ghmuz', ...Q.shot }); }
-  function turretStep(w, s, e) { const Q = e.Q; if (e.t < Q.rise) { e.y += PX; ballAt(e); return; } const dx = mark(w, e).x - e.x, dy = mark(w, e).y - e.y, a = Math.atan2(dy, dx) - e.base, to = e.base + A.clamp(A.wrap(a), -Q.swing, Q.swing); e.th += A.clamp(A.wrap(to - e.th), -Q.turn, Q.turn); ballAt(e); const th = e.th;
+  function turretStep(w, s, e) { const Q = e.Q; if (e.t < Q.rise) { if (e.t === 1) A.seOut(w.m, '76'); e.y += PX; ballAt(e); return; } const dx = mark(w, e).x - e.x, dy = mark(w, e).y - e.y, a = Math.atan2(dy, dx) - e.base, to = e.base + A.clamp(A.wrap(a), -Q.swing, Q.swing); e.th += A.clamp(A.wrap(to - e.th), -Q.turn, Q.turn); ballAt(e); const th = e.th;
     const c = Math.cos(th), q = Math.sin(th), at = { x: e.x + c * Q.out * PX, y: e.y + q * Q.out * PX };
     if (e.cd > 0) e.cd--; if (e.cd > 0 || !w.sight(at) || Math.abs(A.wrap(e.base + a - e.th)) > Q.near) return; e.cd = Q.beat; foeOut(w, at.x, at.y, c * Q.v, q * Q.v, Q.dmg, { by: null, lit: 'ghmuz', ...Q.shot }); }
   // 重い機体：拳の形の弾を撃つ。角は原作の表。arm 腕を伸ばしている f
@@ -1698,7 +1699,7 @@ const GH = (function () {
       on(w, s) { if (s.craft.X < CRAFT.near) return; s.song = { no: '26' }; say(s, 'near', 'アルベルト：揚陸艇がもう少しで接岸する！　敵砲座の目の前だ', 7); s.ph = 'near'; },
       near(w, s) { if (s.craft.X < CRAFT.dock) return; s.craft.go = 0; A.quake(w, 5, 'jolt'); s.wait = CRAFT.shock[0]; s.ph = 'dock'; },
       dock(w, s) { const [, gap, x, r] = CRAFT.shock; if (--s.wait > 0) { if (s.wait % gap === 0) A.blastAdd(w, 'ghburst', s.X(s.craft.X + x + A.dice(w, r)), s.Y(CRAFT.at[1] + 12 - r / 2 + A.dice(w, r))); return; } say(s, 'dud', 'ブレンダ：（通信）艦の3つのハッチを開けて、中のコアを撃つのよ！', 18); s.wait = CRAFT.lid; s.ph = 'dud'; },
-      dud(w, s) { if (!quiet(s) || --s.wait > 0) return; const Q = CRAFT.core; s.craft.fr = 1; s.cores = Q.at.map(x => thing(s, null, s.craft.X + x, Q.y, { type: 'ghcore', hide: 1, hb: A.pxBoxes([Q.hb], PX), ...A.hpOf('g', Q.hp), onFell: () => A.blastAdd(w, 'ghend', s.X(s.craft.X + x), s.Y(Q.y)) })); w.enemies.push(...s.cores); s.ph = 'cores'; },
+      dud(w, s) { if (!quiet(s) || --s.wait > 0) return; const Q = CRAFT.core; s.craft.fr = 1; A.seOut(w.m, '76'); s.cores = Q.at.map(x => thing(s, null, s.craft.X + x, Q.y, { type: 'ghcore', hide: 1, hb: A.pxBoxes([Q.hb], PX), ...A.hpOf('g', Q.hp), onFell: () => A.blastAdd(w, 'ghend', s.X(s.craft.X + x), s.Y(Q.y)) })); w.enemies.push(...s.cores); s.ph = 'cores'; },
       cores(w, s) { if (s.cores.some(e => e.hp > 0)) return; s.boom = 0; s.white = { at: s.f, ...CRAFT.white }; s.wait = CRAFT.rest; s.ph = 'blast'; },
       blast(w, s) { if (scuttle(w, s, CRAFT)) { s.drop(s.craft.bed); s.craft.hp = 0; for (const e of w.enemies) if (e.post) e.hp = 0; } if (s.boom < CRAFT.over || --s.wait > 0) return; say(s, 'end', 'アルベルト：砲台を破壊した！', 4); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
@@ -2048,8 +2049,8 @@ const GH = (function () {
   //  落ちる雷（読 $C4:E67A〜）：真下へ落ち、床を自機の側へ走り、真下に来ると昇る。当たると残りの間からみついて、盾を使えなくする
   function boltStep(w, s, e) { const Q = HEART.bolt, m = w.m, v = Q.v * PX, dx = m.x - e.x; e.top = { pic: 'ghzap', fr: A.dice(w, 5) }; if (e.t > Q.life) { e.hp = 0; return; }
     if (e.on) { e.x = m.x; e.y = m.y; m.jam = 2 / FPS; return; }
-    if (e.go) { e.x += e.go * v; if (Math.abs(dx) < Q.under * PX) { e.go = 0; e.up = 1; } else if (Math.abs(s.mx(e.x) - s.camL - VW / 2) > VW / 2 + Q.out) e.hp = 0; } else { e.y += e.up ? v : -v; if (e.up && s.my(e.y) < s.camT) e.hp = 0; else if (!e.up && s.my(e.y) >= Q.floor) { e.y = s.Y(Q.floor); e.go = Math.sign(dx) || 1; } }
-    if (e.t % 4 === 0) w.enemies.push(mote(s, e.x, e.y)); if (zapped(w, e, 'heavy')) e.on = 1; }
+    if (e.go) { e.x += e.go * v; if (Math.abs(dx) < Q.under * PX) { e.go = 0; e.up = 1; A.seOut(w.m, '4d'); } else if (Math.abs(s.mx(e.x) - s.camL - VW / 2) > VW / 2 + Q.out) e.hp = 0; } else { e.y += e.up ? v : -v; if (e.up && s.my(e.y) < s.camT) e.hp = 0; else if (!e.up && s.my(e.y) >= Q.floor) { e.y = s.Y(Q.floor); e.go = Math.sign(dx) || 1; } }
+    if (e.t % 4 === 0) w.enemies.push(mote(s, e.x, e.y)); if (zapped(w, e, 'heavy')) { e.on = 1; A.seOut(w.m, '31'); } }
   //  コアにつながれた 2 つの球（読 $C1:98B6〜）：turn f ずつ交代で自機をねらう。速さは毎 f、残りの距離の ease 分の 1 を足して半分にする。当たると rest f の間コアへ戻る。from の球の的は、毎 f lag px までしか動かない
   function flailStep(w, s, e) { const Q = HEART.flail, h = s.heart, m = w.m; e.n++; if (h.k !== 1 && !e.end) e.end = e.rest = Q.rest;
     if (e.rest > 0) { e.rest--; e.to = { x: h.x, y: h.y }; if (e.end && !e.rest) { e.hp = 0; return; } } else if ((Math.floor(e.n / Q.turn) & 1) === e.odd) e.to = e.odd ? { x: e.to.x + A.clamp(m.x - e.to.x, -Q.lag * PX, Q.lag * PX), y: e.to.y + A.clamp(m.y - e.to.y, -Q.lag * PX, Q.lag * PX) } : { x: m.x, y: m.y };
@@ -2065,7 +2066,7 @@ const GH = (function () {
     (w, s, e) => { const [n, gap, rest] = HEART.brood; e.brood = (e.brood || []).filter(q => q.hp > 0); if (e.wait-- > 0) return; if (e.brood.length >= n) { e.wait = rest; return; } const q = orb(s, MIDGE, s.camL + 32 + A.dice(w, VW - 64), s.camT - 16, { mind: 'DF36', keep: 1 }); e.brood.push(q); w.enemies.push(q); e.wait = gap; },
     (w, s, e) => { const Q = HEART; if (e.wait-- > 0) return; e.goal = e.goal || [s.mx(w.m.x), s.my(w.m.y)]; if (e.t % 8 === 0) w.enemies.push(mote(s, e.x + (A.dice(w, 48) - 24) * PX, e.y + (A.dice(w, 48) - 24) * PX));
       if (!nearing(s, e, e.goal) && (e.up || s.my(e.y) < Q.low)) return; e.up = !e.up; e.goal = e.up ? [s.camL + A.dice(w, VW), s.camT + 32] : null; if (!e.up) e.wait = Q.rest; }];
-  function heartStep(w, s, e) { const Q = HEART; e.fr = [0, 1, 0, 2][e.t >> 1 & 3]; if (e.k < 3 && e.hp <= Q.hp / 4) { e.k++; Object.assign(e, { wait: Q.lull }, A.hpOf('g', Q.hp)); A.blastAdd(w, 'ghburst', e.x, e.y); A.seOut(w.m, '67'); } ATTACK[e.k](w, s, e);
+  function heartStep(w, s, e) { const Q = HEART; e.fr = [0, 1, 0, 2][e.t >> 1 & 3]; if (e.k < 3 && e.hp <= Q.hp / 4) { e.k++; Object.assign(e, { wait: Q.lull }, A.hpOf('g', Q.hp)); A.blastAdd(w, 'ghburst', e.x, e.y); A.seOut(w.m, '6c'); } ATTACK[e.k](w, s, e);
     if (e.k === 3 && !(e.sore-- > 0) && touched(w, e, Q.hit)) { A.hurt(w, harm('burst', 2)); e.sore = FPS; } }
   //  回る遮蔽板：n 枚の輪の手前の半分が弾をさえぎる。1 f に 1 コマ、16 コマで 1 枚ぶん回る。3 段階までは上と下を行き来し、最後はコアに付いて動く
   const PANES = Array.from({ length: 16 }, (_, k) => Array.from({ length: 8 }, (_, i) => { const a = (i - 4 + (16 - k) / 16) * 2 * Math.PI / HEART.n, half = 7 * Math.cos(a); return [HEART.r * Math.sin(a) - half, 2 * half, -HEART.tall / 2, HEART.tall]; }).filter(q => q[1] > 2));
@@ -2079,7 +2080,7 @@ const GH = (function () {
     steps: {
       hall(w, s) { const Q = HEART; if (!pan(s, Q.stop)) return; say(s, 'core', 'ジェノス：（通信）私が外壁を破壊する。そのスキに、やつをたたくのだ', 20); T.act(s, { to: s.X(Q.stand), look: { x: s.X(Q.at[0]), y: s.Y(Q.at[1]) } }); s.ph = 'talk'; },
       talk(w, s) { if (!quiet(s)) return; s.phase = HEART.step.go; s.wait = HEART.fuse; s.ph = 'set'; },
-      set(w, s) { const Q = HEART; if (s.phase < Q.step.set || s.wait-- > 0) return; A.blastAdd(w, 'ghend', s.X(Q.bomb[0]), s.Y(Q.bomb[1])); A.seOut(w.m, '67'); say(s, 'run', 'ジェノス：（通信）まずい！　逃げろっ！', HEART.burst); tremble(w, HEART.burst); T.act(s, { to: s.X(Q.back), look: { x: s.X(Q.at[0]), y: s.Y(Q.at[1]) } }); s.ph = 'run'; },
+      set(w, s) { const Q = HEART; if (s.phase < Q.step.set || s.wait-- > 0) return; A.blastAdd(w, 'ghend', s.X(Q.bomb[0]), s.Y(Q.bomb[1])); A.seOut(w.m, '6c'); say(s, 'run', 'ジェノス：（通信）まずい！　逃げろっ！', HEART.burst); tremble(w, HEART.burst); T.act(s, { to: s.X(Q.back), look: { x: s.X(Q.at[0]), y: s.Y(Q.at[1]) } }); s.ph = 'run'; },
       run(w, s) { const Q = HEART; if (!quiet(s)) { if (s.f % 12 === 0) A.blastAdd(w, 'ghfire', s.X(Q.at[0] + A.dice(w, 160) - 80), s.Y(Q.at[1] + A.dice(w, 160) - 80)); return; }
         flash(s, Q, 0); s.gen.hp = 0; s.heart = thing(s, 'ghheart', ...Q.at, { shine: 1, k: 0, wait: Q.lull, hb: A.pxBoxes(Q.hb, PX), step: heartStep, ...A.hpOf('g', Q.hp) }); s.heart.after = burn(s, s.heart, [70, 70], () => { s.vane.hp = 0; s.song = { no: '3C' }; say(s, 'dead', 'アルベルト：コアを破壊した！！　これでアトラスは無力だ', 6); s.ph = 'dead'; });
         s.vane = thing(s, 'ghvane', Q.at[0], Q.vane[1], { step: vaneStep, ...A.hpOf('g', 1e6) }); w.enemies.push(thing(s, 'ghreactor', ...Q.at, aloft), s.heart, s.vane); sight(s, Q.arena); s.ph = 'fight'; },
@@ -2356,13 +2357,13 @@ const GH = (function () {
     step: { pod: 0x34, five: 0x39, last: 0x3D, turn: 0x3E, done: 0x3F }, blasts: { every: 24, wide: 300, high: 120, at: [776, 250] }, wait: 300 };
   //  砲台：[横, 縦, 壊れた後の絵, その絵の左上]。rest：撃つ間 f、v：弾の速さ、r：当たる箱の半分。hp は、原作の耐久 960 の 4 割【案】
   const DOMES = { at: [[656, 256, 'ghbow', [592, 176, 720, 288]], [872, 304, 'ghfin', [832, 288, 896, 336]], [960, 192, 'ghaft', [912, 176, 976, 224]]], rest: 90, v: 3.25, r: 10, hp: 384 };
-  //  ナイトゴーント：arm：腕をどける 1 枚の f、gun：上の砲の口 [前, 上]、high・every・col：光線の太さ px・傷の間 f・芯と縁の色、claw：下の腕の弾の出る所、v：その速さ、gap：撃つ間。hp は、原作の耐久 22080 を下げた値【案】
-  const GAUNT = { from: [384, 100], hp: 3000, arm: 3, gun: [46, 20], high: 30, every: 16, glow: { col: '#ffee52', rim: '#ffb52e', edge: 3 }, claw: [36, 2], v: 2, gap: [60, 0], wide: [100, 60] };
+  //  ナイトゴーント：arm：腕の途中の姿 [何 f まで, コマ]。戻す時・どける時（読 $C4:9196・9188）、gun：上の砲の口 [前, 上]、high・every・col：光線の太さ px・傷の間 f・芯と縁の色、claw：下の腕の弾の出る所、v：その速さ、gap：撃つ間。hp は、原作の耐久 22080 を下げた値【案】
+  const GAUNT = { from: [384, 100], hp: 3000, arm: [[[5, 3], [9, 2], [12, 1]], [[3, 1], [6, 2], [9, 3]]], gun: [46, 20], high: 30, every: 16, glow: { col: '#ffee52', rim: '#ffb52e', edge: 3 }, claw: [36, 2], v: 2, gap: [60, 0], wide: [100, 60] };
   function gauntFire(w, e) { const Q = GAUNT, q = w.m, x = e.x - Q.claw[0] * PX, y = e.y - Q.claw[1] * PX, d = Math.hypot(q.x - x, q.y - y) || 1; foeOut(w, x, y, Q.v * (q.x - x) / d, Q.v * (q.y - y) / d, harm('mid', 3), { ...BURST, by: e, art: 'ghslug', lit: 'ghmuz', se: '38', kg: 2 }); }
   // 浮く物の共通の動き：脚本の行き先へ横に滑り、脚本の高さへ寄る
   function floatStep(w, s, e) { const b = e.br, p = think(w, s, e); b.go = b.still ? 0 : 1; if (b.turn) e.face = b.turn; glide(s, e, b.still ? stand : p); soar(s, e, b); }
   function gauntStep(w, s, e) {
-    const Q = GAUNT, n = 4 * Q.arm; floatStep(w, s, e); e.face = -1; e.raise = A.clamp((e.raise || 0) + (e.hatch ? 1 : -1), 0, n); e.fr = Math.ceil(e.raise / Q.arm); const lit = e.hatch && e.raise === n;
+    const Q = GAUNT, was = e.hatch; floatStep(w, s, e); e.face = -1; if (e.hatch !== was) e.raise = e.t; const pose = e.raise !== undefined && Q.arm[e.hatch].find(q => e.t - e.raise < q[0]); e.fr = pose ? pose[1] : e.hatch ? 4 : 0; const lit = e.hatch && !pose;
     e.tone = lit && RAY; if (!lit) { e.beam = null; e.shone = 0; return; } const l = s.camL - s.mx(e.x) - 8, W = -Q.gun[0] - l; if (W <= 0) { e.beam = null; return; }
     e.shone++; e.beam = { at: [l, -Q.gun[1] - Q.high / 2], size: [W, Q.high], ...Q.glow }; if (e.shone % Q.every === 1 && touched(w, e, [l, W, -Q.gun[1] - Q.high / 2, Q.high])) A.hurt(w, harm('heavy', 3));
   }
