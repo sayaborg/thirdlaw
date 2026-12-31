@@ -1201,7 +1201,7 @@ VILLAGER = [0xE9BD, 0xE9C3, 0xE9C9, 0xE9D5, 0xEA11, 0xEA17, 0xE9F3, 0xEA05, 0xEA
 
 
 def jang():
-    """面 6-4：ビショップの機体（ghbis.png）・村人（ghjan.png）・火の照り返し（ghheat.png）。先に ghjang.py を終わりまで（/tmp/ghjang_red.st は、火の回った後の状態。地図 gh_6-4_red.png もこの状態から）"""
+    """面 6-4：ビショップの機体（ghbis.png）・村人（ghjan.png）。先に ghjang.py を終わりまで（/tmp/ghjang_red.st は、火の回った後の状態。地図 gh_6-4_red.png もこの状態から）"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from collections import Counter; from ghplay import SUIT, Play, cam, two, u
     p = Play('/tmp/ghjang_5.st', 'ghjang_art'); p.save = lambda *a: None
     if len(sys.argv) < 3: q = poses(p, '/tmp/ghjang_5.st', 0xBBFD, 40, 3000, keys=lambda f: (['RIGHT'] if (f + 75) // 150 % 2 == 0 else ['LEFT']) + ['B'] * ((f + 75) % 230 < 30), own=True, hp=600)
@@ -1222,15 +1222,6 @@ def jang():
     for k in VILLAGER:
         if k in red and k not in night: night[k] = Image.fromarray(np.array([dye.get(tuple(q), (255, 0, 255, 255)) for q in np.array(red[k]).reshape(-1, 4)], np.uint8).reshape(32, 32, 4))   # 歩く姿は火の回った後にしか無いので、夜の色へ替える
     for q, name in ((night, 'ghjan'), (red, 'ghjan_red')): print('無い', [hex(k) for k in VILLAGER if k not in q]); paper([q.get(k, night[k]) for k in VILLAGER if k in night], name)
-    # 火の照り返し：画面の行ごとに、手前の地図の色に足されている色（会話の窓の無い時。いちばん多い色。ゆらぐ模様の濃淡は取らない）
-    ground = np.array(Image.open(os.path.join(ROOT, 'bg', 'gh_6-4_red.png')).convert('RGBA')).astype(int); p.e.load(open('/tmp/ghjang_red.st', 'rb').read()); p.e.step([]); C = [Counter() for _ in range(224)]
-    for f in range(170):
-        t = p.talk(); c = cam(p.w()); p.step(t if t is not None else [])
-        if f < 120: continue
-        im = np.array(p.e.img().convert('RGB')).astype(int); fg = ground[c[1] + 1:c[1] + 225, c[0]:c[0] + 256]
-        for v in range(24, 224): on = fg[v, :, 3] > 0; C[v].update(map(tuple, im[v][on] - fg[v][on][:, :3]))
-    row = lambda v: np.maximum(0, C[v].most_common(1)[0][0]) if C[v] else np.array([16, 0, 0]); im = np.array([row(max(v, 24)) for v in range(224)]); im = np.maximum.accumulate(im)
-    print('照り返し', im[::12].tolist()); Image.fromarray(np.dstack([np.repeat(im[:, None], 256, 1), np.full((224, 256), 255)]).astype(np.uint8)).save(os.path.join(OUT, 'ghheat.png'))
 
 
 def trail():
@@ -1394,7 +1385,6 @@ def rail():
         if not H or not 58 < X[0] < 198 or any(abs(x - X[0]) < 130 for x in X[1:]): continue
         x, y, t = two(w, H[0] + 0x16), two(w, H[0] + 0x1A), u(w, H[0] + 0xA); o = Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000, sel=lambda q: q['pal'] == t >> 9 & 7)); c = Image.new('RGBA', (144, 144)); c.paste(o.crop((x - 72, y - 60, x + 72, y + 60)), (0, 12)); heli.setdefault(len(heli) if len(heli) < 2 and not any(q.tobytes() == (c if t & 0x4000 else c.transpose(Image.FLIP_LEFT_RIGHT)).tobytes() for q in heli.values()) else 9, c.transpose(Image.FLIP_LEFT_RIGHT) if not t & 0x4000 else c)
     paper([heli[0], heli[1]], 'ghjet')
-    row = np.array([min(120, max(0, int((v - 118) * 1.5)) // 8 * 8) for v in range(224)]); Image.fromarray(np.dstack([np.repeat(np.repeat(row[:, None, None], 256, 1), 3, 2), np.full((224, 256, 1), 255)]).astype(np.uint8)).save(os.path.join(OUT, 'ghmist.png'))
 
 
 def fleet():
