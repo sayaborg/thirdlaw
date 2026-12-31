@@ -546,7 +546,9 @@ function bodyAt(m, x, y) { const P = m.P, r = P.box[2], R = solidAt(x + r, y), Q
 //  lim：縦に行ってよい範囲 [下, 上]（世界の m。地図の下の端と上の端 fieldY）。体の丈ごとこの中に入る。地図の上の外は空なので、渡さないと天井の上へ抜ける道も選ぶ（設計の見直し 88）
 const fieldY = s => s && s.Y && s.H ? [s.Y(s.H), s.Y(0)] : [-Infinity, Infinity];
 //  can(横の長さ, 縦の差, すき間)：その列へ体が入って行けるか（渡さなければいつも入れる）。入れない列は、重なるすき間が無いのと同じに、その手前までとする（設計の見直し 90）
-function wayTo(m, x1, lim = [-Infinity, Infinity], can = () => true) { const P = m.P, r = P.box[2], up = P.head, dn = P.hStand - P.hip[1], d = Math.sign(x1 - m.x) || 1, n = Math.ceil(Math.abs(x1 - m.x) / r);
+//  水平のまま飛ぶ機体（flies）が何かに当たって傾いている間は、箱の角が下と上へ出る分だけ、すき間を狭く見る：水平の時の高さのままだと、角が段に掛かって起き直れず、そこで止まる
+const cornerOut = (m, end) => { const b = m.P.box, y = b[end], s = Math.abs(Math.sin(m.th)), c = Math.abs(Math.cos(m.th)); return Math.max(0, Math.max(-b[0], b[2]) * s + Math.abs(y) * c - Math.abs(y)); };
+function wayTo(m, x1, lim = [-Infinity, Infinity], can = () => true) { const P = m.P, tilt = P.flies && m.th, r = P.box[2], up = P.head + (tilt ? cornerOut(m, 3) : 0), dn = P.hStand - P.hip[1] + (tilt ? cornerOut(m, 1) : 0), d = Math.sign(x1 - m.x) || 1, n = Math.ceil(Math.abs(x1 - m.x) / r);
   let y = m.y; const off = g => Math.max(g[0] - y, y - g[1], 0); let lo = lim[0] + dn, hi = lim[1] - up, xr = m.x;
   for (let i = 0; i <= n; i++) { const x = m.x + d * i * r, occ = [], gaps = []; for (const q of rectsAt(x)) if (!q[4] && x + r > q[0] && x - r < q[1]) occ.push([botOf(q, x) - up, topOf(q, x) + dn]);
     occ.sort((a, b) => a[0] - b[0]); let b = -Infinity; for (const o of occ) { if (o[0] > b) gaps.push([b, o[0]]); b = Math.max(b, o[1]); } gaps.push([b, Infinity]);
@@ -1042,14 +1044,13 @@ function strike(m, x, y, jx, jy, leg = legLoad(m, x, y)) {
     foot.pvy += (jy - qy) / m.P.mFoot;
   }
 }
-// 車（脚の無い、地面を走る物。物の欄 car に表 VCAR の行。試作 603）：重さのある 1 つの点として、位置から h px 下で地面に乗る。地面にいる間だけ、床の摩擦 μ×重さ までの力で、走る速さ walk（平らと坂。機体の VK_WALK と同じ並び）× mx へ寄せる。浮いている間は落ちるだけ。前の half px が壁なら止まる。下から抜けられる床は、足もとより上にあれば乗らない（背の高い車が下をくぐる）
+// 車（脚の無い、地面を走る物。物の欄 car に表 VCAR の行。試作 603）：重さのある 1 つの点として、位置から h px 下で地面に乗る。地面にいる間だけ、床の摩擦 μ×重さ までの力で、走る速さ walk（平らと坂。機体の VK_WALK と同じ並び）× mx へ寄せる。浮いている間は落ちるだけ。前の half px の先で、続きの床から h px 上が壁なら止まる（坂は壁ではない）。下から抜けられる床は、足もとより上にあれば乗らない（背の高い車が下をくぐる）
 //  VCAR：tank 場面 7 の種類 38（組 $83:A21B）、jeep 場面 12 の種類 6C（組 $83:C1E9）、ghvan ガンハザード面 1-1 のトレーラー（走る速さは実、half は絵の長さ）、ghquad・ghtank 面 2-5 の 4 本足の機体と戦車（同じ）。ghslp・ghslh 面 5-5 のスレイプニルの体と、外れた頭。h は物の ＋10、half は撃たれる箱、walk は組の ＋0E〜（プ＋実）。M 重さ kg【案】
 const VCAR = { tank: { h: 16, half: 32, walk: [0.625, 0.5, 0.4375, 0.375], M: 30000 }, jeep: { h: 8, half: 12, walk: [1.0625, 1.125, 0.5, 0.375], M: 1500 }, ghvan: { h: 17, half: 38, walk: [0.7], M: 12000 }, ghquad: { h: 20, half: 22, walk: [1.35], M: 7000 }, ghtank: { h: 41, half: 44, walk: [1.35], M: 45000 }, ghsap: { h: 17, half: 50, walk: [1.35], M: 30000 }, ghmid: { h: 57, half: 47, walk: [1.4], M: 60000 }, ghheli: { h: 24, half: 40, walk: [0], M: 9000 }, ghbsn: { h: 41, half: 36, walk: [0], M: 12000 }, ghgaunt: { h: 40, half: 56, walk: [0], M: 14000 }, ghfly: { h: 11, half: 17, walk: [0], M: 3000 }, ghescap: { h: 16, half: 32, walk: [0], M: 8000 }, ghjav: { h: 22, half: 38, walk: [0], M: 8000 }, ghspot: { h: 16, half: 8, walk: [0], M: 1200 }, ghfive: { h: 40, half: 30, walk: [0], M: 9000 }, ghjet: { h: 16, half: 34, walk: [0], M: 4000 }, ghzert: { h: 30, half: 26, walk: [0], M: 24000 }, ghzerl: { h: 43, half: 20, walk: [0], M: 20000 }, ghcam: { h: 17, half: 44, walk: [0], M: 10000 }, ghbug: { h: 11, half: 12, walk: [1.25], M: 1800 }, ghapc: { h: 12, half: 33, walk: [1.75], M: 14000 }, ghbmr: { h: 19, half: 19, walk: [0], M: 1500 }, ghhvt: { h: 70, half: 50, walk: [0], M: 24000 }, ghslp: { h: 76, half: 40, walk: [1.75], M: 90000 }, ghslh: { h: 24, half: 24, walk: [0], M: 12000 },
   sled: { h: 6, half: 24, walk: [0], M: 7000, mu: 0.4 } };   // sled：動けない機体を載せて引く、鉄のそり（機体ごとの重さ。mu は鋼と舗装の動摩擦。src/tow.js）
-const carHalt = e => e.x + e.vx * Math.abs(e.vx) / (2 * B.mu[0] * G);   // 今からブレーキをかけて止まれる所
 function carStep(e, mx, dt) { const C = e.car, h = C.h * PXM, d = 4 * PXM, at = x => { let g = groundAt(x, e.y); while (g > e.y - h + Math.max(d, -e.vy * dt) && thinAt(x, g)) g = groundAt(x, g - 0.06); return g; }, on = e.y - h <= at(e.x) + PXM / 2;
   if (on) { const a = at(e.x - d), b = at(e.x + d), up = a > -1e8 && b > -1e8 ? sgn(mx) * (b - a) / (2 * d) : 0, v = mx * pxf(C.walk[0], PXM) * upRate(C.walk.map(u => u / C.walk[0]), up), f = (C.mu ?? B.mu[0]) * G * dt; e.vx += clamp(v - e.vx, -f, f); }
-  e.vy = on && e.vy <= 0 ? 0 : e.vy - G * dt; const nx = e.x + e.vx * dt; if (e.vx && solidAt(nx + Math.sign(e.vx) * C.half * PXM, e.y)) e.vx = 0; else e.x = nx;
+  e.vy = on && e.vy <= 0 ? 0 : e.vy - G * dt; const nx = e.x + e.vx * dt, nose = nx + Math.sign(e.vx) * C.half * PXM; if (e.vx && solidAt(nose, Math.max(e.y, on ? floorAlong(e.x, at(e.x), nose) + h : -1e9))) e.vx = 0; else e.x = nx;
   e.y += e.vy * dt; const g = at(e.x); if (g > -1e8 && (e.y - h < g || on && e.vy <= 0 && e.y - h < g + d)) { e.y = g + h; e.vy = 0; } }   // 坂を下る間も地面から離れない（4 px までの段）
 // 車が今の速さから摩擦で止まる所の横の位置（機体の haltX と同じ役）
 const carHaltX = e => e.x + e.vx * Math.abs(e.vx) / (2 * (e.car.mu ?? B.mu[0]) * G);
@@ -3370,6 +3371,9 @@ const turnTo = (w, en, x) => w.m.x + (en.off || 0) * PXM < x ? -1 : 1;
 function suitPilot(w, en, em) { const jump = jumpBeat(en), k = Math.floor(landF(en) / VJUMP.turn);
   if (!en.wd || (!jump && k !== en.wk)) en.wd = turnTo(w, en, haltX(em)); en.wk = k;
   return { mx: en.wd, jump }; }
+//  chasePilot：同じ処理でも、銃の処理が毎 f 自機の方へ向き直す組（$84:A104 を呼ぶ $84:9FD5・A022。種類 32・12）は、いつも自機の方へ歩く。自機に重なると左右が 1 f ごとに入れかわり、その場に立つ
+function chasePilot(w, en, em) { return { mx: Math.sign(w.m.x - haltX(em)), jump: jumpBeat(en) }; }
+chasePilot.sleeps = true; chasePilot.land = VLAND;
 suitPilot.sleeps = true; suitPilot.land = VLAND;
 //  ずれ off：＋28 は配置表の番号 × 2（実：種類 10 の 0x9E ＝ 79 番、52 の 0x10 ＝ 8 番、1A の 0xA2 ＝ 81 番）。命令の列 ((＋28 × 16) & 63) − 33 から、偶数番は −33、奇数番は −1（試作 389）
 const vOff = i => i % 2 ? -1 : -33;
@@ -3808,13 +3812,13 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   SHED, chaseTau, humsOf, rolls, jetsOn, lull, lullAt, quake, quaking, swayAt, needHp, hpOf, mkOf, hpText, aimedAt,
   note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,
   wreckOf, velOf, chipOf, fleck, trail, shotAng, TRAIL, scatter, flyLand,
-  itemOn, nextArm, armList, a256, walled, blockedAhead, landF, jumpBeat, VJUMP, turnTo, upRate, suitPilot,
+  itemOn, nextArm, armList, a256, walled, blockedAhead, landF, jumpBeat, VJUMP, turnTo, upRate, suitPilot, chasePilot,
   vOff, looseStep, vKind, foeShot, l2RoundEnergy, VLAND, landStop, harmEn, contactMe, suitContact,
   pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike,
   felled, crashed, blastAdd, dropCount, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
   shotGone, awayGone, L2SHIELD, L2DEVK, mapRects, regen, hurting, L2PLATES, L2DEVS, L2AT, L2MOBILE, l2Start, l2Original, l2Fit, tuneTo, bodyAt, wayTo,
   harmAlly, chaseWay, brakeAcc, haltX, carHaltX, leapReady, pathHits, inTerr, fieldY, pullPlan, clockOf, BURST, pxBox, armDmg,
-  VCAR, carHalt, carStep, shove, vFoot, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY,
+  VCAR, carStep, shove, vFoot, armOf, shotDmg, gameUnits, inAir, LY_JUMP, VK_JUMP, L2K, L2BODY,
   B, G0, PXM, LY_PX, L2_PX, PSETS, setSuitHipX: v => { SUIT_HIPX = v; }, setWorld,
   setGravity, aside, shiftV, topple, setSolids, setEnemies, impulse, pushMe, bumpMe,
   knockMe, struck, touchMe, guardMul, shieldMeets, VBL, placeEn, airK, origG, atOrig, VWPN, LWPN,
