@@ -378,11 +378,12 @@
   //  画面の大きさ（出力の 320×224 px × r3/256。1/16 px）から引いて半分にした所までが「中」（両端を含む）。z＝320 で $FD80 は中心から 147.4×109.2 px、z＝256 で 180×132 px。
   //  縁の値：drift＝$FD80（上下へ漂う R18・R31）、r15＝$FD00（宇宙の大きい敵の向き直り）、sel＝80 px（的を選ぶ R25。$06020B86。z＝256 で 200×152）
   //  R18・R31・R15 の入口を読み、$0602085E が「自機との横の差」ではなく画面の中の判定だと確かめた（検証 45 章も同じ読み）。R25 の的の範囲は倍率で変わる（z＝256 で中心から 200×152、z＝320 で 167.3×129.1）
-  const L2SEE = { drift: -0x280, r15: -0x300, boat: -0x780, sel: -0x500, r16: -0xC80, r11: -0x2580, qz: -0x900, tank: -0x7F0 }, l2see = (s, e, r1 = L2SEE.drift) => { const r3 = Math.floor(65536 / s.z), d = Math.floor(Math.floor(r1 * s.z / 256) * r3 / 256), c = l2mid(s),
-    half = q => Math.floor((Math.floor(q * 16 * r3 / 256) - d) / 2) / 16;
-    // 画面の大きさは整数。座標の単位変換で境界上の点が外に出る丸め誤差だけを許す。
-    return Math.abs(s.mx(e.x) - c[0]) <= half(Math.round(s.vw / s.k)) + 1e-9 &&
-      Math.abs(s.my(e.y) - c[1]) <= half(Math.round(s.vh / s.k)) + 1e-9;
+  const L2SEE = { drift: -0x280, r15: -0x300, boat: -0x780, sel: -0x500, r16: -0xC80, r11: -0x2580, qz: -0x900, tank: -0x7F0 }, l2half = (s, r1) => { const r3 = Math.floor(65536 / s.z), d = Math.floor(Math.floor(r1 * s.z / 256) * r3 / 256);
+    // 画面の大きさは整数。返すのは枠の [半幅, 半高] px
+    return [s.vw, s.vh].map(v => Math.floor((Math.floor(Math.round(v / s.k) * 16 * r3 / 256) - d) / 2) / 16); };
+  const l2see = (s, e, r1 = L2SEE.drift) => { const [hx, hy] = l2half(s, r1), c = l2mid(s);
+    // 座標の単位変換で境界上の点が外に出る丸め誤差だけを許す。
+    return Math.abs(s.mx(e.x) - c[0]) <= hx + 1e-9 && Math.abs(s.my(e.y) - c[1]) <= hy + 1e-9;
   };
   // 前の向け直し（検証 213・261・262。プ＋実）：見える画面を r1 だけ広げた枠（l2see）の外にいる f だけ、前 e.face を自機の側へ向け直す。枠の中では向きが残る（自機が後ろへ回っても前は変わらない）。
   //  放す印 e.rel（l2mark）があれば自機と逆の側（$060332EC の前に符号を裏返す）。初めて見る時（e.face が無い）は自機の側。R11 本体（r1＝−600 px）・戦車（−127 px）・艇 R3・R4・宇宙の大きい敵 R15・大きい敵 R16 と R20 が使う（検証 344。プ＋実）
@@ -900,15 +901,16 @@
       //  寄る始め（$060A3224）：横の速さを 0 にし、1/2 で縦を自機の側へ bVy、ほかは 0。寄る（$060A326C）：画面の外（縁 $FD00。l2see）にいる時だけ自機の方へ向き直り、前へ bAcc ずつ bMax まで速める。縦はその速さのまま、地形で返る。
       //  自機との横の差が 32 px 未満になったら止まる段：bDec ずつ落とし、7/16 未満で横も縦も 0。そのとき自機が後ろ（通りこした）なら、撃つ構え（R15.aim 拍）の終わりに自機の側へ誘導弾 5 発（R15.at）を撃ち、撃ったあと R15.after 拍で寄る始めへ。
       //  前のままなら寄る始めへ戻り、また 32 px の中で止まるのをくり返して少しずつ寄る（実：止まるまで速さ 80 から 197 px、止まった時の差は −166 前後か ＋100 前後で撃つ）
+      //  寄る間（$060A326C）は、進む先の遠く（枠 L2SEE.r15 の半幅だけ前、半高だけ下。枠の横の外にいる間は高さの全部だけ下）が地形なら、横へは進まない（速さは残る）。直前の画面の判定が残した値がそのまま $06032BD8 の見る先になる（プ。実：l2_m6_upper の物 109 が、宙で止まったまま動かない）
       //  原作の向きの印（物の ＋6 のビット 0）は進む向きの逆（自機から離れる側）で、誘導弾はその側へ出る（検証 47 章）。
-      const dx = (m.x - e.x) / PX, g = glOf(w, e), vm = GLT.r15.max[g] / 16; if (e.ph == null) { e.ph = 3; e.face = Math.sign(dx) || -1; partsNew(w, e, R15); }
+      const dx = (m.x - e.x) / PX, g = glOf(w, e), vm = GLT.r15.max[g] / 16; let held = false; if (e.ph == null) { e.ph = 3; e.face = Math.sign(dx) || -1; partsNew(w, e, R15); }
       if (e.ph === 3) { e.vx = 0; e.vy = rnd(s) < 1 / 2 ? Math.sign((m.y - e.y) / PX) * GLT.r15.vy[g] / 16 : 0; e.ph = 0; }
-      if (e.ph === 0) { l2face(s, w, e, L2SEE.r15); e.vx = A.clamp(e.vx + e.face * GLT.r15.acc[g] / 16, -vm, vm); if (A.solidAt(e.x, e.y + e.vy * PX)) e.vy = -e.vy; if (Math.abs(dx) < 32) e.ph = 1; }
+      if (e.ph === 0) { l2face(s, w, e, L2SEE.r15); e.vx = A.clamp(e.vx + e.face * GLT.r15.acc[g] / 16, -vm, vm); const [hx, hy] = l2half(s, L2SEE.r15), out = Math.abs(s.mx(e.x) - l2mid(s)[0]) > hx; held = !!A.solidAt(e.x + (e.vx + Math.sign(e.vx) * hx) * PX, e.y - (out ? 2 : 1) * hy * PX); if (A.solidAt(e.x, e.y + e.vy * PX)) e.vy = -e.vy; if (Math.abs(dx) < 32) e.ph = 1; }
       else if (e.ph === 1) { e.vx -= Math.sign(e.vx) * GLT.r15.dec[g] / 16; if (Math.abs(e.vx) < 7 / 16) { e.vx = 0; e.vy = 0; if (Math.sign(dx) === -e.face) { e.ph = 4; e.pt = R15.aim; A.seOut(m, R15.se[0]); } else e.ph = 3; } }
       else if (e.ph === 4) { if (--e.pt <= 0) { const b = -e.face; R15.at.forEach(q => l2msl(s, w, e.x + b * q[0] * PX, e.y - q[1] * PX, b, GLT.r15.turn[g], MSLPW.big)); e.ph = 2; e.pt = R15.after; } }   // 撃つ構え（$060A33BC）
       else { if (--e.pt === R15.after - R15.se[1][0]) A.seOut(m, R15.se[1][1]); if (e.pt <= 0) e.ph = 3; }   // 撃ったあと（$060A35A8）
       //  撃つのは誘導弾 5 発（$060A33BC。解析 55 の 8 章。プ＋実。検証 47 章でも 5 発。実機で 4 個までしか見えないのは物の空きが無い時に出すのをやめるため）。出る所は R15.at（向きの印の側へ横、縦は原作の向き）
-      e.x += e.vx * PX; e.y += e.vy * PX; partsAt(e); },
+      if (!held) e.x += e.vx * PX; e.y += e.vy * PX; partsAt(e); },
     r19(s, w, e) { const g = glOf(w, e) + 1, T = R19.tab[e.par] || R19.tab[4], F = R19.fire[e.par] || R19.fire[4], want = sight(l2me(w.m), e.x, e.y, 1, F.lim);   // 上の R19。前の向きはいつも右（QZ の部品と同じ砲）
       e.arm = armTo(e.arm || 0, want, Math.abs(T[0][g]));   // 砲は前（0）から回り始める（$060A6960。検証 377.3。プ＋実）
       if (!l2beat(e.gc = e.gc || {}, T[2][g], T[1][g], F.every)) return;   // 撃つ回り（ほかの砲と同じ係）：出たあと待ちをまるごと待ち、撃つ段は長さ＋1 f で最後の f にも撃つ（検証 378.1。プ＋実）
