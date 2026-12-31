@@ -589,9 +589,9 @@ const GH = (function () {
     onFell: () => { (s.wrecks ||= {})[k] = (s.wrecks[k] || 0) + 1; s.patch({ ...(Q.cut && { cut: [[l + (Q.gap || [0])[0], t + Q.cut[0], l + (Q.gap || [0, W])[1], t + Q.cut[1]]] }), cells: [[l, t, l + W, t + H]], pic: 'vx_shot_' + Q.pic, at: [l, t] }); A.blastAdd(w, 'ghend', s.X(l + W / 2), s.Y(t + H / 2)); if (Q.duct) (s.ducts ||= []).push([x, y]); } })); }
   // 置いてある物：[何, 横, 縦] を並べた表 posts から、自機が ahead px まで近づいた物を置く（どちら側からでも）。縦にも広い面は、縦の近さの限りも tall に書く
   //  敵の脚本は、原作の置き場の表 BR.posts の、同じ所の行から取る。無ければ種類の mind
-  // 自機へ曲がる弾（読。向きを替える係は $C4:FBEE）：1 f に曲がる角 turn。数でなければ、撃つ敵の段ごとの表 SWERVE（$C2:FCC8）。wait 曲がり始めるまでの f、bend 曲がり続ける f（無ければ、いつまでも）。その後はまっすぐ飛ぶ
+  // 自機へ曲がる弾（読。向きを替える係は $C4:FBEE）：1 f に曲がる角 turn。数でなければ、撃つ敵の段ごとの表 SWERVE（$C2:FCC8）。wait 曲がり始めるまでの f、bend 曲がり続ける f（無ければ、いつまでも）、lock 相手へ向き終えた後の速さ（px／f。あれば、そこで曲がるのをやめる）。その後はまっすぐ飛ぶ
   const BRAD = Math.PI / 0x8000, SWERVE = [0x1D0, 0x2C0, 0x380, 0x4C0, 0x620].map(n => n * BRAD);
-  const swerve = (e, Q) => ({ pm: 2, turn: Q.turn ?? SWERVE[e.rank || 0], homeAt: Q.wait, homeEnd: Q.wait + (Q.bend ?? Infinity) });
+  const swerve = (e, Q) => ({ pm: 2, turn: Q.turn ?? SWERVE[e.rank || 0], homeAt: Q.wait, homeEnd: Q.wait + (Q.bend ?? Infinity), ...(Q.lock && { lock: Q.lock * VPF }) });
   // 敵の武器の表 Q から、弾を 1 発出す。at：弾の出る所（物の位置から前と上へ px）、pw：威力の種類、art・se：絵と音、kg：反動
   //  まっすぐ出る物：up 上向きの角、v 速さ px／f（並びなら段ごと）。曲がる物は wait があり、上の swerve のとおりに曲がる
   //  山なりの物：go 横の速さ px／f、time 同じ高さへ落ちるまでの f
@@ -2026,18 +2026,30 @@ const GH = (function () {
   //  コアは、耐久が 1/4 を切るたびに満タンへ戻って次の段階に移る：0 自機を追う雷の球 1 つ、1 速くて曲がりにくい雷の球を続けて、2 小型機を 3 機まで、3 炉から抜け出して自機へ突っこむ。hp：1 段階の耐久【案。原作は 24576】
   //  gap・lull：球を出す間と、段階の始めの待ち f。ball：[速さ px/f, 曲がりやすさ, 消えるまでの f]。brood：小型機の [同時の数, 出す間, 3 機そろった後の間]。dive：突っこむ時の最高の速さ [横, 縦] px/f、low：下がる限り、rest：上で待つ f、ease：残りの距離の何分の 1 ずつ進むか。vane：遮蔽板の [上, 下, 往復の間 f, 移る f]（どれも読・測。球の曲がり方だけ【案】）
   const HEART = { gen: [640, 340], stop: 881, stand: 1010, back: 953, arena: [880, 1040], exit: 560, step: { go: 12, set: 13 }, bomb: [1065, 275], fuse: 140, at: [1088, 224], dome: [1088, 224, 60, 4], hp: 1000, hb: [-26, 52, -30, 60], hit: [-22, 44, -26, 52],
-    lull: 120, gap: [640, 260], ball: [[2.25, 0.08, 400], [3.5, 0.03, 250]], brood: [3, 128, 480], dive: [5, 4.125], low: 302, rest: 120, ease: 16, vane: [200, 236, 520, 100], n: 16, r: 64, tall: 32, posts: [['armTL', 920, 232], ['armTR', 1256, 232], ['armBL', 1000, 360], ['armBR', 1176, 360]] };
+    lull: 120, link: 13, zap: [-8, 16, -8, 16], bolt: { beat: 128, life: 600, v: 3, floor: 360, under: 4, out: 96 }, flail: { turn: 256, rest: 120, ease: 64, lag: 5, bow: 0.25, sway: 0.1 }, dart: { span: 31, beat: 8, v: 2, home: { wait: 0, bend: 64, turn: 0x200 * BRAD, lock: 2.5 } }, brood: [3, 128, 480], dive: [5, 4.125], low: 302, rest: 120, ease: 16, vane: [200, 236, 520, 100], n: 16, r: 64, tall: 32, posts: [['armTL', 920, 232], ['armTR', 1256, 232], ['armBL', 1000, 360], ['armBR', 1176, 360]] };
   const MIDGE = { pic: 'ghmidge', def: 'BF97', r: 10, hp: 384, look: [3, 3, 3, 3] };   // 黒い小型機。耐久は原作（1536）の 1/4【案】
-  //  雷の球：粒を引きながら自機へ曲がり、当たると傷を与えて消える。撃っても壊れない
-  const mote = (s, x, y) => thing(s, 'ghmote', 0, 0, { ...aloft, x, y, fr: 3, step(w, s2, e) { e.fr = 3 - (e.t >> 2); if (e.fr < 0) e.hp = 0; } });
-  function ballStep(w, s, e) { const [v, k, life] = e.ball, q = mark(w, e), dx = q.x - e.x, dy = q.y - e.y, d = Math.hypot(dx, dy) || 1; e.go = [dx, dy].map((q, i) => e.go[i] + (q / d * v - e.go[i]) * k); e.x += e.go[0] * PX; e.y += e.go[1] * PX; if (e.t % 4 === 0) w.enemies.push(mote(s, e.x, e.y));
-    e.top = { pic: 'ghzap', fr: A.dice(w, 5) }; const on = touched(w, e, [-8, 16, -8, 16]); if (on) { A.hurt(w, harm(e.pw, 2)); A.blastAdd(w, 'ghfire', e.x, e.y); } if (on || e.t > life) e.hp = 0; }
-  const ball = (s, e, k) => thing(s, 'ghplas', 0, 0, { ...aloft, x: e.x, y: e.y, ball: HEART.ball[k], pw: ['heavy', 'light'][k], go: [0, k ? 3 : -1], step: ballStep });
+  //  雷の粒。球の通った跡と、コアから球へつながる放電（bond。読 $C1:9789：13 px おきに、たわんで並ぶ）
+  const mote = (s, x, y, fr = 3) => thing(s, 'ghmote', 0, 0, { ...aloft, x, y, fr, step(w, s2, e) { e.fr = fr - (e.t >> 2); if (e.fr < 0) e.hp = 0; } });
+  function bond(w, s, a, b, bow) { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), n = Math.floor(d / (HEART.link * PX)); for (let i = 1; i < n; i++) { const t = i / n, h = Math.sin(Math.PI * t) * bow; w.enemies.push(mote(s, a.x + dx * t - dy * h, a.y + dy * t + dx * h, 0)); } }
+  const plasma = (s, e, o) => thing(s, 'ghplas', 0, 0, { ...aloft, x: e.x, y: e.y, ...o });
+  const zapped = (w, e, pw) => touched(w, e, HEART.zap) && (A.hurt(w, harm(pw, 2)), true);
+  //  落ちる雷（読 $C4:E67A〜）：真下へ落ち、床を自機の側へ走り、真下に来ると昇る。当たると残りの間からみついて、盾を使えなくする
+  function boltStep(w, s, e) { const Q = HEART.bolt, m = w.m, v = Q.v * PX, dx = m.x - e.x; e.top = { pic: 'ghzap', fr: A.dice(w, 5) }; if (e.t > Q.life) { e.hp = 0; return; }
+    if (e.on) { e.x = m.x; e.y = m.y; m.jam = 2 / FPS; return; }
+    if (e.go) { e.x += e.go * v; if (Math.abs(dx) < Q.under * PX) { e.go = 0; e.up = 1; } else if (Math.abs(s.mx(e.x) - s.camL - VW / 2) > VW / 2 + Q.out) e.hp = 0; } else { e.y += e.up ? v : -v; if (e.up && s.my(e.y) < s.camT) e.hp = 0; else if (!e.up && s.my(e.y) >= Q.floor) { e.y = s.Y(Q.floor); e.go = Math.sign(dx) || 1; } }
+    if (e.t % 4 === 0) w.enemies.push(mote(s, e.x, e.y)); if (zapped(w, e, 'heavy')) e.on = 1; }
+  //  コアにつながれた 2 つの球（読 $C1:98B6〜）：turn f ずつ交代で自機をねらう。速さは毎 f、残りの距離の ease 分の 1 を足して半分にする。当たると rest f の間コアへ戻る。from の球の的は、毎 f lag px までしか動かない
+  function flailStep(w, s, e) { const Q = HEART.flail, h = s.heart, m = w.m; e.n++; if (h.k !== 1 && !e.end) e.end = e.rest = Q.rest;
+    if (e.rest > 0) { e.rest--; e.to = { x: h.x, y: h.y }; if (e.end && !e.rest) { e.hp = 0; return; } } else if ((Math.floor(e.n / Q.turn) & 1) === e.odd) e.to = e.odd ? { x: e.to.x + A.clamp(m.x - e.to.x, -Q.lag * PX, Q.lag * PX), y: e.to.y + A.clamp(m.y - e.to.y, -Q.lag * PX, Q.lag * PX) } : { x: m.x, y: m.y };
+    for (const c of ['x', 'y']) { e.v[c] = (e.v[c] + (e.to[c] - e[c]) / Q.ease) / 2; e[c] += e.v[c]; }
+    e.top = { pic: 'ghzap', fr: A.dice(w, 5) }; if (e.n % 2) bond(w, s, h, e, Q.bow * Math.sin(e.n * Q.sway)); if (!e.rest && zapped(w, e, 'light')) e.rest = Q.rest; }
+  //  撃たれると返す光の矢（読 $C4:4C06・$C4:E63E）：最後に撃たれてから span f の間、beat f おきに、でたらめな向きへ放つ。自機の方へ曲がり、向き終えると速くなってまっすぐ飛ぶ
+  function riposte(w, e) { const Q = HEART.dart; if (e.hp < (e.was ?? e.hp)) e.dart = Q.span; e.was = e.hp; if (!e.dart || --e.dart % Q.beat) return; const a = A.dice(w, 256) * Math.PI / 128; foeOut(w, e.x, e.y, Q.v * Math.cos(a), Q.v * Math.sin(a), harm('light', 2), { bl: MANGUN.bl, art: 'ghdart', by: e, ...swerve(e, Q.home) }); }
   //  寄る：残りの距離の ease 分の 1 ずつ、最高の速さまで。着いたら真
   const nearing = (s, e, [x, y]) => { const Q = HEART, d = [x - s.mx(e.x), y - s.my(e.y)]; [e.x, e.y] = [e.x + A.clamp(d[0] / Q.ease, -Q.dive[0], Q.dive[0]) * PX, e.y - A.clamp(d[1] / Q.ease, -Q.dive[1], Q.dive[1]) * PX]; return Math.hypot(...d) < 4; };
   const ATTACK = [
-    (w, s, e) => { if (e.wait-- > 0) return; w.enemies.push(ball(s, e, 0)); e.wait = HEART.gap[0]; },
-    (w, s, e) => { if (e.wait-- > 0) return; w.enemies.push(ball(s, e, 1)); e.wait = HEART.gap[1]; },
+    (w, s, e) => { riposte(w, e); if (e.wait-- > 0 || e.t % HEART.bolt.beat || (e.bolt && e.bolt.hp > 0)) return; w.enemies.push(e.bolt = plasma(s, e, { step: boltStep })); },
+    (w, s, e) => { if (e.wait-- > 0 || e.flails) return; e.flails = 1; w.enemies.push(...[0, 1].map(odd => plasma(s, e, { odd, n: 0, rest: 0, v: { x: 0, y: 0 }, to: { x: e.x, y: e.y }, step: flailStep }))); },
     (w, s, e) => { const [n, gap, rest] = HEART.brood; e.brood = (e.brood || []).filter(q => q.hp > 0); if (e.wait-- > 0) return; if (e.brood.length >= n) { e.wait = rest; return; } const q = orb(s, MIDGE, s.camL + 32 + A.dice(w, VW - 64), s.camT - 16, { mind: 'DF36', keep: 1 }); e.brood.push(q); w.enemies.push(q); e.wait = gap; },
     (w, s, e) => { const Q = HEART; if (e.wait-- > 0) return; e.goal = e.goal || [s.mx(w.m.x), s.my(w.m.y)]; if (e.t % 8 === 0) w.enemies.push(mote(s, e.x + (A.dice(w, 48) - 24) * PX, e.y + (A.dice(w, 48) - 24) * PX));
       if (!nearing(s, e, e.goal) && (e.up || s.my(e.y) < Q.low)) return; e.up = !e.up; e.goal = e.up ? [s.camL + A.dice(w, VW), s.camT + 32] : null; if (!e.up) e.wait = Q.rest; }];

@@ -1223,8 +1223,8 @@ function flyShot(w, s, dt) { const a = (s.age || 0) + 1e-6, go = a >= (s.accAt |
     if (seek && tick) { const t = seekOf(w, s), to = t && homeDir(s, t, s.accH * 3600 * L2_PX); if (!t) s.eye = null; else { if (!s.turnP || rnd(w) < s.turnP) s.h += clamp(wrap(to - s.h), -s.turn, s.turn); s.gas = Math.max(0, Math.cos(to - s.h)); } }
     const j = go ? Math.min((s.eye ? s.accH * s.gas : s.acc) * 3600 * L2_PX * dt, s.vmax ? s.vmax - Math.hypot(s.vx - s.base[0], s.vy - s.base[1]) : Infinity) : 0; s.vx += Math.cos(s.h) * j; s.vy += Math.sin(s.h) * j; return; }
   const v = Math.hypot(s.vx, s.vy); let h = v > 0 ? Math.atan2(s.vy, s.vx) : s.h || 0;   // レイノスの MISSILE・M.POD
-  if (seek) { const t = seekOf(w, s); if (t) h += clamp(wrap(Math.atan2(t.y - s.y, t.x - s.x) - h), -s.turn * 60 * dt, s.turn * 60 * dt); }
-  s.h = h; s.vx = Math.cos(h) * v; s.vy = Math.sin(h) * v; }
+  let fast = v; if (seek) { const t = seekOf(w, s), d = t ? wrap(Math.atan2(t.y - s.y, t.x - s.x) - h) : 0, k = s.turn * 60 * dt; h += clamp(d, -k, k); if (t && s.lock && Math.abs(d) <= k) { fast = s.lock; s.homeEnd = 0; } }   // lock：相手へ向き終えた後の速さ [m/s]。そこで曲がるのをやめる
+  s.h = h; s.vx = Math.cos(h) * fast; s.vy = Math.sin(h) * fast; }
 // ── 傷の続く爆発（自機の弾）。3 作で 1 つ ──
 //  弾が敵か地形に当たった所に残り、世界の時計 clockOf の拍ごとに当たりを見る。r：当たりの点（中心と、上下左右 r px。0 なら中心だけ）。beat・n：時計が beat の倍数の拍を n 回またぐと消える。
 //  every：時計がこの倍数の拍に傷を入れる。one：点を含む物 1 つだけ。g：重さで落ちる行の、原作の重さ（px／f²）。世界の重力で落ち、出る速さは airK 倍（傷の拍と長さは変えない。地形は見ない：レイノス $243A・$749C、ヴァルケン $82:9DA8。検証 574.1）。ax・ay：重さと関係なく速さが変わる分（px／f²）。ガンハザードの火の玉と火花は軽いガスなので、上へ噴いた勢いが空気の抵抗で止まると読む（原作の重さと同じ割合で遅くなり、落ち始める前に消える）。air：地形の中では消える
@@ -2645,7 +2645,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
   const m = w.m, P = m.P, gnd = (x, y) => groundAt(x, y, m.ign); m.ev.length = 0; w.t += dt;
   // シールド（原作：R ボタン）：構え始めてから下ろし終わるまで撃てない。一式の欄 shield：up 押してから効くまでの f（無ければすぐ）、down 離してから下ろし終わるまでの f。弾の傷は受けないが、勢いは受ける。
   // 原作は構えているあいだ歩けず跳べないが、ここでは動きはそのまま（ユーザーの決定）
-  const held = m.shield, SH = m.hp > 0 && !(m.wv && m.wv.sh && m.wv.sh.hp <= 0) && kitOf(m).shield, want = !!(SH && inp.shield);
+  const held = m.shield, SH = m.hp > 0 && !(m.wv && m.wv.sh && m.wv.sh.hp <= 0) && kitOf(m).shield, want = !!(SH && inp.shield && !(m.jam > 0));   // jam：電気で盾の腕が利かない残り [秒]
+  if (m.jam > 0) m.jam -= dt;
   if (want && !m.shUp && !held) m.ev.push('guard');
   if (!want && m.shUp) m.ev.push('lower');
   m.shUp = want ? (m.shUp || 0) + dt : 0;
