@@ -47,6 +47,7 @@ from PIL import Image, ImageDraw
 
 import bg
 from gunhazard import WRAM, Game, data
+from gunhazard_cast import CAST
 from gunhazard_map import ROUTE, cam, guard, right, tap
 from snesgfx import obj_list, parse2, render2, rgb555
 from valken_shots import ROOT
@@ -99,7 +100,12 @@ OUT = os.path.join(ROOT, 'sprites', 'gunhazard')
 word = lambda w, a: int(np.frombuffer(bytes(w[a:a + 2]), '<i2')[0])
 
 
-def paper(frames, name): o = Image.new('RGBA', (sum(q.width for q in frames), frames[0].height)); [o.paste(q, (i * q.width, 0)) for i, q in enumerate(frames)]; o.save(os.path.join(OUT, name + '.png')); print(name, o.size)
+STAFF = {*CAST, 'ghgi', 'ghgi2', 'ghcrew', 'ghfake', 'ghpm', 'ghsec', 'ghemil'}   # 会話の人の絵は、画面から切り出さず、gunhazard_cast.py が原作の部品から描く（同じ定義の人は 1 つの絵にまとめた）
+
+
+def paper(frames, name):
+    if name in STAFF: return
+    o = Image.new('RGBA', (sum(q.width for q in frames), frames[0].height)); [o.paste(q, (i * q.width, 0)) for i, q in enumerate(frames)]; o.save(os.path.join(OUT, name + '.png')); print(name, o.size)
 
 
 def joined(op):

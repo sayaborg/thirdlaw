@@ -213,7 +213,7 @@ const GH = (function () {
   const stance = e => POSE[e.pic] || POSE[e.type];   // 別の名前の種類（隊長機など）は、絵の名前で引く
   const lap = (i, n) => (i % n + n) % n;
   function pose(s, e) { const P = stance(e), m = e.w && e.w.m; if (!P || !m) return; const v = Math.abs(m.vx) / VPF;
-    e.fr = e.act != null ? e.act : e.fix > 0 ? P.fix : m.guardUp && P.guard ? P.guard : P.fly && e.fly ? (v < 0.6 ? P.turn : P.fly[s.f >> 3 & 1]) : P.load && e.pad && e.pad.jump && !A.inAir(m) ? P.load : A.inAir(m) ? (P.rise && m.vy > 0 ? P.rise : P.air || 0) : P.dash && v > 1.5 ? P.dash : v > 0.2 ? P.walk[lap(Math.floor(s.mx(e.x) * (e.face || -1) / (P.stride || 4)), P.walk.length)] : 0; }
+    e.fr = e.act != null ? e.act : e.fix > 0 ? P.fix : m.guardUp && P.guard ? P.guard : P.fly && e.fly ? (v < 0.6 ? P.turn : P.fly[s.f >> 3 & 1]) : P.load && e.pad && e.pad.jump && !A.inAir(m) ? P.load : A.inAir(m) ? (P.rise && m.vy > 0 ? P.rise : P.air || 0) : P.dash && v > 1.5 ? P.dash : v > 0.2 ? P.walk[lap(Math.floor(s.mx(e.x) * (e.face || -1) / ((BR.foes[e.def] || {}).tread || P.stride || 4)), P.walk.length)] : 0; }
 
   // ── トレーラー：荷台は下から抜けられる床で、走ると上の機体も運ぶ ──
   //  bed：荷台の前と後ろの端（物の位置から後ろへ px）、top・thick：荷台の上の面が物の位置から何 px 上かと、厚さ。欄 way(w, s) が、進む向き（1 右・−1 左・0 止まる）を返す
@@ -278,7 +278,7 @@ const GH = (function () {
   const guide = to => (w, s, e) => { const gap = s.mx(w.m.x) - s.mx(e.x), left = s.mx(e.x) > to; return { mx: left && gap < PRES.lead + (e.go ? PRES.slack : -PRES.slack) ? (e.go = 1, -1) : (e.go = 0), jump: e.stuck }; };
   const guard = s => T.act(s, { to: s.X(AT.guard), look: s.arc });   // 会話の場面：大統領をかばって立ち、アークを見る
   const PORT = { ph: 'walk', van: [AT.van, -1, 0.7],
-    first(w, s) { s.leros = unit(s, 'leros', AT.leros, { pilot: () => stand, face: -1, thru: 1 }); w.enemies.push(s.leros, s.limo = stroll(s, 'ghlimo', AT.limo, s.d.floor - 16, { face: -1 }), s.pres = man(s, AT.pres, s.d.floor - 20, 'man', { type: 'ghpres', pic: 'ghpres', ally: 1, thru: 1, hb: [], guide: () => stand, face: 1 }), ...(s.men = AT.men.map((x, i) => stroll(s, 'ghsec', x, s.d.floor - MAN.h, { fr: i, rest: i }))));
+    first(w, s) { s.leros = unit(s, 'leros', AT.leros, { pilot: () => stand, face: -1, thru: 1 }); w.enemies.push(s.leros, s.limo = stroll(s, 'ghlimo', AT.limo, s.d.floor - 16, { face: -1 }), s.pres = man(s, AT.pres, s.d.floor - 20, 'man', { type: 'ghpres', pic: 'ghpres', ally: 1, thru: 1, hb: [], guide: () => stand, rest: 'idle', face: 1 }), ...(s.men = AT.men.map((x, i) => stroll(s, 'ghsuit', x, s.d.floor - MAN.h, { still: 10 * i }))));
       for (const x of AT.boxes) crate(w, s, 'ghbox', x, 167);
       say(s, 'radio', '（通信）クーデターだ。港の先へ急いで、大統領を守れ', 6); },
     goal: { walk: ['港の先へ進む', AT.quay], quay: '艦の前で待つ', raid: '艦の前で待つ', meet: '艦の前で待つ', back: ['左のトレーラーまで戻る', AT.van], drive: ['トレーラーを格納庫まで守る', AT.hall], land: ['アークを退ける', arcAt], duel: ['アークを退ける', arcAt] },
@@ -328,20 +328,22 @@ const GH = (function () {
   //  fuse：この f だけ飛んだら引き上げる（爆弾の後の wait f は数えない）。bob：上下のゆれ [幅 px, 周期 f]（表 C2:814E）
   // 歩兵：機体と同じ行動の脚本で動く。人は坂を床に沿って歩く。速さは原作の表（平地の並と速い動き）
   const MEN = { man: { def: 'AECA' }, gue: { def: 'AF08', pic: 'ghgue' }, sen: { def: 'AECA', rank: 1 }, cre: { def: 'AE92', thud: '5c' /* 着地の音 */ }, gua: { def: 'C386', pic: 'ghgua', rank: 2 }, wrk: { def: 'D4C2', pic: 'ghhand', meek: 1 /* 戦わない人：僚機はねらわない */ } }, MAN = { h: 8, step: 20 };   // h：物の位置が足もとから何 px 上か。step：1 歩で足を合わせられる高さ px。sen：面 2-5 の工場の歩兵。gue：筒を担ぐ兵（面 2-8）。gua：面 8-1 の館の守備兵。wrk：面 8-1 の工場の作業員。銃は無く、うろつき、近づくと走って逃げる
-  // 人の姿（読：バンク $C4。定義の ＋1E と ＋3C が指す並び）。walk：歩く絵の並び、pace：絵 1 枚で進む px、shoot：撃つ姿 [絵, f]、fire：弾の出る番。宙では歩く 1 枚目
+  // 人の姿（読：バンク $C4。定義の ＋1E と ＋3C が指す並び）。walk：歩く絵の並び、pace：絵 1 枚で進む px、shoot：撃つ姿 [絵, f]、fire：弾の出る番。宙では歩く 1 枚目。撃たない人（BR.cast）は idle・act：足を止めている間の並び、hurl・down：撃たれて飛ぶ・倒れている 1 枚
   //  撃つ間は足を止め（$C1:C69B）、撃ち終わると「止まる」が解けて、また歩く（歩兵の武器の係 $C4:7447 だけ）
-  const LOOK = { ghman: { walk: [0, 1, 2, 3, 4, 3, 2, 1], pace: 3, shoot: [[5, 2], [6, 1], [7, 5], [5, 1]], fire: 1 },
+  const LOOK = { ...BR.cast, ghman: { walk: [0, 1, 2, 3, 4, 3, 2, 1], pace: 3, shoot: [[5, 2], [6, 1], [7, 5], [5, 1]], fire: 1 },
     ghgue: { walk: [0, 1, 2, 3], pace: 3, shoot: [[4, 6], [5, 1], [6, 4], [7, 4], [8, 4], [4, 1]], fire: 1 },
-    ghgua: { walk: [0, 1, 2, 3, 2, 1], pace: 4, shoot: [[2, 4], [4, 10], [5, 1], [6, 4], [4, 1]], fire: 2 },
-    ghhand: { walk: [1, 2, 0, 3, 0, 2], pace: 5 }, ghpres: { walk: [2, 1, 2, 3], pace: 3 } };
+    ghgua: { walk: [0, 1, 2, 3, 2, 1], pace: 4, shoot: [[2, 4], [4, 10], [5, 1], [6, 4], [4, 1]], fire: 2 } };
   const treadOf = (e, air) => { const { walk, pace } = LOOK[e.pic]; return walk[air ? 0 : Math.floor((e.wk || 0) / pace) % walk.length]; };
+  // 足を止めている人の姿。how：並びの名前（idle・act）か、1 枚の名前（hurl・down）。並びが無ければ、最後に歩いた絵のまま
+  const posed = (e, how, t) => { const L = LOOK[e.pic][how]; if (!Array.isArray(L)) return L ?? treadOf(e); t %= L.reduce((n, [, f]) => n + f, 0); return L.find(([, f]) => (t -= f) < 0)[0]; };
+  const bodily = (e, go) => { e.still = go ? 0 : (e.still ?? -1) + 1; return go || !e.rest ? treadOf(e) : posed(e, e.rest, e.still); };   // 歩く間と、足を止めている間（e.rest の並び）の姿
   function drawStep(w, e) { const { shoot, fire: n } = LOOK[e.pic]; let t = e.draw++; for (const [i, [fr, f]] of shoot.entries()) { if (t < f) { if (i === n && !t) fire(w, e, A.GHWPN.pg.kg); return fr; } t -= f; } e.draw = null; if (e.br) e.br.go = 1; return null; }   // 弾の重さは、人の持つ銃の弾
   function manStep(w, s, e) { const p = e.pad = e.guide ? e.guide(w, s, e) : think(w, s, e), V = BR.foes[e.def], v = (p.dash ? V.dash : V.walk)[1] / 256; e.face = p.ax !== undefined ? Math.sign(p.ax - e.x) || 1 : p.mx || e.face; const air = !!e.vy, shot = e.draw == null ? null : drawStep(w, e), go = shot == null ? p.mx : 0, a = V.acc / 65536 * VPF;
     if (!air) e.vx += A.clamp(go * v * VPF - e.vx, -a, a);   // 地上では原作の加速で速さを変え、宙では変えない
     if (p.jump && !p.crouch && !air) { const k = A.airK() * VPF; e.vy = V.up / 256 * k; e.vx = go * v * k; }   // 踏み切りで、横の速さはすぐ付く。世界の重力で、原作と同じ弧（高さ 6 px・横 17 px）
     const x = e.x + e.vx / FPS, at = A.groundAt(x, e.y + (MAN.step - MAN.h) * PX), foot = e.y - MAN.h * PX; e.stuck = !(x > s.X(s.lim[0] - 80) && x < s.X(s.W) && !A.solidAt(x, foot + MAN.step * PX)); if (e.stuck) e.vx = 0; else e.x = x;
     if (foot - at > MAN.step * PX || e.vy) { e.vy -= A.getG() / FPS; e.y += e.vy / FPS; if (e.vy < 0 && e.y - MAN.h * PX <= at) { e.y = at + MAN.h * PX; e.vy = 0; A.seOut(w.m, e.thud); } } else if (!e.stuck) e.y = at + MAN.h * PX;
-    if (!e.vy) e.wk = (e.wk || 0) + Math.abs(e.vx) / VPF; e.fr = shot ?? treadOf(e, e.vy); }
+    if (!e.vy) e.wk = (e.wk || 0) + Math.abs(e.vx) / VPF; e.fr = shot ?? (e.vy ? treadOf(e, 1) : bodily(e, Math.abs(e.vx) > 0)); }
   const manDown = (w, e) => { const k = A.airK(); A.fleck(w, 'ghfell', [8 * PX, 8 * PX], e.x, e.y, 32 / k, { face: e.face, vy: 2 * VPF * k, fly: [0, -A.getG()] }); };   // 倒れた歩兵は、音の無い小さい火の玉に包まれ、2 px／f で跳ね上がってから 32 f 落ちる（読 C1:D26A〜D2B8）。世界の重力で同じ弧になるように、時間を airK 倍で進める
   const man = (s, x, y, k = 'man', o = {}) => wakes(s, { type: 'ghman', pic: MEN[k].pic || 'ghman', def: MEN[k].def, mind: 'A6CA', shoot: (w, e) => { e.draw ??= 0; }, ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, x: s.X(x), y: ground(s, x, y) + MAN.h * PX, hb: A.pxBoxes([-4, 8, -8, 16], PX), step: manStep, onFell: manDown, gun: MANGUN, thud: MEN[k].thud, meek: MEN[k].meek, ...o, rank: MEN[k].rank, ...A.hpOf('g', tough(MEN[k])) }, x);
   // 大型機：背景の大きさの機体。目当ての所 to へ、今の速さと残りの 1/16 の平均を次の速さにして寄る（読 C1:E985）。着いた（縦横とも 1 px 以内）ら at が立つ。絵だけが上下にゆれる
@@ -371,8 +373,8 @@ const GH = (function () {
   //  hold・brdg・trap：画面の左端が止まる所。park トレーラーが止まる所。gi 兵の [居る所, 話す所]。deck 橋の下の床の高さ。trace 兵を撃つ弾：「うわあっ」の窓が開いてからの [f, 地図の縦]。画面の右の端から、縦横 pace px／f で左下へ落ちる。kill 弾が兵に当たる [横, 床からの高さ]（どれも測。`romtools/scratch/verify/ghgi.py`）。ark アークが [来る所, 止まる所]、face 自機との間 px【案】、cap・pres 大統領を捕らえた機体と大統領の [来る所, 止まる所]
   const FORT = { hold: 832, park: 925, brdg: 1697, trap: 1808, deck: 400, gi: [[1720, 1807], [1752, 1840], [1944, 1889]], trace: [[1, 286], [1, 302], [1, 318], [2, 254], [2, 270], [2, 286], [2, 336], [2, 352], [2, 368], [29, 278], [29, 262], [45, 262], [53, 262], [64, 229], [70, 229], [70, 245]], pace: 2, kill: [12, 16], ark: [2110, 1930], face: 56, cap: [2091, 2008], pres: [2072, 1992] };
   // 戦わない人と機体：欄 to の横へ、pace px／f で歩いて止まる。rest は止まった時の絵のコマ
-  function strollStep(w, s, e) { const d = s.X(e.to) - e.x, n = Math.min(Math.abs(d), e.pace * PX); e.x += Math.sign(d) * n; e.wk = (e.wk || 0) + n / PX; if (n) e.face = Math.sign(d); e.fr = !n ? e.rest : LOOK[e.pic] ? treadOf(e) : 1 + (e.wk >> 3) % (e.gait || 3); }
-  const stroll = (s, pic, x, y, o) => ({ type: pic, pic, ly: 1, ext: true, ally: 1, thru: 1, t: 0, tb: [], hb: [], cy: 0, fr: 0, rest: 0, pace: 1, to: x, face: -1, vx: 0, vy: 0, x: s.X(x), y: s.Y(y), step: strollStep, ...o, ...A.hpOf('g', tough(MEN.man)) });
+  function strollStep(w, s, e) { const d = s.X(e.to) - e.x, n = Math.min(Math.abs(d), e.pace * PX); e.x += Math.sign(d) * n; e.wk = (e.wk || 0) + n / PX; if (n) e.face = Math.sign(d); e.fr = LOOK[e.pic] ? bodily(e, n) : n ? 1 + (e.wk >> 3) % 3 : 0; }   // rest：止まっている間の姿の名前。人でない物は、動く間だけ 1〜3 枚目を 8 px ごとに替える
+  const stroll = (s, pic, x, y, o) => ({ type: pic, pic, ly: 1, ext: true, ally: 1, thru: 1, t: 0, tb: [], hb: [], cy: 0, fr: 0, rest: 'idle', pace: 1, to: x, face: -1, vx: 0, vy: 0, x: s.X(x), y: s.Y(y), step: strollStep, ...o, ...A.hpOf('g', tough(MEN.man)) });
   const arrived = (s, e) => Math.abs(e.x - s.X(e.to)) < PX / 2;
   // 兵を撃つ弾：兵か床に当たって消える。自機はねらわれていないので、素通りする（原作の係 $C1:DFE4 も、弾ごとに決まった兵だけに当たる）
   function tracer(w, s, e) { const v = FORT.pace * PX, [r, h] = FORT.kill; e.x -= v; e.y -= v; const y = s.my(e.y), hit = y >= FORT.deck - h && s.gi.find(q => q.hp > 0 && Math.abs(q.x - e.x) <= r * PX);
@@ -386,14 +388,14 @@ const GH = (function () {
       quiet(w, s) { if (!quiet(s)) return; const v = s.van; w.enemies.push(s.pres = stroll(s, 'ghpres', s.mx(v.x) + 24, s.my(ground(s, s.mx(v.x), s.my(v.y) - INDOOR)) - MAN.h, { to: FORT.hold + VW + 20, face: 1 })); s.ph = 'send'; },
       send(w, s) { if (!arrived(s, s.pres)) return; s.pres.hp = 0; say(s, 'alone', 'アルベルト：いやな予感がする。基地の周囲を偵察しておくか'); s.ph = 'alone'; },
       alone(w, s) { if (!quiet(s)) return; s.lim[1] = s.bound[1] = FORT.brdg + VW; s.ph = 'walk'; },
-      walk(w, s) { if (!pan(s, FORT.brdg)) return; s.gi = FORT.gi.map(([x]) => stroll(s, 'ghgi', x, FORT.deck - MAN.h)); w.enemies.push(...s.gi); s.ph = 'down'; },
+      walk(w, s) { if (!pan(s, FORT.brdg)) return; s.gi = FORT.gi.map(([x]) => stroll(s, 'ghhand', x, FORT.deck - MAN.h)); w.enemies.push(...s.gi); s.ph = 'down'; },
       down(w, s) { if (A.inAir(w.m) || s.my(A.footAt(w.m)) < FORT.deck - 4) return; s.song = { no: '26' }; s.gi.forEach((e, i) => { e.to = FORT.gi[i][1]; }); say(s, 'gi', '兵士：この基地の士官は、アークの側についた。早く大統領を連れて脱出しろ', 6); s.ph = 'warn'; },
       warn(w, s) { if (!quiet(s) || !s.gi.every(e => arrived(s, e))) return; say(s, 'shot', '兵士：うわあっ！！', 3); s.wave = 0; s.band = []; s.ph = 'shot'; },
       shot(w, s) { s.wave++; for (const [f, y] of FORT.trace) if (f === s.wave) s.band.push(stroll(s, 'ghtrc', FORT.brdg + VW, y, { step: tracer })), w.enemies.push(s.band.at(-1));
         if (!quiet(s) || s.wave <= FORT.trace.at(-1)[0] || s.band.some(e => e.hp > 0)) return;
         s.bound[1] = FORT.trap + VW; arcIn(w, s, FORT.ark[0], FORT.deck - 60); say(s, 'hah', 'アルベルト：はっ！！', 2); s.ph = 'trap'; },
       trap(w, s) { const e = s.arc, near = s.mx(A.haltX(e.w.m)) <= Math.max(FORT.ark[1], s.mx(w.m.x) + FORT.face); e.pad = near ? stand : { mx: -1, jump: false }; if (s.lim[0] < FORT.trap) { s.lim[0]++; s.lim[1]++; s.bound[0] = Math.min(s.lim[0], s.mx(w.m.x) - 16); return; }   // 画面は 1 f に 1 px ずつ右へ寄る
-        if (!near || !quiet(s)) return; s.song = { no: '14' }; const [c, p] = [FORT.cap, FORT.pres]; w.enemies.push(stroll(s, 'ghcap', c[0], FORT.deck - 15, { to: c[1] }), stroll(s, 'ghpres', p[0], FORT.deck - MAN.h, { to: p[1], rest: 4 }));
+        if (!near || !quiet(s)) return; s.song = { no: '14' }; const [c, p] = [FORT.cap, FORT.pres]; w.enemies.push(stroll(s, 'ghcap', c[0], FORT.deck - 15, { to: c[1] }), stroll(s, 'ghpres', p[0], FORT.deck - MAN.h, { to: p[1], rest: 'act' }));
         say(s, 'ark', 'アーク：大統領は捕らえた。こいつらを司令部の監房にぶちこんでおけ', 6); s.ph = 'ark'; },
       ark(w, s) { if (quiet(s)) s.next = '1-5a'; } } };
 
@@ -664,7 +666,7 @@ const GH = (function () {
     raid: { over: 180 } };
   const HEADQ = { ph: 'road', van: null,
     first(w, s) { s.lim[0] = s.bound[0] = HQ.left; s.lim[1] = s.bound[1] = HQ.view[1] + VW; s.rain = { pic: 'ghray', pace: [1 / 2, 1 / 16] }; for (const [x, y] of HQ.ally) w.enemies.push(unit(s, 'leros', x, { pilot: () => stand, face: -1, thru: 1, y: ground(s, x, y) }));
-      s.rand = stroll(s, 'ghrand', ...HQ.rand); s.clark = stroll(s, 'ghgi2', ...HQ.clark); w.enemies.push(stroll(s, 'ghgi2', ...HQ.gate), s.rand, s.clark); say(s, 'start', '（通信）もう少し行った所に司令部がある'); },
+      s.rand = stroll(s, 'ghrand', ...HQ.rand); s.clark = stroll(s, 'ghsol', ...HQ.clark); w.enemies.push(stroll(s, 'ghsol', ...HQ.gate), s.rand, s.clark); say(s, 'start', '（通信）もう少し行った所に司令部がある'); },
     goal: { road: ['右へ進み、司令部へ向かう', HQ.meet], gate: ['右へ進み、司令部へ向かう', HQ.meet], hq: ['司令部のランドルフに会う', HQ.rand[0]], raid: ['奇襲してきた敵を倒す', nearest] },
     steps: {
       road(w, s) { if (s.mx(w.m.x) < HQ.gate[0] - HQ.near || !quiet(s)) return; say(s, 'gate', '兵士：止まれ！　……協会の方ですか、失礼しました。ランドルフ少佐がこの先でお待ちです', 6); s.ph = 'gate'; },
@@ -682,8 +684,8 @@ const GH = (function () {
     folk: [[1480, 279, 0, 'cap'], [1736, 359, 66], [1928, 359, 18], [1992, 359, 0, 'base'], [2200, 279, 18], [2376, 279, 0, 'old'], [2488, 279, 18], [2664, 311, 66], [2752, 343, 0, 'army'], [2870, 311, 18], [3002, 359, 0, 'warn']],
     gas: { pic: 'ghgas', from: 3240 + 256, x: 3165, to: 705, v: 0.5625, top: 232, low: 367, per: 160, edge: [16, 15, 13, 8, 5, 5, 2, 0, -3, -8, -12, -16, -20, -20, -20, -20, -20] },
     raid: { view: [894, 1503], over: 120 } };
-  // 村人：坂も床に沿って歩く。ガスを吸うと倒れる（絵のコマ：4 倒れる・5 倒れた姿）
-  function folkStep(w, s, e) { if (FL.inGas(s, e.x, e.y)) e.down = (e.down || 0) + 1; if (e.down) { if (e.down < VIL.fall) e.down++; e.fr = e.down < VIL.fall ? 4 : 5; return; }
+  // 村人：坂も床に沿って歩く。ガスを吸うと倒れる、うずくまって苦しむ
+  function folkStep(w, s, e) { if (FL.inGas(s, e.x, e.y)) e.down = (e.down || 0) + 1; if (e.down) { e.fr = e.down < VIL.fall ? posed(e, 'hurl') : posed(e, 'act', e.down - VIL.fall); e.down++; return; }
     if (e.span && arrived(s, e) && ++e.idle > VIL.rest) { e.idle = 0; e.to = e.to === e.home ? e.home - e.span : e.home; } strollStep(w, s, e); e.y = A.groundAt(e.x, e.y + (MAN.step - MAN.h) * PX) + MAN.h * PX; }
   const folk = (s, x, y, span = 0) => stroll(s, 'ghvil', x, y, { step: folkStep, pace: VIL.pace, home: x, span, idle: 0 });
   const heard = (w, s, x) => Math.abs(s.mx(w.m.x) - x) < VIL.near && quiet(s);   // 話しかける間に入ったか
@@ -849,7 +851,7 @@ const GH = (function () {
     squad: { at: 287, all: 3, most: 2, gap: 416 } };
   const slide = (w, s) => { const x = s.camL + SITE.squad.at; w.enemies.push(unit(s, 'hov', x, { wave: 1, rank: 1, face: -1, y: ground(s, x, 0) })); };
   const RADAR = { ph: 'climb', van: null,
-    first(w, s) { sight(s, [SITE.left]); snowy(s); s.gen = unit(s, 'gen', SITE.gen[0], { pilot: (w2, e) => e.pad || stand, y: ground(s, ...SITE.gen), face: -1 }); s.men = SITE.men.map(([x, y]) => stroll(s, 'ghgi', x, y + 8 - MAN.h)); w.enemies.push(s.gen, ...s.men);
+    first(w, s) { sight(s, [SITE.left]); snowy(s); s.gen = unit(s, 'gen', SITE.gen[0], { pilot: (w2, e) => e.pad || stand, y: ground(s, ...SITE.gen), face: -1 }); s.men = SITE.men.map(([x, y]) => stroll(s, 'ghhand', x, y + 8 - MAN.h)); w.enemies.push(s.gen, ...s.men);
       say(s, 'start', 'ブレンダ：ここが、反政府軍と落ち合う予定の場所よ。……応答がないわ。もう少し前進してみましょう', 6); },
     goal: { climb: ['右へ進み、雪山を登る', SITE.gen[0]], pass: ['谷を越えて、レーダーサイトへ向かう', SITE.men[3][0]], raid: ['政府軍の機体を倒す', nearest], last: ['政府軍の機体を倒す', nearest] },
     steps: {
@@ -896,7 +898,7 @@ const GH = (function () {
   const CAMP = { left: 515, stop: 1872, meet: 1968, man: [2104, 15], mech: [2136, 23], pace: 0.9, field: [515, 4349] };
   const onFloor = (s, pic, [x, up], o, from) => stroll(s, pic, x, s.my(ground(s, x, from)) - up, o);   // from：ここから見下ろして床を探す縦（洞穴の中など）
   const LOST = { ph: 'road', van: null,
-    first(w, s) { sight(s, [CAMP.left, CAMP.stop]); w.enemies.push(s.mech = onFloor(s, 'ghmend', CAMP.mech), s.emil = onFloor(s, 'ghemil', CAMP.man, { pace: CAMP.pace })); say(s, 'start', 'ブレンダ：地上に味方機の反応があるわ。一機だけみたいだけど', 6); },
+    first(w, s) { sight(s, [CAMP.left, CAMP.stop]); w.enemies.push(s.mech = onFloor(s, 'ghmend', CAMP.mech), s.emil = onFloor(s, 'ghsol', CAMP.man, { pace: CAMP.pace })); say(s, 'start', 'ブレンダ：地上に味方機の反応があるわ。一機だけみたいだけど', 6); },
     goal: { road: ['右へ進み、味方機の反応を調べる', CAMP.man[0]], meet: '補給機のパイロットと話す', ride: 'エミルが補給機に乗る', join: 'エミルと話す', raid: ['敵を退ける。傷ついたら、止まるとエミル機が直しに来る', nearest], won: 'エミルを見送る' },
     steps: {
       road(w, s) { if (!pan(s, CAMP.meet, CAMP.meet - CAMP.stop)) return; s.song = { no: '18' }; say(s, 'meet', 'エミル：味方の部隊が全滅したんです。ぼくのヴァンツァーは補給機だったから、後方にいて……', 7); s.ph = 'meet'; },
@@ -913,7 +915,7 @@ const GH = (function () {
   const walker = (s, pic, x, y, o) => stroll(s, pic, x, y, { step: folkStep, pace: RUIN.pace, idle: 0, span: 0, ...o });
   const upTo = (w, s, e, gap) => { e.to = s.mx(w.m.x) + gap * (Math.sign(s.mx(e.x) - s.mx(w.m.x)) || 1); return arrived(s, e); };   // 自機の手前 gap px まで寄ったか
   const CITY = { ph: 'road', van: null,
-    first(w, s) { sight(s, [RUIN.left, RUIN.stop]); s.rain = sunAt(0, [200, 144, 48]); s.boy = walker(s, 'ghmihail', ...RUIN.boy); w.enemies.push(s.boy); say(s, 'start', 'ブレンダ：この街のどこかに、エミルがいるはずよ', 6); },
+    first(w, s) { sight(s, [RUIN.left, RUIN.stop]); s.rain = sunAt(0, [200, 144, 48]); s.boy = walker(s, 'ghmihail', ...RUIN.boy, { rest: null }); w.enemies.push(s.boy); say(s, 'start', 'ブレンダ：この街のどこかに、エミルがいるはずよ', 6); },
     tick(w, s) { posts(w, s, { ...HIDE, posts: RUIN.posts }); },
     goal: { road: ['右へ進み、エミルを探す', RUIN.boy[0]], near: ['右へ進み、エミルを探す', RUIN.boy[0]], meet: '少年と話す', follow: ['少年に付いて右へ進む', (w, s) => s.boy], call: '少年と話す', down: '立ち止まり、機体を降りる', walk: ['歩いて、少年に付いて行く', (w, s) => s.boy], bank: '銀行の前の様子を見る', raid: ['銀行の前の兵を倒す', nearest], lost: '少年と話す', dad: '少年の父と話す' },
     steps: {
@@ -940,7 +942,7 @@ const GH = (function () {
   const LAIR = { left: 515, cave: 3280, deep: [400, 600], man: [3432, 480], mech: [3464, 480], stand: 3404, near: 3428, gen: [-32, 396, 3337],
     posts: [...[[1032, 616], [1064, 664], [1096, 712], [1160, 680], [1112, 856], [1400, 648], [1528, 536], [1688, 792], [1928, 792], [2024, 792], [1784, 824], [1832, 840], [1960, 392], [1976, 392], [2056, 456], [2072, 488], [2088, 520], [2104, 552], [2200, 744], [2296, 744], [2344, 728], [2456, 840], [2504, 856], [2536, 808], [2552, 776], [2952, 728], [3000, 728], [3048, 728], [3096, 728], [2712, 600], [2680, 616], [2936, 488], [2920, 520], [2888, 552], [2952, 456]].map(p => ['mine', ...p]), ...[[1192, 728], [3256, 760], [3288, 760], [3320, 760], [2696, 648]].map(p => ['hang', ...p]), ...[[1016, 840], [1016, 856], [1896, 360], [1896, 328], [2120, 616], [2120, 648]].map(p => ['wall', ...p, 1]), ...[[1768, 616], [2024, 680], [1800, 776], [2936, 760]].map(p => ['wall', ...p, -1]), ...[[2120, 760], [2152, 760], [2680, 728], [2728, 728]].map(p => ['pop', ...p])] };
   const MINES = { ph: 'road', van: null,
-    first(w, s) { const Q = LAIR; sight(s, [Q.left, Q.cave]); snowy(s); w.enemies.push(onFloor(s, 'ghmend', [Q.mech[0], 23], {}, Q.mech[1]), s.emil = onFloor(s, 'ghemil', [Q.man[0], MAN.h], { step: folkStep, pace: CAMP.pace, idle: 0, span: 0 }, Q.man[1])); say(s, ['talk', 'start'], 'ブレンダ：対戦車地雷の反応があるわ。地雷の他にも、トラップの反応が……気をつけてね', 6); },
+    first(w, s) { const Q = LAIR; sight(s, [Q.left, Q.cave]); snowy(s); w.enemies.push(onFloor(s, 'ghmend', [Q.mech[0], 23], {}, Q.mech[1]), s.emil = onFloor(s, 'ghsol', [Q.man[0], MAN.h], { step: folkStep, pace: CAMP.pace, idle: 0, span: 0 }, Q.man[1])); say(s, ['talk', 'start'], 'ブレンダ：対戦車地雷の反応があるわ。地雷の他にも、トラップの反応が……気をつけてね', 6); },
     tick(w, s) { posts(w, s, { ...HIDE, posts: LAIR.posts }); },
     goal: { road: ['罠を抜けて右へ進み、エミルを探す', LAIR.man[0]], meet: 'エミルと話す', come: 'ジェノスと話す', genos: 'ジェノスと話す', part: 'ジェノスを見送る', gone: 'エミルと話す', join: 'エミルと話す' },
     steps: {
@@ -994,10 +996,10 @@ const GH = (function () {
       say: () => say(s, 'boss', 'カミーラ：また、おろかな獲物がやってきたようだね'), ...A.hpOf('g', Q.hp) }, 0);
     e.br.gap = [Q.gap - 5, 0]; e.br.burn = 1; e.after = burn(s, e, Q.fall, () => { s.song = { no: '10' }; s.ph = 'come'; }); w.enemies.push(s.boss = e); }
   // 砲艦から飛び出すカミーラ（読 A9:8E2A・測：romtools/scratch/verify/ghcamil.py）：落とされて pop f で、自機と反対の側へ up［横, 上］px／f で跳ぶ。火が消えると near px まで歩いて来て話し、その後、画面の横 back まで離れ、rest f で最後の一言。痛むので、休む間は ache f ごとにうつむく
-  const CAMIL = { pop: 20, up: [1, 3.5], near: 67, back: 208, rest: 140, ache: 13, bow: 7 };
-  function camilStep(w, s, e) { if (e.vy) { e.vy -= A.getG() / FPS; e.x = Math.min(e.x + e.vx / FPS, s.X(s.W - 8)); e.y += e.vy / FPS; e.fr = 1; const low = A.groundAt(e.x, e.y) + MAN.h * PX; if (e.vy < 0 && e.y <= low) { e.y = low; e.vy = 0; e.to = s.mx(e.x); } return; }
-    onFoot(w, s, e); if (e.sore && arrived(s, e)) e.fr = Math.floor(e.t / CAMIL.ache) & 1 ? CAMIL.bow : 1; }
-  function bail(w, s, b) { const k = A.airK() * VPF, way = Math.sign(b.x - w.m.x) || 1; w.enemies.push(s.camil = stroll(s, 'ghcamil', s.mx(b.x), s.my(b.y), { step: camilStep, gait: 6, rest: 1, sore: 1, face: -way, vx: way * CAMIL.up[0] * k, vy: CAMIL.up[1] * k })); }
+  const CAMIL = { pop: 20, up: [1, 3.5], near: 67, back: 208, rest: 140 };
+  function camilStep(w, s, e) { if (e.vy) { e.vy -= A.getG() / FPS; e.x = Math.min(e.x + e.vx / FPS, s.X(s.W - 8)); e.y += e.vy / FPS; e.fr = treadOf(e); const low = A.groundAt(e.x, e.y) + MAN.h * PX; if (e.vy < 0 && e.y <= low) { e.y = low; e.vy = 0; e.to = s.mx(e.x); } return; }
+    onFoot(w, s, e); }
+  function bail(w, s, b) { const k = A.airK() * VPF, way = Math.sign(b.x - w.m.x) || 1; w.enemies.push(s.camil = stroll(s, 'ghcamil', s.mx(b.x), s.my(b.y), { step: camilStep, face: -way, vx: way * CAMIL.up[0] * k, vy: CAMIL.up[1] * k })); }
   const DESERT = { ph: 'road', van: null,
     first(w, s) { sight(s, [DUNE.left, DUNE.stop]); s.rain = { pic: 'ghdusk', lit: [128, 144] }; say(s, 'start', 'アルベルト：ここは主戦場だったらしい。敵の部隊は、圧倒的な数だ！'); },
     goal: { road: ['右の端まで進む', DUNE.stop + 128], view: '残った敵を倒す', fight: [(w, s) => s.boss.hard ? 'カミーラの砲艦が、上の筒を開くのを待つ' : '筒が開いている間に、砲艦を撃つ', (w, s) => s.boss], burn: '砲艦が落ちる', come: ['カミーラと話す', (w, s) => s.camil], won: 'カミーラと話す', part: 'カミーラと別れる', spare: 'カミーラと別れる' },
@@ -1037,7 +1039,7 @@ const GH = (function () {
   //  ruven：始めの所、by：話しに寄って来る所、away・pace：逃げて行く所と速さ、rest：寄ってから話すまで f
   const LOCK43 = { view: 3, bars: [200, 104], ruven: [72, 131], by: 131, away: 270, pace: 1, rest: 80 };
   const LOCKUP = { ph: 'bars', van: null,
-    first(w, s) { const Q = LOCK43; sight(s, [Q.view, Q.view]); s.ruv = stroll(s, 'ghruv', ...Q.ruven, { face: 1, gait: 6 }); w.enemies.push(s.ruv); wreck(w, s, 'grate', ...Q.bars); s.bars = w.enemies.at(-1); s.song = { no: '4B' }; w.m.facing = w.m.lf = -1; },
+    first(w, s) { const Q = LOCK43; sight(s, [Q.view, Q.view]); s.ruv = stroll(s, 'ghruv', ...Q.ruven, { face: 1 }); w.enemies.push(s.ruv); wreck(w, s, 'grate', ...Q.bars); s.bars = w.enemies.at(-1); s.song = { no: '4B' }; w.m.facing = w.m.lf = -1; },
     goal: { bars: ['監房の柱を撃って壊す', (w, s) => s.bars], meet: 'ルヴェンと話す', near: 'ルヴェンと話す', plan: 'ルヴェンと話す', part: 'ルヴェンと話す', run: 'ルヴェンを逃がす', out: ['右の端から甲板へ出る', CELL.out] },
     steps: {
       bars(w, s) { if (s.bars.hp > 0) return; s.song = { no: '44' }; say(s, 'meet', 'アルベルト：お前が「ボマー」だな？　お前を救出にきた', 6); T.act(s, { look: s.ruv }); s.ph = 'meet'; },
@@ -1203,7 +1205,7 @@ const GH = (function () {
   function usherStep(w, s, e) { const Q = PALACE, d = e.x - w.m.x, gap = Math.abs(d) / PX; if (!e.met && gap > Q.halt[0] && gap < Q.halt[1] && Math.abs(e.y - w.m.y) < Q.halt[2] * PX) { e.met = 1; say(s, 'halt', '兵士：きさま！　何者だっ！？', 3); }
     if (e.met && gap < Q.back) e.to = s.mx(w.m.x) + Math.sign(d) * Q.back; strollStep(w, s, e); if (!e.met) e.face = -Math.sign(d); }
   const PALACES = { ph: 'in', van: null,
-    first(w, s) { const Q = PALACE, folk8 = { gait: 8, pace: Q.pace }; sight(s, [Q.left, Q.right]); s.fake = stroll(s, 'ghfake', ...Q.fake, { ...folk8, face: 1 }); s.chief = stroll(s, 'ghfel', ...Q.chief, { ...folk8, face: 1 }); w.enemies.push(s.fake, s.chief, ...Q.guards.map(p => stroll(s, 'ghsol', ...p, { step: usherStep }))); say(s, 'start', 'アルベルト：よし！　突っこむぞ！'); },
+    first(w, s) { const Q = PALACE, quick = { pace: Q.pace }; sight(s, [Q.left, Q.right]); s.fake = stroll(s, 'ghpres', ...Q.fake, { ...quick, face: 1 }); s.chief = stroll(s, 'ghfel', ...Q.chief, { ...quick, face: 1 }); w.enemies.push(s.fake, s.chief, ...Q.guards.map(p => stroll(s, 'ghsol', ...p, { step: usherStep }))); say(s, 'start', 'アルベルト：よし！　突っこむぞ！'); },
     goal: { in: ['首相の執務室へ行く（右の奥から上の階へ）', (w, s) => s.my(w.m.y) > 260 ? { x: s.X(PALACE.stairs), y: s.Y(400) } : s.fake], shut: ['首相に会う', (w, s) => s.fake], near: ['首相に会う', (w, s) => s.fake], fake: '首相と話す', come: '首相と話す', usher: '首相と話す', run: '首相と話す', hunt: '首相と話す', out: ['来た道を戻り、左の出口から脱出する', (w, s) => s.my(w.m.y) < 200 ? { x: s.X(PALACE.stairs), y: s.Y(152) } : { x: s.X(PALACE.door), y: s.Y(400) }], end: '官邸から脱出する' },
     steps: {
       in(w, s) { const Q = PALACE; posts(w, s, Q); if (s.camL <= Q.office[0] && s.camT < Q.office[1]) s.ph = 'shut'; },
@@ -1269,14 +1271,14 @@ const GH = (function () {
   const JANG = { left: 546, gate: 2929, near: 128, bishop: [3096, 328], hp: 666, chief: [3048, 328], wife: [3064, 328], by: [8, 72, 40], to: 3105, h: 9, late: 106,
     men: [[680, 296], [808, 296], [904, 296], [984, 312], [1096, 312], [1848, 296], [1976, 248], [2248, 248], [2488, 376], [2552, 376], [3000, 328]], women: [[568, 296], [632, 312], [760, 312], [936, 296], [1224, 280], [1336, 296], [1672, 296], [1800, 248], [2200, 296], [3144, 344]], step: { talk: 3, shot: 4, duel: 5, beat: 6, fire: 7 },
     lines: { 0x72AF: ['found', 'ビショップ：（通信）首相の居場所を言え！　あと10数える間だけ待ってやる', 7], 0x7341: ['fight', 'ビショップ：（通信）ジェノス様のジャマをするヤツは、ブっ殺してやる！', 7], 0x742F: ['beat', 'ビショップ：（通信）この村にしかけた爆薬が、そろそろハジけるぜ！', 6], 0x7494: ['fire', 'アルベルト：これで手がかりはつきたのか……', 6] } };
-  const VILLAGER = { up: 0, beat: 10, hop: 10, man: 4, woman: 5, plea: { man: [3, 1], woman: [6, 7] }, fly: { man: 9, woman: 8 } };   // 村人の絵のコマ：up 立つ、man・woman 倒れている、plea 手を振って命乞いする 2 枚（1 枚 beat f）、fly 撃たれて飛ぶ（hop px 跳ね上がる。測）
-  // ビショップに撃たれる村人（kin：man・woman）：撃たれるまで命乞いをし、跳ね飛ばされて倒れる
-  function pleaStep(w, s, e) { const V = VILLAGER, k = e.kin; if (s.phase < JANG.step.shot) { e.fr = V.plea[k][Math.floor(s.f / V.beat) & 1]; return; }
-    if (e.bed == null) { e.bed = e.y; e.vy = Math.sqrt(2 * A.getG() * V.hop * PX); } if (e.vy != null) { e.vy -= A.getG() / FPS; e.y += e.vy / FPS; if (e.y <= e.bed) { e.y = e.bed; e.vy = null; } } e.fr = e.vy != null ? V.fly[k] : V[k]; }
+  const VILLAGER = { man: 'ghjan', woman: 'ghjana', hop: 10 };   // 村人の絵。hop：撃たれて跳ね上がる px（測）
+  // ビショップに撃たれる村人：撃たれるまで命乞いをし、跳ね飛ばされて倒れる
+  function pleaStep(w, s, e) { if (s.phase < JANG.step.shot) { e.fr = posed(e, 'idle', e.t); return; }
+    if (e.bed == null) { e.bed = e.y; e.vy = Math.sqrt(2 * A.getG() * VILLAGER.hop * PX); } if (e.vy != null) { e.vy -= A.getG() / FPS; e.y += e.vy / FPS; if (e.y <= e.bed) { e.y = e.bed; e.vy = null; } } e.fr = posed(e, e.vy != null ? 'hurl' : 'down'); }
   const chiefStep = (w, s, e) => (e.up ? strollStep : pleaStep)(w, s, e);
-  const villager = (s, [x, y], o) => stroll(s, 'ghjan', x, s.my(ground(s, x, y - JANG.h)) - JANG.h, { face: 1, step: () => {}, ...o });
+  const villager = (s, kin, [x, y], o) => stroll(s, VILLAGER[kin], x, s.my(ground(s, x, y - JANG.h)) - JANG.h, { face: 1, step: (w, s, e) => { e.fr = posed(e, 'down'); }, ...o });
   const VILLAGE = { ph: 'road', van: null, lines: JANG.lines, step: JANG.step,
-    first(w, s) { const Q = JANG; sight(s, [Q.left, Q.gate]); s.phase = 0; s.chief = villager(s, Q.chief, { step: chiefStep, kin: 'man', gait: 2 }); w.enemies.push(...Q.men.map(q => villager(s, q, { fr: VILLAGER.man })), ...Q.women.map(q => villager(s, q, { fr: VILLAGER.woman })), villager(s, Q.wife, { step: pleaStep, kin: 'woman' }), s.chief); say(s, 'start', 'アルベルト：な、なんだ、このあり様は！', 3); },
+    first(w, s) { const Q = JANG; sight(s, [Q.left, Q.gate]); s.phase = 0; s.chief = villager(s, 'man', Q.chief, { step: chiefStep }); w.enemies.push(...Q.men.map(q => villager(s, 'man', q)), ...Q.women.map(q => villager(s, 'woman', q)), villager(s, 'woman', Q.wife, { step: pleaStep }), s.chief); say(s, 'start', 'アルベルト：な、なんだ、このあり様は！', 3); },
     goal: { road: ['村を東へ進み、襲った者を探す', JANG.gate + VW / 2], halt: 'ビショップと話す', duel: ['ビショップを倒す', (w, s) => s.bis], beat: 'ビショップと話す', blast: '爆発に備える', seek: ['生き残った村人を探す', (w, s) => s.chief], wake: '村長と話す', walk: '村長を見送る', hurt: '村長と話す' },
     steps: {
       road(w, s) { const Q = JANG; if (!s.bis && s.camL > Q.gate - Q.near) { s.song = { no: '26' }; s.bis = foil(w, s, 'bis', floored(s, Q.bishop), '913A', Q.hp, 'beat', '9174'); } if (!s.bis || !pan(s, Q.gate)) return; s.phase = Q.step.talk; s.ph = 'halt'; },
@@ -1337,7 +1339,7 @@ const GH = (function () {
       roof(w, s) { const Q = ROOF; if (!pan(s, Q.gate, Q.near)) return; s.phase = Q.step.ark; s.arc = unit(s, 'ark', Q.ark[0], { face: 1, y: ground(s, ...Q.ark), pilot: mindPilot }); w.enemies.push(s.arc); bout(cue(s, s.arc, 'C492'), Q.hp, () => { s.ph = 'bail'; }); s.ph = 'ark'; },
       ark(w, s) { if (s.phase < ROOF.step.duel) return; s.song = { no: '14' }; s.ph = 'duel'; },
       duel() {},
-      bail(w, s) { const e = s.arc, x = s.mx(e.x); A.blastAdd(w, 'ghend', e.x, e.y); e.after = null; e.hp = 0; A.felled(w, e); s.man = stroll(s, 'ghcol', x, s.my(ground(s, x, s.my(e.y))) - MAN.h, { to: s.camL + ROOF.run[0], rest: 4 }); w.enemies.push(s.man); s.ph = 'shield'; },
+      bail(w, s) { const e = s.arc, x = s.mx(e.x); A.blastAdd(w, 'ghend', e.x, e.y); e.after = null; e.hp = 0; A.felled(w, e); s.man = stroll(s, 'ghcol', x, s.my(ground(s, x, s.my(e.y))) - MAN.h, { to: s.camL + ROOF.run[0] }); w.enemies.push(s.man); s.ph = 'shield'; },
       shield(w, s) { if (!arrived(s, s.man)) return; say(s, 'shield', 'アーク：かくなる上は、オーウェンを盾に……', 10); T.act(s, { look: s.man }); s.ph = 'chase'; },
       chase(w, s) { const Q = ROOF; if (!quiet(s)) return; if (!s.fled) { s.fled = 1; s.man.to = s.camL + Q.run[1]; say(s, 'wait', 'アルベルト：まてっ！', 2); return; } if (!arrived(s, s.man)) return; s.man.hp = 0; s.phase = Q.step.guard;
         s.pair = Q.guards.map(([x, y, id, hp]) => { const e = cue(s, unit(s, 'grd', s.camL + x, { y: s.Y(s.camT + y), rank: 1 }), id); Object.assign(e, A.hpOf('g', hp)); w.enemies.push(e); return e; }); s.ph = 'guards'; },
@@ -1381,11 +1383,11 @@ const GH = (function () {
   function guideStep(w, s, e) {
     const L = s.d.guide[e.leg], q = L[e.at], lost = [w.m.x - e.x, w.m.y - e.y].some((d, i) => Math.abs(d) > GUIDE.far[i] * PX);
     if (!q) { if (e.leg < s.leg) { e.leg++; e.at = 0; } }
-    if (!q || lost) { e.face = Math.sign(w.m.x - e.x) || e.face; e.fr = lost && (s.f / VILLAGER.beat & 1) ? VILLAGER.plea.man[0] : e.rest; return; }
+    if (!q || lost) { e.face = Math.sign(w.m.x - e.x) || e.face; e.rest = lost && 'idle'; e.fr = bodily(e, 0); return; }
     const X = s.X(q[0]), Y = s.Y(q[1]), left = Math.max(1, q[2] - (e.gone || 0)), d = X - e.x; e.x += d / left; e.y += (Y - e.y) / left; e.wk = (e.wk || 0) + Math.hypot(d, Y - e.y) / left / PX; if (Math.abs(d) > PX / 2) e.face = Math.sign(d);
-    e.fr = 1 + (e.wk >> 3) % e.gait; e.gone = left > 1 ? (e.gone || 0) + 1 : 0; if (!e.gone) e.at++; }
+    e.fr = bodily(e, 1); e.gone = left > 1 ? (e.gone || 0) + 1 : 0; if (!e.gone) e.at++; }
   const RAVINE = { ph: 'road', van: null, lines: TRAIL.lines, step: TRAIL.step,
-    first(w, s) { const [x, y] = s.d.guide[0][0]; sight(s, [TRAIL.left, TRAIL.end]); s.phase = 0; s.leg = 0; s.chief = stroll(s, 'ghjan', x, y, { face: 1, step: guideStep, gait: 2, leg: 0, at: 1 }); w.enemies.push(s.chief); say(s, 'start', '村長：首相には、わしの息子がついておる。こっちじゃ', 8); },
+    first(w, s) { const [x, y] = s.d.guide[0][0]; sight(s, [TRAIL.left, TRAIL.end]); s.phase = 0; s.leg = 0; s.chief = stroll(s, VILLAGER.man, x, y, { face: 1, step: guideStep, leg: 0, at: 1 }); w.enemies.push(s.chief); say(s, 'start', '村長：首相には、わしの息子がついておる。こっちじゃ', 8); },
     goal: { road: ['村長について、谷を東へ抜ける', (w, s) => s.chief], fall: '照明弾に備える', halt: 'ビショップと話す', duel: ['ビショップを倒す', (w, s) => s.bis], beat: 'ビショップと話す', trek: ['村長について、谷を東へ抜ける', (w, s) => s.chief.at < s.d.guide[1].length ? s.chief : { x: s.X(TRAIL.out), y: s.chief.y }], end: '村長と話す' },
     steps: {
       road(w, s) { const [l, r, y] = TRAIL.gate, x = s.mx(w.m.x), F = TRAIL.flare; posts(w, s, { posts: TRAIL.posts, ahead: 242 }); if (x < l || x >= r || s.my(w.m.y) > y) return;
@@ -1425,23 +1427,23 @@ const GH = (function () {
   //  keel：キールが [出る横, 止まる横]、warn：威嚇の弾 [数, 間 f, 速さ px／f, 縦]、bal：将軍が [出る横, 止まる横（画面の左端から）]、hide：首相が自機の後ろへ隠れる間 px と、次に動くまでの f（どちらも脚本 E93A）、beat：倒れてから爆発までの f
   //  hp：原作の枠の耐久は 8000（強さの段 2）。武器を育てていない自機では長すぎるので、面の段 1 の 3000 にした【案】
   const PEACE = { view: [512, 865], park: 638, y: 423, pm: [984, 176], near: 60, meet: 48, cars: [[936, 1], [1032, 1], [1079, -1]], keel: [1130, 1064], warn: [4, 14, 4, 419], bal: [1169, 208], hide: [24, 32], beat: 120, hp: 3000, out: 1100 };
-  const COWER = 9, KEEL = { aim: 4, flash: 5, fall: 6 };   // 首相の絵 ghpm のうずくまる姿、キールの絵 ghkeel の姿
+  const SHOT = LOOK.ghkeel.act[0][1];   // キールの撃つ並び（act）で、弾の出る f
   const flies = (w, s, e) => { e.x += e.v * PX; if (!w.sight(e)) e.hp = 0; };   // 誰にも当たらない弾
   const CONFERENCE = { ph: 'road', van: null,
-    first(w, s) { const Q = PEACE; sight(s, Q.view); s.pm = stroll(s, 'ghpm', Q.pm[0], Q.y, { gait: 8 }); w.enemies.push(...Q.cars.map(([x, face]) => thing(s, 'ghsedan', x, Q.y, { ally: 1, thru: 1, hb: [], face })), s.pm); say(s, 'start', 'ブレンダ：この和平会議、なんとか成功させなくちゃ', 6); },
+    first(w, s) { const Q = PEACE; sight(s, Q.view); s.pm = stroll(s, 'ghpres', Q.pm[0], Q.y); w.enemies.push(...Q.cars.map(([x, face]) => thing(s, 'ghsedan', x, Q.y, { ally: 1, thru: 1, hb: [], face })), s.pm); say(s, 'start', 'ブレンダ：この和平会議、なんとか成功させなくちゃ', 6); },
     goal: { road: ['首相の近くまで進む', PEACE.park], down: '機体を降りる', walk: ['首相のそばへ行く', (w, s) => s.pm], meet: '首相と話す', come: '首相を守る', keel: 'キール副首相と話す', hit: '首相を守る', enter: '首相を守る', boss: '首相を守る', back: ['左へ戻り、自分の機体に乗る', (w, s) => s.mech], duel: ['バルミング将軍を倒す', (w, s) => s.bal], beat: 'バルミング将軍と話す', fall: 'バルミング将軍と話す', mad: '首相の無事を確かめる', near: ['首相の無事を確かめる', (w, s) => s.pm], end: '首相と話す', out: ['右へ進み、会議場を出る', PEACE.out] },
     steps: {
       road(w, s) { if (s.mx(A.haltX(w.m)) < PEACE.park || !quiet(s)) return; T.act(s, { to: s.X(PEACE.park) }); s.ph = 'down'; },
       down(w, s) { if (w.m.crew || (s.mech = RD.alight(w))) s.ph = 'walk'; },   // 立ち止まるのを待って降りる
       walk(w, s) { const Q = PEACE; hulk(w, s); if (!w.m.crew || s.mx(w.m.x) < Q.pm[0] - Q.near) return; say(s, 'meet', 'エルガー：この和平案さえ決まれば、戦争も終わる', 8); T.act(s, { look: s.pm }); s.ph = 'meet'; },
-      meet(w, s) { const Q = PEACE; if (!quiet(s)) return; s.keel = stroll(s, 'ghkeel', Q.keel[0], Q.y, { to: Q.keel[1] }); w.enemies.push(s.keel); s.pm.rest = COWER; s.wait = 0; T.act(s, { look: s.keel }); s.ph = 'come'; },
-      come(w, s) { const Q = PEACE, e = s.keel, [n, gap, v, y] = Q.warn; if (!arrived(s, e)) return; const t = s.wait++, at = t % gap; e.rest = t < n * gap ? (at < 2 ? KEEL.flash : KEEL.aim) : 0;
-        if (t < n * gap) { if (!at) { w.enemies.push(thing(s, 'ghvul1', Q.keel[1] - 14, y, { ally: 1, thru: 1, hb: [], v: -v, step: flies })); A.seOut(w.m, '19'); } return; }
+      meet(w, s) { const Q = PEACE; if (!quiet(s)) return; s.keel = stroll(s, 'ghkeel', Q.keel[0], Q.y, { to: Q.keel[1] }); w.enemies.push(s.keel); s.pm.rest = 'act'; s.wait = 0; T.act(s, { look: s.keel }); s.ph = 'come'; },
+      come(w, s) { const Q = PEACE, e = s.keel, [n, gap, v, y] = Q.warn; if (!arrived(s, e)) return; const t = s.wait++, at = t % gap; if (!t) e.still = -1; e.rest = t < n * gap ? 'act' : 'idle';
+        if (t < n * gap) { if (at === SHOT) { w.enemies.push(thing(s, 'ghvul1', Q.keel[1] - 14, y, { ally: 1, thru: 1, hb: [], v: -v, step: flies })); A.seOut(w.m, '19'); } return; }
         s.song = { no: '26' }; say(s, 'keel', 'キール：エルガー首相！　この会議を成功させるわけには、いかんのです', 14); T.act(s, { look: e }); s.ph = 'keel'; },
-      keel(w, s) { const e = s.keel; if (!quiet(s)) return; e.rest = KEEL.fall; A.blastAdd(w, 'ghend', e.x, e.y); A.seOut(w.m, '2b'); say(s, 'hit', 'キール：ぐわあっ！', 3); s.ph = 'hit'; },
+      keel(w, s) { const e = s.keel; if (!quiet(s)) return; e.rest = 'hurl'; A.blastAdd(w, 'ghend', e.x, e.y); A.seOut(w.m, '2b'); say(s, 'hit', 'キール：ぐわあっ！', 3); s.ph = 'hit'; },
       hit(w, s) { const Q = PEACE, x = Q.bal[0]; if (!quiet(s)) return; s.keel.hp = 0; s.song = { no: '4A' }; s.bal = unit(s, 'bal', x, { pilot: (w2, e) => e.pad || stand, step: null, hard: 1, face: -1, pad: pacing(-1), y: ground(s, x, Q.y - 40) }); w.enemies.push(s.bal); T.act(s, { look: s.bal }); s.ph = 'enter'; },
       enter(w, s) { const e = s.bal; if (s.mx(A.haltX(e.w.m)) > s.camL + PEACE.bal[1]) return; e.pad = stand; say(s, 'boss', 'バルミング：このおしゃべりが！　エルガー、ここで死んでいただこう！', 10); T.act(s, { look: e }); s.ph = 'boss'; },
-      boss(w, s) { if (!quiet(s)) return; s.pm.rest = 0; bout(rouse(s, s.bal, '94F2'), PEACE.hp, () => { s.phase = 10; say(s, 'beat', 'バルミング：わしは……なにも知らん……', 12); T.act(s, { look: s.bal }); s.wait = PEACE.beat; s.ph = 'beat'; }); s.ph = 'back'; },
+      boss(w, s) { if (!quiet(s)) return; s.pm.rest = 'idle'; bout(rouse(s, s.bal, '94F2'), PEACE.hp, () => { s.phase = 10; say(s, 'beat', 'バルミング：わしは……なにも知らん……', 12); T.act(s, { look: s.bal }); s.wait = PEACE.beat; s.ph = 'beat'; }); s.ph = 'back'; },
       back(w, s) { hulk(w, s); hides(w, s); if (w.m.crew) return; say(s, 'ride', 'バルミング：よかろう、お前と首相、ここでまとめて始末してくれるわ！', 6); s.ph = 'duel'; },
       duel(w, s) { hulk(w, s); hides(w, s); },
       beat(w, s) { if (!quiet(s) || s.wait-- > 0) return; const e = s.bal; A.blastAdd(w, 'ghend', e.x, e.y); e.after = null; e.hp = 0; A.felled(w, e); s.song = { no: '25' }; s.ph = 'fall'; s.wait = PEACE.beat; },
@@ -1474,8 +1476,8 @@ const GH = (function () {
     put(e, [hand[0] + e.side * Q.ball, hand[1]]); const a = Math.atan2(mark(w, e).y - e.y, mark(w, e).x - e.x), c = Math.cos(a), d = Math.sin(a), x = e.x + c * Q.noz * PX, y = e.y + d * Q.noz * PX; Object.assign(e.noz, { x, y, fr: Math.round((a / Math.PI + 0.5) * 8) & 15 });
     if (!e.hard && e.t % Q.gap === 0) foeOut(w, x, y, c * Q.v, d * Q.v, harm('burst', tierOf(w, 'ghfmis')), { ...BURST, se: '2a', art: 'ghfmis', by: e, lit: 'ghmuz', kg: TUBE.kg }); }
   // 人質：手を振って待つ。自機が近づくと礼を言い、画面の左の外へ走って逃げる。弾は当たらない【案】
-  const HAND = { h: 9, wave: 5, beat: 10, says: [['man1', '作業員：おお！　助けにきてくれたのか！'], ['man2', '作業員：はやくテロリストを止めてくれ。原油が流出してしまう！'], ['man3', '作業員：ああ、もうだめかとおもったぜ！']] };
-  function handStep(w, s, e) { const [near, high] = PLAT.near; if (e.free) { strollStep(w, s, e); if (off(s, e)) e.hp = 0; return; } e.fr = s.f / HAND.beat & 1 ? HAND.wave : 0;
+  const HAND = { h: 9, says: [['man1', '作業員：おお！　助けにきてくれたのか！'], ['man2', '作業員：はやくテロリストを止めてくれ。原油が流出してしまう！'], ['man3', '作業員：ああ、もうだめかとおもったぜ！']] };
+  function handStep(w, s, e) { const [near, high] = PLAT.near; if (e.free) { strollStep(w, s, e); if (off(s, e)) e.hp = 0; return; } e.fr = posed(e, 'idle', e.t);
     if (Math.abs(w.m.x - e.x) > near * PX || Math.abs(w.m.y - e.y) > high * PX || !quiet(s)) return; const [id, text] = HAND.says[s.freed % HAND.says.length]; say(s, id, text, 4); s.freed++; e.free = 1; e.to = s.camL - VW; }
   const PLATFORM = { ph: 'land', van: null, lines: PLAT.lines, step: PLAT.step, saved: s => [s.freed, PLAT.hands.length],
     first(w, s) { const Q = PLAT, by = (k, [x, y]) => unit(s, k, x, { ally: 1, thru: 1, y: ground(s, x, y), face: 1, pilot: mindPilot }); s.phase = 0; s.freed = 0; sight(s, [Q.deck - 77, Q.deck]); s.gen = by('merc', Q.gen); s.bis = by('bis', Q.bis);
@@ -1712,7 +1714,7 @@ const GH = (function () {
       fight() {},
       fell(w, s) { const Q = LAIR79, e = s.boss; if (s.said !== 0x9C37 || !quiet(s)) return; burn(s, e, Q.fall, () => { flash(s, { dome: [s.mx(e.x), s.my(e.y), ...Q.dome] }, 0); s.song = { no: '0A' }; s.wave = Q.dome[0] + 60; s.ph = 'chief'; }).go(w); },
       burn() {},
-      chief(w, s) { const Q = LAIR79, [x, to, y] = Q.chief; if (--s.wave > 0) return; if (!s.chief) { s.chief = stroll(s, 'ghfel', s.camL + x, s.my(ground(s, s.camL + to, y)) - MAN.h, { gait: 8, pace: 2, face: -1, to: s.camL + to }); w.enemies.push(s.chief); } if (!arrived(s, s.chief)) return; say(s, 'felder', 'フェルダー：シヴァルツめ、よけいな事をしゃべりおって！', 8); T.act(s, { look: s.chief }); s.ph = 'merc'; },
+      chief(w, s) { const Q = LAIR79, [x, to, y] = Q.chief; if (--s.wave > 0) return; if (!s.chief) { s.chief = stroll(s, 'ghfel', s.camL + x, s.my(ground(s, s.camL + to, y)) - MAN.h, { pace: 2, face: -1, to: s.camL + to }); w.enemies.push(s.chief); } if (!arrived(s, s.chief)) return; say(s, 'felder', 'フェルダー：シヴァルツめ、よけいな事をしゃべりおって！', 8); T.act(s, { look: s.chief }); s.ph = 'merc'; },
       merc(w, s) { const Q = LAIR79; if (!quiet(s)) return; const x = s.camL + Q.merc[0]; s.gen = unit(s, 'gen', x, { pilot: (w2, e) => e.pad || stand, y: ground(s, x, 176), face: -1, pad: { mx: -1, jump: false } }); w.enemies.push(s.gen); s.ph = 'talk'; },
       talk(w, s) { const e = s.gen; if (s.mx(A.haltX(e.w.m)) > s.camL + LAIR79.merc[1]) return; e.pad = stand; say(s, 'genos', 'ジェノス：（通信）ロイス！　ソサエティから手をひけ！　これが最後だ！', 14); T.act(s, { look: e }); s.ph = 'left'; },
       left(w, s) { if (!quiet(s)) return; const e = s.chief; e.to = s.camL + LAIR79.chief[0]; if (e.hp > 0 && !arrived(s, e)) return; e.hp = 0; say(s, ['end', 'back'], 'ジェノス：（通信）やはり、ソサエティの内部に入りこむしか、手はないのか……', 10); T.act(s, { look: s.gen }); s.ph = 'back'; },
@@ -1768,7 +1770,7 @@ const GH = (function () {
   // 監房：柱を壊して近づくと、アニタが礼を言って逃げる。anita：アニタの [横, 縦]、by：話しかける間 px、bars：柱 [横, 縦]、away・pace：アニタが走り去る先と速さ
   const PRISON = { view: 3, anita: [72, 136], by: 64, bars: [200, 104], away: 270, pace: 1.3 };
   const PRISONS = { ph: 'bars', van: null,
-    first(w, s) { const Q = PRISON; sight(s, [Q.view, Q.view]); s.anita = stroll(s, 'ghanita', ...Q.anita, { gait: 4, face: 1 }); w.enemies.push(s.anita); wreck(w, s, 'bars', ...Q.bars); s.bars = w.enemies.at(-1); say(s, 'thanks', 'アニタ：ホセの軍が、私たちを襲ったんです', 14); w.m.facing = w.m.lf = -1; },
+    first(w, s) { const Q = PRISON; sight(s, [Q.view, Q.view]); s.anita = stroll(s, 'ghanita', ...Q.anita, { face: 1 }); w.enemies.push(s.anita); wreck(w, s, 'bars', ...Q.bars); s.bars = w.enemies.at(-1); say(s, 'thanks', 'アニタ：ホセの軍が、私たちを襲ったんです', 14); w.m.facing = w.m.lf = -1; },
     goal: { bars: ['監房の柱を撃って壊す', (w, s) => s.bars], meet: ['アニタに近づく', (w, s) => s.anita], go: 'アニタと話す', run: 'アニタを逃がす', out: ['右の出口から工場へ戻る', CELL.out] },
     steps: {
       bars(w, s) { if (s.bars.hp <= 0) s.ph = 'meet'; },
@@ -1828,7 +1830,7 @@ const GH = (function () {
   const foes = (w, s, k, at, id, hp) => { s.foes = at.map(p => Object.assign(rouse(s, enter(w, s, k, p), id), A.hpOf('g', hp))); };   // 脚本 id で動く相手の組
   const beaten = s => s.foes.every(e => !(e.hp > 0));
   const COCKPITS = { ph: 'down', van: null, gates: COCKPIT.gates,
-    first(w, s) { sight(s, [COCKPIT.view[0]]); say(s, 'start', 'アルベルト：こちらアルベルト。内部への侵入に成功', 2); s.crew = COCKPIT.crew.map(([x, y]) => stroll(s, 'ghcrew', x, y, { step: onFoot, gait: 4, rest: 2, pace: 1.3 })); w.enemies.push(...s.crew); },
+    first(w, s) { sight(s, [COCKPIT.view[0]]); say(s, 'start', 'アルベルト：こちらアルベルト。内部への侵入に成功', 2); s.crew = COCKPIT.crew.map(([x, y]) => stroll(s, 'ghcrew', x, y, { step: onFoot, rest: null, pace: 1.3 })); w.enemies.push(...s.crew); },
     tick(w, s) { overSea(s, -1); },
     goal: { down: '縦穴を降り、左へ進む', call: 'フェルダーの呼びかけを聞く', guards: '近衛兵を倒す', hall2: '左の倉庫へ進む', bal: '腕の飛ぶ機体を倒す', hall1: '左の倉庫へ進む', spd: '4 本足の機体を倒す', road: '左へ進み、前の艦橋へ登る', climb: '左の上の艦橋へ登る', deck: 'フェルダーに会う', chief: 'フェルダーと話す', come: 'ジェノスと話す', genos: 'ジェノスと話す', shot: 'ジェノスと話す', who: '現れた機体と話す', five: ['近衛隊長を倒す', (w, s) => s.five], leave: 'ジェノスの所へ行く', fallen: ['ジェノスのそばへ行く', (w, s) => s.gen], hurt: 'ジェノスと話す', out: ['右の扉から、奥へ進む', COCKPIT.gates[0][0]] },
     steps: {
@@ -1841,7 +1843,7 @@ const GH = (function () {
       spd(w, s) { if (!beaten(s)) return; sight(s, [0, COCKPIT.hall1[1]]); s.song = { no: '39' }; s.ph = 'road'; },
       road(w, s) { waves(w, s); if (s.mx(w.m.x) > COCKPIT.quake || !quiet(s)) return; A.seOut(w.m, '2b'); say(s, 'quake', 'ブレンダ：（通信）所属不明の飛行物が、センチネルに突入するのが見えたわ', 8); s.ph = 'climb'; },
       climb(w, s) { const [x, y] = COCKPIT.fire; waves(w, s); if (s.camL > x || s.camT > y || !quiet(s)) return; say(s, 'fire', '乗員：第７エンジンから出火！', 4); for (const e of s.crew.slice(0, 3)) e.to = COCKPIT.flee; s.ph = 'deck'; },
-      deck(w, s) { const [x, y] = COCKPIT.deck, [cx, cy, to] = COCKPIT.chief; if (!s.haul && (Math.abs(s.camL - x) > 64 || s.camT > y + 32 || !quiet(s))) return; if (!haul(s, [x, y])) return; s.chief = stroll(s, 'ghfel', cx, cy, { step: onFoot, gait: 8, pace: PALACE.pace }); w.enemies.push(s.chief); s.song = { no: '1F' }; say(s, 'bridge', 'アルベルト：フェルダー司令、センチネルも、もう終わりだな', 20); T.act(s, { look: s.chief }); s.ph = 'chief'; },
+      deck(w, s) { const [x, y] = COCKPIT.deck, [cx, cy, to] = COCKPIT.chief; if (!s.haul && (Math.abs(s.camL - x) > 64 || s.camT > y + 32 || !quiet(s))) return; if (!haul(s, [x, y])) return; s.chief = stroll(s, 'ghfel', cx, cy, { step: onFoot, pace: PALACE.pace }); w.enemies.push(s.chief); s.song = { no: '1F' }; say(s, 'bridge', 'アルベルト：フェルダー司令、センチネルも、もう終わりだな', 20); T.act(s, { look: s.chief }); s.ph = 'chief'; },
       chief(w, s) { if (!quiet(s)) return; for (const e of s.crew) e.to = COCKPIT.flee; const [x, y] = COCKPIT.gen; s.gen = enter(w, s, 'gen', [x, y], { face: 1, pad: { mx: 0.6, jump: false } }); s.song = { no: '19' }; s.ph = 'come'; },
       come(w, s) { if (s.mx(A.haltX(s.gen.w.m)) < COCKPIT.gen[2]) return; s.gen.pad = stand; say(s, 'genos', 'ジェノス：（通信）お前を殺すしかない！', 24); T.act(s, { look: s.gen }); s.ph = 'genos'; },
       genos(w, s) { if (!quiet(s)) return; fire(w, s.gen); s.chief.to = COCKPIT.chief[2]; say(s, 'shot', 'フェルダー：さようなら……兄さん', 6); T.act(s, { look: s.chief }); s.ph = 'shot'; },
@@ -1858,7 +1860,7 @@ const GH = (function () {
   //  view：画面の左端の [始まり, 戦う所, 総統の座]、arena：戦いの間に動ける範囲、five：近衛隊長の [横, 縦]、hp：1 度目・2 度目の耐久【案】。seat・face：総統の座と、映る顔の [横, 縦]、chief：フェルダーの [横, 縦, 倒れる横]、near：話しかける間合い px、still：総統が動かなくなってからの f、dome：倒れる時の光
   const THRONE = { view: [512, 800, 1280], arena: [672, 800], five: [1016, 120], hp: [2000, 2500], seat: [1408, 112], face: [1408, 64], chief: [1392, 150, 1444], near: 72, by: 16, still: 90, dome: [20, 4] };
   const THRONES = { ph: 'hall', van: null,
-    first(w, s) { const Q = THRONE, still = { hb: [], ally: 1, thru: 1, behind: 0 }; sight(s, [Q.view[0], Q.view[1]]); s.lord = thing(s, 'ghlord', ...Q.face, still); s.five = enter(w, s, 'edl', Q.five); s.chief = stroll(s, 'ghfel', Q.chief[0], Q.chief[1], { step: onFoot, gait: 8 }); w.enemies.push(thing(s, 'ghseat', ...Q.seat, still), s.lord, s.chief); },
+    first(w, s) { const Q = THRONE, still = { hb: [], ally: 1, thru: 1, behind: 0 }; sight(s, [Q.view[0], Q.view[1]]); s.lord = thing(s, 'ghlord', ...Q.face, still); s.five = enter(w, s, 'edl', Q.five); s.chief = stroll(s, 'ghfel', Q.chief[0], Q.chief[1], { step: onFoot }); w.enemies.push(thing(s, 'ghseat', ...Q.seat, still), s.lord, s.chief); },
     tick(w, s) { overSea(s, -1); },
     goal: { hall: ['奥へ進む', THRONE.five[0]], five: '近衛隊長と話す', duel: ['近衛隊長を倒す', (w, s) => s.five], rage: '近衛隊長と話す', duel2: ['近衛隊長を倒す', (w, s) => s.five], fell: '近衛隊長の最期を見届ける', road: ['総統の座へ進む', THRONE.seat[0]], lord: '総統と話す', near: ['フェルダーのそばへ行く', THRONE.chief[0]], talk: '総統と話す', still: '総統と話す', down: '機体を降りる', walk: ['フェルダーのそばへ歩く', THRONE.chief[2]], last: 'フェルダーと話す', end: '脱出する' },
     steps: {
@@ -2100,7 +2102,7 @@ const GH = (function () {
       in(w, s) { if (!pan(s, VAULT96.hall)) return; say(s, 'room', 'アルベルト：コンピュータルームに着いたぞ。指示をしてくれ！', 24); s.ph = 'room'; },
       room(w, s) { if (quiet(s)) s.ph = 'near'; },
       near(w, s) { const Q = VAULT96; if (s.mx(w.m.x) > Q.desk + Q.by) return; say(s, 'cable', 'ブレンダ：急いでケーブルをつないで！　基地がくずれ始めてるわ', 8); s.ph = 'cable'; },
-      cable(w, s) { const Q = VAULT96, x = s.camL + VW + 16; if (!quiet(s)) return; if (!s.bren) { s.bren = stroll(s, 'ghbren', x, s.my(ground(s, Q.bren, Q.floor)) - MAN.h, { gait: 4, pace: Q.pace, to: Q.bren }); w.enemies.push(s.bren); } if (!arrived(s, s.bren)) return; say(s, 'bren', 'ブレンダ：何をしてるの！　急いで！', 24); T.act(s, { look: s.bren }); s.ph = 'bren'; },
+      cable(w, s) { const Q = VAULT96, x = s.camL + VW + 16; if (!quiet(s)) return; if (!s.bren) { s.bren = stroll(s, 'ghbren', x, s.my(ground(s, Q.bren, Q.floor)) - MAN.h, { pace: Q.pace, to: Q.bren }); w.enemies.push(s.bren); } if (!arrived(s, s.bren)) return; say(s, 'bren', 'ブレンダ：何をしてるの！　急いで！', 24); T.act(s, { look: s.bren }); s.ph = 'bren'; },
       bren(w, s) { const Q = VAULT96; if (!quiet(s)) return; s.phase = Q.step.come; s.song = { no: '48' }; s.gen = foil(w, s, 'merc', floored(s, [s.camL + Q.gen, Q.floor]), 'CB14', Q.hp, 'won', 'CB46'); s.ph = 'come'; },
       come(w, s) { if (s.phase >= VAULT96.step.duel) s.ph = 'duel'; },
       duel() {},
@@ -2315,11 +2317,11 @@ const GH = (function () {
       come(w, s) { const e = s.grt, Q = CUSCO; if (s.mx(e.w ? A.haltX(e.w.m) : e.x) > Q.seat) return; e.pad = stand; say(s, 'grant', 'グラント：これ以上、やらせはせんっ！', 18); T.act(s, { look: e }); s.ph = 'grant'; },
       grant(w, s) { if (!quiet(s)) return; bout(rouse(s, s.grt, 'A704'), CUSCO.hp, (w2, e) => { s.phase = CUSCO.step.kids; s.kids = []; s.wait = 0; cue(s, e, 'C6C6'); s.ph = 'kids'; }); s.ph = 'duel'; },
       duel() {},
-      kids(w, s) { const Q = CUSCO; if (s.phase === Q.step.kids || s.wait-- > 0) return; if (s.kids.length < Q.kids) { const k = stroll(s, 'ghkid', ...Q.door, { step: kidStep, gait: 4, idle: 0 }); s.kids.push(k); w.enemies.push(k); s.wait = Q.apart; return; } s.phase = Q.step.anita; s.ph = 'anita'; },
-      anita(w, s) { const Q = CUSCO; if (s.phase === Q.step.anita || !quiet(s)) return; if (!s.anita) { s.anita = stroll(s, 'ghanita', Q.anita[0], s.my(ground(s, Q.anita[0], 380)) - MAN.h, { step: onFoot, gait: 4, to: Q.anita[1] }); w.enemies.push(s.anita); } if (!arrived(s, s.anita)) return; say(s, 'stop', 'アニタ：グラント、落ちつきなさい！　子供たちを殺す気なの？', 14); T.act(s, { look: s.anita }); s.gone = 1; s.ph = 'stop'; },
+      kids(w, s) { const Q = CUSCO; if (s.phase === Q.step.kids || s.wait-- > 0) return; if (s.kids.length < Q.kids) { const k = stroll(s, 'ghkid', ...Q.door, { step: kidStep, rest: null, idle: 0 }); s.kids.push(k); w.enemies.push(k); s.wait = Q.apart; return; } s.phase = Q.step.anita; s.ph = 'anita'; },
+      anita(w, s) { const Q = CUSCO; if (s.phase === Q.step.anita || !quiet(s)) return; if (!s.anita) { s.anita = stroll(s, 'ghanita', Q.anita[0], s.my(ground(s, Q.anita[0], 380)) - MAN.h, { step: onFoot, to: Q.anita[1] }); w.enemies.push(s.anita); } if (!arrived(s, s.anita)) return; say(s, 'stop', 'アニタ：グラント、落ちつきなさい！　子供たちを殺す気なの？', 14); T.act(s, { look: s.anita }); s.gone = 1; s.ph = 'stop'; },
       stop(w, s) { if (!quiet(s)) return; s.phase = CUSCO.step.leave; s.ph = 'leave'; },
-      leave(w, s) { const Q = CUSCO; if (s.mx(s.grt.x) < Q.come - 40 || !upTo(w, s, s.anita, Q.talk)) return; s.grt.hp = 0; say(s, 'thanks', 'アニタ：子供たちを守ってくれて、ありがとう……', 8); s.anita.rest = 5; T.act(s, { look: s.anita }); s.ph = 'thanks'; },
-      thanks(w, s) { if (!quiet(s)) return; const Q = CUSCO; Object.assign(s.anita, { rest: 0, to: Q.anita[2], pace: Q.pace }); s.ph = 'go'; },
+      leave(w, s) { const Q = CUSCO; if (s.mx(s.grt.x) < Q.come - 40 || !upTo(w, s, s.anita, Q.talk)) return; s.grt.hp = 0; say(s, 'thanks', 'アニタ：子供たちを守ってくれて、ありがとう……', 8); T.act(s, { look: s.anita }); s.ph = 'thanks'; },
+      thanks(w, s) { if (!quiet(s)) return; const Q = CUSCO; Object.assign(s.anita, { to: Q.anita[2], pace: Q.pace }); s.ph = 'go'; },
       go(w, s) { if (!arrived(s, s.anita)) return; s.anita.hp = 0; say(s, 'end', 'アルベルト：いや……やつら、どうもただの人殺し集団ではないようだ……', 24); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
   // 面 8-3（遺跡のゲリラの基地）：廃墟を右へ登り、グラントともう一度戦う。耐久が尽きると、アニタが駆けこんで止め、正体を話す。その途中で爆撃が来て、2 人は右へ退く。段取りは表 $C7:6BD7（読・測。romtools/scratch/verify/ghruins.py）
@@ -2334,10 +2336,10 @@ const GH = (function () {
       near(w, s) { const Q = INCA; if (!pan(s, Q.view[1]) || !quiet(s)) return; sight(s, Q.arena); s.song = { no: '4A' }; say(s, 'grant', 'グラント：現れたな！　ホセに味方する傭兵め！', 18); T.act(s, { look: s.grt }); s.ph = 'grant'; },
       grant(w, s) { if (!quiet(s)) return; bout(rouse(s, s.grt, 'FE12'), INCA.hp, (w2, e) => { e.pad = stand; say(s, 'fell', 'グラント：負けたぜ……だがお前の言う事を聞くくらいなら、自爆してやる！', 8); T.act(s, { look: e }); s.ph = 'fell'; }); s.ph = 'duel'; },
       duel() {},
-      fell(w, s) { if (!quiet(s)) return; const [x, to] = INCA.anita, at = s.camL + x; s.anita = stroll(s, 'ghanita', at, s.my(ground(s, at, 200)) - MAN.h, { step: onFoot, gait: 4, to, pace: INCA.dash }); w.enemies.push(s.anita); s.song = { no: '10' }; say(s, 'stop', 'アニタ：待って！', 4); s.ph = 'stop'; },
-      stop(w, s) { if (!arrived(s, s.anita) || !quiet(s)) return; s.anita.rest = 5; say(s, 'talk', 'アニタ：私たちはゲリラではありません。ガーディアンという組織の一員です', 30); T.act(s, { look: s.anita }); s.ph = 'talk'; },
+      fell(w, s) { if (!quiet(s)) return; const [x, to] = INCA.anita, at = s.camL + x; s.anita = stroll(s, 'ghanita', at, s.my(ground(s, at, 200)) - MAN.h, { step: onFoot, to, pace: INCA.dash }); w.enemies.push(s.anita); s.song = { no: '10' }; say(s, 'stop', 'アニタ：待って！', 4); s.ph = 'stop'; },
+      stop(w, s) { if (!arrived(s, s.anita) || !quiet(s)) return; say(s, 'talk', 'アニタ：私たちはゲリラではありません。ガーディアンという組織の一員です', 30); T.act(s, { look: s.anita }); s.ph = 'talk'; },
       talk(w, s) { if (!quiet(s)) return; s.song = { no: '18' }; s.till = 0; say(s, 'raid', 'ブレンダ：まずいわ！　爆撃よ！', 16); s.ph = 'raid'; },
-      raid(w, s) { const Q = INCA; if (--s.till < 0) { s.till = Q.raid.every; shell(w, s, Q.raid); } if (!quiet(s)) return; Object.assign(s.anita, { rest: 0, to: s.camL + VW + 24, pace: Q.pace }); s.grt.pad = eastward(1); s.ph = 'leave'; },
+      raid(w, s) { const Q = INCA; if (--s.till < 0) { s.till = Q.raid.every; shell(w, s, Q.raid); } if (!quiet(s)) return; Object.assign(s.anita, { to: s.camL + VW + 24, pace: Q.pace }); s.grt.pad = eastward(1); s.ph = 'leave'; },
       leave(w, s) { if (!arrived(s, s.anita) || s.mx(s.grt.x) < s.camL + VW + 60) return; s.anita.hp = s.grt.hp = 0; say(s, 'end', 'アルベルト：ガーディアンか……彼らはいったい、何者なのだ？', 24); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
   // 爆撃：見えない高さから落とされた爆弾が、画面の上から斜めに落ちてくる
