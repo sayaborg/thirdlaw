@@ -90,6 +90,9 @@ const L1 = (function () {
   // 横の壁か上がれない段に止められたら、操縦の種類にも拍子にもよらず跳ぶ（原作の地上の共通の処理 $CF5E の $CF98。検証 368。プ＋実）。跳ぶ種類かどうかは、機体の行の欄 wallJ
   //
   const wallJump = (en, em) => { if (en.wallJ && A.walled(em, en.pd)) { en.jnow = 6; } };
+  // 毎 f 的の側へ進む操縦（種類 3）：原作は的を通り過ぎた f に向きを変えるので、止まりきるまで行き過ぎ、的の前後を歩いて行き来する（脚で歩く敵 $544E は加速 0x700/65536 で ±12 px・約 130 f。別の型 $33F0 は 0x300/65536 で ±43 px。プ＋実）。
+  //  2 本の脚は 8 px ほどで止まれるので、同じ幅を行き来するように、行の欄 past px だけ的を過ぎてから向きを変える（止まれる位置 haltX で決めると、的の上に立ち止まってしまう）
+  const chase = (en, d) => { if (!en.pd || en.pd * d <= -en.past) en.pd = d >= 0 ? 1 : -1; };
   function pilot(w, en, em, dt) { const pm = w.m; const dy = () => Math.abs(pm.y - em.y);
     A.perFrame(en, dt, FPS, () => { en.pt++; const k = en.ptype, beat = (en.pt & w.st.beat) === 0;
       if (en.pto && en.pt >= en.pto[0] && k !== en.pto[1]) { en.ptype = en.pto[1]; return; }   // 物体の処理の側で操縦を切り替えるもの（味方：332 フレームで種類 5）
@@ -99,7 +102,7 @@ const L1 = (function () {
         if (en.pt % 128 === 0) { const q = w.enemies.find(e => e.hp > 0 && e.ly && !e.ally && e.type !== 'lyship'); en.pd = q && q.x < em.x ? -1 : 1;
           if (q) { if (Math.abs(q.y - en.y) < 64 * PX) en.fire = 1; else en.jnow = 6; } } }
       else if (en.pt >= LIMIT[k]) { en.ptype = 4; return; }
-      else if (k === 3) { en.pd = pm.x >= A.haltX(em) ? 1 : -1; if (beat && dy() < 32 * PX) en.fire = 1; }
+      else if (k === 3) { chase(en, (pm.x - em.x) / PX); if (beat && dy() < 32 * PX) en.fire = 1; }
       else { turnTo(en, pm.x - A.haltX(em));
         if (beat) { if (k === 2 || dy() < 12 * PX) en.fire = 1; else en.jnow = 6; } }
       if (en.jnow > 0) en.jnow--; }, 'pacc');   // 原作の 1 フレームに 1 回考える（sim.js の perFrame。端数は en.pacc）
@@ -180,7 +183,7 @@ const L1 = (function () {
     return e; }
   // 機体の種類の表：1 行に、出る所と初めの速さ（lot：LOT_AT の行。無ければ種類の名前）・値の組 pset・操縦の種類 ptype（操縦者 pilot）・耐久力 hp（原作の値。負になると倒れる＝世界に出す時に ＋ 1）・箱 hb・絵 art・画面の名前 name・自分の動き move・撃つ処理 shoot（下の volley）・着地で止まる land（sim.js の landHold。脚で歩く敵 $557C・$3594 と 6c の番人 $38FE：縦 2.5 px/f をこえて着くと 32 f。検証 356.2・357.1。プ＋実）。書いていない欄は suitO の既定。
   //  出す側は種類の名前だけを渡す（検証 354.8 の【案】）。ほかの面だけの種類は src/leynos.js が足す
-  const WALK = { type: 'lywalk', lot: 'walk', pset: 'lywalk', wallJ: 0, hb: A.pxBoxes([-17, 34, -34, 33], PX), ptype: 3, shoot: walkShot, land: { drop: 2.5 ** 2 / 2 / A.GAME_U.l.g0 * PX, hold: 32, ground: 1 }, col: '#3a8a5a' };
+  const WALK = { type: 'lywalk', lot: 'walk', pset: 'lywalk', wallJ: 0, hb: A.pxBoxes([-17, 34, -34, 33], PX), ptype: 3, past: 4, shoot: walkShot, land: { drop: 2.5 ** 2 / 2 / A.GAME_U.l.g0 * PX, hold: 32, ground: 1 }, col: '#3a8a5a' };
   //  運ばれてきて落ちる機体（原作 $4EA6・$4EC8）：絵も箱も 16 px 角の小さい機体。見る点は中心の 8 px 下
   const FALL = { art: 'lyu_fall16', pset: 'lydrop', cy: 8 * PX, under: 8, hp: 'fall', ptype: 2, hb: A.pxBoxes([-8, 16, -16, 16], PX) };
   // 姿の表：絵 art の名前 → [コマの並んだ絵（romtools/leynos_shots.py）, 物と面の状態 → コマ]。原作は種類ごとの処理が、毎 f 絵か形の番号を書きかえる。units が物の欄 pic・fr に入れるので、残骸も倒れた時の姿のまま落ちる

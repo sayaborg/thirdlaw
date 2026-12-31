@@ -1121,7 +1121,7 @@ const ART = /*ART*/;
       const at = en.art || en.type; if (en.ly && !en.dead && lyPic(at, en)) { const cy = ay(en.y + (en.cy || 0));
         if (PARTS[at]) for (const [name, dx, dy] of PARTS[at](en)) { const p = IMG[name], o = LS.art()[name]; if (p && p.width && o) g.drawImage(p, Math.round(ax(en.x) + dx - o[0]) * Z, Math.round(cy + dy - o[1]) * Z, p.width * Z, p.height * Z); }
         for (const T of en.tguns || []) { const p = !T.off && T.pic && shotPic({ art: T.pic }); if (p) shotPut(p, ax(en.x) + T.g[0], ay(en.y) + T.g[1], T.d); }
-        if (en.sign) { const [n, dx, dy, mir] = en.sign, p = shotPic({ art: n }); if (p) shotPut(p, ax(en.x) + dx, ay(en.y) + dy, 0, mir); } return; } // レイノスの敵：取り出した絵があればそれを描く
+        for (const [n, dx, dy, mir, f = 0] of en.marks || []) { const p = shotPic({ art: n }); if (p) shotPut(p, ax(en.x) + dx, ay(en.y) + dy, f, mir); } return; } // レイノスの敵：取り出した絵があればそれを描く
       // ヴァルケンの場面 4〜17 の敵：取り出した絵（vx_名前）があれば描く。絵はどれも左向きで、物の向き face が右（1）なら左右を返す。face を持たない物は、いつも描いたまま（検証 394.2・395）。置き場の決まりは 3 作品で 1 つ（下の foot）。無ければ下の四角
       if (en.jet && !en.dead) mjetPut(en);
       if (en.w && !en.dead && jetPic(0)) for (const q of jetsOf(en.w.m)) flame(en, jetPic(0), ...q.slice(0, 3), q[4]);
