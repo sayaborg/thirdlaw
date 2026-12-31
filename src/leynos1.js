@@ -103,7 +103,7 @@ const L1 = (function () {
           if (q) { if (Math.abs(q.y - en.y) < 64 * PX) en.fire = 1; else en.jnow = 6; } } }
       else if (en.pt >= LIMIT[k]) { en.ptype = 4; return; }
       else if (k === 3) { chase(en, (pm.x - em.x) / PX); if (beat && dy() < 32 * PX) en.fire = 1; }
-      else { turnTo(en, pm.x - A.haltX(em, true));   // 跳んでいる間も、着いてから脚で止まる所で見る：宙で傾いて止まる長さ（数十 px）で見ると、行き過ぎると思って跳ぶたびに引き返し、自機まで来られない（6c の段）
+      else { turnTo(en, pm.x - em.x);
         if (beat) { if (k === 2 || dy() < 12 * PX) en.fire = 1; else en.jnow = 6; } }
       if (en.jnow > 0) en.jnow--; }, 'pacc');   // 原作の 1 フレームに 1 回考える（sim.js の perFrame。端数は en.pacc）
     wallJump(en, em);
