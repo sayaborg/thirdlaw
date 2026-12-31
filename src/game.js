@@ -13,6 +13,7 @@ const GM = (function () {
   const PL = node ? require('./pilot.js') : PILOTS;   // 操縦者の共通の部品
   const NT = node ? require('./note.js') : NOTE;   // 知らせの係
   const { wayV, wayLen } = node ? require('./vmove.js') : VMOVE;   // ヴァルケンの空の重さ px/f²（原作の値）
+  const CV = node ? require('./cam.js') : CAM;   // 画面の送りと拡大縮小
   const FL = node ? require('./field.js') : FLD;   // 面の地図（一時停止の小さい地図）
   const { S1B: s1b, S2: s2, S3: s3, L1: l1, LS: ls, VS: vs, GH: gh } = M;
   const PX = A.gameUnits('v').px;   // ステージ1 と試験場の 1 px の長さ（ヴァルケン）
@@ -250,7 +251,7 @@ const GM = (function () {
     A.setWorld(S.g === 'sel' ? A.G0 * opt.g : A.G0, S.game || 'v'); if (S.g === 0) A.setGravity(0);
     A.setEnemies(S.enemies || []); if (S.solids) A.setSolids(S.solids);
     const mech = mechOf(stage, opt.mech), pset = MECHS[mech].pset, nw = A.newWorld(A.PSETS[pset]); Object.assign(nw.m, { mech, pset }); nw.carry = carry; nw.grade = GAMES[S.game] && GAMES[S.game].grade && opt.grade || 0; if (S.thr) { nw.m.P.tBack = (opt.tBack || 0) * 1000; nw.m.P.tSho = (opt.tSho || 0) * 1000; }   // 噴射の強さ（画面の入力）は自機の値の組へ
-    nw.stage = stage; nw.noIn = opt.enter === false; nw.mates = opt.wing === false ? null : S.wing || along(stage, opt.wing); nw.drops = S.drops && { ...S.drops, i: 0, n: 0 }; if (S.init) S.init(nw); if (S.enter && opt.enter !== false) enterStage(nw, S.enter, opt.again); if (opt.enter !== false && S.mod && S.mod.view) S.mod.view(nw); return nw;
+    nw.stage = stage; nw.noIn = opt.enter === false; nw.mates = opt.wing === false ? null : S.wing || along(stage, opt.wing); nw.drops = S.drops && { ...S.drops, i: 0, n: 0 }; if (S.init) S.init(nw); if (S.enter && opt.enter !== false) enterStage(nw, S.enter, opt.again); if (opt.enter !== false && S.mod && S.mod.view) S.mod.view(nw); glass(nw); return nw;
   }
   // ── 作品の表：武器の一式（面の単位は sim.js の GAME_U と setGame）──
   //  arms：武器の一式。ヴァルケンの武器は面をまたいで持ち越し、ミッションの始めに弾と力の残りが満ちる（$80:9CEC。検証 363.2。プ＋実）。レイノスは得点 0 で持つ品（LG-GUN・25-SC・D-D）（始めの組。装備の枠で替えられる）で、弾の数はミッションの始めの場面で満タンになり、中の場面へは残りを持ち越す（原作は面の始めの 8 か所だけで満たす。$1346A。プ。試作 361）
@@ -418,7 +419,8 @@ const GM = (function () {
   const mapOf = stage => apart(() => { const s = makeWorld(stage, { mech: 'auto', grade: 0, g: 1, enter: false }).st; return [s.W, s.tall, s.cur]; });
   // 耐久が少ない間（作品の欄 warn 以下）、決まった間で鳴り続ける警報。作品の欄 alarm：[音の番号, 間 f]
   function alarm(w, se) { const U = A.GAME_U[w.game], m = w.m, f = A.clockOf(w); if (!U.alarm || w.alarmF === f) return; w.alarmF = f; if (m.hp > 0 && m.hp <= m.hpMax * U.warn && f % U.alarm[1] === 0) se.push(U.alarm[0]); }
-  function tick(w, inp = {}) { w.carry.clock += DT; const md = STAGES[w.stage].mod, se = [], part = TK.acting(w.st), go = enterTick(w, part ? actor(w, part) : inp, se); if (!w.begun) { w.begun = 1; if (STAGES[w.stage].se) se.push(STAGES[w.stage].se); } if (inp.talk) se.push(TK.next(w.st)); alarm(w, se); A.step(w, handsOn(w, md && md.input ? md.input(w, go) : go), DT); if (!held(w) && !part) RD.step(w, inp); cruise(w, se); comeIn(w.st); for (const n of se) Array.isArray(n) ? w.m.ev.push(n) : A.seOut(w.m, n);   /* 始まりの動きの音 se は、出来事の一覧を空にする step のあとで出す */ if (w.ghost) w.m.hp = w.m.hpMax; if (w.st) w.st.tags = [w.m.crew && 'foot', WG.beside(w)].filter(Boolean); if (md) md.step(w, DT); WG.step(w, w.mates, MECHS);   /* 僚機は、面の係の後。面の始まりが、飛ぶ面か・どこから始まるかを決めてから出る */ opening(w); sides(w); offScreen(w); judge(w); lowTalk(w); NT.step(w); if (w.ghost && md && md.ghost) md.ghost(w); }
+  const glass = w => { const s = w.st; if (s && s.mx) CV.look(s, [s.mx(w.m.x), s.my(A.origY(w.m))]); };   // 見える窓（cam.js の look）
+  function tick(w, inp = {}) { w.carry.clock += DT; const md = STAGES[w.stage].mod, se = [], part = TK.acting(w.st), go = enterTick(w, part ? actor(w, part) : inp, se); if (!w.begun) { w.begun = 1; if (STAGES[w.stage].se) se.push(STAGES[w.stage].se); } if (inp.talk) se.push(TK.next(w.st)); alarm(w, se); A.step(w, handsOn(w, md && md.input ? md.input(w, go) : go), DT); if (!held(w) && !part) RD.step(w, inp); cruise(w, se); comeIn(w.st); for (const n of se) Array.isArray(n) ? w.m.ev.push(n) : A.seOut(w.m, n);   /* 始まりの動きの音 se は、出来事の一覧を空にする step のあとで出す */ if (w.ghost) w.m.hp = w.m.hpMax; if (w.st) w.st.tags = [w.m.crew && 'foot', WG.beside(w)].filter(Boolean); { const f = A.clockOf(w); if (f !== w.zoomF) { w.zoomF = f; CV.zoom(w.st, w.m, A.kitOf(w.m)); } } if (md) md.step(w, DT); glass(w); WG.step(w, w.mates, MECHS);   /* 僚機は、面の係の後。面の始まりが、飛ぶ面か・どこから始まるかを決めてから出る */ opening(w); sides(w); offScreen(w); judge(w); lowTalk(w); NT.step(w); if (w.ghost && md && md.ghost) md.ghost(w); }
   // 任務を終えた時の計器の値：sec H 時からの秒、hp 残った耐久の割合 %、saved 連れ帰った人数 [人, 乗っていた人]（無い任務は null）。文にするのは src/order.js の meter
   const facts = w => { const md = STAGES[w.stage].mod; return { sec: Math.floor(w.carry.clock), hp: Math.round(100 * clamp(RD.hpRate(w), 0, 1)), saved: md && md.saved && w.st ? md.saved(w.st) : null }; };
   const PLAYED = Object.keys(GAMES).filter(g => MISSIONS.some(q => q.game === g));   // 遊ぶ面のある作品。曲・動画・失敗の見せ方の欄は、この作品だけが持つ（面の無い作品は、機体と装備だけ）

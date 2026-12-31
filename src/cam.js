@@ -16,12 +16,21 @@ const CAM = (function () {
   const lim1 = (v, a, b) => Math.max(a, Math.min(b, v));
   const eyeAt = (E, m) => [E.x === 'turn' ? AHEAD[m.facing > 0 ? 0 : 1] : E.x, E.y === 'aim' ? AIMY[0] + AIMY[1] * Math.asin(Math.sin(m.aim)) * 2 / Math.PI : E.y];   // 'aim'：88 ＋ 1.5 ×（$1000 − 向き $14FA）÷ 64。向きは真上 0・水平 $800・真下 $1000
   //  follow：n f ぶん進める（0 は面の始め：始めの点に置く。Infinity：行き先の点へすぐ置く）。at：自機の地図の点 [横, 縦]。縦は原作の点（sim.js の origY）
-  const hold = (s, k, at) => { s.lim[k] = at + (k === 1 ? s.vw : k === 3 ? s.vh : 0); }, view = (s, vw, vh, lim = [0, s.W, 0, s.H]) => Object.assign(s, { vw, vh, lim });   // view：面の始めに、見える大きさと限り（無ければ地図の端）を置く
+  const hold = (s, k, at) => { s.lim[k] = at + (k === 1 ? s.vw : k === 3 ? s.vh : 0); }, view = (s, vw, vh, lim = [0, s.W, 0, s.H]) => Object.assign(s, { vw, vh, lim, z: LENS.one, zt: LENS.one });   // view：面の始めに、見える大きさと限り（無ければ地図の端）を置く
   //  やられた自機が流れていく作品（m.adrift。sim.js の ruin）では、画面は動かない
   const follow = (s, m, at, E, n = 1, lim = s.lim) => { if (m.adrift) return; const T = eyeAt(E, m), z = s.k || 1, e = s.eye = n && s.eye && n < Infinity ? s.eye : [...(!n && E.from || T)];
     const go = k => { if (typeof T[k] !== 'number') return; if (typeof e[k] !== 'number') e[k] = T[k]; const d = T[k] - e[k], r = E.rate ? E.rate[k] : 1, v = (typeof r === 'function' ? r(Math.abs(d)) : r) * n; e[k] += lim1(d, -v, v); }; go(0); go(1);
     if (E.x !== null) s.camL = lim1(at[0] - e[0] * z, lim[0], lim[1] - s.vw); else e[0] = (at[0] - s.camL) / z;   // 勝手に進む間は、点は自機の今の所（止まると、そこから 1 f に 1 px で送り方の点へ移る。$84:913B）
     s.camT = lim1(Array.isArray(E.y) ? lim1(s.camT, at[1] - E.y[1], at[1] - E.y[0]) : at[1] - e[1] * z, lim[2], lim[3] - s.vh); };
+  // 画面の拡大縮小（4 作品で共通。レイノス2 の原作の仕組み $060202F8 を広げた物）。面の状態の欄 z：今の倍率（LENS.one が等倍。小さいほど広く見える）、zt：目標。毎 f、目標へ残りの 1/ease（少なくとも 1）ずつ寄る
+  //  目標は、選んでいる武器の倍率（一式の表 KITS の欄 zoom。0 なら前のまま）。武器を持たない・やられた後は等倍。面の出来事が画面を決めている間（欄 zMark。レイノス2 の演出）は、武器では替わらない
+  const LENS = { one: 256, ease: 16 };
+  const zoom = (s, m, K) => { if (!s || s.z == null) return; const v = m.hp > 0 && K.zoom ? K.zoom(m.wv) : LENS.one; if (v && !s.zMark) s.zt = v; const d = s.zt - s.z; if (!d) return; s.z += Math.sign(d) * Math.min(Math.abs(d), Math.max(1, Math.floor(Math.abs(d) / LENS.ease))); if (s.grow) grow(s); };
+  //  面の枠 s.camL・s.camT・s.vw・s.vh は原作の画面で、面の出来事と敵の考えが見る。見える窓 s.see ＝ [左, 上, 広さ, 高さ]（地図の px）は、枠を倍率だけ広げた物：自機が画面の同じ所に見えるように置き、地図の端（と面の限り）を越えない。描く所と、弾や物が消える所は、窓を見る（sim.js の viewOf・spill）
+  //  レイノス2 は、原作の画面そのものが倍率で広がる（欄 grow ＝ 等倍の [広さ, 高さ]。枠 ＝ 窓。欄 k：出力の 1 px が地図の何 px か）
+  const grow = s => { s.k = LENS.one / s.z; s.vw = s.grow[0] * s.k; s.vh = s.grow[1] * s.k; };
+  const look = (s, at) => { if (!s || s.camL == null || !s.lim) return; const k = LENS.one / s.z / (s.k || 1), side = (cam, v, p, lo, hi) => { const n = v * k, q = cam - (k - 1) * lim1(p - cam, 0, v); return n > v ? lim1(q, Math.min(lo, cam), Math.max(hi, cam + v) - n) : q; };
+    const x = side(s.camL, s.vw, at[0], Math.min(0, s.lim[0]), Math.max(s.W, s.lim[1])), y = side(s.camT, s.vh, at[1], Math.min(0, s.lim[2]), Math.max(s.H, s.lim[3])); s.see = [x, y, s.vw * k, s.vh * k]; };
   // 勝手に進む画面と、その中で走り続ける操縦者（ヴァルケンの場面 9・16、ガンハザードの面 4-5 の出口）。画面は自機の歩きの最高速 vWalk で進む
   //  左右のボタンは「画面に対する速さ」を頼む（設計の見直し 145。検証 557.1）：操縦者 keepUp が、画面の速さ ＋ ボタン × pace（px／f）で走る。放すと、放した時に止まれる画面の横の位置 s.at を保つ（始めは start）。
   //  床の上はいつもの車輪（sim.js の pacePad）だけで走り、力は足さない。宙では、ほかの面と同じく左右のボタンが機体の傾きになる（放せば立って、そのままの速さで飛ぶ）。止まる端とやられる端は、ほかの面と同じ（game.js の sides・offScreen）。端の手前では、止まりきれる速さまで落とす。
@@ -35,6 +44,6 @@ const CAM = (function () {
       const v = inp.mx ? A.clamp(inp.mx * pace * FPS * PX, Math.min(0, to(l)), Math.max(0, to(r))) : to(s.at);
       return { ...inp, ...A.pacePad(m, s.scroll + v) }; }
     return { autoScroll, keepUp }; }
-  const api = { EYE, follow, hold, view, runner };
+  const api = { EYE, LENS, follow, hold, view, zoom, grow, look, runner };
   if (typeof module !== 'undefined') module.exports = api; return api;
 })();
