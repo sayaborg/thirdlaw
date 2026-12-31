@@ -22,6 +22,7 @@ SHOTS = {
     # 弾の尾（$83:9D02・9D14 の表 9D32・9D42。語 1 つ 2 f）と、隔壁の火花（$83:AA46 の表 AA58。語 1 つ 4 f）。検証 504.2・505.3、試作 553
     'v1tail': ('st_s2_gate', range(0x2DC0, 0x2DCE, 2), 1), 'v1aimtail': ('st_s2_gate', range(0x2BC0, 0x2BCE, 2), 1), 'v3spark': ('st_s3_k46', (0xA522, 0xA522, 0xA524, 0xA524, 0xA52E, 0xA52E, 0xA52E), 1),
     's2lamp': ('st_s2_k28', (0x6D2C, 0x6D2E), 1),   # 種類 28 が放したミサイルの噴射の光（$83:9C93。検証 504.2）
+    's2podlamp': ('st_s2_bossarea', (0x2D2C, 0x2D2E), 1),   # ボスの場のミサイルの噴射の光（$83:9C9C）
     'v11spray': ('st_sc11_guns_shot', (0x2D80, 0x2D80, 0x2D80, 0x2DA0, 0x2DA0, 0x2DA2, 0x2DA2, 0x2DA4, 0x2DA4), 1), 'v14dust': ('st_sc14_play', (0x2BA4, 0x2B84, 0x2BA4), 1),   # 場面 11 の雪しぶき（$83:BA3C の表 BA4E）、場面 14 の突進の砂ぼこり（$83:C828 の表 C844）。検証 505.3
     'v17tail': ('st_sc17_play', (0x3D0C, 0x3D0C, 0x3D0C, 0x3D2C, 0x3D2C, 0x3D2C, 0x3D0E, 0x3D0E, 0x3D2E, 0x3D2E), 1),   # 芯の弾の残像（$83:CD74 の表 CD86。語 1 つ 2 f）
     # 奥行きのある粒（$82:F433。ひな形 $83:ED40・ED64・ED52。試作 547）：ステージ3 の外と場面 5 の星、場面 11 の雪
@@ -72,6 +73,7 @@ CLOUD = (0x34C0, 0x34C4, 0x34C0, 0x34C4, 0x34C0, 0x34C8, 0x34C4, 0x34C0, 0x34C4,
 #  爆発 1 つ（$82:9D80。32×32 px、1 コマ 4 f × 9。検証 391.1）
 BOOM = (0x34C0, 0x34C4, 0x34C0, 0x34C8, 0x34C4, 0x34C8, 0x34CC, 0x34C8, 0x34CC)
 #  艦の突入（場面 0 の始まり）の間、艦の先から後ろへ流れる爆発（$84:D886 → $82:9D7C。コマの表 $83:8A70、1 コマ 4 f × 16）
+V4BURN = ('st_s4_at_1304_920', 0x644C)   # 場面 4 の大型機の噴射の炎（$82:C79B。32×32 px）
 CRASH = (0x34C0, 0x34C4, 0x34C8, 0x34C4, *(0x34C0, 0x34C4, 0x34C8, 0x34CC) * 3)
 def arm(e, k, lv):
     """ステージ5 の始めで武器 k（0 VULCAN〜4 NAPALM）をレベル lv で持つ。返す値：1 f 進める step。"""
@@ -419,6 +421,7 @@ if __name__ == '__main__':
     for t in ((0x2BA6, 0x2BA4), (0x2BA2, 0x2BA0), (0x2BA6, 0x2BA4), (0x2BAA, 0x2BA8), (0x2BAC,), (0x2BAE,)):
         g = Image.new('RGBA', (32, 32)); [g.paste(one(P['st_sc09_late'], v), (8, 16 - 16 * i)) for i, v in enumerate(t)]; snow.append(g)
     strip('v9snow', snow); strip('v9snowup', [snow[i] for i in (5, 4, 4, 3, 3, 2, 2, 1, 1, 2, 2, 3, 3, 4, 4, 5)])   # 最後の敵が跳び上がって出る時の雪（$83:B4B6 の表 B4E2）
+    e.load(open(os.path.join(ROOT, 'romdata', 'states', V4BURN[0] + '.bin'), 'rb').read()); strip('v4burn', [one(parse2(e.save()), V4BURN[1], 4)])
     strip('v10dirtC', [one(P['st_sc10_mid'], 0x2DC8, 4)])
     strip('v3frag', [one(P['st_s3_k46'], v, 4) for v in FIRE for _ in range(8)])   # ステージ3 の天井から落ちる物のかけら（$82:BF04。同じ表を 1 コマ 8 f）
     #  人（16×16 px、語 1 つずつ 1 コマ。検証 393 章、試作 432）：歩兵 4A（副番号 0・2）と 62 は、組の ＋20 の歩く表と ＋22 の撃つ表（$83:AC4F・AC57、AC61・AC69、C2CC・C2DC）。

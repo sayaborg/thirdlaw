@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ヴァルケン場面 4 の大型機（種類 4C）の体と腕の絵を、実機の物の表（OAM）の駒から集めて描く。物の位置を毎 f 画面のまん中へ書きこんで、体だけ・腕だけを写す。
 まわりを流れる火の粉も同じ色の組なので、駒の置き方（物の位置からのずれ・番号）が半分より多くの f で同じ物だけを使う。
-使い方：python3 -W ignore romtools/valken_boss4.py → assets/original/sprites/scene4/oam_boss_body.png、oam_boss_arm0.png（飛ぶ時の、爪を閉じた形。待つ間に爪が開く形は写していない【未】）。絵のまん中が物の位置"""
+使い方：python3 -W ignore romtools/valken_boss4.py → assets/original/sprites/scene4/oam_boss_body.png、oam_boss_arm0.png（飛ぶ時の、爪を閉じた形。待つ間に爪が開く形 oam_boss_arm1.png は valken_shots.py が作る。背中の炎も同じ所）。絵のまん中が物の位置"""
 import os, struct
 from collections import Counter
 from PIL import Image
