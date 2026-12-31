@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 982）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 983）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -131,7 +131,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 982 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 983 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div><div id="gauge"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <canvas id="done" width="1024" height="896"></canvas>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
@@ -1804,13 +1804,14 @@ function nearTerr(x, y, near) {
   }
   return best;
 }
-// 転がる丸い物の 1 拍。o.om は左回りを正とする角速度。b：{ r 半径 m, e 反発係数, mu 摩擦係数, k 慣性モーメント ÷ mr²（省くと一様な円板の ½） }
+// 転がる丸い物の 1 拍。o.om は左回りを正とする角速度。b：{ r 半径 m, e 反発係数, mu 摩擦係数, k 慣性モーメント ÷ mr²（省くと一様な円板の ½）, shelf 1 なら、落ちる間は下から抜けられる床にも上から当たる }
 //  触れるまで放物線で進め、触れた時に面から力積を受け、残りの時間を続ける。力は重さと面からの力だけなので、力学的エネルギーは増えない。
 //  触れる速さが 1 拍の重さで付く速さより遅ければ跳ねず、残りの時間は面に載って転がる（滑る）。跳ね返った回数を返す
 function ballStep(o, dt, b) {
   const k = b.k ?? 0.5; let ax = 0, ay = -G, al = 0, hits = 0;
   const at = t => [o.x + (o.vx + ax * t / 2) * t, o.y + (o.vy + ay * t / 2) * t];
-  const hit = t => { const n = nearTerr(...at(t), b.r); return n && (o.vx + ax * t) * n[1] + (o.vy + ay * t) * n[2] < -1e-6 ? n : null; };
+  const seat = (x, y, y0) => { const q = b.shelf && shelfAt(x, y0 - b.r + SEAM, y - b.r); if (!q) return null; const k = slopeOf(q), c = flatOf(q); return [0, -k * c, c]; };
+  const hit = t => { const p = at(t), n = nearTerr(...p, b.r) || seat(...p, o.y); return n && (o.vx + ax * t) * n[1] + (o.vy + ay * t) * n[2] < -1e-6 ? n : null; };
   for (let left = dt, i = 0; left > 1e-9 && i < 8; i++) {
     let t = left, n = hit(t);
     if (n) for (let lo = 0, j = 0; j < 16; j++) { const mid = (lo + t) / 2, q = hit(mid); if (q) { t = mid; n = q; } else lo = mid; }
@@ -3908,7 +3909,7 @@ function hopShot(w, s, dt, k) { const m = w.m;
     if (!s.grip) { s.grip = 1; const [u, v] = put(s.limb[k + 1]); s.x = 2 * x - u; s.y = 2 * y - v; } s.vx = (x - s.x) / dt; s.vy = (y - s.y) / dt; }
   const from = [s.x, s.y];
   if (s.run) { const n = nearTerr(s.x, s.y, s.ball.r * 1.1); if (n) { if (n[2] < Math.SQRT1_2) { shotBurst(w, s); return true; } s.vx = n[2] * s.run; s.vy = -n[1] * s.run; } }   // run：面に着いている間、面に沿ってこの速さで走る弾（車輪。正が右）。45°より急な面に着くと爆発する
-  if (s.ball) { if (ballStep(s, dt, s.ball)) seOut(m, s.ricSe); }   // 跳ねて転がる弾。落ちるのも、面から受ける力もここで進める。跳ねると、欄 ricSe の音
+  if (s.ball) { if (ballStep(s, dt, { ...s.ball, shelf: GAME_U[w.game].shelf })) seOut(m, s.ricSe); }   // 跳ねて転がる弾。落ちるのも、面から受ける力もここで進める。跳ねると、欄 ricSe の音
   else { s.x += s.vx * dt; s.y += (coast ? s.vy + G * dt / 2 : s.vy) * dt; }   // 等加速度区間は平均速度で進む
   if (s.bnc && solidAt(s.x, s.y) && !solidAt(s.x, s.y - s.vy * dt)) { s.y -= s.vy * dt; s.vy = -s.vy; }   // 床と天井で縦だけ跳ね返る弾（レイノスの破片。原作 $6992）
   if (s.fuse && tick && --s.fuse.wait <= 0) { if (s.fuse.bl) blastAdd(w, s.fuse.bl, s.x, s.y, s); return true; }   // 導火の付いた弾：fuse の wait f がたつと、その場で bl の形に爆発する
@@ -27896,7 +27897,7 @@ const GHBRAIN = {
     "A6B4": ["A6BC", [["face"], ["end"]], {"A6BC": [["coast"], ["leap", 384, 64384], ["falling"], ["script", "A5E6"]]}],
     "9680": ["9688", [["faceHero"], ["end"]], {"9688": [["stop"], ["stop"], ["lock"], ["turnR"], ["await", 5], ["wait", 32], ["unlock"], ["goal", 144], ["move"], ["reach"], ["advance"], ["stop"], ["await", 14], ["wait", 32], ["dirX"], ["wait", 32], ["lock"], ["turnR"], ["jump"], ["dirX"], ["goal", 296], ["reach"], ["advance"], ["gone"]]}],
     "A40E": ["A42A", [["drift", 206], ["end"], ["ordered"], ["goto", "E83C"], ["behind"], ["goto", "E834"], ["weak"], ["goto", "E83E"]], {"E83E": [["cease"], ["free"], ["goal", 288], ["reach", 8], ["gone"]], "E834": [["about"], ["wait", 32]], "E83C": [["fast"], ["cease"], ["free"], ["goal", 288], ["reach", 8], ["gone"]], "A42A": [["level", 204], ["flag", 8], ["auto"], ["goal", 64], ["free"], ["reach"], ["still"], ["wait", 64], ["cease"], ["goal", 192], ["free"], ["reach"], ["still"], ["auto"], ["wait", 64], ["free"], ["cease"]]}],
-    "9C48": ["9C50", [["faceHero"], ["end"]], {"9C50": [["skip", "EE67"], ["move"], ["reach"], ["stop"], ["fire"], ["await", 7], ["die"]]}],
+    "9C48": ["9C50", [["faceHero"], ["end"]], {"9C50": [["goalBy", 65448], ["move"], ["reach"], ["stop"], ["fire"], ["await", 7], ["die"]]}],
     "A380": ["A396", [["hover", 64], ["end"], ["ordered"], ["goto", "A3CC"], ["weak"], ["goto", "A3CE"]], {"A3CE": [["cease"], ["level", 208], ["goal", 296], ["reach"], ["left"]], "A3CC": [["fast"], ["cease"], ["level", 208], ["goal", 296], ["reach"], ["left"]], "A396": [["level", 202], ["goal", 128], ["reach"], ["auto"], ["goal", 176], ["reach"], ["stop"], ["wait", 64], ["cease"], ["move"], ["goal", 48], ["reach"], ["goal", 176], ["auto"], ["reach"], ["stop"], ["wait", 64], ["move"], ["cease"]]}],
     "9E9A": ["9E9E", [], {"9E9E": [["hail", "1CE8"], ["shut", 0], ["move"], ["besideHero", 64, 48], ["stop"], ["await", 4], ["say", 43574], ["wait", 48], ["bare"], ["unset", 8], ["move"], ["advance"], ["script", "FE12"]]}],
     "FE12": ["FE28", [["face"], ["end"], ["wall"], ["call", "E8FA"], ["offscreen", 48], ["goto", "EAE8"]], {"EAE8": [["move"], ["flag", 16], ["range", 96, 32], ["unflag", 16], ["stop"], ["wait", 32]], "E8FA": [["move"], ["downElse", "E90E"], ["markY"], ["jump"], ["dirX"], ["move"], ["ifSameY", "E912"]], "E912": [["flip"], ["move"], ["wait", 48]], "E90E": [["move"]], "FE28": [["lot", [96, "EA0E"], [40, "E9E0"], [56, "FE2C"], [48, "FE4E"], [16, "E99E"]]], "E99E": [["move"], ["jump"], ["dirX"], ["while", 1]], "FE4E": [["flag", 256], ["put", 54, 16384], ["stop"], ["away"], ["jump"], ["leap", 65024, 64768], ["toward"], ["burst", 8199], ["move"], ["fast"], ["besideHero", 0, 32], ["slow"], ["unflag", 256], ["wait", 48], ["stop"]], "FE2C": [["move"], ["goal", 128], ["reach"], ["stop"], ["away"], ["move"], ["wait", 64], ["fire2"], ["wait", 48], ["fire2"], ["besideHero", 128, 32]], "E9E0": [["stop"], ["wait", 16], ["burst", 8199], ["cease"], ["wait", 16]], "EA0E": [["move"], ["flag", 16], ["range", 112, 16], ["unflag", 16], ["stop"], ["auto"], ["wait", 32], ["cease"], ["move"]]}],
@@ -34301,6 +34302,7 @@ const BRAIN = (function () {
     // 面で共有する印（番地ごと。読 $C1:F0EC・F510・F5C9・F5B4）：n 以上なら行く・1 足す・自分を入れる・空にする。levelDice：下 8 bit までのくじ＋上 8 bit の高さ。levelMate：印 1CEE に入っている仲間の 16 px 下に並ぶ。居なければくじ、段 15 からは相手の高さ（読 $C1:EEBF）
     ifMark(b, o, key, n, at) { if ((o.marks[key] || 0) >= n) return go(b, at); }, bump(b, o, key) { o.marks[key] = (o.marks[key] || 0) + 1; }, hail(b, o, key) { o.marks[key] = o.self; }, clear(b, o, key) { o.marks[key] = 0; },
     levelDice(b, o, v) { b.level = ((v >> 8) + o.dice(v & 255)) * 4 - 768; }, levelMate(b, o) { const q = o.marks['1CEE']; if (o.phase >= 15) b.level = o.tmid; else if (q && q.hp > 0) b.level = o.midOf(q) + 16; else ACT.levelAny(b, o); },
+    goalBy(b, o, n) { b.goal = o.at + s16(n); },   // 今いる所から横へ n px の、画面の横（$C1:EE67）
     goalHere(b, o, n) { b.goal = o.cam + o.at + s16(n); },   // 今いる所から横へ n px の、世界の横（読 $C1:EE43。reachAt と組で使う）
     levelFoe(b, o) { b.level = o.tmid; }, levelHero(b, o) { b.level = o.hmid; }, about(b, o) { o.about(); }, die(b, o) { o.die(); return STAY; },   // 相手と同じ高さへ・振り向く姿（定義の ＋22）を始める・耐久を 0 にする（読 $C1:EEE4・F7ED・F6C2）
     levelAny(b, o) { b.level = (198 + o.dice(48)) * 4 - 768; }, levelHere(b, o) { b.level = o.mid; }, levelBy(b, o, n) { b.level = o.hmid + s16(n); },   // 今の高さ・相手の高さから n px 下に保つ（読 $C1:EEFB・EED4）
@@ -36063,13 +36065,13 @@ const GH = (function () {
     posts: [...((BR.posts || {})['7-9b'] || []).map(([x, y, def]) => [KIND[def], x, y]), ...[[1048, 312], [920, 952], [1064, 952], [3320, 1032], [3384, 1032], [1016, 312]].map(p => ['mine', ...p]), ...[[1400, 424], [1496, 424], [2632, 1032], [2808, 1032], [3400, 184], [2760, 248]].map(p => ['pop', ...p]),
       ...[[1496, 1048], [1576, 696], [2104, 616], [1544, 696], [2888, 1176]].map(p => ['sprout', ...p]), ...[[712, 600], [840, 872], [984, 872], [2712, 968], [1032, 1080], [2984, 376], [2888, 1112], [2712, 616], [2808, 616]].map(p => ['hang', ...p]),
       ...[[632, 648], [1288, 1160], [1128, 344], [1976, 264], [2376, 520], [2648, 1128]].map(p => ['wall', ...p, 1]), ...[[2152, 264], [1064, 504], [2536, 520]].map(p => ['wall', ...p, -1])] });
-  //  view：止まった画面の左端、wait：ボスが来るまでの f、out：この横より左で退いたと見る、call［ブレンダが呼ぶ間 f, 回数］、men：先に来ていた味方の 2 機、demo：始めの細い光の半径、lead：サカタが自機の前に立つ間 px、gap：ボスとの間 px、bars：盾の［前の端, 高さ］
+  //  view：止まった画面の左端、wait：ボスが来るまでの f、out：この横より左で退いたと見る、call［ブレンダが呼ぶ間 f, 回数］、men：ボスの光の帯に巻きこまれる、敵の 2 機（脚本 9C48：寄ってきて 1 回撃つ）、demo：始めの細い光の半径、lead：サカタが自機の前に立つ間 px、gap：ボスとの間 px、bars：盾の［前の端, 高さ］
   //  chief：フェルダーが上の足場に [出る, 止まる] 横（画面の左端から）と、足場を見下ろす縦、merc：ジェノスの同じ、dome 光の球［広がる f, 戻る速さ］
   const LAIR79 = { view: 515, wait: 78, out: 590, call: [420, 3], men: [[744, 72], [712, 168]], demo: 20, lead: 30, gap: 76, bars: [18, 57], sak: 600, chief: [VW + 24, 150, 80], merc: [VW + 24, 200], dome: [106, 3], fall: [100, 90], step: { hit: 2, shown: 3, flee: 15, fight: 3, fell: 11 } };
   const midgard = (s, mind, o) => cue(s, tank(s, MIDG, 'ghmid', 'BCFE', mind, s.camL + VW + 60, 176, { drive: tankStep, keep: 1, ...o }), mind);
   const enterMidg = (w, s, mind, o) => { if (++s.wave < LAIR79.wait) return false; s.phase = 1; s.song = { no: '4A' }; s.boss = midgard(s, mind, o); w.enemies.push(s.boss, ...(s.hatches = hatches(s, s.boss))); s.ph = 'meet'; return true; };
   const TRAPPED = { ph: 'in', van: null, lines: { 0x9737: ['meet', 'アルベルト：こ、このヴァンツァーは！！', 4], 0x9755: ['ray', 'シヴァルツ：（通信）見たか、わが軍の技術力を！　この“ミドガルズオルム”が完成した以上は、きさまらの進撃もここまでだ！', 16] },
-    first(w, s) { const Q = LAIR79; sight(s, [Q.view, Q.view]); s.wave = 0; s.men = Q.men.map(([x, y]) => unit(s, 'jun', x, { mind: null, step: null, pilot: () => stand, y: ground(s, x, y), ally: 1, thru: 1, face: 1 })); w.enemies.push(...s.men); },
+    first(w, s) { const Q = LAIR79; sight(s, [Q.view, Q.view]); s.wave = s.phase = 0; s.men = Q.men.map(([x, y]) => unit(s, 'jun', x, { mind: '9C48', rank: 2, y: ground(s, x, y), face: -1 })); w.enemies.push(...s.men); },
     goal: { in: '通路を調べる', meet: ['大型の機体から離れる', (w, s) => s.boss], flee: ['左の出口から退く', 568], away: '左の出口から退く' },
     steps: {
       in(w, s) { enterMidg(w, s, '9C62', { glow: LAIR79.demo }); },
