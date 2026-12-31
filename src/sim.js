@@ -3788,7 +3788,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   SHED, chaseTau, humsOf, rolls, jetsOn, quake, quaking, swayAt, needHp, hpOf, mkOf, hpText, aimedAt,
   note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,
   wreckOf, velOf, chipOf, fleck, trail, shotAng, TRAIL, scatter, flyLand,
-  itemOn, nextArm, armList, a256, walled, landF, jumpBeat, suitPilot,
+  itemOn, nextArm, armList, a256, walled, blockedAhead, landF, jumpBeat, suitPilot,
   vOff, looseStep, vKind, foeShot, l2RoundEnergy, VLAND, landStop, harmEn, contactMe, suitContact,
   pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike,
   felled, crashed, blastAdd, dropCount, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
