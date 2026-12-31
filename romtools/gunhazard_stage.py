@@ -566,7 +566,7 @@ def mates():
         open(f'/tmp/ghpart_{k}.st', 'wb').write(P.e.save())
     from gunhazard_art import one, parse2 as state
     def cut(k, word): P.enter(k, '2-7'); q = dict(state(P.e.save())); q['vram'] = bytes(0x8000) + bytes(q['vram'][0xC000:0xE000]) + bytes(0x6000); return one(q, word, 2)
-    paper([cut(3, 0x2A66)], 'ghdrm'); paper([cut(7, 0x2A68)], 'ghbmb')   # 僚機の弾は、段によらず 1 つ：爆雷、飛ぶ機体の爆弾、機関砲の弾（1 f おきに左右を返す）。並の機体の弾は、敵のふつうの弾と同じ絵
+    paper([cut(3, 0x2A66)], 'ghdrm'); paper([cut(3, v) for v in [0x2A48] * 7 + [0x2A68] * 5], 'ghdrmb'); paper([cut(7, 0x2A68)], 'ghbmb')   # 僚機の弾は、段によらず 1 つ：爆雷（と、床で光る形 12 f）、飛ぶ機体の爆弾、機関砲の弾（1 f おきに左右を返す）。並の機体の弾は、敵のふつうの弾と同じ絵
     for k, name in ((6, 'ghmini'), (7, 'ghchop')): im = cut(k, 0x2248); paper([im, im.transpose(Image.FLIP_LEFT_RIGHT)], name)
     if 'shots' in sys.argv: return
     P.e.em = None
