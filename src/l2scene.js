@@ -342,17 +342,14 @@
   //   呼ぶ所の表は検証 276.2（35 か所。引数 0 は任務の成功 → 576）。n 3・4 は印 $060FB7FE（s.zMark）。任務 6・7 の 4 は、印を立てて、そのあと武器を替えても画面の広さが変わらないようにする。576 は見える広さが 256/576 倍に狭まる（寄った画。検証 197.3 の「引いた画」は 28 章の式と逆）
   //  上の「z は任務ごと（任務 5 は 256＝等倍、ほかは 320）」は誤り（検証 296.1。プ＋実）：毎 f、選んでいる武器の値（sim.js の L2WPN の欄 z）が目標になる。欄の無い武器（誘導弾）は前の目標のまま。
   //   働かないのは、演出の印 s.zMark が立っている間（n 0・4 が立て、3 が消す）と、自機がやられている時。
-  //   倍率の目標は、選んだ武器があればその値、無ければ等倍。任務の始め（撃つか持ちかえるまで）と、自機がやられたあとは「無い」（$0602CA3E。検証 552・553。プ＋実）。レイノス2 の一式を持たない機体の武器には欄 z が無いので、等倍のまま【案】
-  const L2CAM = { one: 256, ease: 16, to: [576, 128, 256] };   // one：等倍の倍率の値。ease：寄せる割合の逆数。to：演出の引数 → 倍率の目標
-  const l2view = s => { const U = A.gameUnits('l2'); s.k = L2CAM.one / s.z; s.vw = U.ow * s.k; s.vh = U.oh * s.k; };   // k：出力の 1 px が世界の何 px か
+  //   倍率の目標は、選んだ武器があればその値、無ければ等倍。任務の始め（撃つか持ちかえるまで）と、自機がやられたあとは「無い」（$0602CA3E。検証 552・553。プ＋実）。ほかの作品の武器の倍率は、その一式の欄 zoom
+  const L2CAM = { to: [576, 128, 256] };   // to：演出の引数 → 倍率の目標。寄せ方と、武器の倍率を目標にする決まりは、4 作品で共通（cam.js の LENS・zoom）
   const l2zoom = (s, n) => { s.zt = L2CAM.to[n]; };   // 演出 $06032918(n) の倍率の目標
   // 演出 $06032918(n)（検証 276。プ）：n 0 寄る（576）・1 引く（128）・2 等倍に戻す（256）・3 は印を消す・4 は印を立てる（0 も立てる。印は s.zMark＝原作 $060FB7FE のビット 7）。自機がやられている時は任務 3 のほかでは働かない。
   //  どの任務も勝ちは「0 → 会話 → 1」で終わる（試作は勝った拍に 0、会話が閉じたら 1。下の結果の所）。任務 3 の試合は 1 組ごとに 0（勝った拍）→ 2（次の試合が始まる時）→ 3（画面が明るくなり終えた時。$060381BE〜$06038288。プ）。
   // 戦いの途中で替わる曲（検証 401.4。プ＋実）：番号は CD のトラック。試合は 1 人目から 10〜14、演出 0（試合・任務の勝ち）は 3、最後の敵は任務 1 と同じ曲
   const L2SONG = { duel: k => ({ no: '' + (10 + k) }), won: { no: '03' }, boss: { no: '08' } };
   const l2fx = (s, w, n) => { if (n === 0) s.song = L2SONG.won; if (w.m.hp <= 0 && !L2DEF[s.n].duel) return; if (n <= 2) l2zoom(s, n); if (n !== 1 && n !== 2) s.zMark = n !== 3; };
-  const wpnZoom = (s, w) => { const m = w.m, K = A.kitOf(m), z = K.zoom && m.wv.out && m.hp > 0 ? K.zoom(m.wv) : L2CAM.one; if (z && !s.zMark) s.zt = z; };   // 選んでいる武器の倍率。選んだ武器が無い時（任務の始め・やられたあと）は等倍、値の無い武器（誘導弾）は前のまま（検証 552・553）
-  const zoomStep = s => { const d = s.zt - s.z; if (!d) return; s.z += Math.sign(d) * Math.min(Math.abs(d), Math.max(1, Math.floor(Math.abs(d) / L2CAM.ease))); l2view(s); };
   const l2cam = (w, n) => { const s = w.st, m = w.m;
     CV.follow(s, m, [s.mx(m.x), s.my(A.origY(m))], CV.EYE.l2, n, l2box(s)); };
   // 限界の表（$060202E0 の左・右・上・下。検証 58・59 章。プ＋実）：カメラと自機が動ける範囲。任務の始めの値は任務の欄 l2.lim（make_valken_scenes.py の L2LIM0）。地図の外へは出ないので、地図の端と重ねた所 l2box を使う。
@@ -1715,7 +1712,7 @@
     if (q.grav) { s.gOn = 1; A.setGravity(A.G0); w.aMag = 0; say(s, '要塞の中に入った。ここからは重力がある', 5); }
     if (q.route) { const y = l2mid(s)[1]; s.route = y <= l2ox(s, q.route[0], 1) ? 1 : y >= l2ox(s, q.route[1], 1) ? 4 : 2; say(s, '要塞へ入る道：' + ['', '上', '中', '', '下'][s.route], 4); } };   // 道の印 $002FFC35：1 上・2 中・4 下（置き場の記録の道の印と合わせて、その道の敵だけを出す）
   const l2 = n => ({
-    start(s, w) { const m = w.m, d = L2DEF[n], q = s.d.l2 || { sp: [] }; s.hull = d.ship; s.z = s.zt = L2CAM.one; l2view(s);
+    start(s, w) { const m = w.m, d = L2DEF[n], q = s.d.l2 || { sp: [] }; s.hull = d.ship; s.grow = [s.vw, s.vh]; CV.grow(s);
       // $06021BCC。片側の余白を、両側合わせた 1/16 px 単位に直して視野判定に渡す。
       s.shotVisible = shot => l2see(s, shot, -2 * 16 * shot.rim);
       s.act = []; s.gl = 3; s.kg = 0; s.bonus = 0; s.fells = []; s.kill = (w, e) => s.fells.push([e, e.pts || 0, e.glw || 0]);   /* 難しさ GL は 3 で始まる（実）。倒れた物は fells にため、次の拍の係の終わりに l2reckon が数える（原作も、物の処理が次の拍に自分の耐久を見て数える。実：f1） */ s.no = n - 20;   /* 任務の番号 */ s.vac = !!d.vac;   /* 宇宙の任務（表の欄 vac。5〜7）：噴射の光と誘導弾の尾が青い絵、自機は噴射器を背負う（原作は任務の番号 $002FFC19 が 4 以上で分かれる。要塞の中も同じ。プ＋実） */ const T0 = q.sp.map(o => ({ o })); s.todo = T0.filter(t => t.o[2] !== 'a'); s.slot = {}; s.boatN = 0; s.mine = []; s.mineN = 0; s.gens = []; s.made = 0; l2load(s, q, T0); s.zk = 0;   /* 下の「出る」の区域（l2zone）と、次に読む区域の番号（任務の欄 l2.zones） */ s.pen = 0; s.lim = q.lim.slice(); l2edge(s); s.movers = []; s.seq = (d.seq || []).map(() => ({ i: 0, f: 0 })); s.tk = 0; s.tkF = 0; s.clk0 = 0; s.pull = 0; s.airV = 0; w.air = null; s.lose = null; s.cut3 = 0; for (const k of d.unset || []) delete w.carry.flag[k];   /* 限界、寄せる物、段階の道ごとの今の段、会話の番号（$06018A58）と変わった拍、任務の時計の始め */ s.ep = 0; s.round = 0; s.foeOut = null;
@@ -1724,7 +1721,7 @@
       if (d.noMag) w.aMag = 0;
       s.allies = []; s.departures = [];
       say(s, 'MISSION ' + s.no + '　' + s.d.title, 6); },
-    tick(s, w) { const m = w.m, d = L2DEF[n]; airStep(s, w); wpnZoom(s, w); zoomStep(s); filmStep(s, w); for (const e of w.enemies) l2react(e);
+    tick(s, w) { const m = w.m, d = L2DEF[n]; airStep(s, w); filmStep(s, w); for (const e of w.enemies) l2react(e);
       for (const a of s.allies) { if (a.rel && l2far(s, a)) { a.hp = 0; a.gone = 1; continue; } mapSides(s, a); l2gnd(s, a); if (a.hum) humStep(s, w, a); else { allyStep(s, w, a); allyPick(s, a, a, AGUN.r25); allyGun(s, w, a, a, AGUN.r25, a.face); } a.hp = a.hp0; }   // 放す印 rel の味方は遠くで消える（上の l2mark）。   // 足の形（場の印が地面。L2GND）は人型の決まり、飛ぶ形は allyStep。銃は形によらず同じ（任務 6 の $060A9684 は動きの段のあといつも銃の段を呼び、銃の段は任務 5 と同じ処理。検証 270。プ）
       for (const a of s.mine) if (a.hp > 0) { if (a.rel && l2far(s, a)) { a.hp = 0; a.gone = 1; } else mineStep(s, w, a); }   // 上の L2MINE。放す印 rel の味方は遠くで消える（上の l2mark）
       // 出る（検証 32・34 章。プ＋実）：画面の中心（横か縦。kax）が置き場の組の鍵を越えた f に、その組の記録のうち中心から横・縦 L2SPAWN px 以内（両端を含む）の物を出す。範囲の外の記録は残り、同じ組をまた越えた時に出る
