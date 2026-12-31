@@ -560,7 +560,8 @@ const legE = (P, d) => legV(P, d) ** 2 + 2 * G * (P.hLift - P.hStand);
 // 速さの差を詰める時間 [横, 縦]：縦は、しぼりがすぐ効くので姿勢の戻しの固有の時間。横は、機体を傾けてから力が出るので、傾きの遅れ（姿勢の戻しの 減衰 ÷ ばね）の 4 倍より速く詰めると行き過ぎる
 //  （遅れ T の力で速さを時間 τ で詰める動きは T·s² ＋ s ＋ 1/τ ＝ 0。τ ＝ 4T が行き過ぎない一番速い値。位置の差を詰める 1 ÷ 4τ と同じ決まり）
 //  無重力は、姿勢によらずどの向きへも噴けるので、遅れは無い（0）
-const chaseTau = P => free(P) ? [0, 0] : [4 * P.airKd / P.airKp, 1 / Math.sqrt(P.airKp)];
+//  横へ背中と肩の噴射で進む機体（sideJet）は傾けずに力が出るので、横も縦と同じ時間
+const chaseTau = P => { const u = 1 / Math.sqrt(P.airKp); return free(P) ? [0, 0] : [sideJet(P) ? u : 4 * P.airKd / P.airKp, u]; };
 // 残り a を詰める速さ（止める加速 b、速さの差を詰める時間 tau）：近い所は残りに比例（1 ÷ 4τ は行き過ぎない一番速い値）、遠い所は止まりきれる速さ √(2b・残り)。2 つは傾きも同じになる所でつなぐ
 //  closeD はその逆：速さ v から止まるのに要る長さ
 const closeV = (a, b, tau) => { const n = 16 * tau * tau * b, l = Math.abs(a); return Math.sign(a) * (l < n ? l / (4 * tau) : Math.sqrt(2 * b * (l - n / 2))); };

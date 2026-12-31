@@ -37,6 +37,8 @@ const BRAIN = (function () {
     behindFoot: (b, o) => land(o) && COND.behind(b, o),   // 同じ事を、立っているか歩いている間だけ見る（$C4:7990）
     // 水の中の機体（読 $C4:7B32・7B48）。dry：水の外か、相手が水面より上なら成り立つ。水の中では泳ぎ（浮いて level の高さを保つ）、水面から DEEP px より上へは出ない
     wet: (b, o) => o.sea !== null, dry(b, o) { b.burn = o.sea === null ? 0 : 1; if (o.sea === null || o.sea >= o.hmid) return 1; b.level = Math.max(b.level, o.sea + DEEP); return 0; },
+    wetFast(b, o) { b.fast = o.sea === null ? 0 : 1; },   // 水の中ではいつも速い動き、水の外では並の動き（読 $C4:7B89）
+    leftOff: (b, o, n) => o.at <= s16(n) - 32,   // 画面の左へ大きく外れた（読 $C4:7745）
     script: (b, o, id) => swap(b, id), goto: (b, o, at) => go(b, at),
     call(b, o, at) { b.back = { id: b.id, at: b.at, i: b.i, f: b.f, till: b.till, run: o.ramp }; b.id = null; return go(b, at); } };
   const fall = (b, o) => { if (b.down) { if (land(o) && b.f < 30) return STAY; b.down = 0; return HERE; } if (o.thin && o.y - o.ty < -10) { b.down = 1; return STAY; } };   // 足場から下の相手の方へ降りる。HERE：降りた
@@ -51,7 +53,8 @@ const BRAIN = (function () {
     goal(b, o, v) { b.goal = s16(v); }, goalAny(b, o) { b.goal = o.dice(256); },
     range(b, o, far, slack) { const x = o.tx + (o.tx > o.x ? -far : far); b.goal = x < 16 ? 16 * (o.nth + 1) : x >= 240 ? 240 - 16 * o.nth : x; return head(b, o, b.goal) < slack ? 0 : STAY; },   // 間合いを取る。画面の端に掛かる時は、何番目の敵かで 16 px ずつ内へずらし、重ならないように立つ（読 $C1:F176）
     // 目標へ動く。着けば次へ。test：これが成り立つまでは、着いてもそこで止まって待ち、次へ移らない（読 $C1:F372）
-    reach(b, o, n = 8, test, v) { const here = head(b, o, b.goal) <= n; if (!test) { b.go = 1; return here ? 0 : STAY; } const now = SEEN[test](o, s16(v), b); b.go = now || !here ? 1 : 0; return now ? 0 : STAY; },
+    // 噴射で浮いている間は、壁に当たれば、着いたと見て次へ（読 $C1:F2F7）
+    reach(b, o, n = 8, test, v) { if (!test && b.burn && o.bump) return 0; const here = head(b, o, b.goal) <= n; if (!test) { b.go = 1; return here ? 0 : STAY; } const now = SEEN[test](o, s16(v), b); b.go = now || !here ? 1 : 0; return now ? 0 : STAY; },
     reachAt(b, o, n) { const gap = b.goal - o.cam - o.x; if (b.f === 1) b.side = Math.sign(gap); b.dir = Math.sign(gap) || b.dir; return Math.abs(gap) < n || Math.sign(gap) !== b.side ? 0 : STAY; },   // 目標が、画面ではなく世界の横 px の時（読 $C1:F315）。通りすぎても着いたと見る
     beside(b, o, far, n) { b.goal = o.tx + (o.tx > o.x ? -far : far); return head(b, o, b.goal) < n ? 0 : STAY; },   // 相手の、自分に近い側の far px 横まで寄る（読 $C1:F1AF）
     besideHero(b, o, far, n) { b.goal = o.hx + (o.hx > o.x ? -far : far); return head(b, o, b.goal) < n ? 0 : STAY; },   // 同じ事を、いつも自機に（読 $C1:F171）
