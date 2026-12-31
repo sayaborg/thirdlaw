@@ -8,7 +8,8 @@ st, want, N = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]); fire = len(sys.ar
 T = [None]; go = bot_right(shoot=fire)
 def bot(f, m):
     if T[0] is None and (want == 0 or want > 0 and w16(m, 0xF096) >= want): T[0] = f
-    return go(f, m) if T[0] is None else (['A'] if fire and f % 8 < 4 else [])
+    wait = (w16(m, 0x8000), w16(m, 0x8002)) == (1, 0x64B2)   # 通信の文は、ボタンを押すまで面の時計ごと止める：文が出終わったら押す
+    return go(f, m) if T[0] is None else (['A'] if (fire or wait) and f % 8 < 4 else [])
 R = watch(st, N + (4000 if want > 0 else 0), bot) if want <= 0 else None
 if want > 0:   # 着いた f から N だけ
     import types; e = emu(); e.load(open(D + st, 'rb').read()); e.run(1); f = 0
@@ -19,6 +20,7 @@ if want > 0:   # 着いた f から N だけ
     open('/tmp/lymind_%d.st' % want, 'wb').write(e.save()); T[0] = 0; R = watch('/tmp/lymind_%d.st' % want, N, bot)
 me = {q[0]: (q[2], q[3]) for q in R.me}; cam = R.cam
 q3 = lambda a: '/'.join('%d' % round(v) for v in (S.quantiles(a, n=4) if len(a) > 1 else a * 3))
+print('立つ所', *['%d,%d' % (q[0], q[1]) for q in [me[max(me)]]])
 G = {}
 for o in R.objs:
     if o.grp in ('飾り', '自機の弾') or o.slot == 0xB030 or len(o.path) < 2: continue
