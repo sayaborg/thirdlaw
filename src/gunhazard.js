@@ -1875,10 +1875,10 @@ const GH = (function () {
       ...[[808, 408], [1704, 408], [1960, 408], [2328, 408], [3992, 456], [1704, 664], [2728, 664]].map(p => ['stayL', ...p]), ...[[1064, 408], [1832, 408], [2216, 408], [2456, 408], [4120, 456], [1960, 664], [2984, 664]].map(p => ['stayR', ...p])] };
   const broken = s => s.wrecks ? (s.wrecks.podT || 0) + (s.wrecks.podB || 0) : 0;
   // 雲の海の上の空（面 10-2・10-3）：下ほど詰まって見える雲が、上へ流れる
-  function cloudy(s) { const { top, a, b, n } = ENGINE.cloud; s.haze = 'ghhaze'; s.farAt = [[0, 0, 0, 0, s.f, 256]]; for (let y = top; y < VH; y += n) { const k = y - top + n / 2; s.farAt.push([y, 0, 0, 0, s.f - Math.round(a * k + b * k * k), 256]); } }
+  function cloudy(s, t = s.f) { const { top, a, b, n } = ENGINE.cloud; s.haze = 'ghhaze'; s.farAt = [[0, 0, 0, 0, t, 256]]; for (let y = top; y < VH; y += n) { const k = y - top + n / 2; s.farAt.push([y, 0, 0, 0, t - Math.round(a * k + b * k * k), 256]); } }
   const ENGINES = { ph: 'cut', van: null, gates: ENGINE.gates,
     first(w, s) { s.heard = 0; say(s, 'start', 'ブレンダ：（通信）エンジンをねらってちょうだい', 2); },
-    tick(w, s) { cloudy(s);
+    tick(w, s) { if (s.gale || quiet(s)) s.gale = (s.gale || 0) + 1; cloudy(s, s.gale || 0);   // 雲は、始めの会話が終わってから流れ始める（測）
       if (s.my(w.m.y) > ENGINE.low && w.m.hp > 0) { w.m.hp = 0; s.lost = 'センチネルから落ちた'; w.m.ev.push(['dead', w.m.x, w.m.y]); } },
     goal: { cut: (w, s) => { const n = broken(s), Q = ENGINE; return n < Q.open ? `センチネルのエンジンを壊す（あと ${Q.open - n} 基）` : '最上段の翼のつけ根の入り口から、中へ入る'; }, enter: '機内へ入る' },
     steps: {
