@@ -24,7 +24,7 @@ const PILOTS = (function () {
   }
   // 点 to [x, y] へ飛ぶ入力（噴射で浮く機体。sim.js の欄 flies）。v：横・縦の速さの上限 m/s。めざす点を、その速さから止まりきれる長さより先へは置かないので、上限を超えない。地形は避ける（chaseWay）。foe・look は walk と同じ
   function fly(em, to, v, { foe, look = em.facing }) {
-    const at = i => { const c = [em.x, em.y][i], d = to[i] - c, r = v[i] ** 2 / A.brakeAcc(em.P, i, Math.sign(d) || 1); return c + Math.max(-r, Math.min(r, d)); }, go = to[0] - em.x;
+    const at = i => { const c = [em.x, em.y][i], d = to[i] - c, r = v[i] ** 2 / A.brakeAcc(em, i, Math.sign(d) || 1); return c + Math.max(-r, Math.min(r, d)); }, go = to[0] - em.x;
     return { ...A.chaseWay(em, [0, 0], [at(0), at(1)]), ax: foe ? foe.x : em.x + (Math.abs(go) > 1 ? Math.sign(go) : look) * 10, ay: foe ? foe.y : em.y };
   }
   // 1 f ごとに呼ぶ：撃つ間を数え、相手 q が居て間が空けば撃つ。K：muz 体のまん中から弾の出る所まで px、v 弾の速さ px/f、dmg 威力、gap 撃つ間 f。弾は、撃った物が味方なら味方の弾
