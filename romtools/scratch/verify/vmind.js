@@ -16,6 +16,7 @@ for (const o of ALL) { if (!o.state.includes(only)) continue; const w = play('v:
   if (!own && 'clock' in s) s.clock = Math.max(0, o.clock - 60); if (!own) s.f = Math.max(0, o.clock - 60);
   const from = +(opt.from || 160); if (!own) for (let f = 0; f <= 60; f++) { const x = s.X(mx - from * (1 - f / 60)); m.vx = m.vy = 0; put(w, x, s.Y(my) + (m.y - S.origY(m))); frame(w, {}); m.hp = m.hpMax; }
   if (one) { const q = s.todo[0], L = s.lim && [...s.lim]; for (let f = 0; f < 8 && !q.done; f++) { put(w, s.X(mx), s.Y(my) + (m.y - S.origY(m))); s.camL = q.x - 290; s.camT = o.me[0][3]; frame(w, {}); } if (L) s.lim.splice(0, 4, ...L); s.camL = o.me[0][2]; s.camT = o.me[0][3]; put(w, s.X(mx), s.Y(my) + (m.y - S.origY(m))); m.vx = m.vy = 0; m.hp = m.hpMax; if (!q.done) console.log('出ない'); }
+  w.enemies = w.enemies.filter(e => !e.ally);   // 原作にいない味方は外す
   const live = new Map(), seen = new WeakSet(), me = [], hurt = []; for (const q of w.shots) seen.add(q);
   for (let f = 0; f < o.n && w.st === s; f++) { m.hp = m.hpMax; frame(w, seq[f % seq.length]); if (m.hp < m.hpMax) hurt.push([f, Math.round((m.hpMax - m.hp) / w.dmgJ)]); me.push([s.mx(m.x), s.my(S.origY(m)), s.camL, s.camT]);
     for (const e of w.enemies) { if (!isFinite(e.x) || e.hide && !e.boss) continue; let L = live.get(e); if (!L) live.set(e, L = { f0: f, k: e.k ?? e.pset ?? e.type, x: [], y: [], shot: [] }); const b = e.w && e.w.m; e.hp = e.hp > 0 && e.hp0 ? e.hp0 : e.hp; L.x.push(s.mx(b ? b.x : e.x)); L.y.push(s.my(b ? S.origY(b) : e.y)); }
