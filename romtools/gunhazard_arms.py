@@ -35,20 +35,21 @@ def arms(d):
 
 
 def over(k):
-    """係 k（C1 の番地 −1）が重ねる物：('固', 絵の番地) か ('角',)＝砲の角の番号の腕、の並び。噴射の炎など、ほかの物は入れない。
-    形は 3 つ：LDX #表／JMP D433（表の ＋2 が描く係。D4AE は角の腕、D525・D537・D53A・D55C は A の絵）、LDA #絵／JSR か JMP 7ECE・7ED5、LDA #絵／STA $08／JMP 0F97"""
-    a, pic, tab, out = 0x10000 + ((k + 1) & 0xFFFF), None, None, []
+    """係 k（C1 の番地 −1）が重ねる物：('固', 絵の番地) か ('角',)＝砲の角の番号の腕、('字', 札)＝16 px の絵 1 つ（槍の先の鎚）、の並び。噴射の炎など、ほかの物は入れない。
+    形は 3 つ：LDX #表／JMP D433（表の ＋2 が描く係。D4AE は角の腕、D525・D537・D53A・D55C は A の絵）、LDA #絵／JSR か JMP 7ECE・7ED5、LDA #絵／STA $08／JMP 0F97。札は ADC #札／STA $0A／JMP 0B52"""
+    a, pic, tab, tag, out = 0x10000 + ((k + 1) & 0xFFFF), None, None, None, []
     for _ in range(12):
         c = ROM[a]
         if c == 0xA9: pic = at(a + 1); a += 3
         elif c == 0xAF: pic = at((ROM[a + 3] & 0x3F) << 16 | at(a + 1)); a += 4
         elif c == 0xA2: tab = at(a + 1); a += 3
-        elif c in (0x48, 0x5A, 0x68, 0x7A, 0xAA): a += 1
+        elif c in (0x18, 0x48, 0x5A, 0x68, 0x7A, 0xAA): a += 1
+        elif c == 0x69: tag = at(a + 1); a += 3
         elif c in (0xBD, 0x89): a += 3
         elif c == 0xF0: a += 2   # LDA 定義・BIT・BEQ：弾の種類で武器の表を替えるだけ
         elif c == 0xC0: a += 5   # CPY・BMI：枠の番号で武器の表を替えるだけ
         elif c == 0xAE: a += 5   # LDX・BNE：別の物（回る翼）が付いているか。無い時の道を読む
-        elif c == 0x20 and at(a + 1) == 0xE074: a += 3   # 枠の写し
+        elif c == 0x20 and at(a + 1) in (0xE074, 0x7E14): a += 3   # 枠の写し・鎚の当たり
         elif c == 0x85: a += 2
         elif c == 0x80: a += 2 + s8(ROM[a + 1])
         elif c == 0xB9: a += 3
@@ -56,6 +57,7 @@ def over(k):
         elif c == 0x4C:
             j = at(a + 1); draw = at(0x70000 + tab + 2) if j == 0xD433 else 0
             if draw == 0xD4AE: out.append(('角',))
+            elif j == 0x0B52: out.append(('字', tag))
             elif pic and draw in (0xD525, 0xD537, 0xD53A, 0xD55C) or j in (0x7ECE, 0x7ED5, 0x0F97): out.append(('固', pic))
             return out
         else: return out
@@ -70,14 +72,15 @@ def flat(a, bank, arm, x=0, y=0, deep=0):
         elif p[0] == '転送': out.append(p)
         elif p[0] == '重': out += flat(p[3], bank, arm, x + p[1], y + p[2], deep + 1)
         elif p[0] == '腕' and deep < 3:
-            for q in (q for q in over(p[3]) if q[0] != '角' or arm): out += flat(arm if q[0] == '角' else q[1], bank, arm, x + p[1], y + p[2], deep + 1)
+            out += [(x + p[1] - 8, y + p[2] - 8, 16, q[1]) for q in over(p[3]) if q[0] == '字']
+            for q in (q for q in over(p[3]) if q[0] == '固' or q[0] == '角' and arm): out += flat(arm if q[0] == '角' else q[1], bank, arm, x + p[1], y + p[2], deep + 1)
     return out
 
 
 def seat(a, bank, deep=0):
     """絵 a の中で、砲の角で替わる腕が付く所 [前, 上] px（体の中心から）。その腕の無い絵は None"""
     for p in parts(a, bank):
-        under = [p[3]] if p[0] == '重' else [q[1] for q in over(p[3])] if p[0] == '腕' and ('角',) not in over(p[3]) else []
+        under = [p[3]] if p[0] == '重' else [q[1] for q in over(p[3]) if q[0] == '固'] if p[0] == '腕' and ('角',) not in over(p[3]) else []
         at_ = [0, 0] if p[0] == '腕' and ('角',) in over(p[3]) else next(filter(None, (seat(k, bank, deep + 1) for k in under if k and deep < 3)), None)
         if at_: return [p[1] + at_[0], at_[1] - p[2]]
 
@@ -137,6 +140,7 @@ FOES = {
     'ghbis': [0xBBFD, 'ghjang_5', [*run(0xA3DF, 35, 8), 0xA583, 0xA5AD, 0xA560, 0xA74E, 0xA5D7], []],
     'ghdiv': [0xBA9B, 'fl_875', [*run(0xCD46, 33, 8), 0xCE76, 0xCE9E], []],
     'ghmar': [0xBAE7, 'gh712_0', [*run(0xD159, 38, 8), 0xD310, 0xD289, 0xD2E3], []],
+    'ghedl': [0xC308, 'ghbri_2_5', [0xAA46, 0xAAD2, 0xAB5B, 0xABE4, 0xAC6D, 0xACF6, 0xAD7F, 0xAE08, 0xB088, 0xAFE4, 0xAE91, 0xB137, 0xB1E6, 0xB295, 0xB350, 0xB40B, *[None] * 16, 0xB57F, 0xB4C9], []],
     'ghroy': [0xC498, 'ghbri_0_5', [0xD8AD, 0xD8D1, 0xD8F2, 0xD913, 0xD934, 0xD955, 0xD8F2, 0xD997, 0xD9FA, 0xDA7E, None], []],
     'ghuni': [0xC454, 'gh113_kB85A', [0xD484, *run(0xD36C, 40, 7), 0xD4AC, 0xD5A5, 0xD5D4], []],
     'ghgrt': [0xC17E, 'ghvillage_18', [*run(0xC97B, 42, 2), *run(0xC9CC, 39, 14)], []],
@@ -158,6 +162,7 @@ KEEP = {'ghmid', 'ghjet'}
 GAIT = {
     'ghshd': run(0x8829, 33, 8), 'ghraid': run(0x8CB9, 33, 8), 'ghgru': run(0x919B, 33, 8), 'gharc': run(0xD5FD, 43, 8), 'ghhop': run(0x8A03, 23, 8), 'ghcan2': run(0x9C26, 33, 8), 'ghfoe': run(0xF75D, 23, 8),
     'ghzer': [0xD8BE, 0xD8E5, 0xD99C, 0xD9CA, 0xD974, 0xDA5E, 0xDAB1, 0xDB1B, 0xDB86],   # 歩きではなく、突きの間の姿（遠い突き 5 枚、近い突き 4 枚）
+    'ghedl': [0xB6E0, 0xB784, 0xB824, 0xB8BD, 0xB95D, 0xB9F7, 0xBA91, 0xBB2B, 0xBBC5, 0xBC5F, 0xBCF9],   # 宙で槍を回して真下へ向ける姿
     'ghrok': [0x90AA],   # 殴る前に、体を沈める姿
     'ghbig': run(0x9EEA, 33, 8), 'ghspr': run(0xC551, 28, 8), 'ghlow': run(0x9441, 28, 8), 'ghpor': run(0xCDA7, 46, 16), 'ghgen': [0xE479, 0xE4C6, 0xE513, 0xE560, 0xE5AD, 0xE5FA, 0xE647, 0xE689]}
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../assets/original/sprites/gunhazard/')

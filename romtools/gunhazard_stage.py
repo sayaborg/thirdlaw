@@ -43,7 +43,7 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 
 import bg
 from gunhazard import WRAM, Game, data
@@ -1942,7 +1942,7 @@ def bridge():
         if f >= 660 and f % 2 == 0: spin.append(sprite(p, a, 64, True))
         p.put(0xE16, 120); p.guard(); p.step(p.talk() or [])
     p.e.load(open('/tmp/ghbri_2_5.st', 'rb').read()); rush = lunge(p)
-    paper([*(v[k] for k in (0xAA46, 0xAAD2, 0xAB5B, 0xABE4, 0xAC6D, 0xACF6, 0xAD7F, 0xAE08, 0xB088, 0xAFE4, 0xAE91, 0xB137, 0xB1E6, 0xB295, 0xB350, 0xB40B)), *spin[:16], *(rush[k] for k in (0xB57F, 0xB4C9))], 'ghedl')
+    paper([ImageOps.expand(q, 16) for q in (*(v[k] for k in (0xAA46, 0xAAD2, 0xAB5B, 0xABE4, 0xAC6D, 0xACF6, 0xAD7F, 0xAE08, 0xB088, 0xAFE4, 0xAE91, 0xB137, 0xB1E6, 0xB295, 0xB350, 0xB40B)), *spin[:16], *(rush[k] for k in (0xB57F, 0xB4C9)))], 'ghedl')   # 後ろの 11 枚は gunhazard_arms.py
     p.e.load(open('/tmp/ghbri_0_70.st', 'rb').read()); p.e.step([]); a = next(a for a in range(0xE80, 0x1340, 0x40) if u(p.w(), a + 0x30) == 0xD4C2 and 16 < two(p.w(), a + 0x16) < 240); st, men = p.e.save(), []
     for k in (0xE484, 0xE48A, 0xE490, 0xE496, 0xE49C):
         p.e.load(st)
