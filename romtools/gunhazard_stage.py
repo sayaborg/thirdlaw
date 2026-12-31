@@ -11,7 +11,7 @@
   python3 romtools/gunhazard_stage.py city    → 面 3-5：ghmihail.png（少年）・ghpapa.png（父）。先に romtools/scratch/verify/ghcity.py
   python3 romtools/gunhazard_stage.py lair    → 面 8-1 の 2 回目：ghbsn.png（ビショップの新型）・ghlukd.png（倒れたルーク）・ghdock.png（輸送機の台）・ghruin23.png（監房の柱の跡）。先に romtools/scratch/verify/ghlair.py
   python3 romtools/gunhazard_stage.py mine    → 面 3-6 の罠：ghleap.png・ghtube.png・ghpel.png・ghroof.png・ghwall.png
-  python3 romtools/gunhazard_stage.py lowgun  → 面 3-1：ghlow.png（背の低い砲撃機）・ghkeg.png（その砲弾）
+  python3 romtools/gunhazard_stage.py lowgun  → 面 3-1：ghlow.png（背の低い砲撃機）
   python3 romtools/gunhazard_stage.py dura    → 面 2-6：重い機体の居る部屋
   python3 romtools/gunhazard_stage.py vent    → 面 2-5：ghquad.png（4 本足の機体）・ghgren.png（擲弾）・ghtank.png（戦車）・ghdisc.png・ghtmin.png（跳ねる弾と時限の地雷）・ghcore.png（制御装置）。先に romtools/scratch/verify/ghvent.py と、面の地図 bg/gh_2-5c.png
   python3 romtools/gunhazard_stage.py atlas   → アトラスの面 11-4C：ghroot.png（綱の根元の球）
@@ -26,7 +26,8 @@
   python3 romtools/gunhazard_stage.py dusk    → ghdusk.png（面 4-2 の夕日の光）。先に romtools/scratch/verify/ghbarak.py
   python3 romtools/gunhazard_stage.py lamp    → ghbeam.png（面 4-5c の、上から差す灯）。先に romtools/scratch/verify/ghcore.py
   python3 romtools/gunhazard_stage.py ray     → ghray.png（面 2-1 の光の帯。先に ghsankt.py）
-  python3 romtools/gunhazard_stage.py horn    → 面 2-3：ghmine.png（地雷）・ghcase2.png（箱）・ghcard.png（ID カードの箱）・ghcan2.png（大砲の機体）・ghcsh.png・ghbit.png（割れる砲弾と、割れた弾）。先に romtools/scratch/verify/ghhorn.py
+  python3 romtools/gunhazard_stage.py rounds  → 敵の弾（面の強さの段ごと）：ghrnd・ghkeg・ghspit・ghfmis と、火の粉 ghspt
+  python3 romtools/gunhazard_stage.py horn    → 面 2-3：ghmine.png（地雷）・ghcase2.png（箱）・ghcard.png（ID カードの箱）・ghcan2.png（大砲の機体）・ghbit.png（割れた弾）。先に romtools/scratch/verify/ghhorn.py
   python3 romtools/gunhazard_stage.py home    → 面 5-6：ghlav.png（政府軍の可変機）・ghgen.png の 7〜10 コマ目。先に romtools/scratch/verify/ghhome.py
   python3 romtools/gunhazard_stage.py base    → 面 5-4：ghgun.png（回る砲台）。先に romtools/scratch/verify/ghbase.py
   python3 romtools/gunhazard_stage.py capital → 面 5-8：ghbru.png（殴る機体）。先に romtools/scratch/verify/ghcap.py
@@ -108,6 +109,24 @@ def joined(op):
         v, u = todo.pop()
         if 0 <= v < H and 0 <= u < W and op[v, u] and not body[v, u]: body[v, u] = True; todo += [(v + a, u + b) for a in (-1, 0, 1) for b in (-1, 0, 1)]
     return body
+
+
+def rounds():
+    """敵の弾の絵。面の強さの段（表 $C7:5941。1 行 13 バイト：札と、段ごとの絵の並び 5 つ）で、置く絵が替わる。段 1 は番号なし、段 2〜5 は名前に番号：ふつうの弾 ghrnd（1 f おきに左右を返す）・筒 ghkeg（4 f おきの 2 枚）・丸い弾 ghspit（2 f おきに輪と替わる）・誘導弾 ghfmis（16 向き。段 5 の面には無い）と、丸い弾の火の粉 ghspt。先に ghosten.py"""
+    from gunhazard_art import one, parse2 as state
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, u, two
+    p = Play('/tmp/ghosten_ph15.st', 'rounds'); p.save = lambda *a: None; p.guard(); out = []; [p.put(q, 0) for q in range(0x2C0, 0x740, 0x30)]   # 火の粉（$C4:1C01。係 $C4:A0C9）を、飾りの枠に 1 つ置く
+    for k, v in ((0, 0xA0C9), (4, 0x8300), (0xA, 0x2C2 + u(p.w(), 0x1BAF)), (0x1C, 4), (0x16, 200), (0x1A, 60), *((k, 0) for k in (0xC, 0xE, 0x10, 0x12))): p.put(0x2C0 + k, v)
+    while p.step([]) or u(p.w(), 0x2C0): x, y = two(p.w(), 0x2D6), two(p.w(), 0x2DA); out.append(Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000)).crop((x - 12, y - 11, x + 12, y + 13)))
+    paper(out, 'ghspt'); g = p.g; look = {}
+    def cut(stage, word):   # 敵の弾の絵の頁（VRAM $E000 から）の 16 px 角
+        if stage not in look: g.start(0, stage); look[stage] = state(g.e.save())
+        q = dict(look[stage]); q['vram'] = bytes(0x8000) + bytes(q['vram'][0xE000:0x10000]) + bytes(0x6000); return one(q, word, 2)
+    X, Y = Image.FLIP_LEFT_RIGHT, Image.FLIP_TOP_BOTTOM
+    for lv, (keg, ball) in enumerate((('1-1', '3-7'), ('5-6', '7-1'), ('8-1', '7-8'), ('9-5', '10-1'), ('11-1', '11-2'))):
+        no = str(lv + 1) if lv else ''; a = cut(keg, 0x22C8); paper([a, a.transpose(X)], 'ghrnd' + no)
+        paper([cut(keg, 0x2ACA)] * 4 + [cut(keg, 0x2ACC)] * 4, 'ghkeg' + no); paper([cut(ball, 0x2ACA)] * 2 + [cut(ball, 0x22CC)] * 2, 'ghspit' + no)
+        if lv < 4: q = [cut(keg, v) for v in (0x2ACE, 0x2AE8, 0x2AEA, 0x2AEC, 0x2AEE)]; q += [im.transpose(Y) for im in q[3::-1]]; paper(q + [im.transpose(X) for im in q[7:0:-1]], 'ghfmis' + no)
 
 
 def alone(im): a = np.array(im); a[~joined(a[..., 3] > 0)] = 0; return Image.fromarray(a)
@@ -462,7 +481,6 @@ def horn():
         for f in range(n): p.guard(); p.step(['LEFT'] if f < 3 else []); yield f
     walk = {f: cut(0xF40, 32).transpose(Image.FLIP_LEFT_RIGHT) for f in fight(430, max(CANNON) + 1) if f in CANNON}; paper([walk[f] for f in CANNON], 'ghcan2')
     for f in fight(480, 131):
-        if f == 105: paper([cut(0xBC0, 8)], 'ghcsh')
         if f == 130: paper([cut(0xC40, 12)], 'ghbit')   # ほぼ横へ飛ぶ物。進む向きへ回して描く
     s.go(*CARD[0]); idle(p, 40); paper([cut(find(*CARD[1]), 12)], 'ghcase2')
     for f in range(90): s.tick(['LEFT'] if f < 4 else ['DOWN'] + ['Y'] * (f % 14 < 7) if f < 24 else [])   # 撃って開け、煙が晴れるのを待つ
@@ -484,7 +502,7 @@ LOWGUN = (134, 170, 176, 182, 186, 802)   # 背の低い砲撃機：立つ・歩
 
 
 def lowgun():
-    """面 3-1 の背の低い砲撃機と、その弾。先に ghlowgun.py。ほかの物と弾を消し、近づいたり離れたりして動きを引き出す。弾 ghkeg.png は 4 f ごとに替わる 2 枚"""
+    """面 3-1 の背の低い砲撃機と、その弾。先に ghlowgun.py。ほかの物と弾を消し、近づいたり離れたりして動きを引き出す"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, two, u
     p = Play('/tmp/ghlowgun.st', 'ghlowgun_art'); p.save = lambda *a: None; a = next(q for q in range(0xE80, 0x1240, 0x40) if u(p.w(), q) and two(p.w(), q + 0x24) == 80); out = {}
     def shot(q, n): w = p.w(); x, y = two(w, q + 0x16) + 72, two(w, q + 0x1A) + 72; im = Image.new('RGBA', (400, 400)); im.paste(Image.fromarray(render2(parse2(p.e.save()), 3, 0x6000)), (72, 72)); return alone(im.crop((x - n, y - n, x + n, y + n)))
@@ -497,11 +515,6 @@ def lowgun():
         p.step(near(f))
         if f in LOWGUN: out[f] = shot(a, 40)
     paper([out[f] for f in LOWGUN], 'ghlow')
-    age, keg = 0, []
-    for f in range(900):
-        w = p.w(); p.put(0xE24, u(w, 0xE3E)); p.put(a + 0x24, 80); p.step(near(f)); q = next((q for q in range(0xBC0, 0xE00, 0x40) if u(p.w(), q) == 0xD83F or u(p.w(), q) == 0xD83C), None); age = age + 1 if q else 0
-        if age in (6, 10): keg += [shot(q, 8)] * 4   # 1 f に 1 コマで描くので、4 f 分ずつ並べる
-        if len(keg) == 8: paper(keg, 'ghkeg'); break
 
 
 GLOW = {(248, 232, 112, 255), (248, 176, 72, 255), (216, 144, 48, 255), (248, 248, 248, 255)}   # 銃口の炎の色。機体の色が違っても同じ
@@ -763,7 +776,7 @@ def zern():
         if b and shot is None: shot = alone(sprite(p, b[0], 12))
         tick(-1)
     print('無い', [hex(k) for k in ZERN if ('one', k) not in best], [hex(k) for k in ZTOP if ('top', k) not in best], [hex(k) for k in ZLEG if ('legs', k) not in best])
-    paper([best['one', k] for k in ZERN], 'ghzer'); paper([best['top', k] for k in ZTOP] + [most['top', ZTOP[0]]], 'ghzert'); paper([best['legs', 0xD739, t] for t in LEAN] + [best['legs', k] for k in ZLEG], 'ghzerl'); paper([shot], 'ghtail')
+    paper([best['one', k] for k in ZERN], 'ghzer'); paper([best['top', k] for k in ZTOP] + [most['top', ZTOP[0]]], 'ghzert'); paper([best['legs', 0xD739, t] for t in LEAN] + [best['legs', k] for k in ZLEG], 'ghzerl')
 
 
 CAMIL = (0xEA1D, 0xEA23, 0xEA29, 0xEA2F, 0xEA29, 0xEA23, 0xEA1D, 0xEA35)   # カミーラ：立つ・歩く 6 枚・痛みにうつむく
@@ -1384,7 +1397,7 @@ SPLIT = (0x3400, 0x4400, 0x5000, 0x6000)   # 兵士の戦車の砲の向き（�
 
 
 def vault():
-    """面 7-4：普通の街と燃える街の地図・兵士の戦車（ghsap.png）と弾（ghspit.png）・崩れた道（ghgap.png）・壊れた柱と床（ghruin14・15.png）・ルークをはさむ柱（ghrub.png）。先に ghvault.py を終わりまでと、gunhazard_field.py を 7-4・段 2A・end・broke の状態で（出力は引数のフォルダ）"""
+    """面 7-4：普通の街と燃える街の地図・兵士の戦車（ghsap.png）・崩れた道（ghgap.png）・壊れた柱と床（ghruin14・15.png）・ルークをはさむ柱（ghrub.png）。先に ghvault.py を終わりまでと、gunhazard_field.py を 7-4・段 2A・end・broke の状態で（出力は引数のフォルダ）"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import SUIT, Play, cam, two, u
     src, BG = sys.argv[2], os.path.join(ROOT, 'bg'); pic = lambda n: Image.open(os.path.join(src, n + '.png')).convert('RGBA')
     from gunhazard_field import wide; pic('gh_7-4').save(os.path.join(BG, 'gh_7-4.png')); wide('/tmp/ghvault_in.st', '7-4'); wide('/tmp/ghvault_end.st', '7-4', '_red')
@@ -1394,16 +1407,14 @@ def vault():
     for l, r in fell: red[432:y1 - 16, l:r] = [[dye.get(tuple(c), c) for c in row] for row in full[432:y1 - 16, l:r]]
     Image.fromarray(red).save(os.path.join(BG, 'gh_7-4_red.png'))
     paper([broke.crop((2752, 384, 2768, 432))], 'ghruin14'); paper([broke.crop((2256, 352, 2320, 368))], 'ghruin15'); gap.crop((2048, 432, 2176, 512)).save(os.path.join(OUT, 'ghgap.png'))
-    p = Play('/tmp/ghvault_fight.st', 'ghvault_art'); p.save = lambda *a: None; at = p.e.save(); body, shot = [], {}
+    p = Play('/tmp/ghvault_fight.st', 'ghvault_art'); p.save = lambda *a: None; at = p.e.save(); body = []
     for aim in SPLIT:   # 自機を右の端に置き、走ってくる戦車の砲の向きだけを替える
         p.e.load(at); p.e.step([])
         for f in range(400):
             w = p.w(); p.put(0xF76, aim); p.put(SUIT + 0x16, (5234 - cam(w)[0]) & 0xFFFF); p.put(SUIT + 0x1A, 20); p.put(SUIT + 0x24, 6970)
-            for a in range(0x8C0, 0xE00, 0x40):
-                if u(w, a) in (0xDAD0, 0xDAD3) and 40 < two(w, a + 0x16) < 216 and aim == 0x4400: im = sprite(p, a, 12); z = shot.setdefault(f % 12, {}).setdefault(im.tobytes(), [im, 0]); z[1] += 1
             if f > 30 and 90 < two(w, 0xF56) < 170 and len(body) <= SPLIT.index(aim): body.append(alone(sprite(p, 0xF40, 80)))
             p.step([])
-    paper(body[1:2], 'ghsap'); paper([max(shot[i].values(), key=lambda v: v[1])[0] for i in sorted(shot)], 'ghspit')
+    paper(body[1:2], 'ghsap')
     p.e.load(open('/tmp/ghvault_2B.st', 'rb').read()); p.e.step([]); paper([alone(sprite(p, next(a for a in range(0xE80, 0x1340, 0x40) if u(p.w(), a + 0x30) == 0xD2FB), 48, own=True))], 'ghrub')
 
 
@@ -1994,4 +2005,4 @@ def heart():
     im, solid, far = field('/tmp/ghcD_in.st'); Image.fromarray(im[:, :512]).save(os.path.join(ROOT, 'bg', 'gh_11-4e.png')); Image.fromarray(far).save(os.path.join(ROOT, 'bg', 'gh_11-4e_far.png'))
 
 
-if __name__ == '__main__': {'crack': crack, 'tower': tower, 'dusk': dusk, 'lamp': lamp, 'mates': mates, 'aegis': aegis, 'heart': heart, 'summit': summit, 'spire': spire, 'ascent': ascent, 'bridge': bridge, 'engines': engines, 'sentinel': sentinel, 'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'camil': camil, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'cars': cars, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt}[sys.argv[1]]()
+if __name__ == '__main__': {'rounds': rounds, 'crack': crack, 'tower': tower, 'dusk': dusk, 'lamp': lamp, 'mates': mates, 'aegis': aegis, 'heart': heart, 'summit': summit, 'spire': spire, 'ascent': ascent, 'bridge': bridge, 'engines': engines, 'sentinel': sentinel, 'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'camil': camil, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'cars': cars, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt}[sys.argv[1]]()
