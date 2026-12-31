@@ -3,7 +3,7 @@
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origY, clockOf, lullAt, footPuff, trail, TRAIL, hpN, haltX, setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, packHelp, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, L2PLATES, L2DEVS, L2DEVK, L2SHIELD, L2AT, L2MOBILE, l2Start, l2Fit, tuneTo, LWPN, L2WPN, GHBODY, GHWPN, GHSHIELD, GHPLATE, GHVERN, ghArms, ghGear, gameUnits, perFrame, setWorld, setGravity, aside, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
+  const A = node ? require('./sim.js') : SIM;
   const ST1 = node ? require('./stage1.js') : { stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js'), GH: require('./gunhazard.js') } : { S1B, S2, S3, L1, LS, VS, GH };   // 面の進行の係
   const AR = (node ? require('./data.js') : DATA).L2ARMOR;   // レイノス2 の装甲の表（l2scene.js の頭の注。盾の行は表 L2SHIELD の番号。守り p の行は [1000 − 6p, 400p]）

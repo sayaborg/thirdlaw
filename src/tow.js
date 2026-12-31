@@ -4,7 +4,7 @@
 //  荷には何本でも掛けられる（ties の 1 つが 1 本：a 引く機体、len 長さ、out いま出ている長さ、T 張力）。引く機体が倒れるか、離すと、その 1 本が外れる。引く機体の体には印 tow を付け、床の上では背中の噴射を使わせない（sim.js。噴射が後ろの荷に当たる）。宙と無重力では、噴射で引く
 const TOW = (function () {
   const node = typeof module !== 'undefined' && module.exports;
-  const A = node ? require('./sim.js') : { shove, carStep };
+  const A = node ? require('./sim.js') : SIM;
   //  len 綱のふだんの長さ [m]（掛ける時に、任務ごとの長さも渡せる）、reach 綱の長さに足して、綱を掛けられる近さ [m]、w・z 綱の固有の速さ [rad/s] と減衰の比（重さから硬さを決めるので、軽い物でも重い物でも同じ張り方）、max 巻胴が滑って綱が出ていく張力 [N]、reel 出た綱を巻き戻す速さ [m/s]（張力が半分より小さい間だけ）
   const LINE = { len: 5, reach: 2, w: 10, z: 0.7, max: 60e3, reel: 1 };
   const mass = b => b.w ? b.w.m.P.M : b.car.M, body = b => b.w ? b.w.m : b;
