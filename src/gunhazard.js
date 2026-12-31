@@ -1307,7 +1307,7 @@ const GH = (function () {
     posts: [],
     lines: { 0x6667: ['slp', 'アーク：きさまごときに、スレイプニルをつかわねばならんとはな', 8], 0x66DD: ['hostage', 'アーク：私に手を出してみろ。首相の命はないっ！', 8], 0x675F: ['shot', '兵士：ぐわあっ！！', 3], 0x676E: ['genos', 'ジェノス：アーク大佐、苦労しているようだな', 12], 0x68A5: ['last', 'アーク：ここでむざむざやられる私ではないわっ！', 5] } };
   // 頭が外れる：体は背の弾だけになって歩き続け、頭は別に飛ぶ。頭を壊すと、脚本の「付いた物が無い」（7BE3）で体も倒れる
-  function behead(w, s, e) { const Q = SLEIP.head; e.broken = 1; e.salvo = 0; A.blastAdd(w, 'ghend', e.x, e.y + Q.up * PX); e.after = burn(s, e, [70, 80], () => {}, null);
+  function behead(w, s, e) { const Q = SLEIP.head; e.broken = 1; e.salvo = 0; A.seOut(w.m, '6a'); A.blastAdd(w, 'ghend', e.x, e.y + Q.up * PX); e.after = burn(s, e, [70, 80], () => {}, null);
     s.head = wakes(s, part(s, e, 'ghslh', e.y + Q.up * PX, { def: 'C04F', mind: 'A808', hover: 1, free: 1, hb: A.pxBoxes(Q.hb, PX), gun: Q.gun, step: headStep, face: Math.sign(w.m.x - e.x) || 1, ...A.hpOf('g', SLEIP.hp) }), 0); s.head.br.level = s.my(s.head.y) - s.camT;
     s.head.after = burn(s, s.head, [40, 40], () => { e.br.broke = 1; s.ph = 'fell'; }, null); w.enemies.push(s.head); }
   const HALLWAY = { ph: 'shaft', van: null, lines: HALL.lines, step: HALL.step,
@@ -1903,7 +1903,7 @@ const GH = (function () {
   const SPIRES = spire({ low: [721, 2896], high: 112, posts: works('11-2'), start: 'アルベルト：おれはこのまま、内部を破壊しながら上へ向かう' });
   // 面 11-3（アトラスの上の階）：同じ段取りの、別の迷路。回る小型機が加わる。原作では母艦の中で話す会話を、屋根の上で話す【案】
   const UPPERS = spire({ low: [718, 3184], high: 239, posts: works('11-3'), start: 'ブレンダ：心配したわ……。中の状況はどう？' });
-  // 昇降機（枠 A0C5）：下から抜けられる台。上に乗る間だけ to の縦まで昇り、降りると元の所 at へ戻る【案】（原作は、一度動くと昇りきる）。台の位置は、枠の横と、台の上の面の縦で数える
+  // 昇降機（枠 A0C5）：下から抜けられる台。上に乗ると to の縦まで昇る。一度動くと、降りても昇りきる。台の位置は、枠の横と、台の上の面の縦で数える
   //  guard：[球の数, 自機の足の縦, 横の範囲（無ければ縦穴の中）]。そこへ来ると、画面の上から大きい球が降りる。始めの組を倒すまで動かない。said：縦穴に入ると始まる会話。near：その高さと見る幅、hop：乗っていると見る、台からの高さ、over：球が出る、画面の上の端からの高さ
   const HOIST = { hull: [109, 20], deck: [-19, 237, 0, 40], v: 1, acc: 0.008, near: 100, hop: 120, over: 32 };
   function hoistStep(w, s, e) {
@@ -1911,7 +1911,7 @@ const GH = (function () {
     if (inside && said && !e.told && Math.abs(y - at[1]) < Q.near) { e.told = 1; say(s, ...said); }
     if (next && within(next[2] || shaft) && Math.abs(y - next[1]) < Q.near) { for (let i = 0; i < next[0]; i++) e.foes.push(cue(s, orb(s, BULB, s.camL + VW / 2, s.camT - Q.over, { drive: orbStep, keep: 1 }), 'F536')); w.enemies.push(...e.foes.slice(-next[0])); e.n++; }
     const on = inside && y < e.at[1] + 4 && y > e.at[1] - Q.hop, held = home && (guard.length && !e.n || e.foes.some(q => q.hp > 0) || !quiet(s));
-    ferry(s, { to: [at[0], on && !held ? to : at[1]], ...Q }, e); carrStep(w, s, e);
+    ferry(s, { to: [at[0], !home || on && !held ? to : at[1]], ...Q }, e); carrStep(w, s, e);
   }
   const hoists = (w, s, Q) => { s.hoists = Q.hoists.map(q => thing(s, 'ghhoist', 0, 0, { ...aloft, behind: 1, form: HOIST, at: [...q.at], go: [0, 0], q, n: 0, foes: [], step: hoistStep })); w.enemies.push(...s.hoists); s.hoists.forEach(e => carrStep(w, s, e)); };
   // 面 11-4（アトラスの最後の迷路）：母艦を帰し、昇降機 3 つを乗り継いで、中枢のある階へ昇る。段取りは表の番号 125（読・測。romtools/scratch/verify/ghspire.py）
@@ -1923,7 +1923,7 @@ const GH = (function () {
     goal: { talk: 'ブレンダと話す', climb: (w, s) => s.hoists.some(e => e.foes.some(q => q.hp > 0)) ? '上から降りてきた大きな球を壊す' : '昇降機を乗り継いで、最上階を目指す' },
     steps: {
       talk(w, s) { if (quiet(s)) s.ph = 'climb'; },
-      climb(w, s) { ferry(s, { to: [SPIRE.away, SPINE.low[1]], ...SPIRE.slow }); posts(w, s, SPINE); waves(w, s); const e = s.hoists.at(-1); if (e.at[1] === e.q.to) s.next = '11-4b'; } } };
+      climb(w, s) { ferry(s, { to: [SPIRE.away, SPINE.low[1]], ...SPIRE.slow }); posts(w, s, SPINE); waves(w, s); const e = s.hoists.at(-1); if (e.at[1] === e.q.to && s.my(A.footAt(w.m)) < e.q.to + HOIST.near) s.next = '11-4b'; } } };
   // 面 11-4 の中枢の階：昇降機の上でブレンダと別れ、廊下で待つジェノスと合流して、右のコアへ向かう。段取りは表の番号 126（読・測。romtools/scratch/verify/ghspire.py）
   //  gen：ジェノスの [横, 縦]、high：画面の上端がここまで昇ると現れる、near：会話の始まる間合い px、out：右の出口、step：段の番号
   const HUB = { hoists: [{ at: [768, 389], to: 239 }], gen: [1160, 116], high: 160, near: 72, out: 1740, step: { met: 3 },

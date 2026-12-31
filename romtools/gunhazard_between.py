@@ -77,14 +77,9 @@ BETWEEN = {
     'G63': ([], ['C5:CB04']),
     'G65': (['C6:EE57', 'C6:EF1C'], []),
 }
-# 顔の番号 → 顔の絵（assets/original/sprites/faces/g_*.png）
-FACES = {0x00: 'albert', 0x01: 'albert3', 0x02: 'albert5', 0x03: 'albert2', 0x04: 'albert6', 0x05: 'brenda', 0x06: 'brenda2', 0x07: 'brenda4', 0x08: 'brenda5', 0x09: 'brenda2', 0x0A: 'brenda3', 0x0B: 'brenda2',
-         0x0C: 'clark', 0x0D: 'emil', 0x0E: 'emil', 0x0F: 'emil3', 0x10: 'emil', 0x11: 'emil2', 0x12: 'ruven', 0x13: 'ruven2', 0x14: 'ruven2', 0x15: 'ruven', 0x16: 'sakata', 0x17: 'sakata', 0x18: 'sakata', 0x19: 'sakata',
-         0x1A: 'axel2', 0x1B: 'axel2', 0x1C: 'axel', 0x1D: 'axel', 0x1E: 'anita2', 0x1F: 'anita', 0x20: 'anita3', 0x22: 'richard', 0x23: 'richard2', 0x24: 'richard', 0x25: 'richard', 0x26: 'president', 0x27: 'president', 0x29: 'randolph', 0x2A: 'safad',
-         0x2B: 'camil', 0x2E: 'elgar', 0x2F: 'elgar2', 0x30: 'regnev', 0x31: 'grant', 0x32: 'grant2', 0x33: 'grant3', 0x34: 'gi', 0x3A: 'genos3', 0x3B: 'genos4', 0x3C: 'genos', 0x3D: 'genos2', 0x3E: 'luke', 0x3F: 'luke2', 0x40: 'luke3',
-         0x44: 'johan', 0x4A: 'balm2', 0x4B: 'balm', 0x4C: 'balm', 0x4D: 'keel', 0x53: 'jose', 0x54: 'jose2', 0x80: 'bongo', 0x81: 'bongo', 0x90: 'papa'}
-NAMES = {'albert': 'アルベルト', 'brenda': 'ブレンダ', 'clark': 'クラーク', 'emil': 'エミル', 'ruven': 'ルヴェン', 'sakata': 'サカタ', 'axel': 'アクセル', 'anita': 'アニタ', 'richard': 'リチャード', 'president': '大統領', 'randolph': 'ランドルフ', 'safad': 'サファド',
-         'camil': 'カミーラ', 'elgar': 'エルガー', 'regnev': 'レジネフ', 'grant': 'グラント', 'gi': '総司令', 'genos': 'ジェノス', 'luke': 'ルーク', 'johan': 'ヨハンセン', 'balm': 'バルミング', 'keel': 'キール', 'jose': 'ホセ', 'bongo': 'ボンゴ村長', 'papa': '市民の代表'}
+# 話し手の名前（窓には出ないので、話し手が替わった頁の頭に付ける）→ 顔の番号の始めと終わり。顔の絵は gunhazard_faces.py が番号ごとに出す
+NAMES = {'アルベルト': (0x00, 0x04), 'ブレンダ': (0x05, 0x0B), 'クラーク': (0x0C, 0x0C), 'エミル': (0x0D, 0x11), 'ルヴェン': (0x12, 0x15), 'サカタ': (0x16, 0x19), 'アクセル': (0x1A, 0x1D), 'アニタ': (0x1E, 0x21), 'リチャード': (0x22, 0x25), '大統領': (0x26, 0x28), 'ランドルフ': (0x29, 0x29), 'サファド': (0x2A, 0x2A), 'カミーラ': (0x2B, 0x2D), 'エルガー': (0x2E, 0x2F), 'レジネフ': (0x30, 0x30), 'グラント': (0x31, 0x33), '総司令': (0x34, 0x34), 'ジェノス': (0x3A, 0x3D), 'ルーク': (0x3E, 0x40), 'ヨハンセン': (0x44, 0x44), 'バルミング': (0x4A, 0x4C), 'キール': (0x4D, 0x4F), 'ホセ': (0x53, 0x54), 'ボンゴ村長': (0x80, 0x81), '市民の代表': (0x90, 0x92)}
+NAMED = {i: n for n, (a, b) in NAMES.items() for i in range(a, b + 1)}
 
 
 def lines(at):
@@ -120,7 +115,7 @@ def lines(at):
 def pages(at):
     out, last = [], None
     for w, t in lines(at):
-        who = FACES[w]; name = NAMES[who.rstrip('0123456789')]; out.append({'who': who, 'text': (name + '：' if name != last else '') + t}); last = name
+        name = NAMED[w]; out.append({'who': f'{w:02x}', 'text': (name + '：' if name != last else '') + t}); last = name
     return out
 
 
