@@ -181,14 +181,14 @@ const PDEF = {
   l2: { from: 'valken', o: l2Overrides, walk: [1.75, L2_PX], jump: L2BODY[1][4], dashJet: L2_AIR },       // レイノス2 の自機（AS-7ES LEYNOS 2）：歩きは原作の 1.75 px／フレーム（解析 04）。寸法は上の l2Overrides
 };
 for (const k in VK_WALK) if (!NAMED.includes(+k)) PDEF['v' + k] = { ...(VK_TALL[k] ? { from: 'valken', o: vSized(VK_TALL[k], () => ({})) } : { from: 'suit' }), walk: [VK_WALK[k], PXM], jump: (VK_JUMP['v' + k] || VK_JUMP.suit)[1] };   // 場面 10 の種類 12 はふだん横に歩かず（考える処理 $84:9A7A が横を押さない）、耐久力が半分より下になると種類 10 と同じ歩き方で歩き、1.125 で頭打ち（実。検証 12 章・12.2）
-for (const k in LY_WALK) PDEF[k] = { from: 'valken', o: leynosOverrides, walk: [LY_WALK[k], LY_PX], jump: LY_JUMP[k] && LY_JUMP[k][1], dashJet: LY_AIR };   // レイノスの敵と味方
+for (const k in LY_WALK) PDEF[k] = { from: 'valken', o: leynosOverrides, walk: [LY_WALK[k], LY_PX], jump: LY_JUMP[k] && LY_JUMP[k][1], dashJet: [[].concat(LY_WALK[k])[0], LY_PX, 1] };   // レイノスの敵と味方。宙の最高速は、自機と違って歩きと同じ（値の組の ＋$A を、宙の処理 $CEFC も $D36C で見る。プ＋実）
 PDEF.lydrop.o = () => { const b = leynosOverrides(), o = grown(16, () => b, LY_PX); return Object.assign(o, { tSwing: B.tSwing * o.thigh / b.thigh, stepThr: b.stepThr }); };
 //   lydrop：運ばれてきて落ちる小さい機体（全高 16 px。形は自機と同じ【案】）。歩く速さは大きい機体と同じ（原作の値）で脚だけ短いので、1 歩の時間も脚の長さの比で短くする（しないと、急な下り坂で足が間に合わずに倒れる）
 //   flies：重さのある所を、無重力と同じ 3 基の噴射で水平のまま飛ぶ機体（世界の欄 fly と同じ）。噴射の強さは、acc に重さを支える分を足す
 // 浮く機体（段階 4）：噴射は尽きない（敵と味方の機体はどれも。stepSuit）
 PDEF.lyfloat = { from: 'lysuit', flies: 1, o: lyHull(16, [-15, -14, 15, 8]), acc: [0x680 / 65536, 0, LY_PX] };   // 浮いて撃つ敵（原作 $A93C・$2EFE。箱 $BDA4 の 14 番。床を見る点は中心の 16 px 下。leynos.js の FLOAT）
 const TURN16 = 2 * Math.sin(Math.PI / 16) / 16;   // 1 px／f で飛びながら 16 f に 1 段（16 方位）向きを変えるのに要る加速（px／f²）：速さの変わり 2 sin(11.25°) を 16 f で
-for (const [k, ax] of [['lyzgace', 0x0F00], ['lyace5', 0x0E00]]) Object.assign(PDEF[k], { glide: 1, dashJet: [LY_WALK[k], LY_PX, 1], acc: [ax / 65536, 0x1587 / 65536 / 2, LY_PX, 0x1587 / 65536] });   // glide・dashJet：跳んで主噴射を止めている間も、宙の最高速（歩きと同じ値）まで横へ進む。 宙に居続ける機体（無重力でも動く機体と、5 面目の強い機体）：横は組 $D174・$D13C の加速、上へは重力の 1.5 倍で噴く（$50E4〜$5112・$500E〜$5018。重さを引いて 0.5 倍）。検証 354.3・537.3
+for (const [k, ax] of [['lyzgace', 0x0F00], ['lyace5', 0x0E00]]) Object.assign(PDEF[k], { glide: 1, acc: [ax / 65536, 0x1587 / 65536 / 2, LY_PX, 0x1587 / 65536] });   // glide：跳んで主噴射を止めている間も、宙の最高速まで横へ進む。 宙に居続ける機体（無重力でも動く機体と、5 面目の強い機体）：横は組 $D174・$D13C の加速、上へは重力の 1.5 倍で噴く（$50E4〜$5112・$500E〜$5018。重さを引いて 0.5 倍）。検証 354.3・537.3
 // 無重力で推進器で動く機体（leynos.js の zg）：縦横の加速は、原作の値の組の ＋$20（px／f²。検証 599.1。プ＋実）。lyzg 敵の機体、lyzgally 味方、lyzgfast 無重力でも動く機体と隊長の機体、lyzgrival 8b の隊長の機体
 for (const [k, a] of [['lyzg', 0x700], ['lyzgally', 0x320], ['lyzgfast', 0x900], ['lyzgrival', 0x850]]) PDEF[k] = { from: 'lysuit', zg: [a / 65536, LY_PX] };
 PDEF.lydrift = { from: 'lysuit', o: lyHull(8, [-8, -8, 8, 8]), acc: [TURN16, TURN16, LY_PX] };   // 浮く砲台（原作 $5A6C・$5A34。検証 314.3。leynos.js の DRIFT）
@@ -1343,7 +1343,7 @@ const VWPN = { se: ['40', '', '1b', '13', '19'], up: '01' /* レベルが上が�
   lit: ['vmuz', , , , 'vmuz'], shell: [2, , , 1],
   msCd: [31, 25, 19], msN: 40, dry: '24', msLife: 10, msBox: [-96, 352, -64, 320], msDmg: 140, msV: 3, msAcc: 0x2000 / 65536, msWait: 6, kg: 40,
   puSwing: 22, puCap: [20, 34, 40], puTab: [10, 12, 14, 16, 18, 20, 30, 40, 50, 60, 80, 100, 120, 140, 160, 180, 200, 240, 280, 320, 400], puV: 10, puAt: 10, puLife: [3, 5, 6], puBox: 16, puTail: [, , 'vpun'],
-  npCd: 17, npE: 40, npUse: 7, npBack: 8, npDmg: 600, npV: 8, npSp: [0, -0.78, 0.78] };
+  npCd: 17, npE: 40, npUse: 7, npBack: 8, npDmg: 600, npV: 8 };
 //  mgN：弾倉 1 つで出る弾。原作の数え $005C は 40 から 2 ずつ減り、0 になる 20 回目は弾を出さずに込め直しへ移るので 19 発（$84:8726。検証 419.1。プ＋実）
 //  mgBl：VULCAN の弾が当たった時の形［体, 地形］（$82:9688・969C・96D0。レーザーは $82:9765・9741 で同じ 2 つ。検証 521 と同じ道具。プ）
 //  lit：銃口に残る光の絵（$84:961C・$82:9DF0。2 f ずつ 3 コマ。検証 391.3。プ＋実）。shell：撃つ何回に 1 つ薬莢を出すか（$84:8B6F。上の CASE。プ＋実）
@@ -1358,7 +1358,7 @@ const VWPN = { se: ['40', '', '1b', '13', '19'], up: '01' /* レベルが上が�
 //  力の戻り（検証 422.1。プ＋実）：LASER・PUNCH・NAPALM の力は、その武器を持っている間だけ進む。持った時（一式の欄 take）、LASER は満タン、PUNCH は 0 から。NAPALM と MISSILE はそのまま。
 //  msN（検証 420 章。プ＋実）：MISSILE の弾の数。撃ち切りで、途中では増えない。ミッションの始めとやり直しで満ち、場面をまたいで持ち越す（$0060）。dry：残りが無い時に撃つと鳴る音（$84:8937、毎 f。プ＋実：vmisdry.py）。
 //  MISSILE（検証 320.2。プ＋実）：慣性のある噴射（flyShot の 4）。L2・L3 は向きをすぐ的へ。L3 は当たった所に傷の雲（BLAST.ms）
-//  NAPALM（検証 316.1。プ＋実）：npCd f に 1 発、力を npUse 使い（0 以下になる時は撃てない）、npBack f に 1 戻る。縦に npSp px／f のずれが一巡りする。最初の敵 1 体で消える
+//  NAPALM（検証 316.1。プ＋実）：npCd f に 1 発、力を npUse 使い（0 以下になる時は撃てない）、npBack f に 1 戻る。撃つ向きは VULCAN と同じ 3 通り（mgDir。原作も同じ所 $84:874C と数え $1996 を使う）。最初の敵 1 体で消える
 //  kg【案】：ミサイルと NAPALM の弾の重さ。傷は炸薬で、押す力と反動は 重さ×速さ（レイノスの擲弾 40.4 kg と同じくらい）
 //  art：弾と光の線の絵の名前（レベルごと。romtools/valken_shots.py。試作 425）
 //  off（検証 373.3。プ＋実。LASER はプだけ）：持ちかえる時、出ている弾をどうするか（下の SWAP）。take（$84:860C〜。プ＋実：romtools/scratch/verify/vswap_first.py。VULCAN 17〜19 f、MISSILE・NAPALM 1〜3 f）：替わってから最初に撃てるまでの f。前の武器の間は引きつがない。PUNCH のたまりは 0 から
@@ -2177,7 +2177,7 @@ const subName = (a, i) => a.kit === 'g' ? ghName(a.slots[i]) : a.slots[i];
 function pulls(a, inp) { const hand = a.use, subs = subSlots(a), on = i => i === hand ? !!inp.fire : subs.includes(i) && !!inp.subs && inp.subs.includes(i), was = a.pf, press = i => on(i) && !was[i === hand ? 'hand' : i]; a.pf = Object.assign([], { hand: on(hand) }); for (const i of subs) a.pf[i] = on(i); return { hand, subs, on, press }; }
 function l2Arms(slots = L2ARMS0, sh = 'SHIELD', fit = l2Fit()) { const ws = {}, i0 = Math.max(0, slots.findIndex(nm => !L2WPN[nm].sub)); for (const nm of slots) ws[nm] = Object.assign({ cd: 0, mag: L2WPN[nm].mag ?? 0, res: L2WPN[nm].res ?? 0, rel: 0 }, L2WPN[nm].fill ? { t: 0, on: false, hit: new Map() } : {}); return { kit: 'l2', slots, sh: { nm: sh, ar: L2SHIELD.kind[sh][0], hp: L2SHIELD.kind[sh][1] }, cur: i0, use: i0, ws, pf: [], fit, pow: fit.pow }; }   // 間・弾倉・込め直しは武器ごと（ws）
 // held：持ち越す分（今の武器・レベル・残り P）。無ければゲームの始め
-function valkenArms(held) { const h = held || { cur: 0, lv: [1, 0, 0, 1, 0], p: [4, 3, 4, 5, 5] }; return { kit: 'v', cur: h.cur, use: h.cur, lv: h.lv.slice(), p: h.p.slice(), mag: VWPN.mgN, rel: 0, cd: 0, la: VWPN.laE, laT: 0, laN: 0, laR: 0, laOut: false, laOn: false, laIn: new WeakMap(), ms: VWPN.msN, msK: 0, pu: Infinity, np: VWPN.npE, npN: 0, c: null, pf: false }; }
+function valkenArms(held) { const h = held || { cur: 0, lv: [1, 0, 0, 1, 0], p: [4, 3, 4, 5, 5] }; return { kit: 'v', cur: h.cur, use: h.cur, lv: h.lv.slice(), p: h.p.slice(), mag: VWPN.mgN, rel: 0, cd: 0, la: VWPN.laE, laT: 0, laN: 0, laR: 0, laOut: false, laOn: false, laIn: new WeakMap(), ms: VWPN.msN, msK: 0, pu: Infinity, np: VWPN.npE, c: null, pf: false }; }
 function armsNext(a, dir) { for (let i = 1; i <= 5; i++) { const k = (a.cur + i * (dir || 1) + 10) % 5; if (a.lv[k]) { a.cur = k; return k; } } return a.cur; }
 function armsPick(w, kind) { const m = w.m; if (kind === 'H') { const over = Math.floor(hpN(w) + 64) - 256; m.hp = Math.min(m.hpMax, m.hp + 64 * w.dmgJ); note(w, 'chipH'); if (over > 0) gain(w, 10 * (over >> 4)); return; }   // H：耐久力 ＋64、上限 256。あふれた分は 16 ごとに 10 点（原作 $82:E167）。ほかは一式の決まり（KITS の pick。返す値は点）
   gain(w, kitOf(m).pick(w, m, kind) || 0); }
@@ -2331,8 +2331,8 @@ const KITS = {
     if (k === 3 && press && a.cd < HALF_F) {   // パンチ：押すたびに 1 回。【案：腕は動かさず、短い当たりで表す】
       a.cd = VWPN.puSwing * F; const at = VWPN.puAt * PXM, g = gunDir(m, VWPN.flat[k]), ca = Math.cos(g), sa = Math.sin(g), v = pxf(VWPN.puV, PXM);
       w.shots.push({ x: fr.sho[0] + ca * at, y: fr.sho[1] + sa * at, vx: ca * v + m.vx, vy: sa * v + m.vy, life: VWPN.puLife[L] * F, big: 0, own: 1, art: 0, wd: VWPN.puTab[a.pu >> 1], thick: VWPN.puBox * PXM, punch: 1, bl: 'v36', tail: VWPN.puTail[L] }); a.pu = 0; shot(0); armOut(m, VWPN.se[k]); }
-    if (k === 4 && inp.fire && a.cd < HALF_F && a.np > VWPN.npUse && shotRoom(w, true)) { a.np -= VWPN.npUse; a.cd = VWPN.npCd * F; const v = pxf(VWPN.npV, PXM), p = VWPN.kg * v; m.rcv += p / P.gunM; m.ev.push('mg'); shot(0); armOut(m, VWPN.se[k]);
-      w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: Math.cos(m.aim) * v + m.vx, vy: Math.sin(m.aim) * v - pxf(VWPN.npSp[a.npN++ % 3], PXM) + m.vy, life: 3, big: 0, own: 1, art: VWPN.art[k][L], wd: VWPN.npDmg, p, ric: VWPN.ric[L] }); }
+    if (k === 4 && inp.fire && a.cd < HALF_F && a.np > VWPN.npUse && shotRoom(w, true)) { a.np -= VWPN.npUse; a.cd = VWPN.npCd * F; const v = pxf(VWPN.npV, PXM), p = VWPN.kg * v, g = m.aim + mgDir(); m.rcv += p / P.gunM; m.ev.push('mg'); shot(0); armOut(m, VWPN.se[k]);
+      w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: Math.cos(g) * v + m.vx, vy: Math.sin(g) * v + m.vy, life: 3, big: 0, own: 1, art: VWPN.art[k][L], wd: VWPN.npDmg, p, ric: VWPN.ric[L] }); }
     },
     first: a => { a.cur = 4; armsNext(a, 1); }, next: a => { const k0 = a.cur; armsNext(a, 1); if (a.cur <= k0) { a.cur = k0; return true; } return false; }, name: a => VWPN.name[a.cur], off: a => VWPN.off[a.use], hum: a => a.laOn ? VWPN.laHum : '', take: a => { a.cd = VWPN.take[a.use] / 60; a.rel = 0; a.told = 0; if (a.use === 1) { a.la = VWPN.laE; a.laT = 0; } if (a.use === 3) a.pu = 0; }, flat: a => VWPN.flat[a.use], pose: a => a.use === 3 && a.cd > 0 && [VWPN.art[3][Math.max(1, a.lv[3]) - 1], VWPN.puSwing - a.cd * 60],   // pose：武器が上半身ごと絵を替えている間、[絵の名前, 何 f 目か]（PUNCH の腕。試作 427）
     stock: (m, a) => VWPN.name.flatMap((n, k) => a.lv[k] ? [{ n, on: k === a.cur, ...[{}, { q: a.la / VWPN.laE }, ammoOf({ mag: VWPN.msN }, { mag: a.ms }), {}, { q: a.np / VWPN.npE }][k], lv: 'L' + a.lv[k] + (a.lv[k] >= 3 ? ' MAX' : ' あと P' + a.p[k]) }] : []),

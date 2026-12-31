@@ -21,7 +21,7 @@ const S2 = (function () {
   const SEGS = D ? [...Array.from({ length: D.loops }, (_, k) => [0, D.loopW, k * D.loopW, 224]), [0, D.W, OFF]] : [];
   // 始めの打ち出し（段階 0）は面の表の欄 enter（game.js の ENTER の 'v:1'。値のわけもそこ）。押している間、画面は機体を打ち出し機の横（push.at）に置いて付いていき、放されると強制スクロール 3 px／f に変わる
   function init(w) {
-    const s = w.st = { camL: 0, camT: 0, phase: 0, next: 0, t: 0, acc: 0, seed: 12345, boss: null, clear: false, lost: false, msg: '', msgT: 0 };
+    const s = w.st = { camL: 0, camT: 0, phase: 0, next: 0, t: 0, f: 0, acc: 0, seed: 12345, boss: null, clear: false, lost: false, msg: '', msgT: 0 };
     A.setGame(w, 'v'); w.deco = [];
     FL.ground(s, D, PX, { segs: SEGS }); FL.start(w, [128, 112]);   // 画面のまん中に浮かせる
     s.cruise = { v: SCROLL / FPS, from: 0, to: GATE, slow: SLOW0 };   // 前半は勝手に流れる画面（src/game.js の cruise）
@@ -267,7 +267,7 @@ const S2 = (function () {
       CV.follow(s, m, [s.mx(m.x), s.my(A.origY(m))], s.boss ? { x: 48, y: 144 } : CV.EYE.turn, dt * FPS);
     }
     if (s.phase && m.rub && !s.wall) { s.wall = 1; say(s, '壁に気をつけろ', 3, '87EF'); }   // 流れる所で初めて壁に触れた時の会話（$82:8C31。原作は足もとの点が壁か地形の下の面に触れた f。試作は体のどこでも【案】。検証 446.3）
-    A.perFrame(s, dt, FPS, () => tick(w));
+    A.perFrame(s, dt, FPS, () => { s.f++; tick(w); });
   }
   // 無敵（試験用）のとき：前半（phase 1）で自機が画面の外へ出たら、画面の中（左から 60 px、高さ 112 px）へ戻す。地形と岩もすり抜けるので、外へ流れ出ても進めるように
   function ghost(w) { const q = w.m, s = w.st; if (s.phase === 1 && (sx(s, q.x) < 12 || sx(s, q.x) > 250 || sy(s, q.y) < 0 || sy(s, q.y) > 224)) { q.x = (s.camL + 60) * PX; q.y = Y(112); q.vx = w.refVx; q.vy = 0; } }
