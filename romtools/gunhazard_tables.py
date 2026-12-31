@@ -68,6 +68,15 @@ def slots(ptr, level):
     v = at(0x70000 + ptr + 4); return [min(4, (v >> 5 * i & 15) + level) if v >> 5 * i & 16 else None for i in range(3)]
 
 
+def groups(ptr):
+    """範囲の中身が使う色の組（$C1:2EFA。中身の ＋6 が並びの番地、0x80 で終わる）。組の番号 × 2。$1CB6 からの、組ごとの強さの段になる"""
+    q = at(0x70000 + ptr + 6); out = []
+    if not q: return out
+    q += 0x70000
+    while ROM[q] != 0x80 and len(out) < 9: out.append(ROM[0x70000 + at(q + 1)] & 0x7E); q += 3
+    return out
+
+
 def zones(ptr):
     """範囲の行。返す [((左, 右, 上, 下), 中身の番地)]"""
     o = 0x70000 + ptr + 5; out = []
