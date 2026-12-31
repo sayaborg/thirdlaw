@@ -189,6 +189,7 @@ def turrets(b, spots): return [[x, y, *dial(q['par'])] for z, p in (T.zones(b) i
 
 def data():
     from gunhazard_cast import table as cast
+    from gunhazard_arms import seats
     foes, scripts, waves, posts, boxes_, traps, guns, crews = {}, {}, {}, {}, {}, {}, {}, []
 
     def add(s):
@@ -237,10 +238,11 @@ def data():
                 '//  foes：敵の定義の番地ごとに、速さの限り walk・dash（1/256 px／f。[宙, 平地, 坂…]）、加速 acc（1/65536 px／f²）、跳ぶ速さ up（1/256 px／f）、武器の間 gap [主, 副] f、撃てる角度 aim [砲の向きの下限, 上限, [境, 水平から上への角, 弾の出る所の前, 上] …]（1 周 256。境と下限・上限は真上が 0）と、砲の回る速さ turn（1 f に 1/256 周の何倍か）、耐久 hp、倒した時の点 xp、倒れた時の爆発の組 end、\n'
                 '//   when：撃ってよい時の決まり [主, 副]（flat・front・above・line。WHEN）、地形に当たる縦の長さ tall px、歩く絵 1 枚で進む tread px、ダッシュの自機とぶつかるか slam（C1:A8BF）、パラライザーで止まるか jolt（C4:3442）、弾の当たる箱 box［左, 幅, 上の端, 高さ, 弾を止める板なら 1］（右を向いた時の、物の位置から px）\n'
                 '//  guns：回る砲台。[横, 縦, 向く範囲のまん中（1 周 256。0 が真上、時計回り）, 左右の幅, 1 f に回る角, 撃つ間 f]（dial）\n'
+                '//  seats：絵の名前 → コマごとの、砲の角で替わる腕の付け根 [前, 上] px（体の中心から。無いコマは null。romtools/gunhazard_arms.py の seat）\n'
                 '//  cast：人の姿（romtools/gunhazard_cast.py）。walk 歩く絵のコマの並び、pace 絵 1 枚で進む px、idle・act 足を止めている間の並び [コマ, f]…、hurl 撃たれて飛ぶ、down 倒れている\n'
                 '//  livery：機体の敵の色。tiers 組の番号（0〜4 は強さの段）→ 色の並び（BGR555）、base 絵 → その絵の段\n'
                 '//  scripts：[初めの態, 条件, 態]。命令は [名前, 引数…]。waves：面ごとに [強さ, 範囲, 倒す点の合計]。範囲は [[左, 右, 上, 下（画面の左上がこの中の時）, 同時に居る数, 間, [[定義, 出る側（0 左・1 右・2 上・3 下）, 脚本, 重み, 強さの段]…]]…]。posts：[横, 縦, 定義, 脚本, 強さの段]。boxes：箱と中身 [横, 縦, 何（0 修理キット・1 品・2 特殊武器の弾・3 武器・4 部品・5 特殊武器・6 お金。C0:6BB9）, 番号か量]。traps：しかけた物 [横, 縦, 定義, 付いた面（3 床・4 天井・5 左の壁・6 右の壁）, 値, 強さの段]。crews：倒した機体（foes の crew）から兵が降りる面\n'
-                f"const GHBRAIN = {{\n  foes: {line(foes)},\n  scripts: {line(scripts)},\n  waves: {line(waves)},\n  posts: {line(posts)},\n  boxes: {line(boxes_)},\n  traps: {line(traps)},\n  guns: {line(guns)},\n  crews: {json.dumps(crews)},\n  livery: {line(livery())},\n  cast: {line(cast())} }};\nif (typeof module !== 'undefined') module.exports = {{ GHBRAIN }};\n")
+                f"const GHBRAIN = {{\n  foes: {line(foes)},\n  scripts: {line(scripts)},\n  waves: {line(waves)},\n  posts: {line(posts)},\n  boxes: {line(boxes_)},\n  traps: {line(traps)},\n  guns: {line(guns)},\n  seats: {line(seats())},\n  crews: {json.dumps(crews)},\n  livery: {line(livery())},\n  cast: {line(cast())} }};\nif (typeof module !== 'undefined') module.exports = {{ GHBRAIN }};\n")
     print(len(foes), len(scripts), os.path.getsize(out))
 
 

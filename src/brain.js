@@ -5,6 +5,7 @@ const BRAIN = (function () {
   const s16 = v => (v > 32767 ? v - 65536 : v), ALL = 255, STAY = 1, HERE = 2, LEG = 90, KNEEL = 17, RISE = 16;   // ALL：条件の列を最後まで見る。命令の返す値：STAY 次の f も同じ命令、HERE 命令が自分で行き先を決めた。無ければ次の命令へ。LEG：脚で踏みこんで足が離れるまで待つ限り f（原作は 1 f で跳ぶ）。KNEEL・RISE：しゃがみ終わるまでと、立ち終わるまでの f（読 $C1:F7F8・F821。実 17 と 16）。盾の箱は、しゃがみ始めてから立ち始めるまでの 50 f 出ている
   // 頭の中身。go 動いてよい、dir 行く向き、fast 速い動き、auto 撃ち続ける [主, 副]、look 自機を向くか（0 なら行く向き）、goal 行きたい所（画面の左端から px）、home 置き場の横（湧いた敵は null）
   // go：進んでいるか。出たばかりの敵は進んでいて（体の状態 $34 の 8000 は「止まれ」の命令で立つ。読 $C1:F75B）、脚本を替えても前のまま
+  const every = (gap, rank) => gap + 10 - (rank >> 1);   // 撃ち続ける時の間 f（読 $C4:73E1）。gap は武器の間
   const start = (id, dir, home = null, go = 1) => ({ id, home, dir, go, fast: 0, auto: [0, 0], cd: [0, 0], look: 0, goal: 0, jump: 0, down: 0, duck: 0, gone: 0, level: 0, burn: 0, sink: 0, hold: 0, f: 0, ...first(id) });
   const first = id => ({ at: B.scripts[id][0], i: 0, f: 0, till: ALL });
   const go = (b, at) => { b.at = at; b.i = 0; b.f = 0; return HERE; };
@@ -104,11 +105,11 @@ const BRAIN = (function () {
       const [then, ...q] = L[i] || ['end']; COND[then](b, o, ...q); if (then === 'goto') b.till = n; break; }   // 成り立った条件より下の条件は、行き先の態が終わるまで見ない
     while (b.i >= list(b).length) { if (b.back) { Object.assign(b, b.back); b.back = null; } else { go(b, B.scripts[b.id][0]); b.till = ALL; } }   // 態の終わり：割りこみなら元の命令へ、でなければ初めの態へ
     b.f++; if (b.back && b.back.run) b.back.f++; b.jump = 0; if (land(o) && b.f === 1) b.leap = b.up = b.hop = null; const [op, ...a] = list(b)[b.i], r = ACT[op](b, o, ...a); if (r !== STAY && r !== HERE) { b.i++; b.f = 0; }
-    for (const k of [0, 1]) if (b.auto[k] && b.gap[k] && (k || onView(o)) && --b.cd[k] < 0) { b.cd[k] = b.gap[k] + 9 - (o.rank >> 1); o.shoot(k); }   // 9 − 段/2：強い段ほど、わずかに早く撃つ。主の銃の間は、画面の中にいる時だけ数える。副の銃の間と、脚本が名ざしで撃つ命令は、外にいても進み、旗だけが残る（読 $C4:73E1・$C4:7415）。弾が出るのは画面の中に入ってから（src/gunhazard.js の mayFire）
+    for (const k of [0, 1]) if (b.auto[k] && b.gap[k] && (k || onView(o)) && --b.cd[k] < 0) { b.cd[k] = every(b.gap[k], o.rank) - 1; o.shoot(k); }   // every の 10 − 段/2：強い段ほど、わずかに早く撃つ。主の銃の間は、画面の中にいる時だけ数える。副の銃の間と、脚本が名ざしで撃つ命令は、外にいても進み、旗だけが残る（読 $C4:73E1・$C4:7415）。弾が出るのは画面の中に入ってから（src/gunhazard.js の mayFire）
     return b; }
   // 湧く敵：画面の左上がある範囲の表を引く。枠が空いている間だけ、4 f のうち 3 f で数え、間がたつと 1 体。種類は重みのくじで、外れたらすぐ引き直す。返す値 [定義, 出る側, 脚本, 強さの段]
   function wave(q, name, cam, alive, f, dice) { const z = B.waves[name][1].find(([l, r, t, b]) => cam[0] >= l && cam[0] < r && cam[1] >= t && cam[1] < b); if (!z) return null; if (q.z !== z) { q.z = z; q.n = z[5]; }
     if (alive >= z[4] || !(f & 3) || --q.n >= 0) return null; let r = dice(256); for (const [def, side, id, w, rank] of z[6]) if ((r -= w) < 0) { q.n = z[5]; return [def, side, id, rank]; } q.n = 0; return null; }
-  return { start, think, wave, quota: name => B.waves[name][2], level: name => B.waves[name][0] /* 面の強さの段 */, foes: B && B.foes, posts: B && B.posts, boxes: B && B.boxes, traps: B && B.traps, guns: B && B.guns /* 回る砲台 */, crews: B && B.crews, cast: B && B.cast };
+  return { start, every, think, wave, quota: name => B.waves[name][2], level: name => B.waves[name][0] /* 面の強さの段 */, foes: B && B.foes, posts: B && B.posts, boxes: B && B.boxes, traps: B && B.traps, guns: B && B.guns /* 回る砲台 */, seats: B && B.seats /* 腕の付け根 */, crews: B && B.crews, cast: B && B.cast };
 })();
 if (typeof module !== 'undefined') module.exports = BRAIN;
