@@ -20,6 +20,7 @@ TALK, FONT, SIZE = (0x52000, 0x6F000), 0x25FDC2, 24
 MARK = {0x18: '　', 0x0E: '／', 0x0F: '\n        ', 0x13: '［主人公］'}
 FACE = {0x02: 1, 0x04: 1, 0x05: 2}   # 顔の番号が付く命令 → 番号までのバイト数
 VALUED = {0x06: 2, 0x14: 1, 0x15: 1, 0x16: 1}   # 値の付く命令 → 値のバイト数
+LEAD = bytes([0x02, 0x25])   # 命令 06 の後に付く、顔ではない 4 バイト（02 25 と、番地のような 2 バイト。2 つ目はいつも $6B。意味は読んでいない）
 
 
 def index(code):
@@ -33,7 +34,8 @@ def read(p):
     while ROM[p]:
         c = ROM[p]
         if c >= 0xFC: c = c << 8 | ROM[p + 1]; p += 1
-        if c in FACE: p += FACE[c]; out += f'\n  {ROM[p]:02X}：' + '〔無線〕' * (c == 5)
+        if bytes(ROM[p:p + 2]) == LEAD and ROM[p + 3] == 0x6B: p += 3
+        elif c in FACE: p += FACE[c]; out += f'\n  {ROM[p]:02X}：' + '〔無線〕' * (c == 5)
         elif c in VALUED: out += '〔' + bytes(ROM[p:p + 1 + VALUED[c]]).hex(' ').upper() + '〕'; p += VALUED[c]
         else: out += CHARS.get(c) or MARK.get(c) or f'〔{c:02X}〕'
         p += 1
