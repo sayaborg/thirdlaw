@@ -2379,6 +2379,8 @@ function legReach(P, f, hip, tb, x, y) { const L1 = P.thigh, L2 = P.shin, k = P.
   const px = dx / d * dd, py = dy / d * dd, want = wrap(Math.atan2(dx, -dy) + k * Math.acos(clamp((L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd), -1, 1)) - tb), a1 = tb + clamp(want, P.jHip[0], P.jHip[1]), kx = L1 * Math.sin(a1), ky = -L1 * Math.cos(a1);
   const a2 = a1 - k * clamp(k * wrap(a1 - Math.atan2(px - kx, ky - py)), P.jKnee[0], P.jKnee[1]);   // out：関節の範囲の外（伸びきるより遠いだけの時は含めない）
   return { a1, a2, kx: hip[0] + kx * f, ky: hip[1] + ky, ax: hip[0] + (kx + L2 * Math.sin(a2)) * f, ay: hip[1] + ky - L2 * Math.cos(a2), far: d > L1 + L2 - 0.008, out: d < near || want < P.jHip[0] || want > P.jHip[1] }; }
+// 足首が動ける向き（股関節から見て、胴の下が 0・前が ＋）の範囲の真ん中：ももの範囲 jHip から、膝を曲げきった時に足首がももからずれる角の分だけ、膝の曲がる側へ広い
+const legMid = P => (P.jHip[0] + P.jHip[1] - P.knee * Math.atan2(P.shin * Math.sin(P.jKnee[1]), P.thigh + P.shin * Math.cos(P.jKnee[1]))) / 2;
 // 脚の向き m.lf（右 1・左 −1。膝・足首・足の裏・足を置く所。胴・腕・武器の向き m.facing とは別）。向きを決めるのは faceTo 1 つ：
 //  床の上で、胴の向きと逆へ進んでいる間、脚は、膝が進む向きへ曲がる方を向く。そのほかの時は胴と同じ。宙では床を踏みかえられないので、離れた時のまま。胴が向きを変えたら一緒に回る
 //  膝の曲がる側へは足を遠くまで出せるので、よく止まれる（設計の見直し 163・検証 612・613）
@@ -3138,7 +3140,10 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       const aStand = Math.asin(aim[i] / P.lAir);
       const near = (!off && appr && tilt < 0.9 && (gM > 0 || magOn)) ?   // 足を着けられる傾き（下の着く決まりと同じ 0.9 rad）の間だけ：倒れた機体が構えると、脚が関節の端を押し続け、その反動で胴が床を這う（設計の見直し 159）
         clamp(1.6 - gap / (LAND_T * Math.max(0, -vy) + P.nearPad), 0, 1) : 0;
-      if (!off) th_ -= Il * P.legHome * Math.max(0, G0 - gM) / len * Math.sin(a - m.th - aStand);   // 内力なので、反作用は下で胴体が受ける
+      // 脚を立ち姿へ垂らす関節の力：足りない重さの分（gM が G0 なら 0）の強さで、足首を立ち姿の脚の向きへ回し、膝を伸ばす。反作用は下で胴体が受ける
+      //  回す向きは、股関節と膝の範囲の中を通る側（legMid から測る）。近い方へ回すと、後ろ回りに腰の上まで畳まれた脚が、前の範囲の端につかえて戻らない
+      if (!off) { const home = mf * P.legHome * Math.max(0, G0 - gM), lx = dx, ly = dy + P.ankle, w0 = Math.atan2(lx, -ly), mid = m.th + m.lf * legMid(P), b = mid + wrap(w0 - mid) - m.th - aStand, turn = -home * (Math.abs(b) < Math.PI / 2 ? Math.sin(b) : Math.sign(b)), out = home * Math.max(0, Math.cos(b));
+        const hx = turn * Math.cos(w0) + out * Math.sin(w0), hy = turn * Math.sin(w0) - out * Math.cos(w0); Fr += hx * ux + hy * uy; th_ += len * (hx * tx_ + hy * ty_); }
       if (near > 0) th_ += Il * (-260 * near * (a - aStand) - 26 * near * wl);
       const Ft = th_ / len, Fx = Fr * ux + Ft * tx_, Fy = Fr * uy + Ft * ty_;
       // 足先の接触力。すり抜け足場と腰より高い床には足を掛けない。
