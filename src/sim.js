@@ -527,7 +527,8 @@ function heldPerFrame(o, dt, fps, think) { o.pacc = (o.pacc || 0) + dt * fps; if
 const free = P => G === 0 || !!P.flies;
 const sideJet = P => P.keen && P.dashJet && !free(P);   // 重さのある宙で、横へは体を傾けず、背中と肩の噴射で進む機体か
 const weightOf = m => G * (1 - (m.buoy || 0));   // 体に効いている重さ（水が支える分 buoy を引く）
-const brakeAcc = (m, axis, d) => { const P = m.P, g = weightOf(m); return free(P) ? P.zgA - g : axis === 0 ? (sideJet(P) ? P.zgA : g * Math.tan(P.boostLean)) : d > 0 ? g : G0 * P.thrust - g; };
+const holdOf = m => m.pack ? 0 : weightOf(m);   // 飛ぶ体が、自分の噴射で支える重さ（背負う噴射器があれば、それが支える）
+const brakeAcc = (m, axis, d) => { const P = m.P, g = weightOf(m); return free(P) ? P.zgA - holdOf(m) : axis === 0 ? (sideJet(P) ? P.zgA : g * Math.tan(P.boostLean)) : d > 0 ? g : G0 * P.thrust - g; };
 // 空の時間の速さ κ（段階 4-1。決定 2026-12-16 A「跳ぶ高さを原作に合わせる」から）：原作の重さ g0 px／f²（1 px の長さ px m）の空の動きを、今の重さ G の世界で同じ高さ・同じ形にするには、
 //  原作の時間を κ ＝ √(G ÷ g0) 倍の速さで進める（速さは κ 倍、加速は κ² 倍。原作の重さは本物の 6〜13 倍なので κ は 0.3 ほど）。原作の決まりで空を動く計画が使う
 //  場面の原作の重さ（px／f²）は 1 つの値：作品のふつうの重さ GAME_U の欄 g0 と、世界の重さとの比で決まる（ご決定 2026-12-16「作品のふつうの重力を 1 G とし、ほかは原作の比」）。設計の見直し 130
@@ -2571,15 +2572,15 @@ function formationContacts(w, dt) {
 }
 // 重い物と、中心どうしを結ぶ向きでぶつかる：相手の位置 (x, y)、質量 mo kg、速さ (evx, evy) m/s（力の線が重心を通るので、回す力は出ない）
 function bumpMe(w, x, y, mo, evx, evy) { const m = w.m, dx = m.x - x, dy = m.y - y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L; contactMe(w, x, y, nx, ny, mo, evx * nx + evy * ny); }
-// 点 (x, y) の物から離れる向きへ、速さ v m/s で押し出される（触れると爆発する物・はじく物。原作の $82:EA28）
-function awayMe(w, x, y, v) { const dx = w.m.x - x, dy = w.m.y - y, L = Math.hypot(dx, dy) || 1; contactMe(w, x, y, dx / L, dy / L, Infinity, v); }
+// 点 (x, y) の物から離れる向きへ押し出される（触れると爆発する物・はじく物。原作の $82:EA28）。v は原作の速さ m/s。原作の強い重さと床の抵抗で進む道のりに合わせて、airK 倍で押す
+function awayMe(w, x, y, v) { const dx = w.m.x - x, dy = w.m.y - y, L = Math.hypot(dx, dy) || 1; contactMe(w, x, y, dx / L, dy / L, Infinity, v * airK()); }
 // 押し出す物に当たる：物の箱 b と自機の胴の箱が重なった面で、向き (nx, ny) へ速さ v m/s で押す。面と面の当たりは、回ると端がめりこむので、力の中心は重なりの中で重心にいちばん近い所になる（重心の高さが重なりの中なら回らず、外れて当たれば払われて回る）。原作の値は当たったあとの速さなので、相手の質量は v に含まれている（mo は Infinity）。原作の自機の速さの書きかえはここへ移した（設計の見直し 54）
 //  by：押す物が機体の腕などなら、その機体（反作用を受ける。速さ v を出す仕事は、その機体の腕がする）
 function knockAt(w, b) { const q = shapeBox(w.m, w.m.P, b) || bodyBox(w.m, w.m.P), c = (i, u) => clamp(u, Math.max(b[i], q[i]), Math.min(b[i + 2], q[i + 2])); return [c(0, w.m.x), c(1, w.m.y)]; }
 function knockMe(w, b, nx, ny, v, by) { contactMe(w, ...knockAt(w, b), nx, ny, Infinity, v, by); }
-// 機体 q の体（世界の箱 b）が自機にぶつかる（設計の見直し 114）。返り値：ぶつかったか。胴体どうしで見る（先に触れる脚は、押せば逃げる）。自機の当たった点が速さ v になるまで押すが、力積は、はね返りの係数 1（失うエネルギーが無い）のぶつかりの分まで。離れていく時は押さない
+// 機体 q の体（世界の箱 b）が自機にぶつかる（設計の見直し 114）。返り値：ぶつかったか。胴体どうしで見る（先に触れる脚は、押せば逃げる）。自機の当たった点が速さ v（原作の速さ m/s。awayMe と同じく airK 倍）になるまで押すが、力積は、はね返りの係数 1（失うエネルギーが無い）のぶつかりの分まで。離れていく時は押さない
 function clashMe(w, b, nx, ny, v, q) { if (!boxMeet(bodyBox(w.m, w.m.P), b)) return false;
-  const [x, y] = knockAt(w, b); contactMe(w, x, y, nx, ny, Infinity, v, q, reboundJ(w.m, q, x, y, nx, ny)); return true; }
+  const [x, y] = knockAt(w, b); contactMe(w, x, y, nx, ny, Infinity, v * airK(), q, reboundJ(w.m, q, x, y, nx, ny)); return true; }
 // 2 機が、エネルギーを失わずにはね返る力積。離れていく時は 0
 function reboundJ(m, q, x, y, nx, ny) { const k = a => yieldN(a, x, y, nx, ny), u = a => alongN(a, x, y, nx, ny); return Math.max(0, 2 * (u(q) - u(m)) / (k(m) + k(q))); }
 // 自機と機体 q の胴体が重なっているか
@@ -2991,7 +2992,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       if (m.pack) { fy += P.M * gM; m.packF[1] += gM; }
       const plan = nextJets();
       if (plan) {
-        const hold = m.pack ? 0 : gM;
+        const hold = holdOf(m);
         const A = P.zgA - hold, br = inp.noBrake ? 0 : 1;
         const drive = (input, v, ref, horizontal) => {
           if (inp.flight && zgHeat) {
@@ -3462,7 +3463,7 @@ function placeBody(m, x, y) { const P = m.P; Object.assign(m, { x: x - P.hip[0],
 function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.P を持つ
   const pm = w.m, P = pm.P, PS = PSETS[en.pset || en.type];
   if (!en.w) {
-    const sw = suitWorld(w, newWorld(PS).m), EP = sw.m.P; if (en.flies) sw.fly = 1; sw.m.pack = en.pack || null; EP.fuelT = Infinity;   // 噴射は尽きない（燃料は自機だけの決まり）
+    const sw = suitWorld(w, newWorld(PS).m), EP = sw.m.P; if (en.flies) sw.fly = EP.flies = 1; sw.m.pack = en.pack || null; EP.fuelT = Infinity;   // 噴射は尽きない（燃料は自機だけの決まり）
     // 出し方の決まり 1 つ：出す側は位置と速さ（vx0・vy0 m/s、上が＋）だけを渡す。足もとが地面より上にあれば宙に、地面に着いているか埋まっていれば地面に立って出る（検証 352.6）。床へ引く力が無い所では、step の決まりで足がすぐ宙になる。
     //  cen の物の en.y は胴の中心、ほかは足もと
     const up = EP.hStand - EP.hip[1], f0 = en.cen ? en.y - up : en.y, em = sw.m, fx = en.x + em.facing * EP.standX, g = groundAt(fx, topOut(fx, f0 + up)), on = g >= f0 - 1e-6, fy = on ? g : f0;   // f0：足元の高さ。g：足を置く所 fx の、胴の中心の高さから見下ろした地面（中心が地形の中なら、上へ抜けた面。検証 431.3）
