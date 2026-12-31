@@ -38,7 +38,7 @@ const GH = (function () {
     shd: { type: 'ghshd', def: 'AF46', mind: 'B0FA', pset: 'ghshd', pic: 'ghshd', cy: 26 * PX, col: '#b0a080' },
     arc: { type: 'gharc', def: 'BB33', pset: 'gharc', pic: 'gharc', tier: 6, cy: 29 * PX, keep: 1, hp: 2868, col: '#8a4a48' },
     raid: { type: 'ghraid', def: 'AF8A', mind: 'B120', pset: 'ghraid', pic: 'ghraid', cy: 25 * PX, col: '#7a7058' },
-    gru: { type: 'ghgru', def: 'B0D0', mind: 'B0E2', pset: 'ghgru', pic: 'ghgru', cy: 26 * PX, col: '#8a8a76', gun: { se: '4e' } },
+    gru: { type: 'ghgru', def: 'B0D0', mind: 'B0E2', pset: 'ghgru', pic: 'ghgru', cy: 26 * PX, col: '#8a8a76', gun: { se: '4e', art: 'ghstreak' } },
     ldr: { type: 'ghldr', def: 'AF8A', mind: 'CE42', pset: 'ghldr', pic: 'ghraid', cy: 25 * PX, rank: 1, col: '#c07a3a' },
     por: { type: 'ghpor', def: 'C34E', mind: '86A6', pset: 'ghpor', pic: 'ghpor', cy: 33 * PX, col: '#7a7a5a' },
     big: { type: 'ghbig', def: 'B230', mind: 'B438', pset: 'ghbig', pic: 'ghbig', cy: 25 * PX, col: '#7a6a5a' },
@@ -491,11 +491,11 @@ const GH = (function () {
     const v = Math.abs(e.vx) / VPF; e.fr = v < 0.5 ? 2 : v < 1.2 ? 1 : 0; if (v > 0.1) e.face = Math.sign(e.vx); }
   function mortar(w, e) { const Q = BIKE, y = e.y + Q.muzzle * PX; foeOut(w, e.x, y, ...lob(w, e.x, y, Q.time), harm('burst', e.rank), { ...BURST, art: 'ghmort', by: null, lit: 'ghmuz', grav: 1, life: 8, kg: 4 }); }
   const bike = (s, x, y, o) => wakes(s, { type: 'ghbike', pic: 'ghbike', def: 'B7D0', mind: 'B55C', shoot: mortar, hover: 1, ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, x: s.X(x), y: s.Y(y), ...boxed('B7D0'), step: bikeStep, ...o, ...A.hpOf('g', tough({ def: 'B7D0', rank: o.rank })) }, x);
-  // 空中で割れる弾：at f 後に、v［前へ, 上へ px／f］の 3 つに割れる。割れた弾は 1 つが元の 1/4 の重さで、残りの 1/4 は空の筒【案】。筒の速さは、割れる前と後の運動量が等しくなるように決まる
-  const SHARD = { at: 41, v: [[2.15, 0.65], [1.43, -1.74], [2.15, -0.65]], art: 'ghbit', dmg: harm('light') };
-  function shards(w) { for (const q of w.shots.filter(q => q.shard && --q.shard.wait <= 0)) { const Q = q.shard, f = Math.sign(q.vx), n = Q.v.length, sum = k => Q.v.reduce((a, v) => a + v[k], 0) * VPF; w.shots.splice(w.shots.indexOf(q), 1);
-      A.blastAdd(w, 'ghhit', q.x, q.y); for (const [i, [vx, vy]] of Q.v.entries()) foeOut(w, q.x, q.y, f * vx, vy, Q.dmg, { art: Q.art, by: null, lit: null, se: i ? '' : '4d', bl: MANGUN.bl, kg: q.kg / (n + 1) });
-      A.fleck(w, q.art, [8 * PX, 8 * PX], q.x, q.y, 40, { vx: (n + 1) * q.vx - f * sum(0), vy: (n + 1) * q.vy - sum(1), fly: [0, -A.getG()] }); } }
+  // 空中で割れる弾：at f 後に、受け持つ相手へ向く 1 つと、その上下 33.75° の 2 つに割れる（読 $C1:D88C）。v：割れた弾の速さ px／f。割れた弾は 1 つが元の 1/4 の重さで、残りの 1/4 は空の筒【案】。筒の速さは、割れる前と後の運動量が等しくなるように決まる
+  const SHARD = { at: 41, v: 2.25, fan: [0, 24 * DEG, -24 * DEG], art: 'ghbit' };
+  function shards(w) { for (const q of w.shots.filter(q => q.shard && --q.shard.wait <= 0)) { const Q = q.shard, p = q.prey || w.m, a = Math.atan2(p.y - q.y, p.x - q.x), V = Q.fan.map(d => [Q.v * Math.cos(a + d), Q.v * Math.sin(a + d)]), n = V.length, sum = k => V.reduce((t, v) => t + v[k], 0) * VPF; w.shots.splice(w.shots.indexOf(q), 1);
+      A.blastAdd(w, 'ghhit', q.x, q.y); for (const [i, [vx, vy]] of V.entries()) foeOut(w, q.x, q.y, vx, vy, harm('light', w.st.tier), { art: Q.art, by: null, lit: null, se: i ? '' : '4d', bl: MANGUN.bl, kg: q.kg / (n + 1) });
+      A.fleck(w, q.art, [8 * PX, 8 * PX], q.x, q.y, 40, { vx: (n + 1) * q.vx - sum(0), vy: (n + 1) * q.vy - sum(1), fly: [0, -A.getG()] }); } }
   // 山なりに放る：(x, y) から、f 後に自機の居た所（横は dx px ずらす）へ落ちる速さ [横, 縦]（px／f）
   const lob = (w, x, y, f, dx = 0, to = w.m) => { const t = f / FPS; return [(to.x + dx * PX - x) / t / VPF, ((to.y - y) / t + A.getG() * t / 2) / VPF]; };
   // 4 本足の機体：行動の脚本で動き、背の球から擲弾を放る。擲弾は time f 後に自機の居た所へ落ちる【案】（原作は決まった速さ 3.2 px／f で、落ちるまで約 51 f）。速さは原作の表、跳ぶ時は、原作の放物線と同じ形を 1 G で描く。g：原作の重力 px／f²
