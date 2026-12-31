@@ -73,7 +73,7 @@ const BRAIN = (function () {
     task: (b, o, id, pic) => { if (o.task(id, pic, b.f)) return STAY; if (id === 'C812') b.go = 1; return 0; },   // 立って撃つ・殴る係 C812 が終わると、止まる旗も消えて歩きへ戻る（測：$34 が 9100 → 8486 → 1100）。 係を替える（読 $C1:F915）：殴る・蹴り下ろすなど、脚本の外の 1 つの動き。体の側（gunhazard.js の MOVES）が、終わるまで真を返す
     ifWet(b, o, at) { if (o.sea !== null) return go(b, at); },   // 水の中なら行く（読 $C1:F099）
     burn(b) { b.burn = 1; }, fly(b) { b.burn = 2; b.go = 1; }, coast(b) { b.burn = 0; },   // 噴射で level の高さを保つ。burn：宙にいる間だけ、fly：床からも飛び立つ
-    flag(b, o, v) { if (v & 16) b.fast = 1; if (v & 256) b.hold = 1; }, unflag(b, o, v) { if (v & 16) b.fast = 0; if (v & 256) b.hold = 0; }, put(b, o, field, v) { if (field === 0x36) o.dial(v); },   // 欄 $36：砲の向き（1 周が 0x10000）。旗 0100（hold）の間は、相手を追って回さない
+    flag(b, o, v) { if (v & 16) b.fast = 1; if (v & 256) b.hold = 1; if (v & 2048) b.bay = 1; }, unflag(b, o, v) { if (v & 16) b.fast = 0; if (v & 256) b.hold = 0; }, put(b, o, field, v) { if (field === 0x36) o.dial(v); },   // 欄 $36：砲の向き（1 周が 0x10000）。旗 0100（hold）の間は、相手を追って回さない
     brace(b) { b.brace = 1; b.go = 0; },   // 座りこむ（読 $C1:F889）。脚本は待たずに進む。姿は体の側が見る
     fast(b) { b.fast = 1; }, slow(b) { b.fast = 0; },
     downElse(b, o, at) { const r = fall(b, o); return r === HERE ? go(b, at) : r; }, down(b, o) { return fall(b, o) === STAY ? STAY : 0; },

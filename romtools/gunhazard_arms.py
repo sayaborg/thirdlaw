@@ -131,6 +131,7 @@ FOES = {
     'ghlow': [0xB10A, 'ghlowgun', [0x9441, 0x945D, 0x9495, 0x94CD, 0x9505, None], []],
     'ghpor': [0xC34E, 'ghalp_hp52', [0xCFFD, 0xCF17, 0xCE5F, 0xCF45, 0xCE03], []],
     'ghspd': [0xC138, 'ghbri_0_34', [*run(0xBA3B, 75, 8), 0xBD4C, 0xBE64, 0xBDCE], []],
+    'ghtug': [0xB26A, 'ghlone_33', [*run(0xA1EF, 58, 8), 0xA3BF, 0xA403, 0xA447, 0xA64A, 0xA691, 0xA6D8, 0xA71F, 0xA766, 0xA7B2, 0xA7FE, 0xA847, 0xA889, 0xA8D0, 0xA917, 0xA95E, 0xA9A5, 0xA9F1, 0xAA3D], []],
     'ghtank': [0xC40E, 'ghbos0_fight', [0xD1F4], []], 'ghsap': [0xC248, 'ghvault_fight', [0xA4AF], []], 'ghapc': [0xB5EE, 'ghtent_tank', [0x981F, 0x9845, 0x986B, 0x9882, None], []],
     'ghmid': [0xBCFE, 'gh79_fire', [0x9EDF, 0x9EDF], []], 'ghjet': [0xB6D8, 'ghjet_9B75', [0x9B75, 0x9B75, 0x9B98, 0x9BAF, 0x9BCB], []]}
 # 今の絵に、砲の角ごとの違いだけを写す敵。絵の番地だけでは出ない物がある（ghmid は動く履帯と、別の絵にした頭。ghjet は回る翼）
@@ -141,6 +142,14 @@ GAIT = {
     'ghbig': run(0x9EEA, 33, 8), 'ghspr': run(0xC551, 28, 8), 'ghlow': run(0x9441, 28, 8), 'ghpor': run(0xCDA7, 46, 16), 'ghgen': [0xE479, 0xE4C6, 0xE513, 0xE560, 0xE5AD, 0xE5FA, 0xE647, 0xE689]}
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../assets/original/sprites/gunhazard/')
 cells = lambda name: (lambda im: [im.crop((i, 0, i + im.height, im.height)) for i in range(0, im.width, im.height)])(Image.open(OUT + name + '.png').convert('RGBA'))
+
+
+def fresh(name, n):
+    """<名前>.png を、絵の番地だけから新しく作る（一辺 2n px。砲は表のまん中の角）。色は状態のまま"""
+    d, state, pics, _ = FOES[name]; P = parse2(open('/tmp/' + state + '.st', 'rb').read()); w = P['ram'][:0x20000]; u = lambda a: w[a] | w[a + 1] << 8
+    a = next(q for q in range(0xE80, 0x1340, 0x40) if u(q) and u(q + 0x30) == d); G = arms(d); O = Image.new('RGBA', (2 * n * len(pics), 2 * n))
+    for i, k in enumerate(pics): O.paste(paint(P, u(a + 0xA), flat(k, w[a + 5], G[len(G) // 2]), n).transpose(Image.FLIP_LEFT_RIGHT), (2 * n * i, 0))
+    O.save(OUT + name + '.png', optimize=True)
 
 
 def sheet(name, d, state, pics, kin):
@@ -215,8 +224,15 @@ def heli(n=72):
     O.save(OUT + 'ghjet.png', optimize=True); print('ghjet', 5)
 
 
+def missile(n=36):
+    """ghvls.png：荷台を引く機体（面 9-8）の、真上へ撃つミサイル。昇る姿と、落ちる姿（同じ絵の上下を返した物）。先に scratch/verify/ghtug.py"""
+    P = parse2(open('/tmp/ghlone_vls.st', 'rb').read()); w = P['ram'][:0x20000]; u = lambda a: w[a] | w[a + 1] << 8; a = next(q for q in range(0x640, 0xE00, 0x40) if u(q + 8) == 0xA63F)
+    im = paint(P, u(a + 0xA), flat(0xA63F, w[a + 5], None), n); O = Image.new('RGBA', (4 * n, 2 * n)); O.paste(im, (0, 0)); O.paste(im.transpose(Image.FLIP_TOP_BOTTOM), (2 * n, 0)); O.save(OUT + 'ghvls.png', optimize=True)
+
+
 WING = 56   # 翼の下の端（絵の上から px）
 
 
 if __name__ == '__main__':
-    for q in sys.argv[1:] or ['ghjet_turn', *FOES, *GUNS, *HATCHES, 'ghbsn']: heli() if q == 'ghjet_turn' else bishop() if q == 'ghbsn' else gun(q, *GUNS[q]) if q in GUNS else hatch(q, *HATCHES[q]) if q in HATCHES else sheet(q, *FOES[q])
+    if sys.argv[1:2] == ['new']: fresh(sys.argv[2], int(sys.argv[3])); sys.argv[1:] = [sys.argv[2]]   # new 名前 半分の px：新しい敵
+    for q in sys.argv[1:] or ['ghjet_turn', *FOES, *GUNS, *HATCHES, 'ghbsn']: heli() if q == 'ghjet_turn' else missile() if q == 'ghvls' else bishop() if q == 'ghbsn' else gun(q, *GUNS[q]) if q in GUNS else hatch(q, *HATCHES[q]) if q in HATCHES else sheet(q, *FOES[q])

@@ -289,6 +289,7 @@ PDEF.ghgrt = { from: 'ghbig', o: bearing([19, 19, -31, 45], 47, 92), walk: climb
 PDEF.ghbro = { from: 'ghbig', o: () => ({ ...grown(85, () => ({}), PXM) }), walk: climb(1.9), dash: climb(2.85), jump: [5, 0.105] };   // 面 7-7 のブロンテス（88 px）：絵の高さ 85 px。速さと跳ぶ速さは定義 $C2:BE3B。形は ghbig を大きくした物とする【案】
 PDEF.ghkel = { from: 'ghspr', walk: climb(1.4), dash: climb(2.1) };   // 面 9-4 の臼砲の小型の機体（36 px）：形は、同じ背の高さの ghspr と同じとする【案】
 PDEF.ghcsr = { from: 'gh5', ...foeJet(2.625), o: () => ({ ...grown(58, () => ({}), PXM) }), walk: climb(1.4), dash: climb(2.1) };   // 面 9-4 の背に砲を積んだ機体（61 px）：形は 5 番の機体を大きくした物とする【案】
+PDEF.ghtug = { from: 'gh5', ...foeJet(2.625), o: () => ({ ...grown(50, () => ({}), PXM) }), walk: climb(1.4), dash: climb(2.1) };   // 面 9-8 の荷台を引く機体（50 px）：形は 5 番の機体と同じとする【案】。荷台は車輪で自分の重さを支えるので、体の重さには数えない。速さは定義 $C2:B26A
 PDEF.ghjun = { from: 'ghspr', walk: climb(1.4), dash: climb(2.1), jump: [16, 0.15] };   // 面 6-1 の迷彩の機体（31 px）：絵の高さ 38 px。速さは定義 $C2:B056。形と跳ぶばねの強さは、同じ背の高さの ghspr と同じとする【案】
 PDEF.ghchf = { from: 'gh5', ...foeJet(2.625), o: bearing([3, 22, -30, 61], 32, 63), walk: climb(1), dash: climb(1.4) };   // 面 6-1 の隊長機（63 px）：形は 5 番の機体を大きくした物とする【案】。速さは定義 $C2:B2AA
 PDEF.ghrvn = { from: 'ghmend', o: () => ({ ...grown(38, () => ({}), PXM) }) };   // ルヴェンの機体：絵の高さ 38 px。速さは補給機と同じとする【案】
@@ -1651,7 +1652,7 @@ const TRAIL = { v1: { pic: 'v1tail', r: 8, every: 4, on: 1, life: 14, run: 0.5 }
   bpod: { pic: 'vlaunch', r: 8, every: 4, on: 1, x: 33, vx: 2.8125, life: 40, run: 0.5 }, v8esc: { pic: 'vlaunch', r: 8, every: 128, on: [2, 10, 18, 26, 34, 42, 50, 58], y: -10, vy: -2, life: 20, run: 1 },
   vfire: { pic: 'vnaptail', r: 16, every: 2, x: [-32, 31], y: [-32, 31], life: 16, run: 1, se: '53' } /* 燃えながら落ちる物（$84:9483）：場面 8 の護衛、ステージ1 の最後の敵の付属物（$82:AC07）、場面 11 の飛ぶボス（$82:D062） */, v8drop: { pic: 'vnaptail', r: 16, every: 4, life: 16, run: 1, se: '06' },   // 場面 8 の、落ちる護衛の残骸と、外れた部品（検証 520.2。プ＋実。音は画面が 4 f に 1 回にまとめる）
   ghmis: { pic: 'ghpuff', r: 8, every: 4, on: 1, life: 12, run: 1 }, ghcask: { pic: 'ghpuff', r: 8, every: 4, on: 1, life: 12, run: 1 }, ghpod: { pic: 'ghpuff', r: 8, every: 8, on: 1, life: 12, run: 1 },   // ガンハザードのホーミング（4 f おき）とポッド（8 f おき。$C1:BBA3）の煙。その場に残る（実）
-  ghfmis: { pic: 'ghpuff', r: 8, every: 4, on: 1, life: 12, run: 1 }, ghspit: { pic: 'ghspt', r: 12, every: 8, on: 0, away: -1.25, life: 16, run: 1 },   // 敵の誘導弾の煙と、丸い弾の火の粉（8 f おきに出て、弾の半分の速さで付いていく。$C4:1C01）
+  ghvls: { pic: 'ghpuff', r: 8, every: 4, on: 1, life: 12, run: 1, back: 24 }, ghfmis: { pic: 'ghpuff', r: 8, every: 4, on: 1, life: 12, run: 1 }, ghspit: { pic: 'ghspt', r: 12, every: 8, on: 0, away: -1.25, life: 16, run: 1 },   // 敵の誘導弾の煙と、丸い弾の火の粉（8 f おきに出て、弾の半分の速さで付いていく。$C4:1C01）
   ghmina: { pic: 'ghpuff', r: 8, every: 8, on: 6, life: 12, run: 1 },   // マインの、着くまでの煙：6 f 目から 8 f おき（実）
   ghbaz: { pic: 'ghring', r: 24, every: 1024, on: [1, 3, 5, 7, 9, 11, 13], life: 8, run: 1, way: 1 },   // バズーカの後ろに広がる煙の輪：始めの 14 f だけ、2 f おき（$C1:BD77。実：7 組）
   ghbnc: { pic: 'ghbnt', r: 8, every: 2, on: 1, life: 8, run: 1 },   // バウンスショットの跡（2 f おき。実）
