@@ -139,7 +139,7 @@ const L1 = (function () {
     for (const [fr, up, u = 0] of G.at) A.foeShot(w, e.x + f * fr * PX, y + up * PX, vx, vy + u - (G.rnd ? VYS[A.dice(s.luck, 8)] : 0), G.dmg || s.nd, o); }
   const suitGun = G => (w, s, e) => suitFire(w, s, e, G);   // 機体の種類の表の欄 shoot に入れる形
   // 味方の 2 種類（値の組の名前で引く）：lyally＝撃たない（耐久力 8）、lyallyd＝撃つ（耐久力 12）
-  const ALLY = { lyally: { hb: A.pxBoxes([-12, 24, -24, 23], PX), cy: 12 * PX, hp: 8, ptype: 1, pto: [332, 5], col: '#5080d0' }, lyallyd: { hb: A.pxBoxes([-11, 22, -31, 30], PX), cy: 16 * PX, hp: 12, ptype: 9, pd: 1 /* 出た時から右へ歩く（＋$1C の始めの値 0x800。プ＋実） */, shoot: suitGun(SUITGUN.ally), col: '#b09050' } };
+  const ALLY = { lyally: { hb: A.pxBoxes([-12, 24, -24, 23], PX), cy: 12 * PX, foot: 12, hp: 8, ptype: 1, pto: [332, 5], col: '#5080d0' }, lyallyd: { hb: A.pxBoxes([-11, 22, -31, 30], PX), cy: 16 * PX, hp: 12, ptype: 9, pd: 1 /* 出た時から右へ歩く（＋$1C の始めの値 0x800。プ＋実） */, shoot: suitGun(SUITGUN.ally), col: '#b09050' } };
   function ally(w, kind, [sx, sy], s, opt) {   // [sx, sy]：物の中心（画面の px）。opt：種類ごとに違う値（値の組など）を上書きする
     s = s || w.st; if (w.enemies.filter(e => e.hp > 0 && e.ally).length >= 9) return;   // 自機側の枠は自機のほかに 9 個
     const e = Object.assign({ type: kind, pset: kind, ly: 1, ext: true, ally: 1, under: 16, t: 0, pt: 0, pd: 0, wallJ: 1, pilot }, ALLY[kind], hpL(w, ALLY[kind].hp), opt);
@@ -173,13 +173,16 @@ const L1 = (function () {
   //  浮く物の表の行 R（under・up・top）と計画 q の縦の速さから、次の縦の速さ（上が＋）を返すのが hover：点が地形なら上へ up ずつ（top まで）、無ければ重力の半分で沈む
   const under = (R, x, y) => A.solidAt(x, y - (R.under || 0) * PX), hover = (R, q, on = under(R, q.x, q.y), k = 1) => on ? Math.min(R.top * k, q.vy + R.up * k * k) : q.vy - A.origG() / 2 * k * k;   // k：空の時間の速さ（sim.js の airK。原作の時間のままなら 1）
   const suitO = o => Object.assign({ type: 'lysuit', under: 16, pset: 'lysuit', ly: 1, ext: true, hb: A.pxBoxes([-11, 22, -31, 30], PX), cy: 16 * PX, t: 0, pt: 0, pd: 0, wallJ: 1, ptype: 1, pilot, shoot: suitGun(SUITGUN.suit), col: '#4f9a3a' }, o);
+  // 当たりの 16 px の升（原作 $19D0。プ＋実）：点のある升が空でないか。坂の升は、面より上の空いた所でも「空でない」。水の升も空でない（印 0x80）
+  const inWater = (s, x, y) => { const X = s.mx(x), Y = s.my(y); return s.d.water.some(q => X >= q[0] && X < q[2] && Y >= q[1] && Y < q[3]); };
+  const cell = (s, x, y) => { const [X, Y] = [s.mx(x), s.my(y)].map(v => Math.floor(Math.round(v * 256) / 4096) * 16), at = [0.5, 8, 15.5]; return inWater(s, x, y) || at.some(a => at.some(b => A.solidAt(s.X(X + a), s.Y(Y + b)))); };
   // 出したあとの押し出し（原作 $BD7E・$BD58。出す処理のほとんどが最後に呼ぶ。解析 35 の 3 章 #7。試作 220）
-  //  $BD7E：地形を見る点（欄 under。ふつうの機体は足もと）が地形の中なら 32 px ずつ上へ。画面の上の端より上に出たら消す
+  //  $BD7E：地形を見る点（物の ＋$17 に、当たりの表と絵のずれ 16 を足した値。欄 foot。動く間に見る点 under と同じ物には書かない）の升が空でなければ 32 px ずつ上へ。画面の上の端より上に出たら消す
   //  $BD58（e.down）：先に、その点が地形に入るまで 32 px ずつ下げる（画面の縦 256 に届いたら消す）。それから $BD7E
-  function out(s, e) { if (!e || e.hp <= 0) return e; const c = () => e.y + (e.cy || 0), row = () => Math.round(s.my(c()) - s.camT) /* 原作の画面の縦は整数。丸めないと、ちょうど上の端 0 の物が計算の誤差で消える */, on = (up = 0) => under(e, e.x, c() + up);
+  function out(s, e) { if (!e || e.hp <= 0) return e; const c = () => e.y + (e.cy || 0), row = () => Math.round(s.my(c()) - s.camT) /* 原作の画面の縦は整数。丸めないと、ちょうど上の端 0 の物が計算の誤差で消える */, on = () => cell(s, e.x, c() - (e.foot || e.under || 0) * PX), lift = hit => { while (hit()) { e.y += 32 * PX; if (row() < 0) { e.hp = 0; return true; } } };
     if (e.down) while (!on()) { e.y -= 32 * PX; if (row() >= 256) { e.hp = 0; return e; } }
     //  機体の体：見る点が地形の外でも、足もとから中心までの間に床があれば、その床に立たせる（体を地形にめりこませて出すと、押し戻されてはね上がる）。立たせた所が別の坂の中なら、また押し出す
-    for (let g = null, up = 0; ; up = PX) { while (on(up)) { e.y += 32 * PX; if (row() < 0) { e.hp = 0; return e; } } if (!e.cy || (g = A.groundAt(e.x, c())) <= e.y) break; e.y = g; }   // up：床に立たせたあとは、面のすぐ上の点で見る（足がちょうど面の上なので）
+    for (let g = null, hit = on; !lift(hit) && e.cy && (g = A.groundAt(e.x, c())) > e.y; hit = () => under(e, e.x, c() + PX)) e.y = g;   // 床に立たせたあとは、面のすぐ上の点で見る（足がちょうど面の上なので）
     return e; }
   // 機体の種類の表：1 行に、出る所と初めの速さ（lot：LOT_AT の行。無ければ種類の名前）・値の組 pset・操縦の種類 ptype（操縦者 pilot）・耐久力 hp（原作の値。負になると倒れる＝世界に出す時に ＋ 1）・箱 hb・絵 art・画面の名前 name・自分の動き move・撃つ処理 shoot（下の volley）・着地で止まる land（sim.js の landHold。脚で歩く敵 $557C・$3594 と 6c の番人 $38FE：縦 2.5 px/f をこえて着くと 32 f。検証 356.2・357.1。プ＋実）。書いていない欄は suitO の既定。
   //  出す側は種類の名前だけを渡す（検証 354.8 の【案】）。ほかの面だけの種類は src/leynos.js が足す
@@ -201,7 +204,7 @@ const L1 = (function () {
   const mechs = () => Object.fromEntries(Object.entries(UNIT).filter(([, U]) => hpN(null, U.hp) > 0 && !U.fix).map(([k, U]) => ['l_' + k, { game: 'l', name: U.name, pset: U.pset || 'lysuit', hp: A.needHp('l', hpN(null, U.hp)), pic: U.art }]));
   function spawn(w, s, kind, o) { const U = UNIT[kind], E = w.enemies, lot = U && U.lot || kind, [lx, ly] = LOT_AT[lot] ? lotPx(s, lot) : [0, 0], xr = s.X(s.camL + lx); let e;
     if (kind === 'fly') { if (E.filter(q => q.hp > 0 && q.type === 'lyfly').length >= 10) return null;   // 飛ぶ敵：耐久力 1
-      e = { type: 'lyfly', ly: 1, ext: true, x: xr, y: s.Y(s.camT + ly), ...hpL(w, 'fly'), hb: A.pxBoxes([25, 10], PX), t: 0, col: '#a05ad0', onFell: () => { if ((s.f & 3) === 0) A.wreckOf(w, e, -2 * VPF, 0, wreckL(48)); } }; }
+      e = { type: 'lyfly', foot: 16, ly: 1, ext: true, x: xr, y: s.Y(s.camT + ly), ...hpL(w, 'fly'), hb: A.pxBoxes([25, 10], PX), t: 0, col: '#a05ad0', onFell: () => { if ((s.f & 3) === 0) A.wreckOf(w, e, -2 * VPF, 0, wreckL(48)); } }; }
     else if (!foeRoom(w)) return null;
     else if (U) e = suitO({ ...U, x: xr, ...hpL(w, U.hp) });
     else if (kind === 'carry') e = { type: 'lycarry', under: 64, ly: 1, ext: true, x: xr, y: s.Y(s.camT + ly), ...hpL(w, 'carry'), hb: A.pxBoxes([63.5, 17], PX), t: 0, col: '#5a8a3a', onFell: () => A.wreckOf(w, e, -VPF, e.rise ? VPF : 0, { lo: e.under * PX, burst: 'ly9' }) };   // 運ぶ機体：画面の横 344、縦 48〜111（乱数）。耐久力 11
@@ -285,7 +288,7 @@ const L1 = (function () {
   // ミッションのあとの成績（画面 $13A7E。検証 512・試作 662。プ）：倒した点に、面ごとの加点（数 × 1 つの点。表 $14158・$14148）を足す。加点は面の状態の欄 extra［名前, 1 つの点, 数(s, w)］。2・3・6・8 面目には無い
   //  〔訂正〕3 面目の秒も表にはあるが、数を写す命令（$FDEE）は 4c にしか無く、いつも 0（$FD12〜。プ）
   function tally(w) { const s = w.st, X = s.extra, n = X ? X[2](s, w) : 0, got = w.carry.score.l, score = got + (X ? n * X[1] : 0); return { score, rows: [['倒した点', got], ...(X ? [[X[0], n + ' × ' + X[1]]] : []), ['得点', score]] }; }
-  const api = { init, tally, step, cam, hud, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { dirStep, hpL, hpN, setRate, GRADE, wreckL, inFall, wallJump, cam, frame, shutR, BEAT, lob, out, lots, lotAlly, ALLYD, under, hover, pilot, ally, spawn, units, suitO, UNIT, FALL, POSE, pose, going, suitFr, legFr, mechs, WALK, v0, roam, foeRoom, lotPx, lotAt, rnd: A.rnd, shot, say, shown: T.shown, VYS, VPF, gun, tgun, tguns, GT, dir8, dir16, SUITGUN, suitFire, suitGun, stage, sayStep } };
+  const api = { init, tally, step, cam, hud, PX, VW, VH, has: () => !!D, art: () => (D && D.art) || {}, kit: { dirStep, hpL, hpN, setRate, GRADE, wreckL, inFall, wallJump, cam, frame, shutR, BEAT, lob, out, lots, lotAlly, ALLYD, under, hover, pilot, ally, spawn, units, suitO, UNIT, FALL, POSE, pose, going, suitFr, legFr, mechs, WALK, v0, roam, inWater, foeRoom, lotPx, lotAt, rnd: A.rnd, shot, say, shown: T.shown, VYS, VPF, gun, tgun, tguns, GT, dir8, dir16, SUITGUN, suitFire, suitGun, stage, sayStep } };
   if (node) module.exports = api;
   return api;
 })();
