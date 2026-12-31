@@ -1182,7 +1182,7 @@ function enDmg(w, s, en) { return Math.round(impactE(w, s, armOf(w, en)) * tierC
 function shotDmg(s, row) { if (s.pw) return armDmg(s.pw[shotStage(s)], s.pt || 0, row || L2ARM_STD);   // レイノス2：弾が出てからのフレーム数で、近・中・遠の威力を選ぶ（解析 43。プ：$06021DBA、武器の行の 44・45 バイト目。試作 173〜189 は撃った所からの距離で、境目は【仮】だった）
   return s.wd != null ? s.wd : s.big ? CANNON.dmg : MG.dmg; }   // wd：ヴァルケンの武器の威力（ほかの弾の dmg は敵の弾の威力として別に使われている）
 // ── 自分で飛ぶ弾（ミサイル・誘導弾）の飛び方。3 作で 1 つ ──
-//  pm はビット：1 速くなる（向きのまま毎 f acc px／f² ずつ、vmax まで。出てから accAt f 目から）、2 追う（弾の体を毎 f turn rad ずつ回す。homeAt f 目から。turnP があれば 1 f ごとにその割合の時だけ）。
+//  pm はビット：1 速くなる（向きのまま毎 f acc px／f² ずつ、vmax まで。出てから accAt f 目から）、2 追う（弾の体を毎 f turn rad ずつ回す。homeAt f 目から、homeEnd があれば、その手前まで。turnP があれば 1 f ごとにその割合の時だけ）。
 //   8 開く（ガンハザードのポッド。$C1:BB85）：速さを保ったまま、向き h を撃つ向き to へ毎 f turn rad ずつ回す。そろったら終わり、残りのビットの飛び方になる
 //   4 噴く（ヴァルケンのミサイル。検証 320.2。プ＋実。ガンハザードの特殊武器も）：turn があれば、的の方へ毎 f turn rad まで回す。drag は空気の抵抗で 1 f に失う速さの割合。
 //    ヴァルケン：向き h の方へ毎 f acc を速度に足す（慣性のある噴射。向きと進む方は別で、行き過ぎると戻ってくる）。追う（2）が付けば、時計が 2 の倍数の拍に h をそのまま的の方へ。速さの上限は無い
@@ -1215,7 +1215,7 @@ function homeDir(s, t, A) {
   return Math.atan2(py, px);
 }
 const HOME_T = [0.1, 0.5];   // 横のずれを消すのにかける秒数の下限と上限。その間は、着くまでの時間を使う
-function flyShot(w, s, dt) { const a = (s.age || 0) + 1e-6, go = a >= (s.accAt || 0), seek = (s.pm & 2) && a >= (s.homeAt || 0), c = clockOf(w), tick = c !== s.tc; s.tc = c;
+function flyShot(w, s, dt) { const a = (s.age || 0) + 1e-6, go = a >= (s.accAt || 0), seek = (s.pm & 2) && a >= (s.homeAt || 0) && a < (s.homeEnd ?? Infinity), c = clockOf(w), tick = c !== s.tc; s.tc = c;
   if (s.pm & 8) { if (!tick) return; const d = wrap(s.to - s.h), v = Math.hypot(s.vx - s.base[0], s.vy - s.base[1]); s.h += clamp(d, -s.turn, s.turn); s.vx = s.base[0] + Math.cos(s.h) * v; s.vy = s.base[1] + Math.sin(s.h) * v; if (Math.abs(d) <= s.turn) s.pm -= 8; return; }
   if (s.pm & 4) { const t = seek && tick && (s.turn || c % 2 === 0) ? seekOf(w, s) : null; if (t) s.h = s.turn ? s.h + clamp(wrap(Math.atan2(t.y - s.y, t.x - s.x) - s.h), -s.turn, s.turn) : a256(dir32(t.x - s.x, t.y - s.y));
     const j = go ? s.acc * 3600 * PXM * dt : 0, keep = s.drag ? (1 - s.drag) ** (60 * dt) : 1; s.vx = s.vx * keep + Math.cos(s.h) * j; s.vy = s.vy * keep + Math.sin(s.h) * j; return; }
