@@ -29,10 +29,10 @@ const BRAIN = (function () {
     offscreen(b, o, n) { const m = s16(n); if (o.at > -24 - m && o.at < 280 + m) return 0; b.dir = o.at < 128 ? 1 : -1; return 1; },
     phase: (b, o, n) => o.phase >= n, stateIs: (b, o, n) => (n === 11 ? o.low <= 0 : n === 0 && land(o)),   // 体の状態（欄 $34 の下 4 bit。読 $C1:EBCD・$C4:777A）：0 床にいる、11 耐久が尽きた
     foot: (b, o) => land(o), high: (b, o) => o.ty - o.y < -64,
-    low(b, o) { if (land(o)) b.sink = !(o.t & 63) && o.thin && o.ty - o.y >= 24; else b.sink = 0; return o.sy >= 208; },   // 画面の下の端に近い。ついでに、下の相手へは、すり抜け足場を降りる
+    low(b, o) { if (land(o)) b.sink = !(o.t & 63) && o.thin && !(o.tvy > 0) && o.ty - o.y >= 24; else b.sink = 0; return o.sy >= 208; },   // 画面の下の端に近い。ついでに、下の相手へは、すり抜け足場を降りる（相手が昇っている間は待つ。読 $C4:7ACD）
     bared: (b, o) => b.broke,   // 体に付いた別の物（面 4-4 のボスの回転翼）が壊れて無い（読 $C4:7BE3）
     faceMate(b, o, key) { const q = o.marks[key]; b.look = 0; b.turn = q ? Math.sign(q.x - o.self.x) : 0; },   // 印に入っている相手の側を向く（読 $C4:78E5）
-    scout, drift(b, o, n) { if (!(o.t & 63)) b.level = (n - 192 + o.dice(16)) * 4; },   // 浮く高さを、64 f ごとに n から 60 px の幅のどこかへ替える（読 $C4:77FF）
+    scout, drift(b, o, n) { if (!(o.t & 63)) b.level = (n - 192 + o.dice(16)) * 4; if (o.graze) b.level -= 4; },   // 浮く高さを、64 f ごとに n から 60 px の幅のどこかへ替える。床に触れている間は、1 f に 4 px ずつ上げる（読 $C4:77FF）
     behind: (b, o) => !(o.t & 63) && Math.abs(o.tx - o.at) >= 24 && (o.tx < o.at ? -1 : 1) !== o.face,   // 64 f ごとに見て、相手が背の側へ 24 px より離れている（読 $C4:7984）
     behindFoot: (b, o) => land(o) && COND.behind(b, o),   // 同じ事を、立っているか歩いている間だけ見る（$C4:7990）
     // 水の中の機体（読 $C4:7B32・7B48）。dry：水の外か、相手が水面より上なら成り立つ。水の中では泳ぎ（浮いて level の高さを保つ）、水面から DEEP px より上へは出ない
