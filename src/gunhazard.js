@@ -34,7 +34,7 @@ const GH = (function () {
   const UNIT = {
     foe: { type: 'ghfoe', def: 'DF7A', mind: 'B074', pset: 'ghfoe', pic: 'ghfoe', cy: 19 * PX, col: '#5f7a3a' },
     shd: { type: 'ghshd', def: 'AF46', mind: 'B0FA', pset: 'ghshd', pic: 'ghshd', cy: 26 * PX, col: '#b0a080', gun: { at: [17, 9] } },
-    arc: { type: 'gharc', def: 'BB33', pset: 'gharc', pic: 'gharc', cy: 29 * PX, keep: 1, hp: 2868, col: '#8a4a48', gun: { at: [8, 9] } },
+    arc: { type: 'gharc', def: 'BB33', pset: 'gharc', pic: 'gharc', tier: 6, cy: 29 * PX, keep: 1, hp: 2868, col: '#8a4a48', gun: { at: [8, 9] } },
     raid: { type: 'ghraid', def: 'AF8A', mind: 'B120', pset: 'ghraid', pic: 'ghraid', cy: 25 * PX, col: '#7a7058', gun: { at: [14, 11] } },
     gru: { type: 'ghgru', def: 'B0D0', mind: 'B0E2', pset: 'ghgru', pic: 'ghgru', cy: 26 * PX, col: '#8a8a76', gun: { at: [11, 14], se: '4e' } },
     ldr: { type: 'ghldr', def: 'AF8A', mind: 'CE42', pset: 'ghldr', pic: 'ghraid', cy: 25 * PX, rank: 1, col: '#c07a3a', gun: { at: [14, 11] } },
@@ -60,7 +60,7 @@ const GH = (function () {
     gen: { type: 'ghgen', pset: 'ghgen', pic: 'ghgen', cy: 27 * PX, hp: 600, ally: 1, thru: 1, col: '#c0452a' },
     grd: { type: 'ghgrd', def: 'DF36', mind: 'B82A', pset: 'ghgrd', pic: 'ghgrd', cy: 21 * PX, col: '#6a8a3a', gun: { at: [10, 7] } },
     bru: { type: 'ghbru', def: 'B4CE', mind: 'B634', pset: 'ghbru', pic: 'ghbru', cy: 24 * PX, col: '#8a7a4a' },
-    ark: { type: 'ghlav', def: 'BB33', pset: 'gharc', pic: 'gharc', cy: 29 * PX, keep: 1, rank: 1, col: '#8a4a48', gun: { at: [8, 9] } },
+    ark: { type: 'ghlav', def: 'BB33', pset: 'gharc', pic: 'gharc', tier: 6, cy: 29 * PX, keep: 1, rank: 1, col: '#8a4a48', gun: { at: [8, 9] } },
     merc: { type: 'ghgen', def: 'C202', mind: 'B73A', pset: 'ghgen', pic: 'ghgen', cy: 27 * PX, keep: 1, rank: 1, col: '#c0452a', gun: { at: [20, 9] } },
     luke: { type: 'ghluk', def: 'DC3E', pset: 'ghluk', pic: 'ghluk', cy: 24 * PX, keep: 1, rank: 1, col: '#a0482a', gun: { rank: 2, pw: 'burst', v: 9, at: [35, 11], art: 'ghbolt', se: '38', bl: 'ghfire' } },
     bom: { type: 'ghbom', def: 'BBBD', mind: 'AF8C', pset: 'ghbom', pic: 'ghbom', cy: 12 * PX, col: '#8a7a3a' },
@@ -69,8 +69,8 @@ const GH = (function () {
     bal: { type: 'ghbal', def: 'BC85', pset: 'ghbal', pic: 'ghbal', cy: 27 * PX, keep: 1, rank: 1, col: '#4a7a72', gun: { pw: 'burst', v: 5, at: [38, 0], art: 'ghfist', se: '2f' } },
     sch: { type: 'ghsch', def: 'B74A', pset: 'ghsch', pic: 'ghsch', cy: 29 * PX, keep: 1, rank: 1, col: '#3a7a72', gun: { at: [25, 11] } },
     schv: { type: 'ghsch', def: 'B74A', pset: 'ghsch', pic: 'ghschv', cy: 29 * PX, keep: 1, rank: 3, col: '#6a5a80', gun: { at: [25, 11] } },   // 色違い（面 10-1）
-    mar: { type: 'ghmar', def: 'BAE7', mind: 'EB74', pset: 'ghmar', pic: 'ghmar', cy: 25 * PX, rank: 2, col: '#5a78c0', gun: { ...SPIT, at: [21, 5] } },
-    div: { type: 'ghdiv', def: 'BA9B', mind: 'A5E6', pset: 'ghdiv', pic: 'ghdiv', cy: 27 * PX, rank: 1, col: '#5a7ab0', gun: { ...SPIT, at: [22, 3] } },
+    mar: { type: 'ghmar', def: 'BAE7', mind: 'EB74', pset: 'ghmar', pic: 'ghmar', cy: 25 * PX, rank: 2, tier: 9, col: '#5a78c0', gun: { ...SPIT, at: [21, 5] } },
+    div: { type: 'ghdiv', def: 'BA9B', mind: 'A5E6', pset: 'ghdiv', pic: 'ghdiv', cy: 27 * PX, rank: 1, tier: 8, col: '#5a7ab0', gun: { ...SPIT, at: [22, 3] } },
     rok: { type: 'ghrok', def: 'B090', mind: 'B4E0', pset: 'ghrok', pic: 'ghrok', cy: 18 * PX, rank: 1, col: '#8a6a2a', gun: { at: [8, 0] } },
     chf: { type: 'ghchf', def: 'B2AA', mind: '908A', pset: 'ghchf', pic: 'ghchf', cy: 32 * PX, keep: 1, rank: 2, col: '#4a6a8a', gun: { bl: 'ghfire', pw: 'heavy', v: 6, at: [57, 10], art: 'ghslug', se: '38' }, shoot: charge, drive: chargeStep },
     lav: { type: 'ghlav', def: 'BB33', pset: 'gharc', pic: 'ghlav', cy: 29 * PX, keep: 1, rank: 1, col: '#5a6a3a', gun: { at: [8, 9] } },
@@ -445,9 +445,11 @@ const GH = (function () {
   const DEG = 2 * Math.PI / 256, TUR = { turn: DEG, swing: 48 * DEG, near: 8 * DEG, beat: 258, out: 58, ball: 19, r: 14, v: 2.25, dmg: harm('heavy'), hp: 68, sight: 200, pic: 'ghgun', shot: { ...BURST, art: 'ghshell', se: '4c' } }, STAL = { ...TUR, beat: 194, out: 26, ball: 0, r: 8, dmg: harm('light'), hp: 48, pic: 'ghstal', shot: { art: 'ghrnd' } },   // STAL：天井の細い砲台（面 4-4。測）
     FLOOR = { ...TUR, swing: 64 * DEG }, RANK1 = { rank: 1, turn: 1.125 * DEG, beat: 162, v: QUICK[1], dmg: harm('heavy', 1), hp: 204 }, RANK2 = { ...TUR, rank: 2, swing: 68 * DEG, turn: 1.25 * DEG, beat: 194, v: QUICK[2], dmg: harm('heavy', 2), hp: 544 }, RANK3 = { ...RANK1, rank: 3, v: QUICK[3], dmg: harm('heavy', 3), hp: 1360 },   // RANK1〜3：強さの段 1〜3 の砲台（面 5-4・7-8・9-3）
     STAL2 = { ...STAL, rank: 2, swing: Math.PI, beat: 97, v: QUICK[2], dmg: harm('light', 2), hp: 384 },   // STAL2：強さの段 2 の細い砲台（面 8-2。測）。どの向きへも向く
+    DOME = { up: [Math.PI / 2, 64, 1.125, 162], right: [-8 * DEG, 56, 1, 258], left: [Math.PI, 32, 1, 258], up7: [Math.PI / 2, 64, 1.75, 258], down7: [-Math.PI / 2, 48, 1.75, 258] },   // DOME：丸い台の砲台 B8D9（段 2。面 7-11・8-6）の向き → [まん中の角, 左右へ回る幅, 1 f に回る角, 間 f]（1 周 256。表 $C2:CAF0〜・CB6C〜。読）
     SOCKET = { ...STAL, def: 'B85A', beat: 88, pic: 'ghwgun', shot: SPIT };   // SOCKET：壁の砲台（面 4-5・5-5・11-x。測）。砲の角・弾の出る所・腕の絵は、機体の敵と同じ角の表（BR.foes の aim）から取る。画面の中にいれば、回る途中でも、相手が範囲の外でも撃つ
   //  SLIM：強さの段 3 の細い砲台（面 9-6。測）。way：まん中の向き → [角, 左右へ回る幅, 1 f に回る角]（1 周 256。表 $C2:CB2B〜。読）
   const SLIM = { ...STAL2, rank: 3, beat: 130, v: QUICK[3], dmg: harm('light', 3), hp: 960 }, WAY = { down: [-Math.PI / 2, 48, 1], up: [Math.PI / 2, 64, 1], left: [Math.PI, 40, 0.75], right: [0, 48, 0.75] };
+  const podded = (w, s, x, y, way) => { const [a, wide, turn, beat] = DOME[way]; turret(w, s, x, y, a, { ...RANK2, swing: wide * DEG, turn: turn * DEG, beat }); };
   const slim = (w, s, x, y, way) => { const [a, wide, turn] = WAY[way]; turret(w, s, x, y, a, { ...SLIM, swing: wide * DEG, turn: turn * DEG }); };
   const PRONG = { ...STAL, swing: Math.PI, beat: 98, out: 22, r: 12, v: QUICK[4], dmg: harm('light', 4), hp: 768, pic: 'ghprong', shot: { art: 'ghlaz' } };   // PRONG：強さの段 4 の、光弾を撃つ砲台（面 11-1。測）。どの向きへも向く。耐久は原作の 1/4【案】
   function turret(w, s, x, y, base, Q = TUR) { const e = { Q, type: 'ghgun', pic: Q.pic, rank: Q.rank || 0, ly: 1, ext: true, tb: [], t: 0, fr: 0, face: Math.cos(base) > 0.5 ? 1 : -1, vx: 0, vy: 0, x: s.X(x), y: s.Y(y), th: base, base, cd: Q.beat / 2, ...(Q.def ? { step: sockStep, gun: { def: Q.def, base: [0, 0] } } : { step: turretStep }), ...A.hpOf('g', Q.hp) }; ballAt(e); w.enemies.push(e); }
@@ -1554,7 +1556,7 @@ const GH = (function () {
     fin: ['end', 'ブレンダ：（通信）艦隊は機能を失ったわ！　もう大丈夫よ', 9] },
   { name: '艦隊のイオンノズルを壊す', unit: '基', away: '艦隊から離れる', open: ['start', 'エミル：（通信）敵艦のイオンノズルを破壊してください！', 25] });
   // 面 7-8（海底の出入口）：海の底の崖に開いた、機体の出入りするゲートを全部壊す。段取りは $C4:65DA（読・測。romtools/scratch/verify/ghgate.py）
-  const [GUNL, GUNR, GUNU] = [Math.PI, 0, -Math.PI / 2], SEABED = razed({ left: 530, right: 4352, rest: 240,
+  const [GUNL, GUNR, GUNU] = [Math.PI, 0, Math.PI / 2], SEABED = razed({ left: 530, right: 4352, rest: 240,
     aim: { gateL: [[856, 424], [1944, 376], [2568, 344], [3224, 184], [3416, 584]], gateR: [[1352, 488], [1560, 232], [2264, 264], [2888, 424], [3720, 424]], gateB: [[4472, 696]] },
     guns: [[776, 504, GUNL], [1464, 472, GUNL], [1880, 280, GUNL], [2520, 248, GUNL], [3112, 72, GUNL], [3160, 456, GUNL], [3416, 696, GUNL], [1624, 312, GUNR], [2264, 504, GUNR], [2296, 360, GUNR], [3864, 312, GUNR], [4152, 312, GUNR], [3960, 56, GUNR], [1368, 616, GUNU], [1624, 488, GUNU], [1880, 424, GUNU], [3160, 232, GUNU], [2968, 472, GUNU], [3800, 552, GUNU]],
     talk: [[1, 'one', 'アルベルト：1つめのゲートを破壊したぞ', 6], [4, 'four', 'アルベルト：4つめのゲートを破壊した。ゲートはあといくつ残っている？', 8], [6, 'six', 'ブレンダ：（通信）スキャンが終わったわ。あと5つゲートが残っているわね', 6], [10, 'ten', 'アルベルト：よし！　あと1つだな', 6]],
@@ -2105,7 +2107,7 @@ const GH = (function () {
     goal: { ...INNER.goal, tank: ['管理官の戦車を壊す', (w, s) => s.tank], burn: '管理官の戦車を壊す', view: INNER.goal.yard },
     steps: { ...INNER.steps,
       yard(w, s) { const Q = KEEPER; if (s.tank || !(s.pan || s.camT >= Q.top) || !pan(s, Q.hall, Q.lead)) { INNER.steps.yard(w, s); return; }
-        s.phase = Q.step.come; s.tank = tank(s, WARDEN, 'ghsap', 'C248', 'F362', ...Q.at, { drive: tankStep, keep: 1, tier: 6 }); w.enemies.push(bout(cue(s, s.tank, 'F362'), WARDEN.hp, outlive)); s.tank.step = tankStep; s.ph = 'tank'; },
+        s.phase = Q.step.come; s.tank = tank(s, WARDEN, 'ghsap', 'C248', 'F362', ...Q.at, { drive: tankStep, keep: 1, tier: 33 }); w.enemies.push(bout(cue(s, s.tank, 'F362'), WARDEN.hp, outlive)); s.tank.step = tankStep; s.ph = 'tank'; },
       tank(w, s) { const Q = KEEPER; if (s.phase >= Q.step.fell) burn(s, s.tank, Q.wide, () => { flash(s, { dome: [s.mx(s.tank.x), s.my(s.tank.y), ...Q.dome] }, 0); s.ph = 'view'; }).go(w); },
       burn() {},
       view(w, s) { if (!pan(s, KEEPER.view, s.W)) return; sight(s, [0]); s.ph = 'yard'; } } };
@@ -2256,20 +2258,38 @@ const GH = (function () {
       call(w, s) { if (quiet(s)) { s.phase = BULWARK.step.fight; s.ph = 'fight'; } },
       fight(w, s) { waves(w, s); if (s.pair.some(e => e.hp > 0)) return; s.phase = BULWARK.step.open; sight(s, [BULWARK.view[0], BULWARK.view[2]]); s.ph = 'away'; },
       away(w, s) { if (s.mx(w.m.x) > BULWARK.out && quiet(s)) s.clear = true; } } };
+  // 道の終わりを強敵がふさぐ面（7-11・8-6・9-9）：画面の左端が view[1] で止まり、残った敵がいなくなると曲が替わって、強敵 foes(s) が現れる。全部倒すと、道の続き（out）があれば東へ抜け、無ければ話し終えて終わる
+  //  Q：view 画面の左端の [始め, ふさがれる所, 東の端]、step 強敵が現れる時の段、posts・ahead 置き場の敵、guns 砲台の [横, 縦, 向き（DOME）]、lines 脚本の会話、out 抜けたと見る横。G：目標の文
+  const lurking = w => { const e = nearest(w); return e && !off(w.st, e) ? e : null; };   // 画面に残った敵（通り過ぎた置き場の砲台は数えない）
+  const barred = (Q, G) => ({ ph: 'road', van: null, lines: Q.lines,
+    first(w, s) { sight(s, Q.view.slice(0, 2)); for (const [x, y, way] of Q.guns || []) podded(w, s, x, y, way); },
+    goal: { road: [G.road, Q.view[1] + 128], halt: ['残った敵を倒す', lurking], come: G.come, fight: [G.fight, nearest], away: Q.out && [G.away, Q.out], end: G.end },
+    steps: {
+      road(w, s) { if (Q.posts) posts(w, s, Q); waves(w, s); if (pan(s, Q.view[1])) s.ph = 'halt'; },
+      halt(w, s) { if (lurking(w)) return; s.song = { no: '09' }; s.phase = Q.step; s.bar = Q.foes(s); w.enemies.push(...s.bar); if (Q.call) say(s, ...Q.call); T.act(s, { look: s.bar[0] }); s.ph = 'come'; },
+      come(w, s) { if (s.bar.every(e => !e.hard) && quiet(s)) s.ph = 'fight'; },
+      fight(w, s) { if (s.bar.some(e => e.hp > 0 && w.enemies.includes(e))) return; if (Q.out) sight(s, [Q.view[0], Q.view[2]]); s.ph = Q.out ? 'away' : 'end'; },
+      away(w, s) { if (s.mx(w.m.x) > Q.out && quiet(s)) s.clear = true; },
+      end(w, s) { if (quiet(s)) s.clear = true; } } });
+  //  画面の［横, 縦］px に現れて、脚本 id のとおりに名乗り、戦い、倒れる時の台詞まで言う隊長機
+  const captain = (s, k, [x, y], id, hp, tier) => bout(cue(s, unit(s, k, s.camL + x, { y: s.Y(s.camT + y), face: -1, keep: 1, tier, pilot: mindPilot }), id), hp, outlive);
   // 面 9-9（メテオストーム）：市街を東へ抜けると、浮く機体の 3 人組が並んで走り抜けながら撃つ。1 機が倒れるたびに段が進み、残りはばらばらに動く。段取りは表の番号 116（読・測。romtools/scratch/verify/ghmeteor.py）
   //  view：画面の左端の [始め, 東の端]、trio：3 機の [出る横, 縦, 脚本, やられた時の台詞, その代わりの文]、rank：3 機の強さの段【案。原作は 4】
-  const STORM = { view: [530, 3808], posts: ((BR.posts || {})['9-9'] || []).map(([x, y, def]) => [KIND[def], x, y]), ahead: 320, step: 0x16, rank: 2,
+  const STORM = { view: [530, 3808], posts: ((BR.posts || {})['9-9'] || []).map(([x, y, def]) => [KIND[def], x, y]), ahead: 320, step: 0x16, rank: 2, call: ['attack', '突撃兵：行けるぞ！　メテオストーム・アタックをかける！', 6],
+    foes: s => STORM.trio.map(([x, y, id, line, text]) => rouse(s, unit(s, 'hov', x, { y: s.Y(y), face: -1, keep: 1, rank: STORM.rank, tier: 4, onFell: () => { s.phase++; say(s, line, text, 3); } }), id)),
     trio: [[4096, 205, 'F100', 'one', '突撃兵：うぐわっ！'], [4120, 205, 'F16E', 'two', '突撃兵：ばかなぁぁ！'], [4144, 205, 'F1E4', 'three', '突撃兵：メテオストームが、破られるとは……！']] };
-  const STORMS = { ph: 'road', van: null,
-    first(w, s) { sight(s, STORM.view); },
-    goal: { road: ['敵を退けながら、東へ進む', STORM.view[1] + 128], halt: ['残った敵を倒す', nearest], come: '近づく 3 機に備える', fight: ['走り抜ける 3 機を倒す', nearest], end: '敵を退けた' },
-    steps: {
-      road(w, s) { posts(w, s, STORM); waves(w, s); if (pan(s, STORM.view[1])) s.ph = 'halt'; },
-      halt(w, s) { if (nearest(w)) return; const Q = STORM; s.song = { no: '09' }; s.phase = Q.step;
-        s.trio = Q.trio.map(([x, y, id, line, text]) => rouse(s, unit(s, 'hov', x, { y: s.Y(y), face: -1, keep: 1, rank: Q.rank, tier: 4, onFell: () => { s.phase++; say(s, line, text, 3); } }), id)); w.enemies.push(...s.trio); say(s, 'attack', '突撃兵：行けるぞ！　メテオストーム・アタックをかける！', 6); T.act(s, { look: s.trio[0] }); s.ph = 'come'; },
-      come(w, s) { if (quiet(s)) s.ph = 'fight'; },
-      fight(w, s) { if (s.trio.every(e => e.hp <= 0)) s.ph = 'end'; },
-      end(w, s) { if (quiet(s)) s.clear = true; } } };
+  const STORMS = barred(STORM, { road: '敵を退けながら、東へ進む', come: '近づく 3 機に備える', fight: '走り抜ける 3 機を倒す', end: '敵を退けた' });
+  // 面 7-11（アルビオン・改）：海の底を東へ進むと、水中用の守備隊の隊長機がふさぐ。泳ぎながら撃ち、機雷を落とす。倒すと東の端まで行ける。段取りは表の番号 92（読・測。romtools/scratch/verify/ghstage.py の go）
+  //  hp：隊長機・2 機の耐久【案。原作は 3000】。tier：色の組（BR の表 livery）
+  const ALBION = { view: [515, 3489, 4349], out: 4560, step: 10, hp: 1200, guns: [[1048, 168, 'right'], [1560, 296, 'left'], [1752, 152, 'right'], [4312, 232, 'left'], [2392, 408, 'up'], [2792, 360, 'up'], [3368, 312, 'up'], [4376, 184, 'up'], [4472, 168, 'up']],
+    lines: { 0x9FE8: ['albion', '兵士：よくも、ここまでたどりついたな', 8], 0xA05B: ['fell', '兵士：（通信）ま……まさかぁぁっ！', 3] },
+    foes: s => [captain(s, 'mar', [288, 80], 'EF96', ALBION.hp, 3)] };
+  const ALBIONS = barred(ALBION, { road: '海の底を東へ進む', come: '守備隊の隊長機に備える', fight: '隊長機アルビオン・改を倒す', away: '東へ抜ける' });
+  // 面 8-6（アースウインド）：石積みと工場の谷を東へ抜けると、殴る機体が 2 機、上から降ってくる。隊長機は跳び上がって体ごと落ち、もう 1 機は駆けよって殴る。段取りは表の番号 101（読・測。同じ道具）
+  const WIND = { view: [530, 3297], step: 12, hp: 1200, ahead: 320, posts: ((BR.posts || {})['8-6'] || []).map(([x, y, def]) => [KIND[def], x, y]), guns: [[1976, 168, 'down7'], [2040, 168, 'down7'], [2536, 72, 'down7'], [2840, 152, 'down7'], [2824, 344, 'up7']],
+    lines: { 0xC0EC: ['attack', '兵士：（通信）かかったな、アルベルト！', 7], 0xC123: ['felder', '兵士：（通信）き……きさま……ぐわあぁぁぁっ！', 4], 0xC13D: ['second', '兵士：（通信）フェルダー様ぁぁっ！', 3] },
+    foes: s => [captain(s, 'bru', [48, -32], 'EE0A', WIND.hp, 8), captain(s, 'bru', [192, -32], 'EE34', WIND.hp, 6)] };
+  const WINDS = barred(WIND, { road: '谷を東へ抜ける', come: '降ってきた 2 機に備える', fight: 'アースウインドの 2 機を倒す', end: '敵を退けた' });
   // 面 8-5（逃げる輸送機の追跡）：雲の上を、噴射器を背負って飛び続ける。護衛 4 機 → 輸送機に追いつく → ナイトゴーント → 砲台 3 門 → 輸送機が壊れて、ホセの脱出艇・ジェノス・近衛隊長が現れる。段取りは表 $C7:6C07（読・測。romtools/scratch/verify/ghstage.py）
   //  画面は輸送機といっしょに進む枠で、自機・敵・輸送機の速さは画面に対する速さ。飛ぶ仕組みは、作品に共通の「噴射で飛ぶ面」（w.fly と、重さを支える噴射器 m.pack。sim.js の PACK）
   //  scout：始めの画面の左端、ship・cabin・wide：輸送機に追いついた所・その上へ抜けた所・砲台と戦う間に左端が行ける範囲、wreck：輸送機が壊れる間の画面 [左, 上]。band：護衛 [同時に居る数, 合計, 出る間 f]
@@ -2394,7 +2414,7 @@ const GH = (function () {
       },
       fight(w, s) { if (!raided(w, s)) return; s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
-  const STAGE = { '4-3f': ESCORT43, '4-6': BULWARKS, '9-9': STORMS, '11-4': SPINES, '11-4b': HUBS, '11-4c': HEARTS, '11-4d': ESCAPES, '11-4e': DUELS, '11-3': UPPERS, '11-2': SPIRES, '11-1': ATLAS, '10-3a': COCKPITS, '10-3b': COCKPITB, '10-3c': THRONES, '10-2': ENGINES, '10-1': ESCORTS, '9-6': BAHIAS, '9-6b': BAHIAB, '9-6c': BAHIAC, '9-6d': BAHIAD, '9-6e': BAHIAE, '9-5': RIOS, '9-4': DATAS, '9-4b': DATAB, '9-4c': DATAC, '9-4d': DATAD, '9-4e': DATAE, '9-3': GALZAS, '9-2': AIRRAIDS, '9-1': RALLIES, '8-5': PURSUIT, '8-1b': RETURNS, '8-1c': WORKS, '8-1d': PRISONS, '8-1e': BELOWS, '8-4': DEPOTS, '8-3': INCAS, '8-2': CUSCOS, '8-1': MANORS, '7-12': CARRIER, '7-9a': SNOWS, '7-9b': REDFORT, '7-9c': TRAPPED, '7-9d': AEGIS, '7-8': SEABED, '7-7': SUBWAY, '7-6': FERRY, '7-5': BEACH, '7-4': VAULT, '7-3': FLOTILLA, '7-2': CONVOY, '7-1': PLATFORM, '6-7': CONFERENCE, '6-6': CAVE, '6-5': RAVINE, '6-4': VILLAGE, '6-3a': CAMP63, '6-3b': DEN, '6-3c': DEPTH, '6-2': CHASE, '6-1': CRASHED, '5-5a': ROOFS, '5-5b': HALLWAY, '5-4': BASE5S, '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
+  const STAGE = { '4-3f': ESCORT43, '4-6': BULWARKS, '9-9': STORMS, '7-11': ALBIONS, '8-6': WINDS, '11-4': SPINES, '11-4b': HUBS, '11-4c': HEARTS, '11-4d': ESCAPES, '11-4e': DUELS, '11-3': UPPERS, '11-2': SPIRES, '11-1': ATLAS, '10-3a': COCKPITS, '10-3b': COCKPITB, '10-3c': THRONES, '10-2': ENGINES, '10-1': ESCORTS, '9-6': BAHIAS, '9-6b': BAHIAB, '9-6c': BAHIAC, '9-6d': BAHIAD, '9-6e': BAHIAE, '9-5': RIOS, '9-4': DATAS, '9-4b': DATAB, '9-4c': DATAC, '9-4d': DATAD, '9-4e': DATAE, '9-3': GALZAS, '9-2': AIRRAIDS, '9-1': RALLIES, '8-5': PURSUIT, '8-1b': RETURNS, '8-1c': WORKS, '8-1d': PRISONS, '8-1e': BELOWS, '8-4': DEPOTS, '8-3': INCAS, '8-2': CUSCOS, '8-1': MANORS, '7-12': CARRIER, '7-9a': SNOWS, '7-9b': REDFORT, '7-9c': TRAPPED, '7-9d': AEGIS, '7-8': SEABED, '7-7': SUBWAY, '7-6': FERRY, '7-5': BEACH, '7-4': VAULT, '7-3': FLOTILLA, '7-2': CONVOY, '7-1': PLATFORM, '6-7': CONFERENCE, '6-6': CAVE, '6-5': RAVINE, '6-4': VILLAGE, '6-3a': CAMP63, '6-3b': DEN, '6-3c': DEPTH, '6-2': CHASE, '6-1': CRASHED, '5-5a': ROOFS, '5-5b': HALLWAY, '5-4': BASE5S, '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
 
   // 画面の縦の限り（主記憶 $012C・$012E。実。romtools/scratch/verify/ghview.py：20 の面の全部）：左上は、上は 3、下は地図の高さ（256 の倍数）− 259 まで。上の限りの違う面は、面の係の欄 roof
   const RIM = 3;
