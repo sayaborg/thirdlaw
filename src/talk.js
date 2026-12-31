@@ -28,7 +28,9 @@ const TALK = (function () {
   function begin(s, game, pages, id) { s.told = id || null; s.convA = null; s.conv = game; s.convN = (s.convN || 0) + 1; if (pages.length) show(s, pages); }   // 原作の会話を始める。conv：会話の作品（こちらで書いた短い知らせの間は無い）、convN：何回目の会話か、told：原作の会話の番地（僚機が帰る時など、会話に合わせて動く物が見る。次の会話が始まるまで残る）
   function show(s, pages) { s.pages = pages.slice(1); put(s, pages[0].text, pageSec(pages[0]), pages[0].who); }
   // 文を出す。ids があれば原作の会話。ids（原作の文の番地）があり文の表がある版なら原作の文を頁ごとに。無ければ、こちらで書いた文 t を sec 秒
-  function say(s, game, t, sec, ids) { const pg = pagesOf(game, ids); if (!ids && talking(s)) return 0; s.conv = null; if (ids) begin(s, game, pg, ids); if (pg.length) return pg.reduce((a, p) => a + pageSec(p), 0); s.pages = null; put(s, t, sec || 4); return s.msgL; }   // 返すのは、全部の頁を出し終わるまでの秒。原作の会話が出ている間は、こちらで書いた知らせは出さない（会話を途中で切らない）
+  //  今の様子で替わる会話：面の状態の欄 tags（連れている僚機の名、機体を降りている foot。src/game.js の tick）の札が付いた分「番地+札」があれば、そちらの頁を出す。番地そのもの（欄 told）は替わらない
+  const fits = (s, game, ids) => { const b = BOOKS[game], T = b && b.table(); return !T || !ids || !s.tags ? ids : [].concat(ids).map(id => { const q = s.tags.find(t => T[id + '+' + t]); return q ? id + '+' + q : id; }); };
+  function say(s, game, t, sec, ids) { const pg = pagesOf(game, fits(s, game, ids)); if (!ids && talking(s)) return 0; s.conv = null; if (ids) begin(s, game, pg, ids); if (pg.length) return pg.reduce((a, p) => a + pageSec(p), 0); s.pages = null; put(s, t, sec || 4); return s.msgL; }   // 返すのは、全部の頁を出し終わるまでの秒。原作の会話が出ている間は、こちらで書いた知らせは出さない（会話を途中で切らない）
   // 毎フレーム（物理の 1 歩ごと）：残りの秒を減らし、尽きたら次の頁
   function step(s, dt) { if (s.msgT > 0) { s.msgT -= dt; if (s.msgT <= 0 && s.pages && s.pages.length) show(s, s.pages); } }
   // 読み終えた人が先へ送る（原作の会話だけ。こちらで書いた知らせは時間で消える）：次の頁へ。最後の頁なら会話を終える。返すのは、その時に鳴る音

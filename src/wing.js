@@ -32,7 +32,7 @@ const WING = (function () {
   WHO.ruven = { name: 'ルヴェン', from: 'g:4-4', away: ['g:7-7'], body: { pset: 'ghrvn', hp: 375 }, look: { type: 'ghrvn', pic: 'ghrvn', cy: 20 * 0.14 }, arms: LV => A.ghArms(['cb' + LV]), role: 'blast', crew: 'ruven', game: 'g', face: 'g_12', lines: { join: 'きさまらの機体など、一発でスクラップだ！', rest: 'おれの機体は、まだ修理中だ。今回は艦に残る', hurt: 'ちっ！　おれとしたことが……。すまん、先にもどるぜ', empty: 'くそっ！　爆雷がつきたぜ', lost: 'くそっ！　ダメージが大きすぎる。脱出するぜ！', saved: RIDE_ON } };
   WHO.axel = { name: 'アクセル', from: 'g:6-7', body: { pset: 'ghaxm', hp: 375 }, look: { type: 'ghaxm', pic: 'ghaxm', cy: 20 * 0.14 }, arms: LV => A.ghArms(['cm' + LV]), role: 'scout', crew: 'mate', game: 'g', face: 'g_1a', lines: { join: 'よっしゃあ！　いっちょ、やるかあ！', rest: 'おいらの機体、まだ直らねえんだ。今回は艦に残るよ', hurt: 'もう、もどらなきゃならねえなんて……ちきしょう！', empty: 'おいらとした事が……弾切れだ！！', lost: '爆発しちまうっ！　だ、脱出っ！', saved: '助かったあ！　後ろに乗せてくれ' } };
   WHO.sakata = { name: 'サカタ', from: 'g:7-12', body: { pset: 'ghsak', hp: 150 }, look: { type: 'ghsak', pic: 'ghsak', cy: 28 * 0.14 }, arms: () => null, role: 'ward', crew: 'mate', game: 'g', face: 'g_16', lines: { join: 'わしの防御はカンペキだ。おそれる物などない！', rest: 'わしの機体は、まだ直っておらん。今回は艦に残るぞ', hurt: 'わしはまだまだ行けるが……。まあ、ここは下がろう', empty: 'シールドエネルギーが、つきてしまったわい', lost: 'ぬかった！　背面からの攻撃を、受けすぎたわい', saved: '助かったわい。後ろに乗せてもらうぞ' } };
-  WHO.luke = { name: 'ルーク', from: 'g:9-1', body: { pset: 'ghluk', hp: 375 }, look: { type: 'ghluk', pic: 'ghluk', cy: 24 * 0.14 }, arms: LV => A.ghArms(['cc' + LV]), role: 'cannon', crew: 'mate', game: 'g', face: 'g_3e', lines: { join: 'お前には、カリを返さねばならんのでな', rest: '私の機体は、まだ直らん。今回は艦に残る', hurt: 'す……すまん。無念だ……', empty: 'くそっ！　この私が、戦場で弾薬切れをおこすとは！', lost: 'くそっ！　この私が、機体をすてねばならんとは！', saved: RIDE_ON } };
+  WHO.luke = { name: 'ルーク', from: 'g:8-5', body: { pset: 'ghluk', hp: 375 }, look: { type: 'ghluk', pic: 'ghluk', cy: 24 * 0.14 }, arms: LV => A.ghArms(['cc' + LV]), role: 'cannon', crew: 'mate', game: 'g', face: 'g_3e', lines: { join: 'お前には、カリを返さねばならんのでな', rest: '私の機体は、まだ直らん。今回は艦に残る', hurt: 'す……すまん。無念だ……', empty: 'くそっ！　この私が、戦場で弾薬切れをおこすとは！', lost: 'くそっ！　この私が、機体をすてねばならんとは！', saved: RIDE_ON } };
   WHO.anita = { name: 'アニタ', from: 'g:9-2', body: { pset: 'ghant', hp: 225 }, look: { type: 'ghant', pic: 'ghant', cy: 11 * 0.14 }, arms: LV => A.ghArms(['ca' + LV, 'cd' + LV]), role: 'air', crew: 'anita', game: 'g', face: 'g_1e', lines: { join: '空中戦なら、まかせてください', rest: '私の機体は、まだ直っていません。今回は艦に残ります', hurt: 'ごめんなさい……。あとは、頼みます', empty: '弾薬をすべて、撃ちつくしてしまいました', lost: 'これ以上は、もたない……。脱出します！', saved: 'ありがとう。後ろに乗せてください' } };
   // カゲミツ：サカタの作った自動の機械（RD98 景光）。乗る人が居ないので、壊れたら脱出する人も居ない（crew 無し）
   WHO.kage = { name: 'カゲミツ', from: 'g:7-12', body: { pset: 'ghkage', hp: 250 }, look: { type: 'ghkage', pic: 'ghkage', cy: 9 * 0.14 }, arms: () => null, role: 'scan', game: 'g', face: 'g_83', lines: { join: 'ピポパ', rest: 'ピー……', hurt: 'ポ・ポピ？', lost: 'ポパー！' } };
@@ -74,6 +74,10 @@ const WING = (function () {
     e.held = go && Math.abs(em.vx) < 1 ? (e.held || 0) + dt : 0;
     return { ...P, dash: q.out || late, jump: P.jump || em.boost && em.vy > 0 && A.solidAt(em.x + go * 1.5, em.y - 1), fire: !!f, ...ward(e, em, f, dt), ...(over && { ax: em.x, ay: em.y - 10 }), ...(f && R.lob && { ax: em.x + Math.cos(R.lob) * side * 10, ay: em.y + Math.sin(R.lob) * 10 }) };
   }
+  // 連れて来た人が、話の中で艦へ戻る会話 → だれか（プ：romtools/gunhazard_between.py の VARIED）。面の表の欄 home と違い、傷ついて引く決まりは替わらない
+  const PART = { '7-1:go': who => who === 'axel', '9-2:genos': who => who === 'luke', '11-4:lift': () => true };
+  // いま一緒に戦っている人の名（引いた後・機体を失った後は無し）
+  const beside = w => w.wing && !w.wing.gone && !w.wing.wing.out ? w.mates.who : null;
   const tell = (w, e, k) => { e.say = e.who.lines[k]; }, speak = (w, K, text) => TK.tell(w.st, K.game, [{ who: K.face, text: K.name + '：' + text }]);
   // この任務を休んでいるか
   const resting = w => { const q = w.mates && w.carry.wing && w.carry.wing[w.mates.who]; return !!q && q.out === 'rest'; };
@@ -119,7 +123,7 @@ const WING = (function () {
     if (Q.home && q.hp <= e.role.low) { e.hp = Math.max(e.hp, 1); e.thru = 1; }
     if (!(e.hp > 0)) { q.out = 'lost'; e.gone = 1; e.man = bail(w, e); tell(w, e, 'lost'); return; }
     if (!q.out && (q.hp <= e.role.low || q.rounds <= 0 && !Q.home)) { q.out = q.hp <= e.role.low ? 'hurt' : 'empty'; e.think = 0; tell(w, e, q.out); }
-    const bid = Q.home && [].concat(w.st.told).includes(Q.home); if (bid) e.order = 1; if (e.order && !q.out && !(bid && TK.talking(w.st))) { q.out = 'home'; e.think = 0; }   // 帰れと言われた会話が終わったら帰る
+    const heard = [].concat(w.st.told), bid = Q.home && heard.includes(Q.home) || heard.some(id => PART[id] && PART[id](Q.who)); if (bid) e.order = 1; if (e.order && !q.out && !(bid && TK.talking(w.st))) { q.out = 'home'; e.think = 0; }   // 帰れと言われた会話が終わったら帰る
     if (q.out) { const [l, r] = view(w); if (em.x < l - OUT || em.x > r + OUT) { e.gone = 1; w.enemies.splice(w.enemies.indexOf(e), 1); } }
   }
   // 画面の文：だれが、残りの耐久と弾はどれだけか
@@ -130,6 +134,6 @@ const WING = (function () {
   const shown = w => { const e = w.wing; return e && (e.man || !e.gone && e) || null; };
   // 支援砲撃の照準：今の所（8 f おきに点滅する）
   const mark = w => { const e = w.wing; return e && e.at && e.role.call && (w.st.f & 8) ? e.at : null; };
-  const api = { ROLE, mark, WHO, CALL, step, status, shown, scan, resting, muster, choose, aboard };
+  const api = { ROLE, mark, WHO, CALL, beside, step, status, shown, scan, resting, muster, choose, aboard };
   if (node) module.exports = api; return api;
 })();
