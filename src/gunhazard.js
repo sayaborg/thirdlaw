@@ -194,9 +194,11 @@ const GH = (function () {
   // 目標の行く先（下の aim）になる物：アーク、いちばん近い敵
   const arcAt = (w, s) => s.arc, nearest = w => w.enemies.filter(e => !e.ally && !e.hard && e.hp > 0).sort((p, q) => Math.abs(p.x - w.m.x) - Math.abs(q.x - w.m.x))[0];
   // 噴射で高さを保って飛ぶ：行く向きへ、原作の宙の加速と速さの限り（BR.foes の acc・walk・dash の 0 番）で動く点を追う（点の速さは画面に対して。画面が送られれば一緒に動く）。体が離されたら、点を体の近くへ置き直す（sim.js の pullPlan）。縦は、体の中心を、画面の上から level px の高さへ、差の 1/LIFT.ease の速さで寄せる（読 $C1:EC61・E8C0。原作は、浮く間は重さで下がらない）
-  const HOLD = { clear: 16 };   // clear：飛び続ける命令（b.burn 2）の間、足もとを床から離しておく px【案】。原作の体は床をこすっても遅くならないが、ここでは足が着くと止まってしまう
+  const HOLD = { clear: 16 };   // clear：飛ぶ体の足もとを、行く先の床から離しておく px【案】。原作の体は幅の無い縦の線で地形に当たり、坂に押し上げられて滑るが、ここでは幅のある体が坂に着くと止まってしまう
+  // 飛ぶ体の下から、行く先（計画の点、止まる所、体の幅の分）までの床を坂に沿ってたどり、いちばん高い所。急に高くなる壁は数えない（壁には当たる）
+  const ridge = (m, x) => { const d = Math.sign(x - m.x) || 1, h = Math.abs(A.haltX(m) - m.x), end = Math.max(Math.abs(x - m.x), h) + m.P.box[2]; let g = A.groundAt(m.x, A.footAt(m)), top = g; for (let l = 0; l <= end; l += RAMP.step * PX) { g = A.groundAt(m.x + d * l, g + RAMP.up * PX); top = Math.max(top, g); } return top; };
   function hold(w, s, e, b, m) { const V = BR.foes[e.def], top = (b.fast ? V.dash : V.walk)[0] / 256, dir = b.go ? b.dir : 0, q = e.path || (e.path = { x: e.x, y: A.footAt(m), vx: m.vx / VPF, cam: s.camL }), pan = s.camL - q.cam, hip = m.P.hStand - m.P.hip[1];
-    q.vx = dir ? A.clamp(q.vx + dir * V.acc / 65536, -top, top) : 0; q.vy = (s.my(q.y) - e.cy / PX - s.camT - b.level) / LIFT.ease; q.cam = s.camL; q.x += (q.vx + pan) * PX; q.y += q.vy * PX; if (b.burn > 1) q.y = Math.max(q.y, A.groundAt(q.x, A.footAt(m)) + HOLD.clear * PX); e.bump = A.pullPlan(q, e, m, VPF, 1, false);   // bump：壁に阻まれて、体が計画に付いて行けなかった
+    q.vx = dir ? A.clamp(q.vx + dir * V.acc / 65536, -top, top) : 0; q.vy = (s.my(q.y) - e.cy / PX - s.camT - b.level) / LIFT.ease; q.cam = s.camL; q.x += (q.vx + pan) * PX; q.y += q.vy * PX; q.y = Math.max(q.y, ridge(m, q.x) + HOLD.clear * PX); e.bump = A.pullPlan(q, e, m, VPF, 1, false);   // bump：壁に阻まれて、体が計画に付いて行けなかった
    
     return { ...A.chaseWay(m, [(q.vx + pan) * VPF, q.vy * VPF], [q.x, q.y + hip], A.fieldY(s)), ax: b.look ? mark(w, e).x : e.x + (dir || 1) }; }
   // 姿の表：絵の表のコマ。始めの方は romtools/gunhazard_stage.py の PICK の並び、後ろの歩きの輪は romtools/gunhazard_arms.py の GAIT

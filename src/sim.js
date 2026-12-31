@@ -608,10 +608,10 @@ function chasePad(m, tv, dp, foot, win) {
   // 床の上でも、止まれなくなる前に、上がれない壁の手前で押すのをやめる（宙で行く先のすき間までに止まりきれる速さに抑える chaseWay と同じ決まり。計画は点で、壁の前でぴたりと止まる）
   if (foot && blockedAhead(m, m.x, sgn(m.vx), haltD(P, Math.abs(m.vx)) + P.box[2], footAt(m), Math.abs(m.vx))) return { mx: 0, my: 0, jump: false };
   const fly = free(P); if (fly || foot) { const [ex, ey] = err((d, b) => closeV(d, fly ? b / 2 : b, 0)); return { mx: Math.sign(ex || (fly ? 0 : tv[0])), my: fly ? Math.sign(ey) : 0, jump: false }; }   // 地上で差がちょうど無い拍（計画を体へ置き直した時）は、計画の向きへ押し続ける：1 拍でも離すと、ダッシュが切れて足の歩きに替わる
-  const tau = chaseTau(P), e = err((d, b, i) => closeV(d, b, tau[i]));
+  const gB = G * (1 - (m.buoy || 0)), tau = chaseTau(P), e = err((d, b, i) => closeV(d, b, tau[i]));
   if (m.dbg.sup) { const u = e[1] + m.vy; return { mx: Math.sign(e[0]), my: 0, jump: u > legV(P) / 2, rise: u * u / (2 * G) }; }
-  if (sideJet(P)) { const u = e[0] + m.vx, T = G0 * P.thrust; return { mx: e[0] * u > 0 ? clamp(u / P.dashJet, -1, 1) : P.coast ? Math.sign(e[0]) * 0.02 : 0, my: 0, jump: G + e[1] / tau[1] > 0, throttle: clamp((G + e[1] / tau[1]) / T, 0, 1) }; }   // 縦は主噴射のしぼり、横は背中と肩：目標の速さへ押し、速すぎれば離して止める（離すと惰性で進む機体は、逆へ軽く押して止める）
-  const T = G0 * P.thrust, Hn = Math.min(Math.abs(e[0] / tau[0]), brakeAcc(P, 0, 1) / 2), U = clamp(G + e[1] / tau[1], win ? Hn / Math.tan(P.boostLean) : 0, Math.sqrt(T * T - Hn * Hn)), hm = Math.min(U * Math.tan(P.boostLean), Math.sqrt(T * T - U * U));
+  if (sideJet(P)) { const u = e[0] + m.vx, T = G0 * P.thrust; return { mx: e[0] * u > 0 ? clamp(u / P.dashJet, -1, 1) : P.coast ? Math.sign(e[0]) * 0.02 : 0, my: 0, jump: gB + e[1] / tau[1] > 0, throttle: clamp((gB + e[1] / tau[1]) / T, 0, 1) }; }   // 縦は主噴射のしぼり、横は背中と肩：目標の速さへ押し、速すぎれば離して止める（離すと惰性で進む機体は、逆へ軽く押して止める）
+  const T = G0 * P.thrust, Hn = Math.min(Math.abs(e[0] / tau[0]), brakeAcc(P, 0, 1) / 2), U = clamp(gB + e[1] / tau[1], win ? Hn / Math.tan(P.boostLean) : 0, Math.sqrt(T * T - Hn * Hn)), hm = Math.min(U * Math.tan(P.boostLean), Math.sqrt(T * T - U * U));
   let H = clamp(e[0] / tau[0], -hm, hm); if (m.wallN && (e[0] + m.vx) * m.wallN <= 0) H = 0;   // 壁に触れていて、目標の速さが壁から離れる向きでない（今の速さとの差で見ると、触れている間のごく小さな速さで決まりが転ぶ。設計の見直し 90）
 
   const a = m.th + Math.atan2(P.noz[1], P.noz[0] * m.facing) + Math.PI / 2, throttle = clamp((U * Math.cos(a) - H * Math.sin(a)) / T, 0, 1);   // a：噴射の向きの傾き（噴射口が重心の真下に来る時が 0）
@@ -2594,7 +2594,7 @@ function step(w, inp, dt) {
   inp = Object.assign({}, PAD0, off ? {} : inp); if (off) m.getup = 0;
   if (!inp.mx || P.man) inp.dash = false;   // ダッシュは、向きを押している間だけ（検証 620.1。プ＋実）
   if (m.pack) { m.packF = m.packA || [0, 0]; m.packA = null; }
-  const dip = sunkIn(w, m); if (dip) gM *= 1 - w.sea.lift * dip;
+  const dip = sunkIn(w, m); m.buoy = dip && w.sea.lift * dip; gM *= 1 - m.buoy;   // buoy：水が支えている重さの割合
   if (magOn) {
     if (planted(m)) gM = aMag;
     else if (Math.abs(wrap(m.th)) < 0.9) magN = m.feet.some(f => magGap(m, f.mass ? f.px : f.x, f.mass ? f.py : f.y) < P.dMag);
@@ -3442,6 +3442,7 @@ function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
     em.vx = en.vx0 || 0; em.vy = en.vy0 || 0;
     en.w = sw; en.tLand = 0; en.dir = 0;
   }
+  en.w.sea = w.sea;   // 水は面の物。どの機体の体にも、自機と同じ浮力と抵抗が掛かる
   const em = en.w.m, EP = em.P, dx = pm.x - em.x;
   if (en.hang && hangOn(en, em, EP)) return;
   if (pilot.sleeps && (Math.abs(dx) > NEAR.x || Math.abs(pm.y - em.y) > NEAR.y * 1.5)) return;   // sleeps：自機から離れているあいだ止まる操縦者（種類の表の既定の操縦者）
