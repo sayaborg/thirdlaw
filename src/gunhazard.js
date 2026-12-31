@@ -3,7 +3,7 @@
 // 敵も自機と同じ物理の機体で、係は「どこへ、どの速さで行きたいか」だけを渡す。
 const GH = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { quake, GAME_U, paceB, paceTau, pacePad, closeV, closeD, setGame, ghWpn, ghArms, ghEquip, ghHp, GHSHIELD, GHPLATE, GHBODY, ghRise, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, blockedAhead, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carHaltX, wrap, carStep, VCAR, pxBoxes, felled, seOut, shove, hurl, footAt, lureOf, isThru, trunkM, dice, hurt, solidAt, touchMe, shieldMeets, meetMe, reboundMe, blastAdd, BOUNCE, fleck, airK, GHWPN, groundRect, shelfAt, thinAt, wetStep, getG: () => G };
+  const A = node ? require('./sim.js') : { quake, lull, GAME_U, paceB, paceTau, pacePad, closeV, closeD, setGame, ghWpn, ghArms, ghEquip, ghHp, GHSHIELD, GHPLATE, GHBODY, ghRise, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, blockedAhead, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carHaltX, wrap, carStep, VCAR, pxBoxes, felled, seOut, shove, hurl, footAt, lureOf, isThru, trunkM, dice, hurt, solidAt, touchMe, shieldMeets, meetMe, reboundMe, blastAdd, BOUNCE, fleck, airK, GHWPN, groundRect, shelfAt, thinAt, wetStep, getG: () => G };
   const { GUNHAZARD: D } = node ? require('./data.js') : DATA, T = node ? require('./talk.js') : TALK, CV = node ? require('./cam.js') : CAM, FL = node ? require('./field.js') : FLD, RD = node ? require('./ride.js') : RIDE, BR = node ? require('./brain.js') : BRAIN, PL = node ? require('./pilot.js') : PILOTS;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('g');
   const say = (s, id, t, sec = 5) => T.say(s, 'g', t, sec, [].concat(id).map(q => s.name + ':' + q));   // 原作の文。無い版では、こちらで書いた短い文 t
@@ -2109,8 +2109,8 @@ const GH = (function () {
       meet(w, s) { const Q = ESCAPE; if (s.mx(w.m.x) - Q.gen[0] > Q.near) return; s.phase = Q.step.met; s.ph = 'go'; },
       go(w, s) { const e = s.gen; if (e.hp > 0 && s.said && quiet(s) && s.mx(e.x) < s.camL - 24) leave(s, e, 0, true); if (s.mx(w.m.x) < ESCAPE.out) s.next = '11-4e'; } } };
   // 面 11-4 の最後（脱出ポッドの部屋）：ジェノスとの決闘。ジェノスは倒せない。自機が左の床 zone に立つと、突進してきて自機をポッドへ押しこむ。段取りは表の番号 128（読・測）
-  //  view：画面の左端の [決闘, ポッド]、pod・cowl：ポッドの体と上の部分の置き場、shut：かぶさる所の縦、fall：かぶさる速さ px/f、rush：ぶつかったと見る突進の速さ px/f、push：押される速さ、seat：自機が収まる横、floor：ポッドの床、gone：ここまで落ちたら終わり。ポッドは 1 G で落ちる【案】（原作は約 4 倍の速さで落ちる）
-  const DUEL = { view: [110, 16], gen: [152, 180], zone: [174, 206], near: 30, rush: 1, push: 3.5, seat: 84, pod: [74, 205], cowl: [86, 82], shut: 170, fall: 4, gone: 470, form: { hull: [0, 0], deck: [-26, 64, 25, 8] }, step: { met: 5, duel: 6, zone: 10, shove: 12 },
+  //  view：画面の左端の [決闘, ポッド]、pod・cowl：ポッドの体と上の部分の置き場、shut：かぶさる所の縦、fall：かぶさる速さ px/f、rush：ぶつかったと見る突進の速さ px/f、lull：ぶつかった時に世界をゆっくりにする [速さの倍率, 世界の f]（読 $C4:7C6D）、push：押される速さ、seat：自機が収まる横、floor：ポッドの床、gone：ここまで落ちたら終わり。ポッドは 1 G で落ちる【案】（原作は約 4 倍の速さで落ちる）
+  const DUEL = { view: [110, 16], gen: [152, 180], zone: [174, 206], near: 30, rush: 1, lull: [1 / 4, 19], push: 3.5, seat: 84, pod: [74, 205], cowl: [86, 82], shut: 170, fall: 4, gone: 470, form: { hull: [0, 0], deck: [-26, 64, 25, 8] }, step: { met: 5, duel: 6, zone: 10, shove: 12 },
     lines: { 0xF641: ['duel', 'ジェノス：（通信）ここで、きさまとの決着をつけさせてもらうぞ、アルベルト！', 40] } };
   const DUELS = { ph: 'in', van: null, lines: DUEL.lines, step: DUEL.step,
     tick: (w, s) => crumble(w, s),
@@ -2123,7 +2123,7 @@ const GH = (function () {
       duel(w, s) { const Q = DUEL, x = s.mx(w.m.x); if (s.phase < Q.step.duel || x > Q.zone[1] || A.inAir(w.m)) return; s.phase = Q.step.zone; s.numb = 1; s.ph = 'pod'; },
       pod(w, s) { const Q = DUEL; if (!pan(s, Q.view[1])) return; s.phase = Q.step.shove; s.ph = 'shove'; },
       shove(w, s) { const Q = DUEL, m = w.m, e = s.gen, b = e.w.m, d = s.mx(b.x) - s.mx(m.x);   // ぶつかると、突進の勢いが自機へ移り、ジェノスはその場に止まる
-        if (!s.hit) { if (d < 0 || d > Q.near || b.vx > -Q.rush * VPF) return; s.hit = 1; b.vx = 0; A.seOut(m, '67'); }
+        if (!s.hit) { if (d < 0 || d > Q.near || b.vx > -Q.rush * VPF) return; s.hit = 1; b.vx = 0; A.seOut(m, '67'); A.lull(w, ...Q.lull); }
         if (s.mx(m.x) > Q.seat) { m.vx = Math.min(m.vx, -Q.push * VPF); return; } m.vx = 0; say(s, 'last', 'ジェノス：（通信）きさまは、私のようにはなるなよ……さらばだ、アルベルト！', 24); s.ph = 'seat'; },
       seat(w, s) { const Q = DUEL, c = s.cowl; w.m.vx = 0; c.y = Math.max(s.Y(Q.shut), c.y - Q.fall * PX); if (quiet(s) && c.y === s.Y(Q.shut)) s.ph = 'drop'; },
       drop(w, s) { const e = s.carr, d = A.getG() / FPS / VPF; w.m.vx = 0; e.go[1] += d; e.at[1] += e.go[1]; s.cowl.y -= e.go[1] * PX; if (e.at[1] > DUEL.gone) s.clear = true; } } };

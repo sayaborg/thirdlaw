@@ -1153,6 +1153,9 @@ const SWAY = { tick: [[0, -1], [0, 1]], tremor: [[-1, -1], [1, 1]], deck: [[0, 1
 const quake = (w, n = 48, way = 'tick') => { w.quake = clockOf(w) + n; w.sway = way; };
 const quaking = w => w.quake > clockOf(w);
 const swayAt = w => { if (!quaking(w)) return [0, 0]; const L = SWAY[w.sway]; return L[Math.floor(clockOf(w)) % L.length]; };
+// 一瞬だけ世界をゆっくりにする：世界の n f のあいだ、進む速さを way 倍にする（game.js の pace が画面の側へ渡す。力も動きも同じ）。原作のガンハザードの係 $C4:1FED（読・測）
+const lull = (w, way, n) => { w.lull = { way, till: clockOf(w) + n }; };
+const lullAt = w => w.lull && w.lull.till > clockOf(w) ? w.lull.way : 1;
 const hpText = e => Math.ceil(e.hp) + '/' + e.hp0;   // 画面の「耐久」の表示
 function hitMark(w, t, d) { for (const q of t.glow || [t]) { q.hitF = clockOf(w); q.hitN = d; } }
 function harmEn(w, en, d, center) {
@@ -1429,8 +1432,8 @@ const GHWPN = ghFit({
   // jolt：刺さった電極が、この f の間、電流で操縦を止める（下の joltOn）。傷は無い（実）
   pz: { sub: 1, name: 'パラライザー', mag: [10, 15, 18, 22, 24], pw: [0, 0, 0, 0, 0], cd: [36, 36, 36, 36, 36], v: [5, 5, 5, 5, 5], jolt: [240, 300, 420, 540, 660], kg: 2, lay: { art: 'ghprz' }, art: 'ghprl', bl: ['', 'ghflash', 'ghflash'], se: '8c' },   // 面に当たると止まり、止める長さと同じ間、光り続ける（$C1:C08E。実）。kg【案】
   // 腕の武器（arm）。撃たずに、機体の表 GHBODY の swing の動きで殴る。押すたびに 1 回（押し続けても 1 回）。弾の数は限りなし。拳の広さは ±r px（$C2:FC40）、1 回に 1 体（$C1:DC91）。seH：当たった音、seG：盾か地形で止まった音（$C1:DCDC・DD3D）
-  //  押す勢いと、殴った側の押し返しは、3 作品の PUNCH と同じ（欄 punch → VWPN.puImp）。原作は相手を横 2・上 2 px/f で飛ばし、間の時間をゆっくりにする（実）
-  hn: { sub: 1, arm: 1, name: 'ハードナックル', mag: Array(5).fill(Infinity), pw: [44, 88, 176, 352, 704], r: 4, bl: 'ghknock', se: '26', seH: '27', seG: '28' } });
+  //  押す勢いと、殴った側の押し返しは、3 作品の PUNCH と同じ（欄 punch → VWPN.puImp）。原作は相手を横 2・上 2 px/f で飛ばす（実）。lull：当たった時に世界をゆっくりにする [速さの倍率, 世界の f]（読 $C1:C388・実）
+  hn: { sub: 1, arm: 1, name: 'ハードナックル', mag: Array(5).fill(Infinity), pw: [44, 88, 176, 352, 704], r: 4, bl: 'ghknock', se: '26', seH: '27', seG: '28', lull: [1 / 3, 3] } });
 // 放して使う特殊武器（武器の行の欄 out：出す関数。押すたびに 1 つ、max 同時に出せる数）。種類の表 KINDS の物で、味方の物 ally として w.enemies に居る
 // 宙に浮く物の共通の形：放した速さで昇り、上がりきった所で噴いて止まる（up が 0 になる）。その後は、行く先 go へ寄る
 //  acc 重さを支えたうえで速さを変える力 px／f²（原作の上がる間の減速。原作の寄る時は限りが無いが、ここではこの力まで。約 7.6 G で、ホーミングミサイルの噴射より弱い）、lag 行く先への寄り方（速さの目標 ＝ 残り ÷ lag）、kg・box【案】（ミサイルと同じ重さ、絵と同じ大きさ）
@@ -1485,7 +1488,7 @@ const GHSHIELD = { sh1: { name: 'シールド（短い）', size: 0, fast: 0 }, 
 const GHPLATE = Object.fromEntries([96, 192, 384, 768, 1536].map((hp, i) => ['pl' + (i + 1), { name: 'アーマープレート ' + (i + 1), hp }])), PLATE_KG = 1 / 8;
 // 殴っている機体の、今の動きの行（機体の表 swing）。殴っていなければ null
 const ghSwing = m => { const q = m.wv?.kit === 'g' && m.wv.ws.find(q => q.sw != null); if (!q) return null; let f = Math.floor(q.sw * 60 + 1e-6); return m.P.swing.find(r => (f -= r[0]) < 0) || null; };
-function ghArms(gear = ['vg1'], base = 0) { const slots = gear.filter(id => id && !GHSHIELD[id] && !GHPLATE[id]), sh = GHSHIELD[gear.find(id => GHSHIELD[id])], more = base && gear.reduce((n, id) => n + (GHPLATE[id] ? GHPLATE[id].hp : 0), 0) / base; return { kit: 'g', gear, base, fit: { hp: 1 + more, load: 1 + more * PLATE_KG }, slots, sh: sh ? { ...sh, hp: Infinity } : { hp: 0 }, cur: 0, use: 0, ws: slots.map(id => { const [Q, L] = ghWpn(id); return { n: Q.mag[L], cd: 0, rel: 0, back: 0 }; }) }; }
+function ghArms(gear = ['vg1'], base = 0) { const slots = gear.filter(id => id && !GHSHIELD[id] && !GHPLATE[id]), sh = GHSHIELD[gear.find(id => GHSHIELD[id])], more = base && gear.reduce((n, id) => n + (GHPLATE[id] ? GHPLATE[id].hp : 0), 0) / base; return { kit: 'g', gear, base, fit: { hp: 1 + more, load: 1 + more * PLATE_KG }, slots, sh: sh ? { ...sh, hp: Infinity } : { hp: 0 }, cur: 0, use: 0, pf: [], ws: slots.map(id => { const [Q, L] = ghWpn(id); return { n: Q.mag[L], cd: 0, rel: 0, back: 0 }; }) }; }
 // 面の中で拾った装備を足す（ガンハザード）。ghGear：組 gear に品 id を足した組。同じ種類を持っていれば段の高い方を残し、足しても良くならなければ元の組のまま。ghEquip：機体 m の一式に足し、足せたかを返す。持っている武器の残りの弾は変わらない
 const ghSort = id => GHSHIELD[id] ? 'sh' : id.slice(0, 2);
 function ghGear(gear, id) { const i = gear.findIndex(q => q && ghSort(q) === ghSort(id)); return i < 0 ? gear.concat(id) : gear[i] < id ? gear.with(i, id) : gear; }
@@ -2153,7 +2156,12 @@ const l2Rel = (a, q) => a.fit.quick < 4 && q.rel ? q.cd + 1 + (q.rel - q.cd - 1 
 //  手に持つ武器と持たない武器（行の欄 sub。検証 625.1。実）：手に持つ武器どうしは持ちかえ（cur・use）、撃つ入力 fire で撃つ。持たない武器（誘導弾・S-COBRA）は、手の武器を撃ちながらでも盾を構えていても、
 //   入力 subs（押している枠の番号の並び）で撃つ。手に持つ武器が 1 つも無ければ、始めの枠を選んだままにする（fire で撃つ）
 //   原作は、ほかの枠の武器を持ちかえるのも同じボタン（枠ごとに 1 つ）。2 つを同じ f に押すと両方出ない決まりは、読み取りの都合と見て入れない【案】
-const subSlots = a => a && a.kit === 'l2' ? a.slots.map((_, i) => i).filter(i => i !== a.use && L2WPN[a.slots[i]].sub) : [];
+//   ガンハザードの主武器と特殊武器も、原作で別のボタンなので、同じ仕組みで撃つ
+const SUBOF = { l2: id => L2WPN[id].sub, g: id => ghWpn(id)[0].sub };
+const subSlots = a => a && SUBOF[a.kit] ? a.slots.map((_, i) => i).filter(i => i !== a.use && SUBOF[a.kit](a.slots[i])) : [];
+// 枠 i の引き金 on と、押した瞬間 press。前の拍の押し具合 pf は、手の武器どうしで 1 つ（押したまま持ちかえても、押した瞬間にはならない）、持たない武器は枠ごと
+const subName = (a, i) => a.kit === 'g' ? ghName(a.slots[i]) : a.slots[i];
+function pulls(a, inp) { const hand = a.use, subs = subSlots(a), on = i => i === hand ? !!inp.fire : subs.includes(i) && !!inp.subs && inp.subs.includes(i), was = a.pf, press = i => on(i) && !was[i === hand ? 'hand' : i]; a.pf = Object.assign([], { hand: on(hand) }); for (const i of subs) a.pf[i] = on(i); return { hand, subs, on, press }; }
 function l2Arms(slots = L2ARMS0, sh = 'SHIELD', fit = l2Fit()) { const ws = {}, i0 = Math.max(0, slots.findIndex(nm => !L2WPN[nm].sub)); for (const nm of slots) ws[nm] = Object.assign({ cd: 0, mag: L2WPN[nm].mag ?? 0, res: L2WPN[nm].res ?? 0, rel: 0 }, L2WPN[nm].fill ? { t: 0, on: false, hit: new Map() } : {}); return { kit: 'l2', slots, sh: { nm: sh, ar: L2SHIELD.kind[sh][0], hp: L2SHIELD.kind[sh][1] }, cur: i0, use: i0, ws, pf: [], fit, pow: fit.pow }; }   // 間・弾倉・込め直しは武器ごと（ws）
 // held：持ち越す分（今の武器・レベル・残り P）。無ければゲームの始め
 function valkenArms(held) { const h = held || { cur: 0, lv: [1, 0, 0, 1, 0], p: [4, 3, 4, 5, 5] }; return { kit: 'v', cur: h.cur, use: h.cur, lv: h.lv.slice(), p: h.p.slice(), mag: VWPN.mgN, rel: 0, cd: 0, la: VWPN.laE, laT: 0, laN: 0, laR: 0, laOut: false, laOn: false, laIn: new WeakMap(), ms: VWPN.msN, msK: 0, pu: Infinity, np: VWPN.npE, npN: 0, c: null, pf: false }; }
@@ -2198,9 +2206,7 @@ const KITS = {
     first: () => {}, next: () => true, name: () => 'バルカン', stock: m => [{ n: 'バルカン', on: 1, t: 'L' + m.lv + ' P' + m.chips + '/4' }],
     pick: (w, m, kind) => { m.chips++; if (m.chips >= 4) { m.chips = 0; m.lv++; } } },   // 武器を持たない機体は、前のとおり P を 4 個でレベルの数だけ上げる
   l2: { game: 'l2', ev: KITSE.l2, shield: { plate: () => L2SHIELD.plate, down: () => 6 }, iA: m => L2TURN[0] / L2TURN[Math.max(0, (L2WPN[m.wv.slots[m.wv.cur]].grpA || 0) - m.wv.fit.aim)],
-    fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const A_ = m.wv, subs = subSlots(A_), F = 1 / 60, hand = A_.use;
-    // 枠 i の引き金 on と、押した瞬間 press。前の拍の押し具合 pf は、手の武器どうしで 1 つ（押したまま持ちかえても、押した瞬間にはならない）、持たない武器は枠ごと
-    const on = i => i === hand ? !!inp.fire : subs.includes(i) && !!inp.subs && inp.subs.includes(i), was = A_.pf, press = i => on(i) && !was[i === hand ? 'hand' : i]; A_.pf = Object.assign([], { hand: on(hand) }); for (const i of subs) A_.pf[i] = on(i);
+    fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const A_ = m.wv, F = 1 / 60, { hand, subs, on, press } = pulls(A_, inp);
     if (press(hand) && L2WPN[A_.slots[hand]].z) A_.out = true; for (const k in A_.ws) A_.ws[k].cd -= dt;
     // 選んでいない武器の充填や再起動待ちも進める。
     A_.slots.forEach((k, i) => {
@@ -2261,19 +2267,19 @@ const KITS = {
       m.ev.push('mg'); muzLit(w, fr.muz[0], fr.muz[1], LWPN.lit[id], K === 'hm' ? { vx: -Math.cos(base) * LWPN.v[id] } : {}); armOut(m, LWPN.se[id]); } },
     first: a => { a.cur = 0; }, next: slotNext, name: a => LWPN.name[a.slots[a.cur]], off: () => 'keep', flat: a => LWPN.flat[a.slots[a.use]],
     stock: (m, a) => a.slots.map((id, i) => ({ n: LWPN.name[id], on: i === a.cur, ...ammoOf({ mag: LWPN.n[id] }, { mag: a.n[i], rel: i === a.cur && !(a.n[i] > 0) && LWPN.rel[id] ? a.rel : 0 }) })), pick: () => {} },   // 原作レイノスに箱は無い
-  // ガンハザード。盾（装備の品）と特殊武器はまだ無い
+  // ガンハザード。主武器は手の武器、特殊武器は手に持たない武器（subSlots）
   g: { game: 'g', ev: KITSE.g, shield: { plate: m => m.P.plates[m.wv.sh.size], up: m => m.P.guardF[m.wv.sh.fast], down: m => m.P.guardF[2] }, iA: () => 1,
-    fire: c => { const { w, m, inp, dt, fr, P, HALF_F } = c, A_ = m.wv, a = A_.ws[A_.use], [Q, L] = ghWpn(A_.slots[A_.use]), F = 1 / 60, px = GAME_U.g.px, pw = Q.pw[L];
-      const each = f => A_.ws.forEach((q, i) => f(q, ...ghWpn(A_.slots[i])));   // 間・込め直し・補充は、持っていない方の武器でも進む（原作は主武器と特殊武器を別のボタンで撃つ）
-      each((q, R, l) => { q.cd -= dt; if (R.rel && q.n <= 0 && dueOut(q, 'rel', dt)) q.n = R.mag[l]; });
-      const press = inp.fire && !A_.pf; A_.pf = !!inp.fire; A_.low = !!inp.crouch;
-      const want = inp.fire && a.n > 0, on = want && a.cd < HALF_F && (Q.out ? press && !(podsOf(w, m).length >= Q.max) : Q.gap || shotRoom(w, true)) && (!Q.salvo || press && !w.shots.some(q => q.own && q.salvo)); if (Q.hum && Q.se && a.lit && !want) armOut(m, Q.se); a.lit = want;   // lit：光が出ているか。消えた時に終わりの音
-      each((q, R, l) => { if (R.fill && !(want && q === a) && q.n < R.mag[l] && (q.back += dt) >= R.fill[l] * F - HALF_F) { q.back = 0; q.n++; } });
-      const fist = A_.ws.find(q => q.sw != null);
-      if (fist) { if ((fist.sw += dt) >= P.swing.reduce((t, r) => t + r[0], 0) * F - HALF_F) fist.sw = null; return; }   // 殴っている間は、ほかの武器を撃てない
-      if (Q.arm) { if (!press) return; a.sw = 0; a.shot = 1; armOut(m, Q.se);
+    // 間・込め直し・補充は、引いていない武器でも進む。殴っている間は、ほかの武器を撃てない
+    fire: c => { const { m, inp, dt, P, HALF_F } = c, A_ = m.wv, F = 1 / 60, { on, press } = pulls(A_, inp); A_.low = !!inp.crouch;
+      A_.ws.forEach((q, i) => { const [R, l] = ghWpn(A_.slots[i]); q.cd -= dt; if (R.rel && q.n <= 0 && dueOut(q, 'rel', dt)) q.n = R.mag[l]; if (R.fill && !(on(i) && q.n > 0) && q.n < R.mag[l] && (q.back += dt) >= R.fill[l] * F - HALF_F) { q.back = 0; q.n++; } });
+      const fist = A_.ws.find(q => q.sw != null); if (fist && (fist.sw += dt) >= P.swing.reduce((t, r) => t + r[0], 0) * F - HALF_F) fist.sw = null;
+      A_.slots.forEach((_, i) => KITS.g.shoot(c, i, !fist && on(i), press(i))); },
+    // 枠 i の武器を 1 拍進めて撃つ（pull 引き金、press 押した瞬間）
+    shoot: (c, i, pull, press) => { const { w, m, dt, fr, P, HALF_F } = c, a = m.wv.ws[i], [Q, L] = ghWpn(m.wv.slots[i]), F = 1 / 60, px = GAME_U.g.px, pw = Q.pw[L];
+      const want = pull && a.n > 0, on = want && a.cd < HALF_F && (Q.out ? press && !(podsOf(w, m).length >= Q.max) : Q.gap || shotRoom(w, true)) && (!Q.salvo || press && !w.shots.some(q => q.own && q.salvo)); if (Q.hum && Q.se && a.lit && !want) armOut(m, Q.se); a.lit = want;   // lit：光が出ているか。消えた時に終わりの音
+      if (Q.arm) { if (!pull || !press) return; a.sw = 0; a.shot = 1; armOut(m, Q.se);
         const all = P.swing.flatMap(([f, , at]) => Array(f).fill(at && onBody(P, at))), lead = all.findIndex(at => at), to = all.findLastIndex(at => at) + 1, reach = all.slice(0, to);
-        w.shots.push({ x: m.x, y: m.y, vx: m.vx, vy: m.vy, life: to * F, releaseF: lead, art: 0, limb: reach, face: m.facing, big: 0, own: 1, wd: pw, lv: L, thick: Q.r * px, seH: armSe(m, Q.seH), seG: armSe(m, Q.seG), eJ: kitJ(m), punch: 1, bl: Q.bl }); return; }
+        w.shots.push({ x: m.x, y: m.y, vx: m.vx, vy: m.vy, life: to * F, releaseF: lead, art: 0, limb: reach, face: m.facing, big: 0, own: 1, wd: pw, lv: L, thick: Q.r * px, seH: armSe(m, Q.seH), seG: armSe(m, Q.seG), lull: Q.lull, eJ: kitJ(m), punch: 1, bl: Q.bl }); return; }
       if (Q.arc) { if (!want) { a.tgt = null; return; } const now = clockOf(w), q = arcTo(w, m, fr, Q.arc[L], a); m.beam = { art: Q.art, tier: L, ...arcPath(w, fr.muz, m.aim, q && q.at, now) };
         if (q && now - (a.beat ?? -Q.gap) >= Q.gap) { a.beat = now; a.n--; harmEn(w, q.en, enDmg(w, { wd: q.kept ? pw / 4 : pw, lv: L, eJ: kitJ(m) }, q.en)); } return; }
       if (want && Q.gap) { const now = clockOf(w);   // 光の線：引いている間出て、最初に当たった敵か地形で止まる。gap f に 1 回、止まった所に傷と光が出る。盾の板に当たると、傷は 1/4 で、光は地形と同じ（読 $C1:B980〜BA2B）。反動は無い
@@ -2287,8 +2293,8 @@ const KITS = {
       if (Q.from) impulse(m, x, y, -Math.cos(to) * p, -Math.sin(to) * p); else m.rcv += p * dirs.length / P.gunM;   // 銃口からの反動は腕で、体に付いた砲の反動は体で受ける
       for (const d of dirs) { const g = to + d * m.facing * Math.PI / 128; w.shots.push({ x, y, vx: Math.cos(g) * v + m.vx, vy: Math.sin(g) * v + m.vy, life: Q.life ? Q.life * F : Q.lob || Q.ric || Y ? 8 : 3, big: 0, own: 1, art: Q.art, tier: Q.crew ? w.st && w.st.tier : L, wd: pw, lv: L, bl: Q.bl, ...(Q.jolt && { jolt: Q.jolt[L] }), ...(Q.blast && { blast: { r: Q.blast[L], me: Q.pw[0] / 4 } }), ...(Y ? { ...Y, turn, h: g, to, base: [m.vx, m.vy], kg: Q.kg, k: 0, seek: SEEK.g } : { p }), ...(Q.tail && { tail: Q.tail }), ...(Q.salvo && { salvo: 1 }), ...(Q.pass && { pierce: 1, pass: Q.pass[L] }), ...((lob || Q.fall) && { grav: 1 }), ...(Q.ric && { ric: Q.ric[L], ricSe: armSe(m, Q.ricSe), rest: Q.rest }), ...(Q.run && { ball: { r: Q.run.r * px, e: 0, mu: 0 }, om: 0, run: pxf(Q.run.v, px) * Math.sign(Math.cos(g)), landSe: armSe(m, Q.run.se) }), ...(Q.lay && { lay: { ...Q.lay, f: (Q.lay.f || Q.jolt)[L], r: (Q.lay.r || 0) * px } }), ...(Q.flow && { flow: m.facing }) }); }
       if (!Y && !Q.life) muzLit(w, x, y, Q.lit || 'ghmuz', { tier: L }); armOut(m, Q.se); if (!Q.lob && !(Q.sub && Q.kg) && !(a.n % (Q.shell || 1))) casing(w, m, m.x, m.y); },
-    first: a => { a.cur = 0; }, next: a => slotNext(a, id => !ghWpn(id)[0].sub || a.ws[a.slots.indexOf(id)].n > 0) /* 弾の尽きた特殊武器は飛ばす */, name: a => ghName(a.slots[a.cur]), off: () => 'keep', flat: () => 0, hum: a => { const [Q] = ghWpn(a.slots[a.use]); return a.ws[a.use].lit ? Q.hum : ''; },
-    stock: (m, a) => a.slots.map((id, i) => { const [Q, L] = ghWpn(id), s = a.ws[i]; return { n: ghName(id), on: i === a.cur, ...ammoOf({ mag: Q.mag[L] }, { mag: s.n, rel: s.n > 0 ? 0 : s.rel }) }; }), pick: () => {} },
+    first: a => { a.cur = 0; }, next: a => slotNext(a, id => !SUBOF.g(id)), name: a => ghName(a.slots[a.cur]), off: () => 'keep', flat: () => 0, hum: a => a.ws.reduce((h, q, i) => h || q.lit && ghWpn(a.slots[i])[0].hum || '', ''),
+    stock: (m, a) => a.slots.map((id, i) => { const [Q, L] = ghWpn(id), s = a.ws[i]; return { n: ghName(id), on: i === a.cur || !!Q.sub, ...ammoOf({ mag: Q.mag[L] }, { mag: s.n, rel: s.n > 0 ? 0 : s.rel }) }; }), pick: () => {} },
   v: { game: 'v', ev: KITSE.v, shield: { front: 1, down: () => 4 }, iA: () => 1,
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const a = m.wv, k = a.use, L = Math.max(1, a.lv[k]) - 1, F = 1 / 60, press = inp.fire && !a.pf; a.pf = !!inp.fire; a.cd -= dt; a.rel -= dt;
       const shot = n => { muzLit(w, fr.muz[0], fr.muz[1], VWPN.lit[k]); if (VWPN.shell[k] && n % VWPN.shell[k] === 0) casing(w, m, m.x, m.y); };   // 撃った時の光と薬莢。n：何回目か（0 から）
@@ -3725,7 +3731,7 @@ function hopShot(w, s, dt, k) { const m = w.m;
       dead = guard || (!s.per && !s.pierce) || !!s.pass && (s.hitSet?.size || 0) + 1 >= s.pass;   // pass：貫く弾が、この数の体に当たると消える
       if (dead) [s.x, s.y] = point;
       pushTarget(w, s, target);
-      s.hit = 1; if (guard) s.kept = 1;
+      s.hit = 1; if (guard) s.kept = 1; if (s.lull) lull(w, ...s.lull);
       m.ev.push(['spark', ...point, '', fxOf(w, s)]);
       if (!guard) {
         if (s.pierce && !s.per) (s.hitSet ??= new Set()).add(en);
@@ -3787,7 +3793,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   onBody, inSea, splash, wetStep, isThru, clashMe, meetMe, reboundMe, footAt, e7d3, packPush, packHelp,
   PACK, packAt, onFeet, waiting, bothWait, vGunAt, spotOf, aimDir, a256, dir32, offFloor, ballStep, BOUNCE, shotOut, splitPush, turn8, aim8, sees8, sway8, tlist,
   VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad,
-  SHED, chaseTau, humsOf, rolls, jetsOn, quake, quaking, swayAt, needHp, hpOf, mkOf, hpText, aimedAt,
+  SHED, chaseTau, humsOf, rolls, jetsOn, lull, lullAt, quake, quaking, swayAt, needHp, hpOf, mkOf, hpText, aimedAt,
   note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,
   wreckOf, velOf, chipOf, fleck, trail, shotAng, TRAIL, scatter, flyLand,
   itemOn, nextArm, armList, a256, walled, blockedAhead, landF, jumpBeat, suitPilot,
