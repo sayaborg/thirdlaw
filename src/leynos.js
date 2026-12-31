@@ -313,7 +313,7 @@ const LS = (function () {
     else if (k === 'turR') { const g = e.tur.g, d = K.dirStep(e.dir, dx, dy, 16);
       // 8 フレームごとに 1 段（16 方位）回す。向きが合っていて、数えの AND $17 が 0（32 フレームのうち 0 と 8 の 2 回）のときに撃つ（原作 $65AA。試作 54）。撃てる向きは表 TUR
       if (e.t % 8 === 0 && d) { e.dir = (e.dir + d + 16) % 16; e.ang = e.dir * Math.PI / 8; const k = K.dir16(Math.cos(e.ang), -Math.sin(e.ang)); if (g[5] >> k & 1) e.fr = k; } else if (!d && (e.t & g[2]) === 0 && g[5] >> K.dir16(Math.cos(e.ang), -Math.sin(e.ang)) & 1) A.foeShot(w, e.x, e.y, Math.cos(e.ang) * g[4], Math.sin(e.ang) * g[4], edmg(s)); }
-    else if (k === 'fence') { if ((s.f & 3) === 0 && A.touchEn(w, e)) A.hurt(w, 1); }   // 全体の時計 ＆3 が 0 のフレームに、箱（表 $BDA4 の 19：横 ±32・縦 ±8）に自機の胴体が重なっていれば耐久力を 1 減らす（解析 35）
+    else if (k === 'fence') { if ((s.f & 3) === 0 && inBox(m, e.x, e.y, 19)) A.hurt(w, 1); }   // 全体の時計 ＆3 が 0 のフレームに、箱（表 $BDA4 の 19：横 ±32・縦 ±8）に自機の原作の点が入っていれば耐久力を 1 減らす（$6626 → $4DDA。プ＋実：6c の始めの柵は横 56 からで、横 53 に着く自機には当たらない）
     else if (k === 'mine') { if (A.touchPt(w, e.x, e.y)) { A.hurt(w, 5); A.crashed(w, e); } }   // 触れると耐久力を 5 減らして爆発（$68A8。爆発 3 つ）。物の点と自機の体で見る（検証 342.3。プ＋実）
     else if (k === 'beam' || k === 'beam2') { if ((s.f & 0x2F) === 0) ray(w, e.x, e.y, e.ally ? 1 : -1, e.ally); }   // 光の砲（$69DA・$69C6。解析 24）：全体の時計（$804C）を 0x2F で切って 0 の時（64 フレームに 2 回）、横に光（上の ray）を 1 つ。$69DA は右へ（$A80A）、$69C6 は向き（置いたとき 0 ＝ 左）へ（$A83E）
     else if (k === 'pop') { e.rise = !e.ph ? 0 : e.ph === 1 ? (32 - e.c) / 2 : 16; if (!e.ph) { if (dx < 120 * PX) { e.ph = 1; e.c = 32; } } else if (--e.c <= 0) { e.ph = e.ph === 1 ? 2 : e.ph === 2 ? 3 : e.ph === 3 ? 4 : 3; e.c = { 2: 30, 3: 200, 4: 250 }[e.ph]; }   // 出てくる砲（$A616 → $2C64。解析 24）：自機が右 120 px より手前に来ると 32 フレームでせり出し、30 待って、200 フレーム撃ち、250 休む、をくり返す
