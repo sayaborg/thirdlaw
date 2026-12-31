@@ -35,9 +35,9 @@ const L1 = (function () {
     // 物体の向きで左右を返す砲（原作 $5E4C。試作 55）：6 番目は右向きのとき、7 番目は左向きのときの撃てる向き
     //  lower：機体を降ろす物（$333C）／walk2：脚で歩く敵・別の種類（$35DC）／hop：跳ねて飛ぶ敵（$31E4）／cruA：8 面目の味方の横切る艦（$5918。向きの表が無く、原作は ROM の先頭の値を読んでいる。その結果の向き）
     lower: [16, 0, 0x2F, 0, 2.5, 0x87, 0xF0], walk2: [16, 0, 0x1F, 9, 2.5, 0x1C, 0x70], hop: [0, 4, 0x4F, 0, 4], cruA: [0, 0, 0x2F, 0, 4, 0xC6, 0xCC] };
-  // 大きい物の砲（検証 17 章。$5DB2・$5EBE）：GT の行に、向き 8 つの絵（表 ＋$C。romtools/leynos_shots.py の lgun…）を組にして、物の欄 tguns に持つ。向き d は的の居る方へ毎 f 替わる。stg：物の段階の数えがこれより少ない間は、描かず撃たない。絵の無い砲もある（6a・4c の番人）
+  // 大きい物の砲（検証 17 章。$5DB2・$5EBE）：GT の行に、向き 8 つの絵（表 ＋$C。romtools/leynos_shots.py の lgun…）を組にして、物の欄 tguns に持つ。向き d は的の居る方へ毎 f 替わる。stg：物の段階の数えがこれより少ない間は、描かず撃たない（省くと、いつも撃つ：原作が段階を見るのは $5C3C・$5F7C の 2 門目からだけ。プ）。絵の無い砲もある（6a・4c の番人）
   const TPIC = { ship1a: 'lgunship', ship1b: 'lgunship', land2: 'lgunland', ship3: 'lgunland', escort: 'lgunesc', g3a: 'lgunboss', g3b: 'lgunboss', g3c: 'lguntop' };
-  const tgun = (name, d = 6, stg = 0) => ({ g: GT[name], pic: TPIC[name], d, stg });
+  const tgun = (name, d = 6, stg = -Infinity) => ({ g: GT[name], pic: TPIC[name], d, stg });
   // q：的 [横, 縦]（居なければ撃たず、向きもそのまま）
   //  own：全体の時計でなく物の数えで動く砲。every：向きを替えて撃つのは、その f ごと（建物の砲台）
   function tguns(w, s, e, q, own, dmg) { for (const T of e.tguns) { const t = T.own ? e.t : s.f; T.off = T.stg > (e.stg || 0); if (T.off || !q || t % (T.every || 1)) continue; const d = gunDir(T.g, e.x, e.y, ...q); if (d >= 0 && (!T.g[5] || T.g[5] >> d & 1)) T.d = d; gun(w, s, e.x, e.y, T.g, ...q, own, dmg, 1, t); } }
