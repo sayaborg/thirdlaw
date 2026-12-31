@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 1012）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 1013）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -131,7 +131,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 1012 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 1013 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div><div id="gauge"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <canvas id="done" width="1024" height="896"></canvas>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
@@ -192,7 +192,7 @@
         <dt><kbd>X</kbd></dt><dd>機体を降りる（ガンハザードの面。機体は降りた所に残り、触れると乗る）。画面の左の「機体を降りる」ボタンでも同じ</dd>
         <dt><kbd>Space</kbd></dt><dd>押すとジャンプ、空中で押し続けるとブースト。レイノス2 の無重力では方向キーと同時に押して加速。上昇加速で肩を上げます。マウス操作・射撃・<kbd>F</kbd> での照準固定を優先します。過熱中は冷えるまで噴射できません</dd>
         <dt><kbd>S</kbd></dt><dd>しゃがむ（高く跳べる）</dd>
-        <dt>マウス</dt><dd>照準。左ボタンで選んだ武器、右ボタンか <kbd>E</kbd> で主砲。レイノス2 で誘導弾や S-COBRA を、ガンハザードで特殊武器を持つ時は、右ボタンと <kbd>E</kbd> がその武器になる（撃ちながらでも、盾を構えていても撃てる。2 つ目からは <kbd>2</kbd> <kbd>3</kbd>。主砲は <kbd>Q</kbd> で選ぶ）</dd>
+        <dt>マウス</dt><dd>照準。左ボタンで選んだ武器、右ボタンか <kbd>E</kbd> で主砲。レイノス2 で誘導弾や S-COBRA を、ガンハザードで特殊武器を持つ時は、右ボタンと <kbd>E</kbd> がその武器になる（撃ちながらでも、盾を構えていても撃てる。2 つ目からは <kbd>2</kbd> <kbd>3</kbd>。主砲は <kbd>Q</kbd> で選ぶ）。ガンハザードの特殊武器は <kbd>Z</kbd> で次へ替える</dd>
         <dt><kbd>K</kbd> <kbd>L</kbd></dt><dd>試験用。自機と、動いている敵メカをすべて、前へ（K）・後ろへ（L）倒す</dd>
         <dt><kbd>G</kbd></dt><dd>無敵（試験用）。傷を受けない。ステージ2 では地形と岩もすり抜ける</dd>
         <dt><kbd>P</kbd></dt><dd>一時停止（画面の「一時停止」ボタンも同じ）。ヴァルケンでは、右上に地形の小さい地図が出る：四角が今の画面、黄の十字が目標（無い場面もある）</dd>
@@ -341,14 +341,15 @@ const GHSKILL = (p => ({ pow: v => Math.floor(v / 2) + Math.floor(v * p / 256), 
 //  com 立ち姿の重心の高さ（足の裏から px。全高の 2/3【案】）、at 足の裏のまん中から見た股関節の横（px）
 //  leg 脚の絵の関節 [股関節, 膝, 足首, 足の上の端の行, 足の裏の行, かかとの横, つま先の横]、arm 腕の絵の [肩, 肘, 銃口, 肘から先の始まる横]（どれも絵の px。立ち絵を見て決めた【案】）、put 部品の左上 [体, 腕]（足の裏のまん中から [右, 下] px。実：romtools/gunhazard_art.py）
 //  絵の切り分け（tools/add_gunhazard_art.py）と画面の置き方（page.html の MECH_ART）も、この表から引く
+//  subs：特殊武器の枠の数（読。機体の記録（表 $C2:E69B）の ＋54）
 //  plate：構えた盾の箱（読 $C2:E9E2。原作の体の中心から前へ [始め, 終わり]、床から [短い盾の下端, 上端] px）。長い盾は床まで届く。guardF：押してから盾の箱が出るまでの f [ふつうの盾, 速い盾] と、離してから消えるまでの f（実。ghshield.py）
 //  swing：殴る動き（読。機体の記録が指す $C4 の表と、絵の頭の命令 08。romtools/scratch/verify/ghknuckle.py）。1 行 [続く f, 絵の番号（無ければ立ち姿）, 拳の横, 縦（plate と同じ測り方 px）]。拳の置き場のある行だけ、当たりがある
 const GHBODY = {
-  1: { name: 'ハービーG', hp: GHSKILL.pow(500), kg: 3600, tall: 36, jump: [3.5, [8.5, 0.054]], com: 24, at: -2, leg: [[6, 1], [12.5, 6], [7, 12], 13, 16, 1, 14], arm: [[6, 4], [6, 12], [21, 11.5], 10], put: [[-20, -46], [-10, -32]], plate: [10, 27, 12, 42], guardF: [9, 5, 10], swing: [[1], [1, 0], [1, 1, 28, 20], [5, 2, 36, 20], [1, 2], [2, 1], [3, 3], [4, 0]] },
-  2: { name: 'スティンガー', hp: GHSKILL.pow(1000), kg: 5500, tall: 39, jump: [3.6875, [8.9, 0.194]], com: 26, at: 0.5, leg: [[6.5, 5], [12.5, 12], [6.5, 19.5], 18, 24, 1, 16], arm: [[9.5, 5], [8.5, 12.5], [27, 10], 12], put: [[-16, -45], [-6, -33]], plate: [15, 31, 16, 49], guardF: [9, 5, 12], swing: [[1], [1, 0, 39, 24], [5, 1, 49, 26], [1, 1], [3, 2], [3, 0], [3, 3], [1]] },
-  3: { name: 'シルヴァファング', hp: GHSKILL.pow(2000), kg: 6400, tall: 43, jump: [3.8125, [8.9, 0.302]], com: 29, at: -2.5, leg: [[7.5, 5], [13, 13], [6, 22], 21, 27, 0, 14], arm: [[6.5, 5], [6.5, 12.5], [26, 9.5], 11], put: [[-22, -48], [-12, -38]], plate: [13, 32, 16, 51], guardF: [10, 6, 15], swing: [[1], [1, 0, 31, 30], [5, 1, 46, 30], [1, 1], [3, 2], [3, 0], [3, 3], [1]] },
-  4: { name: 'ナイトマスター', hp: GHSKILL.pow(4000), kg: 6700, tall: 47, jump: [4, [8.4, 0.218]], com: 31.5, at: 1.5, leg: [[8, 2], [14, 9.5], [6, 20.5], 20, 25, 0, 15.5], arm: [[7.5, 5], [7, 13], [26, 10.5], 11], put: [[-18, -52], [-6, -38]], plate: [17, 34, 19, 55], guardF: [10, 6, 14], swing: [[1], [1, 0], [1, 1, 40, 32], [5, 2, 55, 33], [1, 2], [2, 3], [2, 1], [2, 4], [2, 0], [1]] },
-  5: { name: 'ドラグーン', hp: GHSKILL.pow(8000), kg: 8000, tall: 51, jump: [4.125, [9.5, 0.334]], com: 34, at: -1, leg: [[8, 3], [13.5, 12], [6, 22], 21, 27, 0, 15.5], arm: [[6.5, 5], [7, 13], [27, 9.5], 11], put: [[-20, -52], [-12, -43]], plate: [6, 23, 12, 55], guardF: [9, 6, 15], swing: [[1], [1, 0], [1, 1, 31, 28], [1, 2, 43, 31], [5, 3, 56, 32], [1, 3], [3, 2], [2, 4], [2, 1], [2, 5], [2, 0], [1]] } };
+  1: { name: 'ハービーG', hp: GHSKILL.pow(500), subs: 1, kg: 3600, tall: 36, jump: [3.5, [8.5, 0.054]], com: 24, at: -2, leg: [[6, 1], [12.5, 6], [7, 12], 13, 16, 1, 14], arm: [[6, 4], [6, 12], [21, 11.5], 10], put: [[-20, -46], [-10, -32]], plate: [10, 27, 12, 42], guardF: [9, 5, 10], swing: [[1], [1, 0], [1, 1, 28, 20], [5, 2, 36, 20], [1, 2], [2, 1], [3, 3], [4, 0]] },
+  2: { name: 'スティンガー', hp: GHSKILL.pow(1000), subs: 2, kg: 5500, tall: 39, jump: [3.6875, [8.9, 0.194]], com: 26, at: 0.5, leg: [[6.5, 5], [12.5, 12], [6.5, 19.5], 18, 24, 1, 16], arm: [[9.5, 5], [8.5, 12.5], [27, 10], 12], put: [[-16, -45], [-6, -33]], plate: [15, 31, 16, 49], guardF: [9, 5, 12], swing: [[1], [1, 0, 39, 24], [5, 1, 49, 26], [1, 1], [3, 2], [3, 0], [3, 3], [1]] },
+  3: { name: 'シルヴァファング', hp: GHSKILL.pow(2000), subs: 3, kg: 6400, tall: 43, jump: [3.8125, [8.9, 0.302]], com: 29, at: -2.5, leg: [[7.5, 5], [13, 13], [6, 22], 21, 27, 0, 14], arm: [[6.5, 5], [6.5, 12.5], [26, 9.5], 11], put: [[-22, -48], [-12, -38]], plate: [13, 32, 16, 51], guardF: [10, 6, 15], swing: [[1], [1, 0, 31, 30], [5, 1, 46, 30], [1, 1], [3, 2], [3, 0], [3, 3], [1]] },
+  4: { name: 'ナイトマスター', hp: GHSKILL.pow(4000), subs: 4, kg: 6700, tall: 47, jump: [4, [8.4, 0.218]], com: 31.5, at: 1.5, leg: [[8, 2], [14, 9.5], [6, 20.5], 20, 25, 0, 15.5], arm: [[7.5, 5], [7, 13], [26, 10.5], 11], put: [[-18, -52], [-6, -38]], plate: [17, 34, 19, 55], guardF: [10, 6, 14], swing: [[1], [1, 0], [1, 1, 40, 32], [5, 2, 55, 33], [1, 2], [2, 3], [2, 1], [2, 4], [2, 0], [1]] },
+  5: { name: 'ドラグーン', hp: GHSKILL.pow(8000), subs: 6, kg: 8000, tall: 51, jump: [4.125, [9.5, 0.334]], com: 34, at: -1, leg: [[8, 3], [13.5, 12], [6, 22], 21, 27, 0, 15.5], arm: [[6.5, 5], [7, 13], [27, 9.5], 11], put: [[-20, -52], [-12, -43]], plate: [6, 23, 12, 55], guardF: [9, 6, 15], swing: [[1], [1, 0], [1, 1, 31, 28], [1, 2, 43, 31], [5, 3, 56, 32], [1, 3], [3, 2], [2, 4], [2, 1], [2, 5], [2, 0], [1]] } };
 //  原作の跳ぶ高さ [短く押す, 押し続ける]（px）：重さ 0x2600/65536 px／f²、押している間の上りは半分（実）。どちらも 1 フレームずつ足した和
 const ghRise = v => [1, 0.5].map(k => v * v / (2 * k * 0x2600 / 65536) + v / 2);
 // 寸法は立ち姿の絵から。腰の高さの類は立つ高さの比、伸ばした脚の長さの類は脚の長さの比、胴の箱・噴射口・歩幅は全高の比でヴァルケンの値から直す。重さは文献の値、回りの半径は全高の比
@@ -2374,9 +2375,12 @@ const l2Rel = (a, q) => a.fit.quick < 4 && q.rel ? q.cd + 1 + (q.rel - q.cd - 1 
 //  手に持つ武器と持たない武器（行の欄 sub。検証 625.1。実）：手に持つ武器どうしは持ちかえ（cur・use）、撃つ入力 fire で撃つ。持たない武器（誘導弾・S-COBRA）は、手の武器を撃ちながらでも盾を構えていても、
 //   入力 subs（押している枠の番号の並び）で撃つ。手に持つ武器が 1 つも無ければ、始めの枠を選んだままにする（fire で撃つ）
 //   原作は、ほかの枠の武器を持ちかえるのも同じボタン（枠ごとに 1 つ）。2 つを同じ f に押すと両方出ない決まりは、読み取りの都合と見て入れない【案】
-//   ガンハザードの主武器と特殊武器も、原作で別のボタンなので、同じ仕組みで撃つ
+//   ガンハザードの主武器と特殊武器も、原作で別のボタンなので、同じ仕組みで撃つ。引き金は 1 つで、撃つ枠 sub を選んでおく（原作は X で次へ。弾の尽きた枠は飛ばす。読 $C4:2AB1）
 const SUBOF = { l2: id => L2WPN[id].sub, g: id => ghWpn(id)[0].sub };
-const subSlots = a => a && SUBOF[a.kit] ? a.slots.map((_, i) => i).filter(i => i !== a.use && SUBOF[a.kit](a.slots[i])) : [];
+const subAll = a => a && SUBOF[a.kit] ? a.slots.map((_, i) => i).filter(i => i !== a.use && SUBOF[a.kit](a.slots[i])) : [];
+const subSlots = a => { const all = subAll(a); return a && a.kit === 'g' ? all.includes(a.sub) ? [a.sub] : all.slice(0, 1) : all; };   // 今、引き金のある枠
+const subTurns = a => a && a.kit === 'g' ? subAll(a).filter(i => a.ws[i].n > 0) : [];   // 選べる枠
+function subNext(a) { const L = subTurns(a), [now] = subSlots(a); if (L.length) a.sub = L.find(i => i > now) ?? L[0]; }
 // 枠 i の引き金 on と、押した瞬間 press。前の拍の押し具合 pf は、手の武器どうしで 1 つ（押したまま持ちかえても、押した瞬間にはならない）、持たない武器は枠ごと
 const subName = (a, i) => a.kit === 'g' ? ghName(a.slots[i]) : a.slots[i];
 function pulls(a, inp) { const hand = a.use, subs = subSlots(a), on = i => i === hand ? !!inp.fire : subs.includes(i) && !!inp.subs && inp.subs.includes(i), was = a.pf, press = i => on(i) && !was[i === hand ? 'hand' : i]; a.pf = Object.assign([], { hand: on(hand) }); for (const i of subs) a.pf[i] = on(i); return { hand, subs, on, press }; }
@@ -2512,7 +2516,7 @@ const KITS = {
       for (const d of dirs) { const g = to + d * m.facing * Math.PI / 128; w.shots.push({ x, y, vx: Math.cos(g) * v + m.vx, vy: Math.sin(g) * v + m.vy, life: Q.life ? Q.life * F : Q.lob || Q.ric || Y ? 8 : 3, big: 0, own: 1, art: Q.art, tier: Q.crew ? w.st && w.st.tier : L, wd: pw, lv: L, bl: Q.bl, ...(Q.jolt && { jolt: Q.jolt[L] }), ...(Q.blast && { blast: { r: Q.blast[L], me: Q.pw[0] / 4 } }), ...(Y ? { ...Y, turn, h: g, to, base: [m.vx, m.vy], kg: Q.kg, k: 0, seek: SEEK.g } : { p }), ...(Q.tail && { tail: Q.tail }), ...(Q.salvo && { salvo: 1 }), ...(Q.pass && { pierce: 1, pass: Q.pass[L] }), ...((lob || Q.fall) && { grav: 1 }), ...(Q.ric && { ric: Q.ric[L], ricSe: armSe(m, Q.ricSe), rest: Q.rest }), ...(Q.run && { ball: { r: Q.run.r * px, e: 0, mu: 0 }, om: 0, run: pxf(Q.run.v, px) * Math.sign(Math.cos(g)), landSe: armSe(m, Q.run.se) }), ...(Q.lay && { lay: { ...Q.lay, f: (Q.lay.f || Q.jolt)[L], r: (Q.lay.r || 0) * px } }), ...(Q.flow && { flow: m.facing }) }); }
       if (!Y && !Q.life) muzLit(w, x, y, Q.lit || 'ghmuz', { tier: L }); armOut(m, Q.se); if (!Q.lob && !(Q.sub && Q.kg) && !(a.n % (Q.shell || 1))) casing(w, m, m.x, m.y); },
     first: a => { a.cur = 0; }, next: a => slotNext(a, id => !SUBOF.g(id)), name: a => ghName(a.slots[a.cur]), off: () => 'keep', flat: () => 0, hum: a => a.ws.reduce((h, q, i) => h || q.lit && ghWpn(a.slots[i])[0].hum || '', ''),
-    stock: (m, a) => a.slots.map((id, i) => { const [Q, L] = ghWpn(id), s = a.ws[i]; return { n: ghName(id), on: i === a.cur || !!Q.sub, ...ammoOf({ mag: Q.mag[L] }, { mag: s.n, rel: s.n > 0 ? 0 : s.rel }) }; }), pick: () => {} },
+    stock: (m, a) => a.slots.flatMap((id, i) => { const [Q, L] = ghWpn(id), s = a.ws[i]; return Q.sub && i !== a.cur && !subSlots(a).includes(i) ? [] : { n: ghName(id), on: i === a.cur || !!Q.sub, ...ammoOf({ mag: Q.mag[L] }, { mag: s.n, rel: s.n > 0 ? 0 : s.rel }) }; }), pick: () => {} },
   v: { game: 'v', ev: KITSE.v, shield: { front: 1, down: () => 4 }, iA: () => 1,
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const a = m.wv, k = a.use, L = Math.max(1, a.lv[k]) - 1, F = 1 / 60, press = inp.fire && !a.pf; a.pf = !!inp.fire; a.cd -= dt; a.rel -= dt;
       const shot = n => { muzLit(w, fr.muz[0], fr.muz[1], VWPN.lit[k]); if (VWPN.shell[k] && n % VWPN.shell[k] === 0) casing(w, m, m.x, m.y); };   // 撃った時の光と薬莢。n：何回目か（0 から）
@@ -4030,7 +4034,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
   CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, mkOf, PDEF, VK_WALK,
-  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, GHPLATE, ghWpn, ghArms, ghGear, ghEquip, ghHp, lureOf, firm, callFrom, callShot, casing, hurl, footPuff, clearField, dieStep, trunkM, subSlots, origY,
+  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, GHPLATE, ghWpn, ghArms, ghGear, ghEquip, ghHp, lureOf, firm, callFrom, callShot, casing, hurl, footPuff, clearField, dieStep, trunkM, subSlots, subTurns, subNext, origY,
 };
 
 </script>
@@ -34534,7 +34538,7 @@ if (typeof module !== 'undefined') module.exports = BRAIN;
 // 敵も自機と同じ物理の機体で、係は「どこへ、どの速さで行きたいか」だけを渡す。
 const GH = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { quake, lull, GAME_U, paceB, paceTau, pacePad, closeV, closeD, setGame, ghWpn, ghArms, ghEquip, ghHp, GHSHIELD, GHPLATE, GHBODY, ghRise, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, blockedAhead, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carHaltX, wrap, carStep, VCAR, pxBoxes, felled, seOut, shove, hurl, footAt, lureOf, isThru, trunkM, dice, hurt, solidAt, touchMe, shieldMeets, meetMe, reboundMe, blastAdd, BOUNCE, fleck, airK, GHWPN, groundRect, shelfAt, thinAt, wetStep, getG: () => G };
+  const A = node ? require('./sim.js') : { quake, lull, subSlots, GAME_U, paceB, paceTau, pacePad, closeV, closeD, setGame, ghWpn, ghArms, ghEquip, ghHp, GHSHIELD, GHPLATE, GHBODY, ghRise, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, blockedAhead, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carHaltX, wrap, carStep, VCAR, pxBoxes, felled, seOut, shove, hurl, footAt, lureOf, isThru, trunkM, dice, hurt, solidAt, touchMe, shieldMeets, meetMe, reboundMe, blastAdd, BOUNCE, fleck, airK, GHWPN, groundRect, shelfAt, thinAt, wetStep, getG: () => G };
   const { GUNHAZARD: D } = node ? require('./data.js') : DATA, T = node ? require('./talk.js') : TALK, CV = node ? require('./cam.js') : CAM, FL = node ? require('./field.js') : FLD, RD = node ? require('./ride.js') : RIDE, BR = node ? require('./brain.js') : BRAIN, PL = node ? require('./pilot.js') : PILOTS;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('g');
   const say = (s, id, t, sec = 5) => T.say(s, 'g', t, sec, [].concat(id).map(q => s.name + ':' + q));   // 原作の文。無い版では、こちらで書いた短い文 t
@@ -35188,9 +35192,11 @@ const GH = (function () {
   function equip(w, m, id) { const name = armName(id); if (A.ghEquip(m, id)) { w.carry.found.push(id); return `${name}を手に入れた`; }
     const k = m.wv.slots.findIndex(q => q.slice(0, 2) === id.slice(0, 2)); if (k < 0) return null; const [Q, L] = A.ghWpn(m.wv.slots[k]); m.wv.ws[k].n = Q.mag[L]; return `${Q.name}の弾を、全部補った`; }
   //  道具（読 $C0:6DDC〜6F38）：修理は 320・640・1280・2560・5120、噴射と弾幕は 720 f、照準は 5400 f。原作の 8 は 12 秒の間、噴射が尽きない。10 は 12 秒の間、受ける傷を半分にする：ここでは名前のとおり、誘導弾が自機を見失う【案】。0・1 は人の手当てで、機体に乗っている時は取れずに残る。CARD 番から後は、下の boxes
+  //  弾を足す枠 [枠, 武器, 段]：選んでいる特殊武器。弾の要らない武器なら取れない（読 $C0:6C28・6F1A）
+  const refill = m => { const [i] = A.subSlots(m.wv), [Q, L] = i === undefined ? [] : A.ghWpn(m.wv.slots[i]); return Q && Q.mag[L] < Infinity ? [i, Q, L] : null; };
   const mend = (hp, name) => (w, m) => { m.hp = Math.min(m.hpMax, m.hp + A.ghHp(w, hp)); return `${name}で、機体を直した`; }, HURT = [200, 800];
   const TOOL = { ...Object.fromEntries([320, 640, 1280, 2560, 5120].map((hp, i) => [2 + i, mend(hp, `修理材 ${i + 1}`)])),
-    7: (w, m) => { const i = m.wv.slots.findIndex(id => A.ghWpn(id)[0].sub && A.ghWpn(id)[0].mag[0] < Infinity); if (i < 0) return null; const [Q, L] = A.ghWpn(m.wv.slots[i]); m.wv.ws[i].n = Q.mag[L]; return `${Q.name}の弾を、全部補った`; },
+    7: (w, m) => { const q = refill(m); if (!q) return null; const [i, Q, L] = q; m.wv.ws[i].n = Q.mag[L]; return `${Q.name}の弾を、全部補った`; },
     8: (w, m) => { m.spare = 12; return '予備の推進剤（12 秒ぶん）'; }, 9: (w, m) => { m.auto = 90; return '照準の補助が入った（90 秒）'; }, 10: (w, m) => { m.chaff = 12; return 'チャフをまいた。12 秒の間、誘導弾が自機を見失う'; } };
   const WORTH = { 0: () => 1, 1: () => 1, 2: () => 1, 3: armOf, 4: n => n >= SHIELDS[0] && n < SHIELDS[0] + SHIELDS[1] };   // 箱から出す品か
   //  種類ごとの働き：取れなければ null、取れたら会話の文（無ければ空）
@@ -35200,8 +35206,8 @@ const GH = (function () {
     4: (m, n, w) => m.P.man || m.wv.kit !== 'g' ? null : equip(w, m, 'sh' + (n - SHIELDS[0] + 1)),
     0(m, n) { m.hp = some(m.hp, m.hpMax, n); return `修理キットで、耐久の${PRIZE.part[n]}を直した`; },
     2(m, n) { if (m.wv.kit !== 'g') return null;
-      const i = m.wv.slots.findIndex(id => A.ghWpn(id)[0].sub); if (i < 0) return null;
-      const [Q, L] = A.ghWpn(m.wv.slots[i]), a = m.wv.ws[i]; a.n = Math.ceil(some(a.n, Q.mag[L], n)); return `${Q.name}の弾を、${PRIZE.part[n]}補った`;
+      const q = refill(m); if (!q) return null;
+      const [i, Q, L] = q, a = m.wv.ws[i]; a.n = Math.ceil(some(a.n, Q.mag[L], n)); return `${Q.name}の弾を、${PRIZE.part[n]}補った`;
     },
   };
   function prize(w, s, x, y, kind, n) { const e = thing(s, 'ghitem', x, y - PRIZE.up, { ally: 1, thru: 1, fr: kind, vy: PRIZE.pop, kind, n, step: prizeStep }); e.low = e.y; w.enemies.push(e); }
@@ -37135,7 +37141,7 @@ const GM = (function () {
   const MECHS = { v: { game: 'v', name: 'AS-117A ヴァルケン', pset: 'valken', hp: 256 }, l: { game: 'l', name: 'AS-5E3 レイノス', pset: 'leynos', hp: 16, art: 'leynos' }, l2: { game: 'l2', name: 'AS-7ES レイノス2', pset: 'l2', hp: 700, art: 'l2b1' } };
   const mechJ = k => MECHS[k].hp * A.GAME_U[MECHS[k].game].hit * A.DMGJ;   // 機体の耐久力 [J]
   for (const n in A.L2BODY) if (n !== '1') MECHS['l2b' + n] = { game: 'l2', body: n, name: A.L2BODY[n][0], pset: 'l2b' + n, hp: A.L2BODY[n][2], art: 'l2b' + n };   // レイノス2 の機体 8 機（段階 4-2。試作 194）。耐久力は HIT POINT（解析 04）を同じ単位で。番号 1（LEYNOS 2）は今までの l2
-  for (const n in A.GHBODY) MECHS[n === '1' ? 'g' : 'gh' + n] = { game: 'g', name: A.GHBODY[n].name, pset: 'gh' + n, hp: A.GHBODY[n].hp, art: 'gh' + n };   // ガンハザードの自機 5 機（docs/GUNHAZARD.md）。原作で始めに乗る、いちばん小さい機体が g
+  for (const n in A.GHBODY) MECHS[n === '1' ? 'g' : 'gh' + n] = { game: 'g', name: A.GHBODY[n].name, pset: 'gh' + n, hp: A.GHBODY[n].hp, subs: A.GHBODY[n].subs, art: 'gh' + n };   // ガンハザードの自機 5 機（docs/GUNHAZARD.md）。原作で始めに乗る、いちばん小さい機体が g
   // 人型の敵の機体（段階 6-3。決定 2026-12-16「人型の敵の機体も選べる」）。値の組と耐久力は敵として出る時と同じ、武器は機体の作品の一式。行は、その敵を出す所が持つ表から
   Object.assign(MECHS, { suit: { game: 'v', name: '敵メカ 種類 10（ステージ1）', pset: 'suit', hp: A.KINDS.suit.hp, art: 'suit' }, walker: { game: 'v', name: '敵メカ 盾持ち 種類 1A（ステージ1）', pset: 'walker', hp: A.KINDS.walker.hp, art: 'walker' } }, vs.mechs, l1.kit.mechs());
   // ── 面の表（面の名前 → その面の決まり）。面の名前は「作品:場面」（v:0〜v:17 ヴァルケンの場面。ステージ1〜3 は場面 0〜3、l:1〜l:8c レイノスの面、l2:1〜l2:7 レイノス2 の任務、t:zerog・t:flat 試験場。2026-12-16 案 D）。面ごとの違いは、この表と、面の進行の係（S1B・S2・S3・L1・LS・VS）にだけ置く（整理 2026-12-16）──
@@ -37442,9 +37448,9 @@ const GM = (function () {
         h && '盾の守り ' + h.map((r, i) => 'ABC'[i] + r[1] / 400).join('・')
       ].filter(Boolean).join('　');
     } };
-  // ガンハザード：主武器 1 つと特殊武器 1 つを、種類と段から選ぶ（育成の代わり。docs/GUNHAZARD.md の 5）
+  // ガンハザード：主武器 1 つと、機体の枠の数（GHBODY の subs）までの特殊武器を、種類と段から選ぶ（育成の代わり。docs/GUNHAZARD.md の 5）
   const ghList = sub => Object.keys(A.GHWPN).filter(k => !A.GHWPN[k].man && !A.GHWPN[k].crew && !!A.GHWPN[k].sub === sub).flatMap(k => A.GHWPN[k].mag.map((_, i) => [k + (i + 1), A.GHWPN[k].name + ' ' + (i + 1)]));
-  const GHMAIN = ghList(false), GHGEAR = { list: GHMAIN, init: ['vg1', 'hn1', 'sh1'] /* 原作の新しいゲームの始めの持ち物（実。主記憶 $7E7547〜） */, most: () => Infinity, parts: { 0: { name: '主武器', list: GHMAIN }, 1: { name: '特殊武器', list: EMPTY.concat(ghList(true), Object.keys(A.GHPLATE).map(k => [k, A.GHPLATE[k].name])) }, 2: { name: '盾', list: EMPTY.concat(Object.keys(A.GHSHIELD).map(k => [k, A.GHSHIELD[k].name])) } }, spec: v => { if (!v) return ''; if (A.GHSHIELD[v]) return '前の弾を止める。壊れない'; if (A.GHPLATE[v]) return '撃たない。機体の耐久を ' + A.GHPLATE[v].hp + ' 足す。その分、少し重くなる'; const Q = A.GHWPN[v.slice(0, 2)], i = v[2] - 1;
+  const GHSUBS = Math.max(...Object.values(A.GHBODY).map(q => q.subs)), GHSH = 1 + GHSUBS, GHMAIN = ghList(false), GHGEAR = { list: GHMAIN, init: ['vg1', 'hn1', ...Array(GHSUBS - 1).fill(''), 'sh1'] /* 原作の新しいゲームの始めの持ち物（実。主記憶 $7E7547〜） */, most: v => v ? 1 : Infinity, room: (g, q) => i => i <= (q ? q.subs : A.GHBODY[1].subs) || i === GHSH, parts: { 0: { name: '主武器', list: GHMAIN }, ...cells([1, GHSH], { name: '特殊武器', list: EMPTY.concat(ghList(true), Object.keys(A.GHPLATE).map(k => [k, A.GHPLATE[k].name])) }), [GHSH]: { name: '盾', list: EMPTY.concat(Object.keys(A.GHSHIELD).map(k => [k, A.GHSHIELD[k].name])) } }, spec: v => { if (!v) return ''; if (A.GHSHIELD[v]) return '前の弾を止める。壊れない'; if (A.GHPLATE[v]) return '撃たない。機体の耐久を ' + A.GHPLATE[v].hp + ' 足す。その分、少し重くなる'; const Q = A.GHWPN[v.slice(0, 2)], i = v[2] - 1;
     if (Q.arm) return '威力 ' + Q.pw[i] + '。腕を伸ばして殴る。押すたびに 1 回。弾は要らない';
     if (Q.lure) return '宙に浮く囮。' + (Q.lure[i] / 60).toFixed(0) + ' 秒、敵の照準と誘導弾を引き受ける。耐久 ' + Q.pw[i] + '。' + Q.mag[i] + ' 個、戻らない';
     if (Q.heal) return '修理の無人機の群れ。中で止まって立つと、1 秒に ' + Q.heal[i] * 30 + ' 直る。' + (Q.last[i] / 60).toFixed(0) + ' 秒続く。' + Q.mag[i] + ' 回、戻らない';
@@ -37455,7 +37461,7 @@ const GM = (function () {
   const GAMES = { v: { name: 'ヴァルケン', film: 'v_open', prep: '09', lose: { at: 67, dim: [0, 64], white: 1, song: '', hush: 160 - 67 }, arms: (g, stage) => (carry.v = !carry.v || first(stage) ? A.valkenArms(carry.v) : carry.v), restart: 'scene', dead: '87FA', low: { below: 64, id: '8805', t: '（通信）機体の損傷が大きい' }, launch: { pic: 'vlaunch', x: 16, v: [1, 4], a: 0.25, life: 20 }, fade: { dim: 32, all: 60, up: 0 } },   // fade：面を移る前に、dim f で画面が消え、始めから all f で移る。ヴァルケン 実（場面 7 → 8。all は検証 413.2 の 45〜65）、レイノス 実（1 つの状態で 16 f）、レイノス2 実（62 f で黒、141 f で次の読みこみ。検証 463.2）
     l: { name: 'レイノス', film: 'l_open', prep: '8', sum: '3', grade: ['NORMAL', 'HARD', 'HYPER'], lose: { at: 0, dim: [RETRY - 16, 16], song: '4' }, gear: LGEAR, tally: w => M.L1.tally(w), arms: (g, stage) => (carry.l = !carry.l || first(stage) ? A.leynosArms(g.slice()) : carry.l), restart: 'mission', fade: { dim: 16, all: 16, up: 16 } },
     l2: { name: 'レイノス2', film: 'l2_open', prep: 'set', sum: 'res', lose: { at: 0, dim: [50, 160] /* 原作は 190 f。やり直しまでに消えきる長さ【案】 */, song: '' }, gear: L2GEAR, tally: w => M.VS.tally(w), arms: (g, stage, mech) => { const f = A.l2Fit(mech.body, g); return A.l2Arms(f.arms, f.sh, f); }, restart: 'mission', fade: { dim: 62, all: 141, up: 16 } },
-    g: { name: 'ガンハザード', film: 'g_open', prep: '12', sum: '2D', done: { pic: 'ghdone', title: '作戦成功', se: ['07', '06'] }, tally: w => M.GH.tally(w), lose: { at: 0, dim: [RETRY - 28, 28], song: '' }, dead: 'down', gear: GHGEAR, arms: (g, st, M) => { if (first(st)) carry.found = []; return A.ghArms(carry.found.reduce(A.ghGear, g.slice()), M && M.hp); }, restart: 'mission', fade: { dim: 32, all: 60, up: 16 } } };   // up：ヴァルケン 実（どの場面も、始めから 2〜4 f でふつうの明るさ。検証 582.1。前の 32 f は、面の前の説明の画面の長さだった）、レイノス 実（2・3 面目の始め 16 f。lyfade.py）、レイノス2 実（任務 1・2 の始めの状態から約 16 f）
+    g: { name: 'ガンハザード', film: 'g_open', prep: '12', sum: '2D', done: { pic: 'ghdone', title: '作戦成功', se: ['07', '06'] }, tally: w => M.GH.tally(w), lose: { at: 0, dim: [RETRY - 28, 28], song: '' }, dead: 'down', gear: GHGEAR, arms: (g, st, M) => { if (first(st)) carry.found = []; return A.ghArms(carry.found.reduce(A.ghGear, g.filter((_, i) => GHGEAR.room(g, M)(i))), M && M.hp); }, restart: 'mission', fade: { dim: 32, all: 60, up: 16 } } };   // up：ヴァルケン 実（どの場面も、始めから 2〜4 f でふつうの明るさ。検証 582.1。前の 32 f は、面の前の説明の画面の長さだった）、レイノス 実（2・3 面目の始め 16 f。lyfade.py）、レイノス2 実（任務 1・2 の始めの状態から約 16 f）
   const gearOf = (game, gear, mech) => { const G = GAMES[game].gear; return G && ((gear || {})[game] || (G.of ? G.of(MECHS[mech]) : G.init)); };   // 作品の装備の組（選んでいなければ始めの組）
   // ── ミッション（ユーザーの目標 2026-12-04：ミッションを選んでクリアする）。原作の面・任務 1 つ ＝ 1 ミッション。中の場面は続けて進む ──
   // ミッションの説明の文の番地（原作の、面の前の説明の画面。ヴァルケンは表 $81:C1E2（解析 48）、レイノス2 は題と、ディスクの絵 S1〜S7.TXT の文（試作 613）。レイノスの画面は面の番号だけで、文が無い）：ミッションを選ぶ画面に出す
@@ -38568,6 +38574,7 @@ const ART = {"e10thighn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAA
     if (e.code === 'KeyR') reset();
     if (e.code === 'KeyB') $('bBrake').click();
     if (e.code === 'KeyQ') $('bWeapon').click();
+    if (e.code === 'KeyZ') subTurn();   // ガンハザードの特殊武器を次へ
     if (e.code === 'KeyF') $('bLock').click();   // 照準を前に固定する切りかえ（試作 222）
     if (e.code === 'Enter') edge.talk = true;   // 会話を次の頁へ
     if (e.code === 'KeyX') edge.ride = true;   // 機体を降りる（乗るのは、触れるだけ。src/ride.js）
@@ -38595,8 +38602,10 @@ const ART = {"e10thighn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAA
   $('bRide').addEventListener('click', () => { edge.ride = true; }); $('bRide').addEventListener('pointerdown', e => e.stopPropagation());
   // 手に持たない武器のボタン（sim.js の subSlots。検証 625.1）：1 つに 1 つ。押している間、その枠の引き金を引く。キーは n 番目が数字の n、1 番目は E と右ボタンも
   const subOn = new Set(); let subKey = '';
-  const subShow = () => { const a = w.m.wv, L = subSlots(a), key = L.map(i => a.slots[i]).join(); if (key === subKey) return; subKey = key; subOn.clear();
-    $('subs').textContent = ''; for (const i of L) { const b = mk('button', $('subs'), { textContent: '撃つ：' + subName(a, i) }); b.addEventListener('pointerdown', e => { e.stopPropagation(); subOn.add(i); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => subOn.delete(i)); } };
+  const subTurn = () => { if (w && subTurns(w.m.wv).length > 1) { subNext(w.m.wv); sfx('swap'); } };
+  const subShow = () => { const a = w.m.wv, L = subSlots(a), turn = subTurns(a).length > 1, key = L.map(i => a.slots[i]).join() + turn; if (key === subKey) return; subKey = key; subOn.clear();
+    $('subs').textContent = ''; for (const i of L) { const b = mk('button', $('subs'), { textContent: '撃つ：' + subName(a, i) }); b.addEventListener('pointerdown', e => { e.stopPropagation(); subOn.add(i); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => subOn.delete(i)); }
+    if (turn) { const b = mk('button', $('subs'), { textContent: '次の特殊武器' }); b.addEventListener('pointerdown', e => { e.stopPropagation(); subTurn(); }); } };
   const wrapEl = $('wrap'), stickEl = { L: $('stL'), R: $('stR') };
   const tsSet = (k, e, down) => { const t = TS[k], el = stickEl[k], r = wrapEl.getBoundingClientRect();
     if (down) { t.on = true; t.id = e.pointerId; t.ox = e.clientX; t.oy = e.clientY; t.x = t.y = 0; el.style.display = 'block'; el.style.left = (e.clientX - r.left) + 'px'; el.style.top = (e.clientY - r.top) + 'px'; }
