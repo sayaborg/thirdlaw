@@ -82,7 +82,7 @@ const BRAIN = (function () {
     downElse(b, o, at) { const r = fall(b, o); return r === HERE ? go(b, at) : r; }, down(b, o) { return fall(b, o) === STAY ? STAY : 0; },
     markY(b, o) { b.y = o.wy; }, ifSameY(b, o, at) { if (!land(o)) return STAY; if (Math.abs(o.wy - b.y) < 4) return go(b, at); },
     fire(b, o) { o.shoot(0); }, fire2(b, o) { o.shoot(1); }, volley(b, o) { o.shoot(1); }, burst(b, o, v) { if (b.f >= v >> 8) return 0; if (!(b.f & v & 255)) o.shoot(0); return STAY; },
-    until: (b, o) => (land(o) ? 0 : STAY), while: (b, o) => (land(o) ? 0 : STAY), crouch(b) { b.duck = 1; return b.f < KNEEL ? STAY : 0; }, rise(b) { if (b.f) b.duck = 0; return b.f < RISE + 1 ? STAY : 0; },
+    until: (b, o) => (land(o) ? 0 : STAY), while: (b, o) => (land(o) ? 0 : STAY), crouch(b) { b.duck = 1; return b.f < KNEEL ? STAY : 0; }, rise(b) { if (b.f) b.duck = 0; if (b.f < RISE + 1) return STAY; b.go = 1; },   // 立ち終わると止まる旗が消え、前に動いていた向きへまた歩く（読 $C1:C992 が ＋34 を書き直す）
     drop(b, o, def, id) { o.drop(def, id); }, crowd(b, o, n, at) { if (o.crowd() >= n) return go(b, at); },   // drop：別の敵を放す。crowd：敵が n 体以上なら行く
     flip(b) { b.dir = -b.dir; }, awayNear(b, o) { b.dir = o.x < 128 ? -1 : 1; }, awayRight(b) { b.dir = 1; }, stay: () => STAY, gone(b) { b.gone = 1; return STAY; }, left(b) { b.gone = 2; return STAY; },
     ifMine(b, o, lo, hi, at) { if (o.hx >= lo && o.hx < hi) return go(b, at); },   // 相手が画面の横 lo〜hi にいれば行く（読 $C1:F0A3）
