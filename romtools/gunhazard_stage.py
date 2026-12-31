@@ -17,7 +17,7 @@
   python3 romtools/gunhazard_stage.py atlas   → アトラスの面 11-4C：ghroot.png（綱の根元の球）
   python3 romtools/gunhazard_stage.py cell    → 面 1-5 の監房：ghdoor.png（扉）・ghlie.png（倒れた兵）
   python3 romtools/gunhazard_stage.py base    → 面 1-4：ghpres.png・ghgi.png・ghcap.png
-  python3 romtools/gunhazard_stage.py wall    → 面 1-5c：ghgun.png（回る砲台。向き 16 コマ）・ghbig.png（重い機体）・ghhop.png（跳ぶ機体）・ghnade.png・ghshell.png（弾）・ghcrate.png・ghcase1.png・ghcan.png（箱と缶）・ghship.png（輸送機）。先に romtools/scratch/verify/ghwall.py
+  python3 romtools/gunhazard_stage.py wall    → 面 1-5c：ghgun.png（回る砲台。向き 16 コマ）・ghbig.png（重い機体）・ghhop.png（跳ぶ機体）・ghshell.png（弾）・ghcrate.png・ghcase1.png・ghcan.png（箱と缶）・ghship.png（輸送機）。先に romtools/scratch/verify/ghwall.py
   python3 romtools/gunhazard_stage.py sankt   → 面 2-1：ghraid.png（奇襲の敵）・ghrand.png（ランドルフ）・ghgi2.png（門番とクラーク）。先に romtools/scratch/verify/ghsankt.py
   python3 romtools/gunhazard_stage.py osten   → 面 2-4：ghvil.png（村人）・ghpod.png（毒ガスの容器）・ghgas.png（毒ガスの模様。点の色は、画面から引く量）。先に romtools/scratch/verify/ghosten.py
   python3 romtools/gunhazard_stage.py items   → ghitem.png（箱から出る 7 種の品）
@@ -46,6 +46,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 
 import bg
+from gunhazard_dis import ROM
 from gunhazard import WRAM, Game, data
 from gunhazard_cast import CAST
 from gunhazard_map import ROUTE, cam, guard, right, tap
@@ -133,6 +134,30 @@ def rounds():
         no = str(lv + 1) if lv else ''; a = cut(keg, 0x22C8); paper([a, a.transpose(X)], 'ghrnd' + no)
         paper([cut(keg, 0x2ACA)] * 4 + [cut(keg, 0x2ACC)] * 4, 'ghkeg' + no); paper([cut(ball, 0x2ACA)] * 2 + [cut(ball, 0x22CC)] * 2, 'ghspit' + no)
         if lv < 4: q = [cut(keg, v) for v in (0x2ACE, 0x2AE8, 0x2AEA, 0x2AEC, 0x2AEE)]; q += [im.transpose(Y) for im in q[3::-1]]; paper(q + [im.transpose(X) for im in q[7:0:-1]], 'ghfmis' + no)
+
+
+def ways(right):
+    """真上から右回りに真下までの 9 枚 → 弾の 16 向きの紙の並び（_dir。真下から左回り。src/page.html の shotPut）。左側の 7 枚は左右の返し"""
+    return right[::-1] + [im.transpose(Image.FLIP_LEFT_RIGHT) for im in right[1:8]]
+
+
+def comet():
+    """盾で跳ね返る弾（記録 $C2:FE9C、絵の並び $C2:FE8C）：ghcomet（16 向き）。札の頭は、面 4-3 の艦橋が 0340、面 7-7 のブロンテスが 03C0 で、絵は同じ"""
+    from gunhazard_art import one, parse2 as state
+    q = dict(state(open('/tmp/gh43_4-3_1.st', 'rb').read())); q['vram'] = bytes(0x8000) + bytes(q['vram'][0xE000:0x10000]) + bytes(0x6000)
+    q = [one(q, 0x2240 + v, 2) for v in (0, 2, 4, 6, 0x20)]; q += [im.transpose(Image.FLIP_TOP_BOTTOM) for im in q[3::-1]]; paper(ways(q), 'ghcomet')
+
+
+def hulled():
+    """撃つ機体の絵の頁に入っている弾（札は機体の札＋α。色も機体の色なので、段で替わる）。
+    ghtubm：ミサイルの機体 B1B8（記録 $C7:5FC3、並び $C2:FD74）。ghnade：大きい機体 B230 の擲弾（5FF1、FD94）。どちらも 16 向き。ghrocket：肩にロケット砲の機体 B090（5F9F）。いつも 45° に飛ぶので 1 枚だけで、飛ぶ向きへ上下・左右を返す"""
+    from gunhazard_art import one, parse2 as state
+    def sheet(f): q = dict(state(open(f, 'rb').read())); q['vram'] = bytes(0x8000) + bytes(q['vram'][0xC000:0x10000]) + bytes(0x4000); return q
+    def turned(f, base, table, name):   # 並びの 0〜4 が、真上から右まで。残りは上下・左右の返し
+        q, R = sheet(f), lambda i: ROM[0x20000 + table + 2 * i] | ROM[0x20001 + table + 2 * i] << 8
+        q = [one(q, base + (R(i) & 0x1FF) | R(i) & 0xC000, 2) for i in range(5)]; q += [im.transpose(Image.FLIP_TOP_BOTTOM) for im in q[3::-1]]; paper(ways(q), name)
+    turned('/tmp/ghbarak_ph3.st', 0x2D00, 0xFD74, 'ghtubm'); turned('/tmp/ghamaz_10.st', 0x2D80, 0xFD94, 'ghnade')
+    q = one(sheet('/tmp/gh91a_8.st'), 0x2D4A, 2); paper(ways([q] * 5 + [q.transpose(Image.FLIP_TOP_BOTTOM)] * 4), 'ghrocket')
 
 
 def alone(im): a = np.array(im); a[~joined(a[..., 3] > 0)] = 0; return Image.fromarray(a)
@@ -241,7 +266,7 @@ def wall():
         for st, a, t, flip in L: load(st, t); q = alone(shot(a, n)); P.append(q.transpose(Image.FLIP_LEFT_RIGHT) if flip else q)
         paper(P, name)
     guns(e, shot, [(st, a, turn, lambda st=st, n=n: load(st, n, ['RIGHT'])) for st, a, n, turn in GUNS], 'ghgun')
-    for name, st, t in (('ghshell', 'gun', 20), ('ghnade', 'big', 110)): load(st, t); q = alone(shot(0xBC0, 16)); x0, y0, x1, y1 = q.getbbox(); x, y = (x0 + x1) // 2 - 12, (y0 + y1) // 2 - 12; paper([q.crop((x, y, x + 24, y + 24))], name)
+    for name, st, t in (('ghshell', 'gun', 20),): load(st, t); q = alone(shot(0xBC0, 16)); x0, y0, x1, y1 = q.getbbox(); x, y = (x0 + x1) // 2 - 12, (y0 + y1) // 2 - 12; paper([q.crop((x, y, x + 24, y + 24))], name)
     # 輸送機は背景の面なので、画面が横に止まっている間の何枚もから、奥の景色・機体と人・床を除いて重ねる
     load('hop', 0); f, (L, floor, side, left), seen = 2060, SHIP6, []
     while f < 2225:
@@ -2074,4 +2099,4 @@ def soldiers():
         print(name, f, [hex(k) for k in L if k not in got]); paper([max(got[k].values(), key=lambda q: q[1])[0] if k in got else Image.new('RGBA', (2 * n, 2 * n)) for k in L], name)
 
 
-if __name__ == '__main__': {'pith': pith, 'seabed': seabed, 'soldiers': soldiers, 'rounds': rounds, 'crack': crack, 'tower': tower, 'dusk': dusk, 'lamp': lamp, 'mates': mates, 'aegis': aegis, 'heart': heart, 'summit': summit, 'spire': spire, 'ascent': ascent, 'bridge': bridge, 'engines': engines, 'sentinel': sentinel, 'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'urn': urn, 'dart': dart, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'camil': camil, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'cars': cars, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt}[sys.argv[1]]()
+if __name__ == '__main__': {'pith': pith, 'seabed': seabed, 'soldiers': soldiers, 'rounds': rounds, 'hulled': hulled, 'comet': comet, 'crack': crack, 'tower': tower, 'dusk': dusk, 'lamp': lamp, 'mates': mates, 'aegis': aegis, 'heart': heart, 'summit': summit, 'spire': spire, 'ascent': ascent, 'bridge': bridge, 'engines': engines, 'sentinel': sentinel, 'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'urn': urn, 'dart': dart, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'camil': camil, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'cars': cars, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt}[sys.argv[1]]()
