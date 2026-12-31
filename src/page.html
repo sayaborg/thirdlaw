@@ -146,7 +146,7 @@
     <div id="mGear"><h2>装備</h2>
       <div class="gr"><label id="mOriginal" hidden><input type="checkbox" id="useOriginal">原作準拠の初期装備で試す</label>
         <span id="mSlots"></span></div><div class="gr" id="mGrade"></div></div>
-    <div id="mGo"><label id="mMech">機体 <select id="selMech"><option value="auto"></option></select><small id="mCross"></small></label><label id="mWing">僚機 <select id="selWing"></select></label><button id="start">出撃 <kbd>Enter</kbd></button><button id="mClose">閉じる <kbd>M</kbd></button></div>
+    <div id="mGo"><label id="mMech">機体 <select id="selMech"><option value="auto"></option></select><small id="mCross"></small></label><label id="mWing">僚機 <select id="selWing"></select></label><button id="start">出撃 <kbd>Enter</kbd></button><button id="mKit">装備</button><button id="mClose">閉じる <kbd>M</kbd></button></div>
   </div>
   <div id="read" role="dialog" aria-labelledby="readT"><div><h2 id="readT"></h2><p id="readP" aria-live="polite"></p><div id="readL" tabindex="0"></div><div id="readB"><button id="readN">次へ <kbd>Enter</kbd></button><button id="readX">飛ばす <kbd>Esc</kbd></button></div></div></div>
   <div id="order" role="dialog" aria-labelledby="orderT"><div><header><b id="orderK"></b><h2 id="orderT"></h2><span id="orderF"></span></header><div id="orderT0"><b id="orderH"></b><span id="orderZ"></span></div><div id="orderFig"><canvas id="orderC"></canvas></div><dl id="orderL"></dl><footer><button id="orderGo">了解 <kbd>Enter</kbd></button><button id="orderX">戻る <kbd>Esc</kbd></button></footer></div></div>
@@ -403,7 +403,7 @@ const ART = /*ART*/;
     for (const k of L) mk('option', sel, { value: k, textContent: W[k].name + '（' + WING.ROLE[W[k].role].name + '）' }); if (!own) mk('option', sel, { value: 'none', textContent: '連れて行かない' }); const now = own || GM.along(id, pick.wing); sel.value = now ? now.who : 'none'; }
   function menuDraw() { const inStory = pick.way === 'story'; setP($('wayStory'), inStory); setP($('wayFree'), !inStory); $('selWords').value = pick.words; $('mStory').hidden = !inStory; $('mList').hidden = inStory;
     for (const s of STEPS) { const [b, mark] = sBtn[s.id]; b.setAttribute('aria-pressed', s === stepSel ? 'true' : 'false'); mark.textContent = storyDone.has(s.id) ? '✓' : ''; }
-    const text = inStory && stepSel.kind !== 'play'; $('mGear').hidden = $('mMech').hidden = text; wingDraw(text); $('start').firstChild.textContent = text ? '読む ' : '出撃 ';
+    const text = inStory && stepSel.kind !== 'play'; $('mKit').hidden = $('mGear').hidden = $('mMech').hidden = text; wingDraw(text); $('start').firstChild.textContent = text ? '読む ' : '出撃 ';
     for (const q of MISSIONS) { const [b, mark] = mBtn[q.id]; b.setAttribute('aria-pressed', q === menuSel ? 'true' : 'false'); mark.textContent = (cleared.has(q.id + '+') ? '★' : cleared.has(q.id) ? '✓' : '') + (ranks[q.id] || ''); }
     $('selMech').options[0].textContent = '主人公機（' + MECHS[menuSel.game].name + '）'; $('selMech').value = pick.mech; const now = pick.mech === 'auto' ? menuSel.game : MECHS[pick.mech].game;
     $('mCross').textContent = now === menuSel.game ? 'どの作品の機体でも出撃できます' : GAMES[now].name + 'の機体で、' + GAMES[menuSel.game].name + 'へ';
@@ -459,6 +459,7 @@ const ART = /*ART*/;
   function closeMenu() { try { if (typeof BGMLIST !== 'undefined' && BGMLIST) audio(); } catch (e) {}   /* 音は押したときに始める（スマホの決まり） */
     menuOn = false; $('menu').style.display = 'none'; cv.focus(); last = 0; }
   function sortie() { if (pick.way === 'story') { stepGo(stepSel); return; } order(menuSel, () => { startMission(menuSel.id); closeMenu(); }); }
+  $('mKit').addEventListener('click', () => $('mGear').scrollIntoView({ behavior: 'smooth' }));   // 装備の欄は任務の一覧の下にあるので、そこへ移る
   $('start').addEventListener('click', sortie); $('mClose').addEventListener('click', closeMenu); $('bMenu').addEventListener('click', () => openMenu()); $('bMenu').addEventListener('pointerdown', e => e.stopPropagation());
   // 開発用：場面を直に選ぶ（ミッションの外で遊ぶ）
   for (const [label, L] of [...MISSIONS.map(q => [title(q), q.st.map((n, i) => [n, q.sub ? q.sub[i] : q.st.length > 1 ? '場面 ' + (i + 1) : q.name])]), ['試験場', Object.keys(STAGES).filter(n => STAGES[n].test).map(n => [n, STAGES[n].name])]]) { const og = mk('optgroup', $('selStage'), { label }); for (const [n, t] of L) mk('option', og, { value: n, textContent: t, disabled: STAGES[n].has === false }); }

@@ -1489,7 +1489,9 @@ const GHSHIELD = { sh1: { name: 'シールド（短い）', size: 0, fast: 0 }, 
 const GHPLATE = Object.fromEntries([96, 192, 384, 768, 1536].map((hp, i) => ['pl' + (i + 1), { name: 'アーマープレート ' + (i + 1), hp }])), PLATE_KG = 1 / 8;
 // 殴っている機体の、今の動きの行（機体の表 swing）。殴っていなければ null
 const ghSwing = m => { const q = m.wv?.kit === 'g' && m.wv.ws.find(q => q.sw != null); if (!q) return null; let f = Math.floor(q.sw * 60 + 1e-6); return m.P.swing.find(r => (f -= r[0]) < 0) || null; };
-function ghArms(gear = ['vg1'], base = 0) { const slots = gear.filter(id => id && !GHSHIELD[id] && !GHPLATE[id]), sh = GHSHIELD[gear.find(id => GHSHIELD[id])], more = base && gear.reduce((n, id) => n + (GHPLATE[id] ? GHPLATE[id].hp : 0), 0) / base; return { kit: 'g', gear, base, fit: { hp: 1 + more, load: 1 + more * PLATE_KG }, slots, sh: sh ? { ...sh, hp: Infinity } : { hp: 0 }, cur: 0, use: 0, pf: [], ws: slots.map(id => { const [Q, L] = ghWpn(id); return { n: Q.mag[L], cd: 0, rel: 0, back: 0 }; }) }; }
+// 噴射のユニット（バーニア）5 種（読 $C2:E9CE）：f 噴ける長さ、pw 力（1/65536 px/f²）。機体の表 PDEF の gh は 3 番の値なので、3 番との比 tune を掛ける
+const GHVERN = Object.fromEntries([[12, 0x7800], [180, 0x2900], [240, 0x2B00], [300, 0x2D00], [480, 0x2E80]].map(([f, pw], i, all) => ['ju' + (i + 1), { name: 'バーニア ' + (i + 1), f, tune: { fuelT: f / all[2][0], thrust: pw / all[2][1] } }]));
+function ghArms(gear = ['vg1'], base = 0) { const slots = gear.filter(id => id && !GHSHIELD[id] && !GHPLATE[id] && !GHVERN[id]), sh = GHSHIELD[gear.find(id => GHSHIELD[id])], more = base && gear.reduce((n, id) => n + (GHPLATE[id] ? GHPLATE[id].hp : 0), 0) / base; return { kit: 'g', gear, base, fit: { hp: 1 + more, load: 1 + more * PLATE_KG, tune: GHVERN[gear.find(id => GHVERN[id])]?.tune }, slots, sh: sh ? { ...sh, hp: Infinity } : { hp: 0 }, cur: 0, use: 0, pf: [], ws: slots.map(id => { const [Q, L] = ghWpn(id); return { n: Q.mag[L], cd: 0, rel: 0, back: 0 }; }) }; }
 // 面の中で拾った装備を足す（ガンハザード）。ghGear：組 gear に品 id を足した組。同じ種類を持っていれば段の高い方を残し、足しても良くならなければ元の組のまま。ghEquip：機体 m の一式に足し、足せたかを返す。持っている武器の残りの弾は変わらない
 const ghSort = id => GHSHIELD[id] ? 'sh' : id.slice(0, 2);
 function ghGear(gear, id) { const i = gear.findIndex(q => q && ghSort(q) === ghSort(id)); return i < 0 ? gear.concat(id) : gear[i] < id ? gear.with(i, id) : gear; }
@@ -3816,5 +3818,5 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
   CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, mkOf, PDEF, VK_WALK,
-  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, GHPLATE, ghWpn, ghArms, ghGear, ghEquip, ghHp, lureOf, firm, callFrom, callShot, casing, hurl, footPuff, clearField, dieStep, trunkM, subSlots, subTurns, subNext, origY,
+  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, GHPLATE, GHVERN, ghWpn, ghArms, ghGear, ghEquip, ghHp, lureOf, firm, callFrom, callShot, casing, hurl, footPuff, clearField, dieStep, trunkM, subSlots, subTurns, subNext, origY,
 };
