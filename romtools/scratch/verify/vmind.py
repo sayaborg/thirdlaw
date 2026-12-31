@@ -1,15 +1,22 @@
 """ヴァルケン：原作の状態を N f 動かし、敵ごとの道筋・撃った弾・自機の傷を JSON に書く。vmind.js が、開発版を同じ所・同じ押し方で動かして並べる。
   python3 romtools/scratch/verify/vmind.py 出力.json N 押し方 状態…     押し方：「キー+キー:長さ」を , で並べ、くり返す（立つだけは ':1'）
+  状態の後ろに @種類(16進),横,縦[,副番号] を付けると、居る敵を消し、その種類 1 つだけを地図の (横, 縦) に置く（例 st_sc12_play@66,980,180）
 自機の耐久は毎 f 戻す。位置は地図の px（体の中心）。耐久が 0 以下の物（煙・効果）と、20 f 未満の物は書かない。"""
 import json, sys
 sys.path[:0] = ['romtools']
 from emu import Emu
+from valken_put import put
 FOE = [a for a in range(0x088E, 0x1008, 0x3A)] + [a for a in range(0x1578, 0x17BC, 0x3A)]
 SHOT = range(0x1286, 0x14CA, 0x3A)
 s16 = lambda v: v - 65536 if v > 32767 else v
 
 def play(e, st, n, push):
-    e.load(open(st if '/' in st else 'assets/original/romdata/states/%s.bin' % st, 'rb').read()); e.run(1); seq = []
+    st, _, one = st.partition('@'); e.load(open(st if '/' in st else 'assets/original/romdata/states/%s.bin' % st, 'rb').read()); e.run(1); seq = []
+    if one:
+        r = e.ram()[0x7E0000]; w = lambda a: r[a] | r[a + 1] << 8; k, x, y, *sub = one.split(',')
+        for a in FOE:
+            for b in (a, a + 1): e.data.memory.assign(0x7E0000 + b, '|u1', 0)
+        put(e, int(k, 16), int(x) - w(0x19CC), int(y) - w(0x19CE), int(sub[0]) if sub else 0)
     for q in push.split(','): k, c = q.split(':'); seq += [[x for x in k.split('+') if x]] * int(c)
     for f in range(n):
         for a in (0x14D4, 0x14FE): e.data.memory.assign(0x7E0000 + a, '|u1', 0); e.data.memory.assign(0x7E0001 + a, '|u1', 1)
