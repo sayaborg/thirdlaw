@@ -4,7 +4,7 @@
 機体：立ち姿（面 5-1、バルカン）の部品ごとに 1 枚。g<番号>_arm 手前の腕と武器・_torso 体・_legn 手前の脚・_legf 奥の脚・_guards と _guardl 短い盾と長い盾を構えた上半身・_punch ハードナックルで殴る上半身（表 PUNCH の順に横へ並べた物）。番号は src/sim.js の表 GHBODY。
   body.json：部品の左上の、床に立つ足の裏のまん中から見た置き場 [右, 下]（px）
 弾：ghvul・ghsg（バルカン・ショットガンの弾。段ごと、右向き）、ghla（レーザーの始めの形と線の切り口。段ごと）、ghnap（ナパームの弾）、ghmuz（銃口の光）、ghcase（薬莢）
-特殊武器の弾：ghsps（スパークショットの放電の粒 4 枚と、両端の光）、ghdcy（デコイ。本体・小さい光・大きい光）、ghrep（リペアフィールド。輪 3 枚・光・無し）、ghprl（パラライザー）・ghprz（刺さった後）、ghmis（ホーミングとポッド。右向き）、ghbaz（バズーカと後ろの炎。右向き。炎 2 枚と無しの 3 f の繰り返し）、ghring（その後ろに広がる煙の輪。8 f）、ghlob（グレネード。右向きから時計回りに 1 周する 22 f）、ghup（アッパーバルカン。上向き）、ghpuff（ホーミングの煙。12 f）、ghbnc・ghbnt（バウンスの球と、残る跡 8 f）、ghmina・ghminb（投げた地雷と、床で開いた形 24 f）、ghflam（火炎。16 f）、ghseek（シーカー。右向き）
+特殊武器の弾：ghsps（スパークショットの放電の粒 4 枚と、両端の光）、ghdcy（デコイ。本体・小さい光・大きい光）、ghrep（リペアフィールド。輪 3 枚・光・無し）、ghprl（パラライザー）・ghprz（刺さった後）、ghmis（ホーミングとポッド。右向き）、ghbaz（バズーカと後ろの炎。右向き。炎 2 枚と無しの 3 f の繰り返し）、ghring（その後ろに広がる煙の輪。8 f）、ghlob（グレネード。右向きから時計回りに 1 周する 22 f）、ghup・ghupm（アッパーバルカンの弾と、撃つ所の炎。上向き）、ghpuff（ホーミングの煙。12 f）、ghbnc・ghbnt（バウンスの球と、残る跡 8 f）、ghmina・ghminb（投げた地雷と、床で開いた形 24 f）、ghflam（火炎。16 f）、ghseek（シーカー。右向き）
 足もとの土ぼこり：ghstep（着地とダッシュ。升の中の置き場のまま 3・4・7 f。煙と同じ字）
 スプライトの絵の置き場は VRAM の $C000（バイト）。"""
 import json, os
@@ -127,7 +127,7 @@ def special(g, save, strip):
         if q in (0, 1): im = im.transpose(Image.FLIP_TOP_BOTTOM) if k else im
         if q in (1, 2) and k != 4: im = im.transpose(Image.FLIP_LEFT_RIGHT)
         turn.append(im)
-    save('ghlob', strip(turn)); P = at(hold, 3, 3); save('ghup', tile(P, 0x2280)); P = at(hold, 2, 12)
+    save('ghlob', strip(turn)); P = at(hold, 3, 3); save('ghup', tile(P, 0x2280)); save('ghupm', strip([tile(P, v) for v in (0x2282, 0x2282, 0x2284, 0x2286, 0x2286, 0x6286)])); P = at(hold, 2, 12)
     save('ghbnc', middle(tile(P, 0x2288), 16)); save('ghbnt', strip([middle(tile(P, v), 16) for v in (0x2280, 0x2282, 0x2284, 0x2286) for _ in range(2)]))
     hold = g.special(2); P = at(hold, 2, 60); 
     def lie(v): im = Image.new('RGBA', (32, 32)); im.paste(tile(P, v), (8, 0)); return im   # 置き場は絵の下の端（床）
