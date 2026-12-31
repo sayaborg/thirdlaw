@@ -254,7 +254,7 @@ const ART = /*ART*/;
   const keys = {}, edge = { jump: false, cannon: false, hit: false, lock: false, ride: false, talk: false };
   let showJ = false; const bones = [];
   let mouse = null, idleMouse = null, mdown = false, showF = false, slow = false;
-  let camX = 0, camY = 0, shake = 0, acc = 0, last = 0, flash = 0;   // shake：画面のゆれ。原作でゆれるのはヴァルケンの場面の出来事だけ（縦 ±1 px。検証 398.4。sim.js の quake）で、撃つ・着地・爆発のゆれはこの試作の演出【案】
+  let camX = 0, camY = 0, shake = 0, acc = 0, last = 0, flash = 0;   // shake：画面のゆれ。原作でゆれるのは場面の出来事だけ（sim.js の quake。ヴァルケンとガンハザード）で、撃つ・着地・爆発のゆれはこの試作の演出【案】
   const parts = [];
   let rest = null, hush = 1;   // rest：止まっている間だけある { t 止まってからの f, chart }。hush：今の曲の大きさ（倍）
   const setP = (b, v) => b.setAttribute('aria-pressed', v ? 'true' : 'false');
@@ -1206,7 +1206,7 @@ const ART = /*ART*/;
       R(ax(m.x) - 2, ay(m.y), 5, 1, '#fff'); R(ax(m.x), ay(m.y) - 2, 1, 5, '#fff');
     }
     // 画面のゆれ：描き終えた絵をまるごとずらす。ずれて空く端には、ずらす前の絵が残る（黒い線を出さない）
-    const sh = shake > 0.3 ? [Math.round((Math.random() - .5) * shake), Math.round((Math.random() - .5) * shake)] : [0, 0]; if (quaking(w)) sh[1] += Math.floor(clockOf(w)) & 1 ? 1 : -1;
+    const sh = shake > 0.3 ? [Math.round((Math.random() - .5) * shake), Math.round((Math.random() - .5) * shake)] : [0, 0], q = swayAt(w); sh[0] += q[0]; sh[1] += q[1];
     shake *= Math.pow(0.001, dtR); if (sh[0] || sh[1]) g.drawImage(cv, Math.round(sh[0] * Z), Math.round(sh[1] * Z));
     // HUD（キャンバスの外）
     const rl = m.feet.every(q => q.st === 'RL');
