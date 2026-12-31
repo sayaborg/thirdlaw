@@ -1625,13 +1625,15 @@ function splash(w, x, big) { w.m.ev.push(['pic', x, w.sea.y, w.sea.pic || (big ?
 const wetStep = (w, m) => { const on = inSea(w, m.x, footAt(m)); if (on !== !!m.wet) { m.wet = on; splash(w, m.x, 1); } };   // 足が水面を越えた時の水しぶき
 //  潜れる水（欄 lift・drag のある水面。無い水面は、しぶきだけ）：沈んだ割合だけ、体が押しのけた水の重さ（体の重さの lift 倍）が体を軽くし、水の抵抗が速さの 2 乗で止める（drag：1 m あたり。まわりの気流 w.air と同じ道で、胴と足に働く）。弾は、水面で止まらずに進む
 const sunkIn = (w, m) => w.sea && w.sea.lift && inSea(w, m.x, footAt(m)) ? clamp((w.sea.y - footAt(m)) / m.P.hStand, 0, 1) : 0;
-function stepLoose(w, dt) { w.loose = w.loose.filter(o => { const end = () => { if (o.burst) blastAdd(w, o.burst, o.x, o.y, { of: o, wreck: 1 }); return false; }; if (o.life != null && (o.life -= dt) <= 0) return end(); if (o.run) o.fr = Math.floor((o.age = (o.age || 0) + dt * 60) * o.run);
+function stepLoose(w, dt) { const met = []; w.loose = w.loose.filter(o => { const end = () => { if (o.burst) blastAdd(w, o.burst, o.x, o.y, { of: o, wreck: 1 }); return false; }; if (o.life != null && (o.life -= dt) <= 0) return end(); if (o.run) o.fr = Math.floor((o.age = (o.age || 0) + dt * 60) * o.run);
   if (o.spin) o.th += o.spin * dt;   // 回る速さ rad/s（出た時のまま。力を受けないので変わらない）
+  if (o.touch && solidAt(o.x, o.y)) return !met.push(o);   // 地形に触れた所に、飾りの行 touch を 1 つ置いて消える（見えない風など）
   if (o.light || o.fly) { const a = w.air, f = o.fly; if (f) { o.vx += f[0] * dt; o.vy += f[1] * dt; } else { o.vx = a ? a.vx : 0; o.vy = a ? a.vy : 0; } o.x += o.vx * dt; o.y += o.vy * dt;
     if (o.skid && o.vy <= 0) { const g = groundAt(o.x, o.y - o.vy * dt + Math.abs(o.skid) * dt) + o.lo; if (o.y < g) { o.y = g; o.vy = 0; o.vx = o.skid; } }   // 床に着いた煙は、床にそって流れる
     if (o.burst && o.lo != null && solidAt(o.x, o.y - o.lo)) return end();
     return o.keep || !awayGone(w, o); }
-  const v = o.vy, on = looseStep(o, o.lo, dt, G); if (on) o.down = (o.down || 0) + dt * 60; if (on && o.burst) return end(); if (on && o.hop != null) { if (!o.hop) return false; o.vy = -v * o.hop; o.hop = 0; seOut(w.m, o.se); } return o.keep || !awayGone(w, o); }); }
+  const v = o.vy, on = looseStep(o, o.lo, dt, G); if (on) o.down = (o.down || 0) + dt * 60; if (on && o.burst) return end(); if (on && o.hop != null) { if (!o.hop) return false; o.vy = -v * o.hop; o.hop = 0; seOut(w.m, o.se); } return o.keep || !awayGone(w, o); });
+  for (const o of met) trail(w, o.touch, 0, o.x, o.y); }
 // 描くだけの小さい物を 1 つ出す：絵 pic、[横, 縦] の半分 [m]、位置、命 life f（省くと、居られる範囲を出るまで）、ほかの欄 q。居られる範囲の外では出さない
 //  散らばりは遊びの乱数 rnd を使わず（出しても遊びが変わらないように）、出した数から作る並び scatter（0〜1 の、偏りの少ない数 5 つ）で決める
 //  向き：省くと、絵は描いたまま（face −1。敵の絵と同じ決まり）
