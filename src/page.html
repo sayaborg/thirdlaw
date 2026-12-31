@@ -659,11 +659,14 @@ const ART = /*ART*/;
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; for (const op of ['lighten', 'difference']) { g.globalCompositeOperation = op; g.drawImage(gasCv, 0, 0, cv.width, cv.height); } g.restore(); };
   // 雨と光の帯（面の状態の欄 rain ＝ { pic 縦横にくり返す模様, step 1 f に送る [横, 縦] px, pace 地図の送りに対する割合 [横, 縦]、at 始めの送り [横, 縦] px、lit 光源の画面の中の所 [横, 縦]。fade 画面の [この行から, この行まで] で 0 から本来の明るさへ（それより上には出ない。砂漠の砂）。無い欄は 0 }）：画面へ足す（色は足し算）。
   //  lit のある光（太陽）は、光源の所の 16 px の升に手前の地図の絵が 1 点も無い間だけ照る。色の 3 つの成分は、どれも 1 f に 1 段（32 段）ずつ、本来の値か黒へ近づく（原作の色の表の書きかえと同じ。docs/GUNHAZARD.md の「太陽」）
-  const glare = { st: null, f: 0, lut: null, cv: null, pic: null, open: null };   // lut：本来の段 0〜31 → 今の段。open：升ごとに、手前の絵が無いか
-  const openAt = (im, x, y) => { if (glare.pic !== im) { const c = paper(null, im.width, im.height), W = im.width, D = (c.getContext('2d').drawImage(im, 0, 0), c.getContext('2d').getImageData(0, 0, W, im.height).data), n = Math.ceil(W / 16), full = new Set(); for (let i = 3; i < D.length; i += 4) if (D[i]) { const p = i >> 2; full.add((Math.floor(p / W) >> 4) * n + (p % W >> 4)); } glare.pic = im; glare.open = (a, b) => a >= 0 && a < n && !full.has(b * n + a); }
-    return glare.open(x >> 4, y >> 4); };
+  //  奥の景色の建物にも隠れる太陽は、空の色 sky ［赤, 緑, 青］も書く：光源の所の、奥の絵の 8 px の升が、空の色だけの間に限る（面 3-5。原作の $C1:4CDD）
+  const glare = { st: null, f: 0, lut: null, cv: null };   // lut：本来の段 0〜31 → 今の段
+  // 絵を size px の升に分け、全部の点が ok(点の色の列, 始まり) に合う升かを答える関数を作る（絵ごとに 1 度だけ）
+  const cellsOf = new WeakMap(), cells = (im, size, ok) => { if (!cellsOf.has(im)) { const W = im.width, H = im.height, c = paper(null, W, H).getContext('2d'); c.drawImage(im, 0, 0); const D = c.getImageData(0, 0, W, H).data, n = Math.ceil(W / size), bad = new Set(); for (let i = 0; i < D.length; i += 4) if (!ok(D, i)) { const p = i >> 2; bad.add(Math.floor(p / W / size) * n + Math.floor(p % W / size)); }
+      cellsOf.set(im, (x, y) => { const a = Math.floor(x / size); return a >= 0 && a < n && !bad.has(Math.floor(y / size) * n + a); }); } return cellsOf.get(im); };
+  const skyAt = (s, [x, y], [r, g0, b]) => { const { pic, bands: [[, kx, , ky]] } = s.d.far.main, im = skinOf('far_' + pic), at = (v, k, n) => (Math.floor(v * k) % n + n) % n; return !!im && !!im.width && cells(im, 8, (D, i) => D[i] === r && D[i + 1] === g0 && D[i + 2] === b)((at(s.camL, kx, im.width) + x) % im.width, (at(s.camT, ky, im.height) + y) % im.height); };
   const glarePic = (q, im) => { const s = w.st, G = glare, fg = IMG[fgOf(s)]; if (G.st !== s) { G.st = s; G.f = s.f; G.lut = new Uint8Array(32); G.cv = null; }
-    const on = openAt(fg, Math.floor(s.camL + q.lit[0]), Math.floor(s.camT + q.lit[1])); let moved = !G.cv;
+    const on = cells(fg, 16, (D, i) => !D[i + 3])(s.camL + q.lit[0], s.camT + q.lit[1]) && (!q.sky || skyAt(s, q.lit, q.sky)); let moved = !G.cv;
     for (let k = Math.min(32, s.f - G.f); k-- > 0;) for (let c = 0; c < 32; c++) { const to = on ? c : 0; if (G.lut[c] !== to) { G.lut[c] += Math.sign(to - G.lut[c]); moved = true; } } G.f = s.f;
     if (moved) { const c = G.cv = paper(G.cv, im.width, im.height), x = c.getContext('2d'); x.globalCompositeOperation = 'copy'; x.drawImage(im, 0, 0); const D = x.getImageData(0, 0, c.width, c.height), d = D.data; for (let i = 0; i < d.length; i++) if (i % 4 < 3) d[i] = G.lut[d[i] >> 3] << 3; x.putImageData(D, 0, 0); }
     return G.lut[31] ? G.cv : null; };
