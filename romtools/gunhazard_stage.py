@@ -2018,4 +2018,29 @@ def heart():
     im, solid, far = field('/tmp/ghcD_in.st'); Image.fromarray(im[:, :512]).save(os.path.join(ROOT, 'bg', 'gh_11-4e.png')); Image.fromarray(far).save(os.path.join(ROOT, 'bg', 'gh_11-4e_far.png'))
 
 
-if __name__ == '__main__': {'rounds': rounds, 'crack': crack, 'tower': tower, 'dusk': dusk, 'lamp': lamp, 'mates': mates, 'aegis': aegis, 'heart': heart, 'summit': summit, 'spire': spire, 'ascent': ascent, 'bridge': bridge, 'engines': engines, 'sentinel': sentinel, 'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'camil': camil, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'cars': cars, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt}[sys.argv[1]]()
+SOLDIERS = {   # 銃を持つ人の姿（バンク $C4。定義の ＋1E の歩く並びと、＋3C の撃つ並び）：歩く・撃つ。宙では歩く 1 枚目。最後は、切る半分の幅 px
+    'ghman': (0xAECA, [0x9C00, 0x9C06, 0x9C0C, 0x9C12, 0x9C18, 0x9C1E, 0x9C24, 0x9C31], 16), 'ghgue': (0xAF08, [0x8979, 0x898B, 0x8985, 0x897F, 0x8991, 0x8997, 0x89AB, 0x89B8, 0x89CC], 32),
+    'ghgua': (0xC386, [0xD1B7, 0xD1BD, 0xD1C3, 0xD1C9, 0xD1DB, 0xD1E1, 0xD1EE], 16)}
+
+
+def soldiers():
+    """歩兵（ghman.png）・筒を担ぐ兵（ghgue.png）・黒服の守備兵（ghgua.png）。状態 /tmp/ghsol_<定義>.st は、その兵が画面に出た所。撃つ旗（欄 ＋2E の 8000）を立てて、全部の姿を出させる"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, two, u
+    p = Play('/tmp/ghsol_AECA.st', 'soldiers'); p.save = lambda *a: None
+    for name, (foe, L, n) in SOLDIERS.items():
+        p.e.load(open(f'/tmp/ghsol_{foe:04X}.st', 'rb').read()); p.e.step([]); got = {}; f = 0
+        while set(L) - set(got) and f < 900:
+            w = p.w(); f += 1
+            for a in (*range(0xE80, 0x1340, 0x40), 0x180):   # いちばん後に動いた物は、0x180 の写しにだけ残る
+                if u(w, a + 0x30) != foe or not u(w, a): continue
+                x, y = two(w, a + 0x16), two(w, a + 0x1A); p.put(a + 0x24, 70)
+                if u(w, a + 8) in L and n < x < 256 - n and n + 8 < y < 208:
+                    im = sprite(p, a, n, True); im = im if u(w, a + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT)
+                    if im.getbbox(): q = got.setdefault(u(w, a + 8), {}).setdefault(im.tobytes(), [im, 0]); q[1] += 1
+                if not n < x < 256 - n: p.put(a + 0x16, 90)
+                if f % 60 == 20: p.put(a + 0x2E, u(w, a + 0x2E) | 0x8000)
+            p.guard(); p.step(p.talk() or [])
+        print(name, f, [hex(k) for k in L if k not in got]); paper([max(got[k].values(), key=lambda q: q[1])[0] if k in got else Image.new('RGBA', (2 * n, 2 * n)) for k in L], name)
+
+
+if __name__ == '__main__': {'soldiers': soldiers, 'rounds': rounds, 'crack': crack, 'tower': tower, 'dusk': dusk, 'lamp': lamp, 'mates': mates, 'aegis': aegis, 'heart': heart, 'summit': summit, 'spire': spire, 'ascent': ascent, 'bridge': bridge, 'engines': engines, 'sentinel': sentinel, 'bahia': bahia, 'vessel': vessel, 'data': data, 'galza': galza, 'bombard': bombard, 'chase': chase, 'rally': rally, 'lair': lair, 'depot': depot, 'ruins': ruins, 'village': village, 'manor': manor, 'midg': midg, 'gate': gate, 'tunnel': tunnel, 'sea': sea, 'shore': shore, 'vault': vault, 'fleet': fleet, 'rail': rail, 'plant': plant, 'peace': peace, 'cave': cave, 'trail': trail, 'jang': jang, 'den': den, 'tent': tent, 'wood': wood, 'crash': lambda: crash(sys.argv[2]), 'slug': slug, 'command': command, 'base': base, 'way': way, 'capital': capital, 'palace': palace, 'home': home, 'cruise': cruise, 'core': core, 'naval': naval, 'gale': gale, 'barak': barak, 'camil': camil, 'zern': zern, 'city': city, 'mine': mine, 'camp': camp, 'heli': heli, 'clark': clark, 'atlas': atlas, 'fire': fire, 'fallen': fallen, 'lowgun': lowgun, 'items': items, 'ray': ray, 'sun': sun, 'quay': quay, 'radar': radar, 'vent': vent, 'dura': dura, 'horn': horn, 'lubon': lubon, 'alp': alp, 'elene': elene, 'osten': osten, 'units': units, 'cars': cars, 'hill': hill, 'raised': raised, 'ship': ship, 'foot': foot, 'cell': cell, 'base': base, 'wall': wall, 'sankt': sankt}[sys.argv[1]]()
