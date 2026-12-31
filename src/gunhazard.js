@@ -485,7 +485,7 @@ const GH = (function () {
   // 面 4-3 の車輪の砲台：動きは 4 本足と同じ係。車輪は、転がった分だけ回る（向いた方へ 1 周 18 px〔測〕）
   const BUG = { leap: V => V.dash[1], fr: e => lap(Math.floor(e.roll / 2.25), 8), gun: { ...SPIT, at: [20, 10] } };
   // 車の体を、頭の決めた向き p へ、原作の速さの表（平地と坂。速い動きの間は dash）で走らせる
-  const roll = (e, p) => { const V = BR.foes[e.def]; e.car = { ...e.car, walk: (p.dash ? V.dash : V.walk).slice(1).map(q => q / 256) }; A.carStep(e, p.mx, 1 / FPS); };
+  const roll = (e, p) => { const V = BR.foes[e.def]; e.car = { ...e.car, walk: (p.dash ? V.dash : V.walk).slice(1).map(q => q / 256) }; A.carStep(e, e.br.still ? 0 : p.mx, 1 / FPS); };   // still：脚本の「止まる印」が立つ間は、行き先が残っていても進まない（読 $C1:F550）
   // 振り向く姿（spin：[この f まで, 絵のコマ]）。脚本の命令 about で始まり、終わると向きが変わる。振り向いていなければ null
   function turning(e, spin) { if (!e.spin) return null; const q = spin.find(z => e.spin <= z[0]); if (q) { e.spin++; return q[1]; } e.spin = 0; e.face = -e.face; return null; }
   function quadStep(w, s, e) { const V = BR.foes[e.def], p = think(w, s, e), x = e.x; e.load = p.jump && !p.crouch && !e.vy ? (e.load || 0) + 1 : 0; if (e.load > (e.kin.load || 0)) { const k = Math.sqrt(PX * A.getG() / QUAD.g); e.vy = V.up / 256 * k; e.vx = p.mx * e.kin.leap(V) / 256 * k; }
@@ -826,7 +826,7 @@ const GH = (function () {
   function tankFire(w, e, k) { if (k) { const M = TANK.mine, y = e.y + M.up * PX; foeOut(w, e.x, y, ...lob(w, e.x, y, M.time, M.by), M.dmg, { se: BURST.se, art: 'ghtmin', by: e, lit: 'ghmuz', kg: M.kg, life: 8, ball: { r: M.r * PX, e: M.e, mu: A.BOUNCE.mu }, om: 0, bl: [BURST.bl, null], fuse: { wait: M.fuse, bl: 'ghmine' } }); }
     else { const B = e.kin.ball, { a, at: [x, y] } = bore(w, e, e.gun), f = e.face, v = e.gun.v; foeOut(w, e.x + f * x * PX, e.y + y * PX, f * v * Math.cos(a), v * Math.sin(a), B.dmg, { ...BURST, by: e, lit: 'ghmuz', kg: B.kg, ...B.fly }); } }
   //  大きな物の最期：始めに大きい音の爆発、そのあと fire f のあいだ every f ごとに、体の広さ wide・high（px）の中で小さい音の爆発が続き、最後は音も無く消える（読 C1:D0B8〜D183）。then で次の段へ
-  const burn = (s, e, [wide, high], then, ph = 'burn') => ({ quiet: 1, go: w => { Object.assign(e, { hard: 1, way: 0, fell: null, beam: null, step: burning, pyre: { wide, high, t: FAC.fire, then } }); A.blastAdd(w, 'ghend', e.x, e.y); if (ph) s.ph = ph; } });   // ph：移る段（null なら、ほかの相手との戦いが続く）
+  const burn = (s, e, [wide, high, t = FAC.fire], then, ph = 'burn') => ({ quiet: 1, go: w => { Object.assign(e, { hard: 1, way: 0, fell: null, beam: null, step: burning, pyre: { wide, high, t, then } }); A.blastAdd(w, 'ghend', e.x, e.y); if (ph) s.ph = ph; } });   // ph：移る段（null なら、ほかの相手との戦いが続く）
   // sink：燃える間の落ち方（重力に対する割合）。0 なら、噴射で浮いたまま、その場に止まる
   function burning(w, s, e) { const Q = e.pyre; if (e.sink === 0) { glide(s, e, stand); soar(s, e, e.br); } else if (e.car) A.carStep(e, 0, 1 / FPS); else if (e.sink) { e.vy -= e.sink * A.getG() / FPS; e.x += e.vx / FPS; e.y += e.vy / FPS; } if (Q.t-- % FAC.every === 0) A.blastAdd(w, 'ghfire', e.x + (A.dice(w, Q.wide) - Q.wide / 2) * PX, e.y + (A.dice(w, Q.high) - Q.high / 2) * PX); if (Q.t > 0) return; e.after = null; e.hp = 0; A.felled(w, e); Q.then(); }
   const FAC = { hall: 432, enter: 700, park: 656, fire: 300, every: 4, core: [1240, 152, [-24, 48, -70, 150]], hp: 300, guns: [[1160, 72, -1], [1336, 72, -1], [1160, 248, 1], [1336, 248, 1]], gun: 48, posts: [[408, 231], [616, 231], [1096, 231], [1384, 231]].map(([x, y]) => ['sen', x, y - INDOOR]) };
@@ -2097,7 +2097,18 @@ const GH = (function () {
     guns: [...lots('slim', [[488, 120], [1048, 120], [1128, 120], [1304, 120], [1400, 120], [2168, 504], [360, 632], [840, 632], [2008, 120], [1752, 504], [1816, 504], [1192, 1080], [1256, 1080], [568, 920]], 'down'), ...lots('slim', [[360, 712], [840, 712], [2008, 200], [1800, 648], [792, 200], [1480, 824], [1512, 824], [1192, 1192], [1256, 1192], [568, 1016]], 'up'),
       ...lots('slim', [[920, 168], [408, 264], [72, 312], [72, 472], [2440, 952], [2440, 1032]], 'right'), ...lots('slim', [[552, 264], [2952, 552], [2952, 616], [2584, 952], [2584, 1032], [888, 1048], [824, 168], [264, 312], [264, 472]], 'left'), ...lots('pad', [[1320, 1176], [392, 1000], [1096, 1176], [472, 456], [312, 1000]])],
     bulbs: lots('bulb', [[728, 120], [1512, 120], [2888, 328], [936, 392], [2296, 504], [2728, 504], [1352, 744], [744, 920], [1192, 936], [1368, 936], [2168, 936], [2744, 1128], [2984, 1128]]) };
-  const BAHIAB = toDoor({ view: [0], gates: { 33: [...PASSAGE.door, '9-6'], 34: [...PASSAGE.room, '9-6c'] }, goal: '黄色い隔壁を撃って壊し、情報管理室の扉を探す', waves: 1, posts: works('9-6b').concat(PASSAGE.locks, PASSAGE.guns, PASSAGE.bulbs) });
+  const INNER = toDoor({ view: [0], gates: { 33: [...PASSAGE.door, '9-6'], 34: [...PASSAGE.room, '9-6c'] }, goal: '黄色い隔壁を撃って壊し、情報管理室の扉を探す', waves: 1, posts: works('9-6b').concat(PASSAGE.locks, PASSAGE.guns, PASSAGE.bulbs) });
+  //  管理官の戦車：扉 34 の手前の部屋（画面の上端が top より下）へ西から着くと、画面が hall に止まり、扉の側から戦車が来て通さない。倒すと、画面が view まで寄って扉が見える（読・測。段取り $C7:76E8、脚本 F362・F396、romtools/scratch/verify/ghwarden.py）
+  //   戦車の形は面 7-4 と同じで、色だけ違う（tier：BR の表 livery の番号）。lay：地雷の代わりに、体の所から自爆機を放つ
+  const WARDEN = { ...SAPPER, lay: [0, 0] }, KEEPER = { hall: 272, lead: 48, top: 944, at: [577, 1160], view: 432, wide: [80, 60, 74], dome: [52, 0.6, 'blast'], step: { come: 10, fell: 12 } };
+  const BAHIAB = { ...INNER, lines: { 0xD19C: ['warden', '管理官：（通信）ガーディアンめ！　きさまらを情報管理室に侵入させはしない！', 8], 0xD21A: ['fell', '管理官：（通信）ソサエティは、きさまらの想像をはるかに超えた存在なのだ……', 8] },
+    goal: { ...INNER.goal, tank: ['管理官の戦車を壊す', (w, s) => s.tank], burn: '管理官の戦車を壊す', view: INNER.goal.yard },
+    steps: { ...INNER.steps,
+      yard(w, s) { const Q = KEEPER; if (s.tank || !(s.pan || s.camT >= Q.top) || !pan(s, Q.hall, Q.lead)) { INNER.steps.yard(w, s); return; }
+        s.phase = Q.step.come; s.tank = tank(s, WARDEN, 'ghsap', 'C248', 'F362', ...Q.at, { drive: tankStep, keep: 1, tier: 6 }); w.enemies.push(bout(cue(s, s.tank, 'F362'), WARDEN.hp, outlive)); s.tank.step = tankStep; s.ph = 'tank'; },
+      tank(w, s) { const Q = KEEPER; if (s.phase >= Q.step.fell) burn(s, s.tank, Q.wide, () => { flash(s, { dome: [s.mx(s.tank.x), s.my(s.tank.y), ...Q.dome] }, 0); s.ph = 'view'; }).go(w); },
+      burn() {},
+      view(w, s) { if (!pan(s, KEEPER.view, s.W)) return; sight(s, [0]); s.ph = 'yard'; } } };
   //  崩れる基地：every f ごとに、画面の中のどこかで爆発が run f 続く
   const CRUMBLE = { every: 56, run: 28, gap: 4, wide: 72 };
   function crumble(w, s) { const Q = CRUMBLE, t = s.f % Q.every; if (t === 0) s.burst = [s.camL + A.dice(w, VW), s.camT + A.dice(w, VH)]; if (!s.burst || t >= Q.run || t % Q.gap) return; const [x, y] = s.burst.map(q => q + A.dice(w, Q.wide) - Q.wide / 2); A.blastAdd(w, t % (2 * Q.gap) ? 'ghfire' : 'ghglow', s.X(x), s.Y(y)); }
