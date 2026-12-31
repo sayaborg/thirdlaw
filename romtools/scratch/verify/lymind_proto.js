@@ -1,0 +1,12 @@
+// lymind.py の開発版の側。使い方：node lymind_proto.js 面 止まる所 測る f [撃つ=1]
+const { play, frame } = require('../../../tests/world.js'), S = require('../../../src/sim.js'), PX = S.gameUnits('l').px;
+const [id, want, N, fi] = process.argv.slice(2), fire = fi === '1', w = play(id, { enter: false }), T = new Map(), G = {}; let t0 = +want === 0 ? 0 : null;
+const q3 = a => { a.sort((x, y) => x - y); const q = p => Math.round(a[Math.min(a.length - 1, Math.floor(p * a.length))]); return [q(.25), q(.5), q(.75)].join('/'); }, med = a => a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : 0;
+let start = 0; const seen = new WeakSet(), shotsBy = {};
+for (let f = 0, n = 0; n < +N && f < 9000 + +N; f++) { const s = w.st, m = w.m; if (t0 === null && +want > 0 && s.camL >= +want) t0 = f; const on = t0 !== null || +want < 0; if (on) n++;
+  m.hp = m.hpMax || m.hp; frame(w, { mx: t0 === null ? 1 : 0, jump: t0 === null && f % 90 < 25, jumpPressed: t0 === null && f % 90 === 0, fire: fire && f % 8 < 4, aimX: m.x + 40, aimY: m.y }); if (w.st !== s || s.next) break; if (!on) continue;
+  for (const b of w.shots) if (!seen.has(b)) { seen.add(b); if (b.by && T.get(b.by)) T.get(b.by).kids++; else if (!b.own) shotsBy['主なし'] = (shotsBy['主なし'] || 0) + 1; }
+  for (const e of w.enemies) { if (e.hp <= 0 || !isFinite(e.x)) continue; let q = T.get(e); const y = e.y + (e.cy || 0); if (!q) { q = { k: [e.ally ? '味方' : '敵', e.type, e.name || e.art || '', e.ptype || ''].join(' '), on: 0, dx: [], dy: [], v: [], vy: 0, kids: 0, hp: e.hp }; T.set(e, q); (G[q.k] = G[q.k] || []).push(q); }
+    const x = s.mx(e.x), Y = s.my(y); if (q.p && x - s.camL >= 0 && x - s.camL < 320 && Y - s.camT >= 0 && Y - s.camT < 176) { q.on++; q.dx.push(x - s.mx(m.x)); q.dy.push(Y - s.my(S.origY(m))); q.v.push(Math.abs(x - q.p[0])); q.vy += Math.abs(Y - q.p[1]) > .3; } q.p = [x, Y]; } }
+for (const k of Object.keys(G).sort()) { const O = G[k], dx = O.flatMap(q => q.dx); if (!dx.length) continue; console.log(k.padEnd(26), '出', (1000 * O.length / +N).toFixed(1).padStart(5), '居る', String(med(O.filter(q => q.on).map(q => q.on))).padStart(4), '横', q3(dx).padEnd(14), '縦', q3(O.flatMap(q => q.dy)).padEnd(12), '速', med(O.flatMap(q => q.v)).toFixed(2), '上下', Math.round(100 * O.reduce((a, q) => a + q.vy, 0) / dx.length) + '%', '撃つ', (1000 * O.reduce((a, q) => a + q.kids, 0) / dx.length).toFixed(1)); }
+console.log(JSON.stringify(shotsBy), "着いた f", t0, "終わりの送り", Math.round(w.st.camL), w.st.lost || "", w.st.clear || "");
