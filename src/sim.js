@@ -911,7 +911,7 @@ function newWorld(ps = PSETS.valken) {   // ps：機体の値の組（PSETS の 
       P: mp,   // 機体の値の組（段階 3：機体の値は機体に持つ。物理の関数は m.P を読む）
       x: 0, y: mp.hStand - mp.hip[1], vx: 0, vy: 0, th: 0, om: 0, facing: 1, lf: 1, aim: 0,
       feet: [{ x: mp.hip[0] + mp.standX, y: 0, st: 'ST', t: 0, x0: 0 }, { x: mp.hip[0] + mp.standX, y: 0, st: 'ST', t: 0, x0: 0 }],
-      jump: false, jumpT: 0, ign: null, ignT: 0, acmd: 0, press: 0, aAct: 0, vcmd: 0, downT: 0, burnT: Infinity, steps: 0, getup: 0, hp: 0, hpMax: 0, chips: 0, lv: 1, fuel: 1, cdMG: 0, cdCN: 0, rc: 0, rcv: 0, aRc: 0, boost: false, gim: 0,
+      jump: false, jumpT: 0, ign: null, ignT: 0, acmd: 0, press: 0, aAct: 0, vcmd: 0, downT: 0, burnT: Infinity, steps: 0, getup: 0, hp: 0, hpMax: 0, chips: 0, lv: 1, fuel: 1, cdMG: 0, cdCN: 0, rc: 0, rcv: 0, aRc: 0, shoved: 0, boost: false, gim: 0,
       dbg: { p: 0, pReq: 0, cop: 0, Fx: 0, Fy: 0, lo: 0, hi: 0, slip: false, cp: 0, sup: 2 },
       ev: [], // このステップで起きた出来事（描画・効果用。物理の 1 刻みごとに消える。原作のフレームの拍子で考える操縦者は見ないで、数え steps を見る）
     },
@@ -2491,7 +2491,7 @@ function pushMe(w, px, py, jx, jy, how = impulse) { if (!w.ghost && !aboard(w)) 
 //  当たった点の速さには体の回りも入る（v ＋ ω × r）。効く質量は 1 ÷（1/M ＋ (r × n)²/I ＋ 1/mo）。もう v より速く離れていれば何も起きない（引きもどす力は無い）。mo が Infinity なら動かされない物
 //  q：押す側が機体なら、その機体。同じ力積を同じ点で逆向きに受ける（作用と反作用。設計の見直し 114）。max：力積の上限
 function contactMe(w, px, py, nx, ny, mo, v, q, max = Infinity) { const m = w.m, d = v - alongN(m, px, py, nx, ny); if (d <= 0 || w.ghost || aboard(w)) return;
-  const J = Math.min(d / (yieldN(m, px, py, nx, ny) + 1 / mo), max); pushMe(w, px, py, J * nx, J * ny); if (q) impulse(q, px, py, -J * nx, -J * ny); }
+  const J = Math.min(d / (yieldN(m, px, py, nx, ny) + 1 / mo), max), vx = m.vx; pushMe(w, px, py, J * nx, J * ny); m.shoved += m.vx - vx; if (q) impulse(q, px, py, -J * nx, -J * ny); }
 // 機体 m の点 (px, py) の、向き (nx, ny) への速さと、そこを力積 1 で押した時の速さの変わり
 const armN = (m, px, py, nx, ny) => (px - m.x) * ny - (py - m.y) * nx, alongN = (m, px, py, nx, ny) => m.vx * nx + m.vy * ny + m.om * armN(m, px, py, nx, ny), yieldN = (m, px, py, nx, ny) => { const a = armN(m, px, py, nx, ny); return 1 / trunkM(m) + a * a / m.P.I; };
 // 頭と胴の向きつきの箱。脚は独立して動くので含めない。
@@ -2578,7 +2578,9 @@ function formationContacts(w, dt) {
 // 重い物と、中心どうしを結ぶ向きでぶつかる：相手の位置 (x, y)、質量 mo kg、速さ (evx, evy) m/s（力の線が重心を通るので、回す力は出ない）
 function bumpMe(w, x, y, mo, evx, evy) { const m = w.m, dx = m.x - x, dy = m.y - y, L = Math.hypot(dx, dy) || 1, nx = dx / L, ny = dy / L; contactMe(w, x, y, nx, ny, mo, evx * nx + evy * ny); }
 // 点 (x, y) の物から離れる向きへ押し出される（触れると爆発する物・はじく物。原作の $82:EA28）。v は原作の速さ m/s。原作の強い重さと床の抵抗で進む道のりに合わせて、airK 倍で押す
-function awayMe(w, x, y, v) { const dx = w.m.x - x, dy = w.m.y - y, L = Math.hypot(dx, dy) || 1; contactMe(w, x, y, dx / L, dy / L, Infinity, v * airK()); }
+//  足が床に着いている間は、床に沿う分だけ：原作は、床に立つ自機の縦の速さを次のフレームで 0 に戻す（斜めに押されても床から離れない。knock.py）
+function awayMe(w, x, y, v) { const m = w.m, dx = m.x - x, dy = m.y - y, L = Math.hypot(dx, dy) || 1, u = v * airK();
+  if (m.feet.some(onLeg)) contactMe(w, x, m.y, sgn(dx), 0, Infinity, u * Math.abs(dx) / L); else contactMe(w, x, y, dx / L, dy / L, Infinity, u); }
 // 押し出す物に当たる：物の箱 b と自機の胴の箱が重なった面で、向き (nx, ny) へ速さ v m/s で押す。面と面の当たりは、回ると端がめりこむので、力の中心は重なりの中で重心にいちばん近い所になる（重心の高さが重なりの中なら回らず、外れて当たれば払われて回る）。原作の値は当たったあとの速さなので、相手の質量は v に含まれている（mo は Infinity）。原作の自機の速さの書きかえはここへ移した（設計の見直し 54）
 //  by：押す物が機体の腕などなら、その機体（反作用を受ける。速さ v を出す仕事は、その機体の腕がする）
 function knockAt(w, b) { const q = shapeBox(w.m, w.m.P, b) || bodyBox(w.m, w.m.P), c = (i, u) => clamp(u, Math.max(b[i], q[i]), Math.min(b[i + 2], q[i + 2])); return [c(0, w.m.x), c(1, w.m.y)]; }
@@ -2807,6 +2809,9 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       m.thr.push([q[0], q[1], Fx, Fy]); m.zgImp = (m.zgImp || 0) + Math.hypot(Fx, Fy) * dt;
     }
   };
+  // 当たって押された横の速さのうち、まだ残っている分 shoved（contactMe が足す）。操縦が同じ向きへ進もうとしていなければ、噴射で打ち消す：自分で出した速さ（ダッシュを離した後や跳んだ勢い）には触れない
+  m.shoved = P.man || gM === 0 ? 0 : sgn(m.shoved) * clamp(m.vx * sgn(m.shoved), 0, Math.abs(m.shoved));
+  const shoved = Math.abs(m.shoved) > 0.1 && inp.mx * m.shoved <= 0 ? m.shoved : 0, calmA = k => { const q = clamp(-k * shoved, -P.zgA, P.zgA); m.shoved += q * dt; return q; };   // 強さは zgA まで
   if (sup.length) {
     // 進みたい速度 → 欲しい水平力
     const sF = mean(f => slopeOf(groundRect(f.x, f.y + 0.05, m.ign)));   // 立っている床の傾き
@@ -2919,12 +2924,13 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     // tip：脚に荷重が乗っていない間に、バーニアでは足りない回す力（下の姿勢の所で決める。1 刻み前の値）。ある間は、進む力も止める力も、宙と同じ 3 基の配分で一度に頼む
     const tip = m.tip || 0, fwd = !P.man && !m.tow && on >= 0 && jet * inp.mx > 0 && inp.mx * m.facing > 0, push = Math.min(top, gain * Math.abs(jet)); m.tip = 0;
     if (fwd && !tip) shove(push);
+    // calm：当たって押された速さ shoved を、噴射で打ち消す（上の m.shoved）
     // 胴の向きと逆へ進む時（back）も、同じ決まりで噴射で押す：目標の速さは、歩きは前と同じ、ダッシュは値の組の vBack（レイノス2 だけ、原作の機体の表に前と別の値がある）。登れない段の手前（slow）で落とす時も、脚と車輪の力で足りない分を噴射で押す。床でも噴く機体（P.keen。作品の表の説明）は、止まるか引き返す時も同じ。
     //  胴の向きへ押すなら背中の 1 基（上の shove。もう使っていれば、残りを 3 基で）、逆へ押すなら宙と同じ 3 基の配分（背中の噴射は、真後ろから前へしか強く押せない）
     if (!P.man && !m.tow && (!m.jump || tip)) {
-      const off = Math.abs(m.vx) - (slow ? vWall : 0), back = !m.jump && inp.mx * m.facing < 0 && inp.mx * jet > 0, halt = !m.jump && !back && (P.keen && inp.mx * m.vx <= 0 || slow) && off > 0.1;
-      const q = back || fwd && tip ? sgn(jet) * push : halt ? -sgn(m.vx) * clamp((stop || P.kv * off) - Math.abs(m.aAct), 0, slow ? top : P.zgA) : 0;
-      if (q * m.facing > 0 && !m.thr.length && !tip) shove(Math.abs(q)); else if (back || halt || tip) { const plan = nextJets(); if (plan) plan(q, 0, tip, 1, !!tip); pushJets(); }
+      const off = Math.abs(m.vx) - (slow ? vWall : 0), back = !m.jump && inp.mx * m.facing < 0 && inp.mx * jet > 0, halt = !m.jump && !back && (P.keen && inp.mx * m.vx <= 0 || slow) && off > 0.1, calm = !back && !halt && shoved && !m.jump;
+      const q = back || fwd && tip ? sgn(jet) * push : halt ? -sgn(m.vx) * clamp((stop || P.kv * off) - Math.abs(m.aAct), 0, slow ? top : P.zgA) : calm ? calmA(P.kv) : 0;
+      if (q * m.facing > 0 && !m.thr.length && !tip) shove(Math.abs(q)); else if (back || halt || calm || tip) { const plan = nextJets(); if (plan) plan(q, 0, tip, 1, !!tip); pushJets(); }
       if (back) a = sgn(a) * Math.max(0, Math.abs(a) - Math.max(0, m.thr.reduce((r, t) => r + t[2], 0) * sgn(a) / P.M));   // 噴射で足りる分は、脚と車輪では押さない（床で押す分だけ、体を傾ける）
     }
     Fy = Math.max(0, Fy);
@@ -3049,12 +3055,12 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     //  横：方向を押せば vAir まで速め、逆を押せば落とす。離すと落とす機体と、惰性で進む機体（P.coast）がある（原作の決まり。l2airrelease.py・gunhazard.py air）。P.coast が 2 の機体は、vAir より速い間は半分の強さでそこまで落とす。ほかの機体は、押す向きへもっと速い間は押さない。先に壁がある時は、当たってよい速さ vTrip で着くように落とし、触れている壁へは押さない（wallPace。主噴射の傾きが壁へ押しつける分 into も打ち消す）。強さは無重力で押す加速 zgA まで
     //  姿勢：バーニアだけでは足りない分を足す。主噴射の間は首振りが受け持ち、足りない分 over1 だけを足す。倒れて地形に横たわっている間は手足が姿勢を受け持つので、頼まない。噴き終わってから P.tBurn の間は、断続して噴いて飛ぶ途中かもしれないので、飛ぶ時の傾き boostLean を超えた分だけを戻す
     if (!P.man && gM > 0 && !off && !up && !jets && !m.hot) {
-      const V = Math.min(vAir, top), fast = m.vx * way > V, over = fast && m.vx * inp.mx >= 0 && (P.coast === 2 || top < vAir);
+      const V = Math.min(vAir, top), fast = m.vx * way > V, over = fast && m.vx * inp.mx >= 0 && (P.coast === 2 || top < vAir), calm = !over && !inp.mx && P.coast && shoved;
       const dv = (over ? way * V : inp.mx || !P.coast ? inp.mx * V : m.vx) - m.vx, A = P.zgA / (over && top >= vAir ? 2 : 1), move = vAir && Math.abs(dv) > vAir / 100 && (over || dv * (inp.mx || dv) > 0), lim = P.I * P.rcs;
       const th = wrap(m.th), free = m.burnT < P.tBurn ? P.boostLean : 0, want = -P.I * (30 * (th - clamp(th, -free, free)) + 8 * m.om), rest = m.boost ? over1 : m.fallen ? 0 : want - clamp(want, -lim, lim);
       const stop = m.fallen ? null : landBrake(m, hip, gM);
-      if (move || rest || into || stop) {
-        const plan = nextJets(); if (plan) plan(stop ? stop[0] : into ? -way * into : move ? clamp(dv * (over && top < vAir ? WALL_KB : P.zgKb), -A, A) : 0, stop ? stop[1] : 0, rest, 1, !m.boost);
+      if (move || calm || rest || into || stop) {
+        const plan = nextJets(); if (plan) plan(stop ? stop[0] : into ? -way * into : move ? clamp(dv * (over && top < vAir ? WALL_KB : P.zgKb), -A, A) : calm ? calmA(P.zgKb) : 0, stop ? stop[1] : 0, rest, 1, !m.boost);
         pushJets();
       }
     }
