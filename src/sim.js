@@ -3363,8 +3363,10 @@ const VJUMP = { every: 256, press: 15, turn: 64 };   // 跳ぶ拍子と、跳ぶ
 const jumpBeat = en => { const n = landF(en); return n >= VJUMP.every && n % VJUMP.every < VJUMP.press; };
 // 歩いて来る機体（$82:A3D8。種類 10・32・52・耐久の減った 12。検証 367.1）：向いている側へ歩きつづける。数えが 256 の倍数なら跳ぶ。ほかの 64 の倍数で、向きを「自機の横 ＋ 物ごとのずれ off（px。vOff）」の側へ選び直す。en.wd：歩く向き
 //  同じ処理を使う所はみなこれを呼ぶ
+//  turnTo：向きを選ぶ決まり（$82:A3F1）。x は選ぶ物の横
+const turnTo = (w, en, x) => w.m.x + (en.off || 0) * PXM < x ? -1 : 1;
 function suitPilot(w, en, em) { const jump = jumpBeat(en), k = Math.floor(landF(en) / VJUMP.turn);
-  if (!en.wd || (!jump && k !== en.wk)) en.wd = w.m.x + (en.off || 0) * PXM < haltX(em) ? -1 : 1; en.wk = k;
+  if (!en.wd || (!jump && k !== en.wk)) en.wd = turnTo(w, en, haltX(em)); en.wk = k;
   return { mx: en.wd, jump }; }
 suitPilot.sleeps = true; suitPilot.land = VLAND;
 //  ずれ off：＋28 は配置表の番号 × 2（実：種類 10 の 0x9E ＝ 79 番、52 の 0x10 ＝ 8 番、1A の 0xA2 ＝ 81 番）。命令の列 ((＋28 × 16) & 63) − 33 から、偶数番は −33、奇数番は −1（試作 389）
@@ -3804,7 +3806,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   SHED, chaseTau, humsOf, rolls, jetsOn, lull, lullAt, quake, quaking, swayAt, needHp, hpOf, mkOf, hpText, aimedAt,
   note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,
   wreckOf, velOf, chipOf, fleck, trail, shotAng, TRAIL, scatter, flyLand,
-  itemOn, nextArm, armList, a256, walled, blockedAhead, landF, jumpBeat, suitPilot,
+  itemOn, nextArm, armList, a256, walled, blockedAhead, landF, jumpBeat, VJUMP, turnTo, upRate, suitPilot,
   vOff, looseStep, vKind, foeShot, l2RoundEnergy, VLAND, landStop, harmEn, contactMe, suitContact,
   pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike,
   felled, crashed, blastAdd, dropCount, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
