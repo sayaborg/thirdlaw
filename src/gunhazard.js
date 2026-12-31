@@ -198,7 +198,7 @@ const GH = (function () {
   // 飛ぶ体の下から、行く先（計画の点、止まる所、体の幅の分）までの床を坂に沿ってたどり、いちばん高い所。急に高くなる壁は数えない（壁には当たる）
   const ridge = (m, x) => { const d = Math.sign(x - m.x) || 1, h = Math.abs(A.haltX(m) - m.x), end = Math.max(Math.abs(x - m.x), h) + m.P.box[2]; let g = A.groundAt(m.x, A.footAt(m)), top = g; for (let l = 0; l <= end; l += RAMP.step * PX) { g = A.groundAt(m.x + d * l, g + RAMP.up * PX); top = Math.max(top, g); } return top; };
   function hold(w, s, e, b, m) { const V = BR.foes[e.def], top = (b.fast ? V.dash : V.walk)[0] / 256, dir = b.go ? b.dir : 0, q = e.path || (e.path = { x: e.x, y: A.footAt(m), vx: m.vx / VPF, cam: s.camL }), pan = s.camL - q.cam, hip = m.P.hStand - m.P.hip[1];
-    q.vx = dir ? A.clamp(q.vx + dir * V.acc / 65536, -top, top) : 0; q.vy = (s.my(q.y) - e.cy / PX - s.camT - b.level) / LIFT.ease; q.cam = s.camL; q.x += (q.vx + pan) * PX; q.y += q.vy * PX; const low = ridge(m, q.x) + HOLD.clear * PX; e.graze = q.y < low; q.y = Math.max(q.y, low); e.bump = A.pullPlan(q, e, m, VPF, 1, false);   // bump：壁に阻まれて、体が計画に付いて行けなかった
+    q.vx = dir ? A.clamp(q.vx + dir * V.acc / 65536, -top, top) : 0; q.vy = (s.my(q.y) - e.cy / PX - s.camT - b.level) / LIFT.ease; q.cam = s.camL; q.x += (q.vx + pan) * PX; q.y += q.vy * PX; const low = ridge(m, q.x) + HOLD.clear * PX; e.graze = q.y < low; q.y = Math.max(q.y, low); e.bump = A.pullPlan(q, e, m, VPF, 1, false) && beside(e, A.footAt(m), dir);   // bump：行く向きの壁に阻まれて、体が計画に付いて行けなかった（切り返しで遅れただけの時は数えない）
    
     return { ...A.chaseWay(m, [(q.vx + pan) * VPF, q.vy * VPF], [q.x, q.y + hip], A.fieldY(s)), ax: b.look ? mark(w, e).x : e.x + (dir || 1) }; }
   // 姿の表：絵の表のコマ。始めの方は romtools/gunhazard_stage.py の PICK の並び、後ろの歩きの輪は romtools/gunhazard_arms.py の GAIT
