@@ -1184,16 +1184,16 @@ const GH = (function () {
   //  行動の脚本 A8A8 で、画面の左側を行き来しながら右へ撃つ。いつも右を向く（絵は右向き）
   //  halls：通路を、原作の地図の何枚分つなぐか、view：始めの画面の左端、from：始めの居場所 [画面の左端からの横, 縦]。lines：入ってくる脚本 A87E が始める会話、shell：砲弾 [絵の角度, 出る所（位置から右と下へ px）] のうち、自機に近い角の物。v 速さ px／f。kick：撃った後に砲身がはね上がって戻る姿 [撃ってから何 f まで, コマ]（測）
   //  rack：ロケット弾 3 発。at 出る所、x・y 並ぶ所（画面の px）、ease 並ぶ所へ寄る割合（spring。測）、wait 点火まで f、push 加速 px／f²、top 速さの限り
-  const EXIT = { halls: 16, view: 634, from: [-80, 62], lines: { 0x507D: ['boss', '司令官：きさま！　よくも粒子砲を！', 6] }, hb: [-108, 160, 22, 48], fall: [150, 80], shell: { v: 8, tries: [[20, [46, 25]], [35, [39, 33]], [64, [27, 39]]] }, kick: [[6, 1], [12, 2], [28, 3], [30, 4], [32, 5], [34, 6], [36, 7], [38, 6], [40, 5], [42, 4], [58, 3], [66, 2], [67, 1], [68, 8]],
+  const EXIT = { halls: 16, view: 634, from: [-80, 62], lines: { 0x507D: ['boss', '司令官：きさま！　よくも粒子砲を！', 6] }, hb: [-108, 160, 22, 48], fall: [150, 80], shell: { v: 8 }, kick: [[6, 1], [12, 2], [28, 3], [30, 4], [32, 5], [34, 6], [36, 7], [38, 6], [40, 5], [42, 4], [58, 3], [66, 2], [67, 1], [68, 8]],
     rack: { at: [-66, 40], x: 20, y: [30, 101, 172], ease: 16, wait: 69, push: 0x1200 / 65536, top: 0x18, hb: [-20, 40, -6, 12], hp: 192 } };
   function hoverFire(w, e, k) { const s = w.st; if (k) { for (const y of EXIT.rack.y) w.enemies.push(thing(s, 'ghlrk', s.mx(e.x) + EXIT.rack.at[0], s.my(e.y) + EXIT.rack.at[1], { to: y, step: rackStep, rank: 2, hb: A.pxBoxes(EXIT.rack.hb, PX), ...A.hpOf('g', EXIT.rack.hp) })); A.seOut(w.m, '2a'); return; }
-    const Q = EXIT.shell, a = Math.atan2(e.y - mark(w, e).y, mark(w, e).x - e.x) * 180 / Math.PI, [deg, [x, y]] = Q.tries.reduce((p, q) => (Math.abs(q[0] - a) < Math.abs(p[0] - a) ? q : p)), r = deg * Math.PI / 180; e.shot = e.t;
-    foeOut(w, e.x + x * PX, e.y - y * PX, Q.v * Math.cos(r) + s.scroll / VPF, -Q.v * Math.sin(r), harm('burst', 1), { ...BURST, art: 'ghshell', by: e, lit: 'ghmuz', se: '4c' }); }
+    const Q = EXIT.shell, B = bore(w, e, GUN), [x, y] = B.at; e.shot = e.t;
+    foeOut(w, e.x + e.face * x * PX, e.y + y * PX, e.face * Q.v * Math.cos(B.a) + s.scroll / VPF, Q.v * Math.sin(B.a), harm('burst', 1), { ...BURST, art: 'ghshell', by: e, lit: 'ghmuz', se: '4c' }); }
   function rackStep(w, s, e) { const Q = EXIT.rack; if (e.t <= Q.wait) { e.x += s.scroll / FPS; spring(e, { x: s.X(s.camL + Q.x), y: s.Y(s.camT + e.to) }, Q.ease); } else { if (e.t === Q.wait + 1) A.seOut(w.m, '2a'); e.vx = Math.min(Q.top, e.vx / VPF + Q.push) * VPF; e.x += (e.vx + s.scroll) / FPS; } warhead(w, s, e, Q.hb, harm('burst', e.rank)); }
   function hoverStep(w, s, e) { e.br.go = 1; glide(s, e, think(w, s, e)); soar(s, e, e.br); const k = e.shot !== undefined && EXIT.kick.find(q => e.t - e.shot < q[0]); e.fr = k ? k[1] : 0; }
   const LASTGATE = { ph: 'meet', van: null, lines: EXIT.lines, segs: D && Array.from({ length: EXIT.halls }, (_, i) => [0, D['4-5c'].W, i * D['4-5c'].W]),
     tick(w, s) { RUN.autoScroll(s, s.camL < s.W - VW - 1, w.m); },
-    first(w, s) { s.rain = { pic: 'ghbeam', at: [-55, 0], pace: [6 / 5, 0] }; const Q = EXIT, e = s.boss = wakes(s, { type: 'ghhvt', pic: 'ghhvt', ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: -1, vx: 0, vy: 0, keep: 1, free: 1, hover: 1, rank: 1, def: 'C088', car: A.VCAR.ghhvt, x: s.X(Q.view + Q.from[0]), y: s.Y(Q.from[1]), hb: A.pxBoxes(BR.foes.C088.box[0], PX), drive: hoverStep, shoot: hoverFire }, 0);
+    first(w, s) { s.rain = { pic: 'ghbeam', at: [-55, 0], pace: [6 / 5, 0] }; const Q = EXIT, e = s.boss = wakes(s, { type: 'ghhvt', pic: 'ghhvt', ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, face: 1, vx: 0, vy: 0, keep: 1, free: 1, hover: 1, rank: 1, def: 'C088', car: A.VCAR.ghhvt, x: s.X(Q.view + Q.from[0]), y: s.Y(Q.from[1]), hb: A.pxBoxes(BR.foes.C088.box[0], PX), drive: hoverStep, shoot: hoverFire }, 0);
       Object.assign(e, A.hpOf('g', tough(e))); e.after = burn(s, e, Q.fall, () => { s.ph = 'won'; }); cue(s, e, 'A87E'); w.enemies.push(e); },
     goal: { meet: '出口をふさぐ敵にそなえる', fight: ['浮く戦車を倒す', (w, s) => s.boss], burn: '戦車が崩れ落ちる', won: '要塞を出る' },
     steps: {

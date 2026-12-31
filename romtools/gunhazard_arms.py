@@ -141,6 +141,7 @@ FOES = {
     'ghbis': [0xBBFD, 'ghjang_5', [*run(0xA3DF, 35, 8), 0xA583, 0xA5AD, 0xA560, 0xA74E, 0xA5D7], []],
     'ghdiv': [0xBA9B, 'fl_875', [*run(0xCD46, 33, 8), 0xCE76, 0xCE9E], []],
     'ghmar': [0xBAE7, 'gh712_0', [*run(0xD159, 38, 8), 0xD310, 0xD289, 0xD2E3], []],
+    'ghhvt': [0xC088, 'ghcore_4-5C', [0xDF47, 0xDCB3, 0xDD09, 0xDD5F, 0xDDB5, 0xDE10, 0xDE6B, 0xDEC6, 0xDF21], []],   # 浮いて動く間・撃って砲身がはね上がる 7 枚・戻る 1 枚
     'ghzerl': [0xC28E, 'ghzern_top', [0xD739, 0xD84E, 0xD81E, 0xD7EE, 0xD7BE, 0xD78E, 0xD75E], []],   # 分かれた後の脚。定義は、分かれる前と同じ
     'ghzert': [0xC2D4, 'ghzern_top', [0xD719, 0xE09F, 0xE0DC, 0xE14D, None], []],
     'ghedl': [0xC308, 'ghbri_2_5', [0xAA46, 0xAAD2, 0xAB5B, 0xABE4, 0xAC6D, 0xACF6, 0xAD7F, 0xAE08, 0xB088, 0xAFE4, 0xAE91, 0xB137, 0xB1E6, 0xB295, 0xB350, 0xB40B, *[None] * 16, 0xB57F, 0xB4C9], []],
@@ -173,11 +174,23 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../assets/origin
 cells = lambda name: (lambda im: [im.crop((i, 0, i + im.height, im.height)) for i in range(0, im.width, im.height)])(Image.open(OUT + name + '.png').convert('RGBA'))
 
 
+# 体が 1 枚目の背景にあって、物は砲塔だけの敵：絵の名前 → [背景に体の出ている状態, 体の範囲, 物の位置から体の左上まで px]
+HULLS = {'ghhvt': ['ghcore_boss', (32, 0, 192, 64), (-108, 22)]}
+
+
+def shape(name, P, base, group, n):
+    """組んだ姿を、絵の表と同じ左向きで返す。HULLS の敵は、体の絵の上に重ねる"""
+    im = paint(P, base, group, n)
+    if name in HULLS:
+        import bg; st, box, (x, y) = HULLS[name]; o = Image.new('RGBA', im.size); o.paste(Image.fromarray(bg.bgmap(open('/tmp/' + st + '.st', 'rb').read(), 0)[0]).crop(box), (n + x, n + y)); o.alpha_composite(im); im = o
+    return im.transpose(Image.FLIP_LEFT_RIGHT)
+
+
 def fresh(name, n):
     """<名前>.png を、絵の番地だけから新しく作る（一辺 2n px。砲は表のまん中の角）。色は状態のまま"""
     d, state, pics, _ = FOES[name]; P = parse2(open('/tmp/' + state + '.st', 'rb').read()); w = P['ram'][:0x20000]; u = lambda a: w[a] | w[a + 1] << 8
     a = next(q for q in range(0xE80, 0x1340, 0x40) if u(q) and u(q + 0x30) == d); G = arms(d); O = Image.new('RGBA', (2 * n * len(pics), 2 * n))
-    for i, k in enumerate(pics): O.paste(paint(P, u(a + 0xA), flat(k, w[a + 5], G[len(G) // 2]), n).transpose(Image.FLIP_LEFT_RIGHT), (2 * n * i, 0))
+    for i, k in enumerate(pics): O.paste(shape(name, P, u(a + 0xA), flat(k, w[a + 5], G[len(G) // 2]), n), (2 * n * i, 0))
     O.save(OUT + name + '.png', optimize=True)
 
 
@@ -189,7 +202,7 @@ def sheet(name, d, state, pics, kin):
     guns = arms(d) if aims(d) else [None]; top = len(guns); gait = GAIT.get(name, [])
     for who in (name, *kin):
         now = cells(who)[:len(pics)]; n = now[0].height // 2; dye, bad, level = {}, 0, []
-        if not rows: rows = [[f and np.array(paint(P, base, flat(f, bank, k), n).transpose(Image.FLIP_LEFT_RIGHT)) for f in [*pics, *gait]] for k in guns]
+        if not rows: rows = [[f and np.array(shape(name, P, base, flat(f, bank, k), n)) for f in [*pics, *gait]] for k in guns]
         for i, q in enumerate(now):
             if pics[i] is None: continue
             q = np.array(q); k = min(range(top), key=lambda k: int(((rows[k][i][..., 3] > 0) != (q[..., 3] > 0)).sum())); r = rows[k][i]; level.append(k); both = (r[..., 3] > 0) & (q[..., 3] > 0); bad += int((q[..., 3] > r[..., 3]).sum())
