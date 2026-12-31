@@ -12,7 +12,7 @@
   python3 romtools/gunhazard_field.py wide 状態.st 面の名前 [名前の終わり]    → 横に長い奥の景色 gh_<面>_far.png（画面を動かさずに、主記憶の表から）
   python3 romtools/gunhazard_field.py pane 状態.st 色の番号 面の名前 色の絵の名前 [左]    → 空の映る窓の型紙 gh_<面>_pane.png と、画面の行ごとの色（assets/original/sprites/gunhazard/）
   python3 romtools/gunhazard_field.py lamp 状態.st 面の名前 色の番号…    → 時間で色の替わる灯の型紙 gh_<面>_lamp<何番めの色か>.png（色の番号は gunhazard_tables.py の lamps）と、その状態の色
-  python3 romtools/gunhazard_field.py veil 状態.st 光の名前 粒の名前    → 地面へ足される行ごとの光（画面の大きさ）と、同じ背景で流れる粒の模様（assets/original/sprites/gunhazard/）
+  python3 romtools/gunhazard_field.py veil 状態.st 光の名前 [粒の名前]    → 画面へ足される行ごとの光 2 段（<光の名前>.png と <光の名前>veil.png）と、2 段目の出る形 ghveil.png、一緒に流れる粒の模様（assets/original/sprites/gunhazard/）
 奥の景色は、始めの画面の 1 枚だけを出す。横へ送る面の奥の景色と、画面の行ごとの塗りは gunhazard_map.py。"""
 import collections
 import os
@@ -231,19 +231,20 @@ def lamp(state, name, *numbers):
         Image.fromarray((np.dstack([on] * 4) * 255).astype(np.uint8)).save(f'{path}_lamp{i}.png')
 
 
-def veil(state, light, grain):
-    """雪や砂の面の 3 枚目の背景（色の組 4）：番号 1・2 は地面へ足す光の濃淡（ほぼ同じ。開発版は間の値）、3 は流れる粒。どれも画面の下ほど明るい。粒の所は光の代わりに粒の色が足されるので、絵には光より明るい分だけを入れる"""
-    st = open(state, 'rb').read(); T = tints(st)
+def veil(state, light, grain=None):
+    """雪・砂・火の面の 3 枚目の背景。番号 1・2 は画面の全部へ足す光（行ごとの色）で、2 は霧の形の模様（ghveil.png。どの面でも同じ絵）をなし、1 と少しだけ明るさが違う（雪と砂では暗く、火では明るい）。3 は流れる粒。3 つとも一緒に流れるので、光は模様の動きでゆらいで見える。<light>.png が 1、<light>veil.png が 2 の色（画面の大きさ）。粒の所は光の代わりに粒の色が足されるので、粒の絵には光より明るい分だけを入れる"""
+    st = open(state, 'rb').read(); T = tints(st); V = np.frombuffer(blocks(st)['VRA'], np.uint8); E = V.view('<u2')[0x5400:0x5800].tolist(); base = min(T) - 1; num = np.zeros((256, 256), np.uint8)
+    for i, e in enumerate(E):
+        q = np.unpackbits(V[0x6000 + (e & 0x3FF) * 16:][:16].reshape(8, 2, 1), axis=2); y, x = divmod(i, 32)
+        num[y * 8:y * 8 + 8, x * 8:x * 8 + 8] = (q[:, 0] + 2 * q[:, 1])[::-1 if e & 0x8000 else 1, ::-1 if e & 0x4000 else 1]
     def rows(i):
-        out, last = [], (0, 0, 0)
-        for v in T[i]: last = v or last; out.append(last)
+        out, last = [], next(v for v in T[base + i] if v)
+        for v in T[base + i]: last = v or last; out.append(last)
         return np.array(out)
-    glow = (rows(0x11) + rows(0x12)) // 2; V = np.frombuffer(blocks(st)['VRA'], np.uint8); dots = np.zeros((256, 256), bool)
-    for i, e in enumerate(V.view('<u2')[0x5400:0x5800].tolist()):
-        q = np.unpackbits(V[0x6000 + (e & 0x3FF) * 16:][:16].reshape(8, 2, 1), axis=2); t = (q[:, 0] & q[:, 1]).astype(bool); y, x = divmod(i, 32)
-        dots[y * 8:y * 8 + 8, x * 8:x * 8 + 8] = t[::-1 if e & 0x8000 else 1, ::-1 if e & 0x4000 else 1]
-    OUT = os.path.join(ROOT, 'sprites', 'gunhazard'); im = np.zeros((224, 256, 4), np.uint8); im[..., 3] = 255; im[..., :3] = glow[:, None]; Image.fromarray(im).save(os.path.join(OUT, light + '.png'))
-    more = rows(0x13) - glow; peak = int(more.sum(1).argmax()); im = np.zeros((256, 256, 4), np.uint8); im[dots] = (*more[peak], 255); Image.fromarray(im).save(os.path.join(OUT, grain + '.png')); print('粒', int(dots.sum()), '光より明るい分', more[::12].tolist(), '一番の行', peak, '光', glow[::16].tolist())
+    def save(rgb, on, name): im = np.zeros((*on.shape, 4), np.uint8); im[on] = (*[0] * 3, 255); im[..., :3][on] = np.broadcast_to(rgb, (*on.shape, 3))[on]; Image.fromarray(im).save(os.path.join(ROOT, 'sprites', 'gunhazard', name + '.png'))
+    full = np.ones((224, 256), bool)
+    save(rows(1)[:, None], full, light); save(rows(2)[:, None], full, light + 'veil'); save(255, num == 2, 'ghveil'); print(light, rows(1)[::16].tolist(), rows(2)[::16].tolist())
+    if grain: more = rows(3) - (rows(1) + rows(2)) // 2; save(more[int(more.sum(1).argmax())], num == 3, grain)
 
 
 def main(stage, out, *span):
