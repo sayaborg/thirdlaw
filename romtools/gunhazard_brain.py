@@ -175,9 +175,17 @@ def livery():
 HAND = 0xD4C2   # 作業員：頭脳の係は違うが、湧く時は敵と同じ脚本で動く（面 8-1 の工場）
 
 
+TURRETS = (0xB894, 0xB8D9, 0xB939, 0xB966, 0xB993, 0xB9E0)   # 回る砲台の定義
+
+
+def dial(v):
+    """回る砲台の決まり：置き場の値の指す $C2 の表。[向く範囲の始め, 終わり（1 周 256。0 が真上、時計回り。同じなら全部の向き）, …, ＋6 の語：1 f に回る角（1/256 目盛り）, …, ＋10：撃つ間 b → 2b + 2 f]。返す [範囲のまん中, 左右の幅, 回る角, 間]"""
+    a = 0x20000 + v; lo, hi = ROM[a], ROM[a + 1]; wide = (hi - lo) % 256 or 256; return [(lo + wide / 2) % 256, wide / 2, at(a + 6) / 256, 2 * ROM[a + 10] + 2]
+
+
 def data():
     from gunhazard_cast import table as cast
-    foes, scripts, waves, posts, boxes_, traps, crews = {}, {}, {}, {}, {}, {}, []
+    foes, scripts, waves, posts, boxes_, traps, guns, crews = {}, {}, {}, {}, {}, {}, {}, []
 
     def add(s):
         k = '%04X' % s
@@ -200,8 +208,9 @@ def data():
         waves[name] = [level, [[*z, *T.waves(p)[:2], [['%04X' % q['foe'], q['attr'] >> 11 & 3, '%04X' % q['par'], q['weight'], rank(p, level, q)] for q in T.waves(p)[2] if foe(q['foe'], q['par'], q['foe'] == HAND)]] for z, p in zones], T.quota(a) if a else 0]
         posts[name] = [[x, y, '%04X' % q['foe'], '%04X' % q['par'], rank(p, level, q)] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if k < 0x38 for q in [T.kind(p, k)] if foe(q['foe'], q['par'])]
         traps[name] = [[x, y, '%04X' % q['foe'], k if q['foe'] == 0xBA7D else 5 if q['attr'] & 0x8000 else 6, v if q['foe'] != 0xBA7D else q['par'], rank(p, level, q)] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if k < 0x38 for q in [T.kind(p, k)] if q['foe'] in (0xBA7D, 0xB85A)]   # しかけた物：[横, 縦, 定義, 付いた面（3 床・4 天井・5 左の壁・6 右の壁）, 値, 強さの段]
+        guns[name] = [[x, y, *dial(q['par'])] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if k < 0x38 for q in [T.kind(p, k)] if q['foe'] in TURRETS]
         boxes_[name] = [[x, y, k - 0x38, v & 0x7F] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if 0x38 <= k < 0x40]
-        for t in (posts, boxes_): t[name] = [q for i, q in enumerate(t[name]) if q not in t[name][:i]]   # 範囲が 2 つある面でも、同じ物は 1 度だけ
+        for t in (posts, boxes_, guns): t[name] = [q for i, q in enumerate(t[name]) if q not in t[name][:i]]   # 範囲が 2 つある面でも、同じ物は 1 度だけ
     for name, n in STILL.items(): waves[name] = [T.row(n, 0 if n != 3 else 1)[3], [], 0]
     for d, L in CAST.items():
         for q in L: foe(d, q, True)
@@ -223,10 +232,11 @@ def data():
         f.write('// ガンハザードの敵の湧き方・置き場・行動の脚本・速さの表（ROM の表。romtools/gunhazard_brain.py data が書く。手で直さない）。動かすのは src/brain.js。\n'
                 '//  foes：敵の定義の番地ごとに、速さの限り walk・dash（1/256 px／f。[宙, 平地, 坂…]）、加速 acc（1/65536 px／f²）、跳ぶ速さ up（1/256 px／f）、武器の間 gap [主, 副] f、撃てる角度 aim [砲の向きの下限, 上限, [境, 水平から上への角, 弾の出る所の前, 上] …]（1 周 256。境と下限・上限は真上が 0）と、砲の回る速さ turn（1 f に 1/256 周の何倍か）、耐久 hp、倒した時の点 xp、倒れた時の爆発の組 end、\n'
                 '//   when：撃ってよい時の決まり [主, 副]（flat・front・above・line。WHEN）、地形に当たる縦の長さ tall px、歩く絵 1 枚で進む tread px、ダッシュの自機とぶつかるか slam（C1:A8BF）、パラライザーで止まるか jolt（C4:3442）、弾の当たる箱 box［左, 幅, 上の端, 高さ, 弾を止める板なら 1］（右を向いた時の、物の位置から px）\n'
+                '//  guns：回る砲台。[横, 縦, 向く範囲のまん中（1 周 256。0 が真上、時計回り）, 左右の幅, 1 f に回る角, 撃つ間 f]（dial）\n'
                 '//  cast：人の姿（romtools/gunhazard_cast.py）。walk 歩く絵のコマの並び、pace 絵 1 枚で進む px、idle・act 足を止めている間の並び [コマ, f]…、hurl 撃たれて飛ぶ、down 倒れている\n'
                 '//  livery：機体の敵の色。tiers 組の番号（0〜4 は強さの段）→ 色の並び（BGR555）、base 絵 → その絵の段\n'
                 '//  scripts：[初めの態, 条件, 態]。命令は [名前, 引数…]。waves：面ごとに [強さ, 範囲, 倒す点の合計]。範囲は [[左, 右, 上, 下（画面の左上がこの中の時）, 同時に居る数, 間, [[定義, 出る側（0 左・1 右・2 上・3 下）, 脚本, 重み, 強さの段]…]]…]。posts：[横, 縦, 定義, 脚本, 強さの段]。boxes：箱と中身 [横, 縦, 何（0 修理キット・1 品・2 特殊武器の弾・3 武器・4 部品・5 特殊武器・6 お金。C0:6BB9）, 番号か量]。traps：しかけた物 [横, 縦, 定義, 付いた面（3 床・4 天井・5 左の壁・6 右の壁）, 値, 強さの段]。crews：倒した機体（foes の crew）から兵が降りる面\n'
-                f"const GHBRAIN = {{\n  foes: {line(foes)},\n  scripts: {line(scripts)},\n  waves: {line(waves)},\n  posts: {line(posts)},\n  boxes: {line(boxes_)},\n  traps: {line(traps)},\n  crews: {json.dumps(crews)},\n  livery: {line(livery())},\n  cast: {line(cast())} }};\nif (typeof module !== 'undefined') module.exports = {{ GHBRAIN }};\n")
+                f"const GHBRAIN = {{\n  foes: {line(foes)},\n  scripts: {line(scripts)},\n  waves: {line(waves)},\n  posts: {line(posts)},\n  boxes: {line(boxes_)},\n  traps: {line(traps)},\n  guns: {line(guns)},\n  crews: {json.dumps(crews)},\n  livery: {line(livery())},\n  cast: {line(cast())} }};\nif (typeof module !== 'undefined') module.exports = {{ GHBRAIN }};\n")
     print(len(foes), len(scripts), os.path.getsize(out))
 
 
