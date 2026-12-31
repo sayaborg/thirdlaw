@@ -5,7 +5,7 @@
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origY, aim8, dice, planted, clearField, origG, crashed, VBL, trail, scatter, e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, mkOf, seOut, flyLand, VLAND, inAir, suitPilot, vOff, foeShot, boxAt, knockMe, awayMe, pxBoxes, vKind, rnd, airK, touchMe, touchEn, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
+  const A = node ? require('./sim.js') : { origY, aim8, dice, planted, clearField, origG, crashed, VBL, trail, scatter, e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, mkOf, seOut, flyLand, VLAND, inAir, VJUMP, turnTo, upRate, suitPilot, vOff, foeShot, boxAt, knockMe, awayMe, pxBoxes, vKind, rnd, airK, touchMe, touchEn, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -66,13 +66,13 @@ const S3 = (function () {
     else { e.wd = m.x < em.x ? -1 : 1; if (e.t7 >= 24 && e.t7 <= 48 && e.t7 % 8 === 0) A.vFire(w, e, A.VARM.AC9A); if (e.t7 >= 80) { e.ph = 0; e.t7 = 0; } o = { mx: 0, jump: false }; }
     e.fr = Math.floor(e.c / 5) % 20; return look(e, em, o); }); }
   walkPilot.land = { drop: A.VLAND.drop, hold: 0 };   // 着地で止まらない（組 $83:AC9A の着地の段は地上と同じ $C217）。数えだけ 0 に戻る
-  // 歩兵（ヴァルケン 種類 4A・62。プ＋実。解析 82 の 3.4）：96 フレーム歩き（最高速 0.75 px/f）、止まって自機の側を向き、表を 8 フレームずつ進めて撃つ。弾は自機をねらって 2.5 px/f、傷は組の値
+  // 歩兵（ヴァルケン 種類 4A・62。プ＋実。解析 82 の 3.4）：96 フレーム歩き（最高速 0.75 px/f。向いた側へ歩き続けて自機を通りすぎる。向きを選ぶのは、止まって撃つ間と、数え jc が 64 の倍数の時だけ。考える処理は種類 10 と同じ $82:A3D8）、止まって自機の側を向き、表を 8 フレームずつ進めて撃つ。弾は自機をねらって 2.5 px/f、傷は組の値
   //  stop：止まる長さ（f）、at：撃つフレーム（止まってから）、gun：銃（sim.js の VARM。撃てる向きの時だけ撃つ）。4A は副番号 0・2 で違う
   //  jump：跳ぶ縦の速さ（px／f、上向き）。歩く間、地面にいる f だけ数え jc を 1 進め、leap（257）になった f に跳んで数えを 0 に戻す（検証 193。実：2 人とも 0・300・598・887・1185 f に跳び、その f の数え ＋12 はいつも 257。
   //  止まって撃つ間は進まない。原作は宙でも進めて着地で 1 に戻すが、着地から次の跳びまで歩く f は 256〜257 で、跳ぶ間は 1 f しか違わない。検証 437.2。実）。
   //  空の動きは原作の跳びを、今の重さで同じ高さにする（sim.js の airK。決定 2026-12-16 A「跳ぶ高さを原作に合わせる」）
   const INF = { walk: 96, vmax: 0.75, leap: 257, pace: 8.75, 0x4A: { 0: { stop: 33, at: [24], gun: 'ABEF', jump: 1.5, pic: 'v3inf0', act: [4, 5, 6, 7] }, 2: { stop: 9, at: [0, 8], gun: 'AC1F', jump: 1.1, pic: 'v3inf2', act: [4] } }, 0x62: { stop: 49, at: [40, 48], gun: 'C300', jump: 1.5, pic: 'v12inf', act: [4, 4, 4, 5, 5, 5] } };
-  //  絵（試作 432）：歩く間は 4 コマ（0〜3）で、進んだ横の長さ pace px ごとに 1 コマ（左へは逆の順。実：11.7 f に 1 コマ × 0.75 px/f）。止まって撃つ間は act のコマを 8 f ずつ（$82:C1D6）。始めの 1 f は歩きのコマのまま。いつも自機の方を向く（$82:C1A0）
+  //  絵（試作 432）：歩く間は 4 コマ（0〜3）で、進んだ横の長さ pace px ごとに 1 コマ（左へは逆の順。実：11.7 f に 1 コマ × 0.75 px/f）。止まって撃つ間は act のコマを 8 f ずつ（$82:C1D6）。始めの 1 f は歩きのコマのまま。歩く間は歩く向き、止まって撃つ間は自機の方を向く（$82:C1A0・C1B4）
   // 歩く人（種類 48 の副番号 0・2・4）の速さ。実測は 8 人で 0.875〜1.125 px/f。副番号と台本の対応は表 $83:AB31（検証 155.2。プ）
   //  副番号ごとの台本（$83:AB45・$83:AB7B・$83:AB97。解析 84 の 5 章。プ＋実）：[フレーム数, 速さ px／f] の並び。loop から後ろは終わるとくり返す
   //   0：61 止まる → 1.125 を 24 → 0.1875 を 30（足を止めて見回す）→ 1.0 を 47 → 0.1875 と 1.0 をくり返す（くり返しの長さは最初と同じ。検証 155.2 の実）。2：130 止まる → 1.0。4：87 止まる → 0.875
@@ -101,12 +101,13 @@ const S3 = (function () {
   // 天井から落ちる物のかけら（$84:B779 → $82:BF04。解析 84 の 4 章）：出る所 横 (乱数＆15)−8・縦 (乱数＆31)−16 px（下が正）、速さ 横 ((乱数＆0x1FF)−0x100)/256・縦 ((乱数＆0x3FF)＋0x500)/256 px／f（下へ）
   //  6 フレーム目から地形を見て、当たると横 4 倍・縦 0 で重力で落ちる。32 フレームで消える。居るのは飾りの枠（free）
   const FRAG = { dx: [15, 8], dy: [31, 16], vx: [0x1FF, 0x100], vy: [0x3FF, 0x500], solid: 6, skid: 4, life: 32 };
-  // 1 フレーム進める。side は自機のいる側。返す値：dx（この フレームに歩く px）、fire（撃つ）、jump（跳ぶ縦の速さ px／f。跳ばない f は 0）
-  function infStep(e, side) {
-    if (e.ph === 0) { const jump = e.grounded && ++e.jc >= INF.leap ? e.spec.jump : 0; if (jump) e.jc = 0; if (++e.it >= INF.walk) { e.ph = 1; e.it = 0; } return { dx: side * INF.vmax, fire: false, jump }; }
-    const fire = e.spec.at.includes(e.it); if (++e.it >= e.spec.stop) { e.ph = 0; e.it = 0; } return { dx: 0, fire, jump: 0 }; }
+  // 1 フレーム進める。side は自機のいる側。返す値：dx（歩く向き）、fire（撃つ）、jump（跳ぶ縦の速さ px／f。跳ばない f は 0）
+  //  to は次に歩く向き（sim.js の turnTo。物ごとのずれ off を含む）。返す dx は歩く向き（止まる間は 0）
+  function infStep(e, side, to = side) {
+    if (e.ph === 0) { const jump = e.grounded && ++e.jc >= INF.leap ? e.spec.jump : 0; if (jump) e.jc = 0; if (!e.wd || e.grounded && e.jc % A.VJUMP.turn === 0 && e.jc % A.VJUMP.every) e.wd = to; if (++e.it >= INF.walk) { e.ph = 1; e.it = 0; } return { dx: e.wd, fire: false, jump }; }
+    e.wd = side; const fire = e.spec.at.includes(e.it); if (++e.it >= e.spec.stop) { e.ph = 0; e.it = 0; } return { dx: 0, fire, jump: 0 }; }
   // 歩兵の 1 フレーム（ステージ3 と場面 12 で共通）：跳び、地面に乗せ（重力は 1 G）、歩く。返す値は infStep のもの
-  function infGo(e, side) { const n = e.it, q = infStep(e, side); if (q.jump) e.vy = A.airK() * q.jump * VPF; ground(e, 8); if (q.dx) { stepX(e, q.dx * PX, 8); e.wk += q.dx; e.fr = (Math.floor(e.wk / INF.pace) % 4 + 4) % 4; } else if (n) e.fr = e.spec.act[(n - 1) >> 3]; e.face = side; return q; }
+  function infGo(e, side, to) { const n = e.it, q = infStep(e, side, to); if (q.jump) e.vy = A.airK() * q.jump * VPF; ground(e, 8); e.vxp = VM.footAxis(e.vxp || 0, INF.vmax, q.dx); if (e.vxp) stepX(e, e.vxp * PX, 8); if (q.dx) { e.wk += e.vxp; e.fr = (Math.floor(e.wk / INF.pace) % 4 + 4) % 4; } else if (n) e.fr = e.spec.act[(n - 1) >> 3]; e.face = e.wd; return q; }
   const boom = (w, x, y, dx, dy) => w.m.ev.push(['boom', x, y, dx || 0, dy || 0]);   // 爆発の飾り。dx・dy は散らばる幅（m）で、どこに出すかは描く側が決める（遊びの乱数を飾りに使わない）
 
   const DOOR = { gate: [14, 32, -57, 104] };   // 艦の入口の扉（種類 3C。$82:BE43）が壊れたあと、触れると艦内へ移る箱（扉の箱を右へ 32 px ずらした所。$82:BE80。プ）
@@ -125,7 +126,7 @@ const S3 = (function () {
     else if (k === 0x48 && o[3] === 8) E.push(mk('blow48', 1, [0, 0], { x, y, ph: 0, thru: 1, pic: 'v3blow', fr: 0 }));   // 吹き飛ぶ人（副番号 8、$82:C10F。BLOW）。当たりの処理を呼ばない飾り。飛ばされると絵が替わる（試作 429）
     else if (k === 0x48) E.push(man48(x, y, o[3]));                    // 歩く人（副番号 0・2・4。当たりの箱は無い。解析 82 の 3.3）。副番号 8 は上の行
     else if (k === 0x46) E.push(mk('mine', 120, [8, 8], { x, y, ph: 0, wait: A.dice(s, 256) & 127, art: 's3mine' }));           // 追う機雷。最初の待ちは 乱数 & 127＝0〜127（$84:B7B1。検証 89.3。プ＋実）
-    else if (k === 0x4A) E.push(mk('inf', 1, [8, 8], { at0: 0, fell: null, x, y, ph: 0, it: 0, jc: 0, wk: 0, spec: INF[0x4A][o[3]] || INF[0x4A][0], pic: (INF[0x4A][o[3]] || INF[0x4A][0]).pic }));          // 歩兵（副番号で撃ち方が違う。下の INF）
+    else if (k === 0x4A) E.push(mk('inf', 1, [8, 8], { at0: 0, fell: null, x, y, ph: 0, it: 0, jc: 0, wk: 0, off: A.vOff(i), spec: INF[0x4A][o[3]] || INF[0x4A][0], pic: (INF[0x4A][o[3]] || INF[0x4A][0]).pic }));          // 歩兵（副番号で撃ち方が違う。下の INF）
     else if (k === 0x52) E.push({ type: 'suit', pset: 's3walk', pilot: walkPilot, x, y, hp: 180, hp0: 180, art: 's3walk', cy: 14 * PX, hb: [], c: 0, t7: 0, ph: 0, wd: -1, off: A.vOff(i) });   // 脚の多い敵（ひな形 $83:AC7F）：ほかの機体と同じ物理で動く（ユーザーの決定 2026-12-16）。off は物ごとの目標のずれ（sim.js の vOff）。当たりの箱と絵の位置は前の決まった動きのときと同じ
     else if (k === 0x4E) room(w);
     else if (k === 0x50) Object.assign(s.lane, { ph: 'wait', from: o[2] });                                                                                                 // 通路のミサイルの進行役
@@ -190,7 +191,7 @@ const S3 = (function () {
       if (A.touchEn(w, e)) { A.awayMe(w, e.x, e.y, VM.EA28[7] * VPF); A.hurt(w, 20); A.crashed(w, e); }   // 触れると離れる向きに 3.5 px／f（$82:C0AE → $82:EA28 の段 7。検証 118。プ＋実）
     },
     inf(w, e, s, m, E, sx, sy, dxp, dyp) { // 歩兵（下の infStep。ヴァルケンの場面 12 の歩兵 62 も同じ）
-      const q = infGo(e, Math.sign(dxp || 1));
+      const q = infGo(e, Math.sign(dxp || 1), A.turnTo(w, e, e.x));
       if (q.fire) A.vFire(w, e, A.VARM[e.spec.gun]);
     },
     walker48(w, e, s, m, E, sx, sy, dxp, dyp) { // 歩く人：画面の x が 208 未満になるまで待ち、右へ歩いて画面から出ると消える
@@ -230,12 +231,17 @@ const S3 = (function () {
     if (s.gate && A.touchMe(w, s.gate)) s.next = 'inn';
     if (s.sc === 'inn' && s.exit && px >= EXIT_X && !s.clear) { s.clear = true; say(s, '艦内を抜けた。艦の外壁へ出る', 1e9); }
   }
+  // 小さな物の歩き（歩兵・歩く人・跳ねる物）：63 度（縦 2・横 1）までの坂は歩いて上り下りし、それより急な段や壁で止まる。上る速さは傾きで落ちる（up：sim.js の upRate の表。原作の組の ＋0E〜＋14 ＝ 0x00C0・A0・80・60、$82:A24D。下りは平地と同じ。実：場面 13 の 45 度の坂の歩兵 62）
+  //  look：前を見る長さ px、every：床の高さを見る間 px、down：床について下りる深さ px（1 f に進む長さより少し深い）
+  const WALK = { look: 8, every: 2, up: [0xC0, 0xA0, 0x80, 0x60].map(v => v / 0xC0), rise: 2, down: 2 };
   function ground(e, hh) { // 地上の敵：地面に乗せる（重力は 1 G）
     const g = A.groundAt(e.x, e.y + 0.4);
-    if (e.vy > 0 || !(g > -1e8) || e.y - hh * PX > g + 0.05) { e.vy -= A.G0 / FPS; e.y += e.vy / FPS; e.grounded = false; if (g > -1e8 && e.y - hh * PX <= g && e.vy <= 0) { e.y = g + hh * PX; e.vy = 0; e.grounded = true; } }
+    if (e.vy > 0 || !(g > -1e8) || e.y - hh * PX > g + (e.grounded ? WALK.down * PX : 0.05)) { e.vy -= A.G0 / FPS; e.y += e.vy / FPS; e.grounded = false; if (g > -1e8 && e.y - hh * PX <= g && e.vy <= 0) { e.y = g + hh * PX; e.vy = 0; e.grounded = true; } }
     else { e.y = g + hh * PX; e.vy = 0; e.grounded = true; }
   }
-  function stepX(e, dx, hh) { const nx = e.x + dx; if (!A.solidAt(nx + Math.sign(dx) * 8 * PX, e.y - hh * PX + 6 * PX)) e.x = nx; }
+  function stepX(e, dx, hh) { const d = Math.sign(dx), y0 = e.y - hh * PX, W = WALK; if (!A.solidAt(e.x + dx + d * W.look * PX, y0 + 6 * PX)) { e.x += dx; return; }
+    let y = y0; for (let k = W.every; k <= W.look; k += W.every) { const x = e.x + d * k * PX, up = y + (W.every * W.rise + 0.5) * PX, g = A.groundAt(x, up); if (A.solidAt(x, up)) return; if (g > -1e8) y = g; }   // 床が続いて上がっていれば坂、急に高くなれば段か壁
+    const g = A.groundAt(e.x, y0 + 0.4), n = A.groundAt(e.x + d * W.every * PX, y0 + (W.every * W.rise + 0.5) * PX); e.x += dx * A.upRate(W.up, (n - g) / (W.every * PX)); }
   // レールの発射機のミサイル（ひな形の表 $83:A956、処理 $82:BD35 → BD42。検証 383.3。プ＋実）：off 発射機から出る所 px（横は自機の側、縦は上が正）。wait その場で待つ f（この間は地形を見ない。原作は自機も見ないが、試作では自機に当たる【案】）。
   //  turn 曲がる f。v 速さ（原作は 4 f ごとに X＝14、つまり 7 px）。latch 進む向きを取り直す間 f
   const MIS3 = { off: [24, 32], wait: 28, turn: 112, v: 14 / 4, latch: 8, dmg: 16 };
