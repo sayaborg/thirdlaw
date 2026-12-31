@@ -531,14 +531,15 @@ const VS = (function () {
         const top = s.my(s.sy) - S8.size[1] / 2 - s.camT; if (s.result === 'win' ? top >= S8.off[0] : top < S8.off[1]) { s.gone8 = 1; s.endT = 0; } }   // シャトルの左上が画面の縦 384 より下（落とした）か −512 より上（逃げた）に出たら、16 フレームで場面の終わり
       for (const e of s.en) { if (e.hp <= 0 && !e.stages) continue; e.t++;
         if (e.esc) { const ex = s.mx(e.x), ey = s.my(e.y), top = s.camT;   // 護衛（$82:B981〜BA4F。解析 55 の 12 章）：下から 2 px／f で上がり、画面の縦 112 より上に来たら、64 フレームごとに目標を選んで寄る
-          // 試作 192：場面 5 の敵（試作 180）と同じ作り。原作の操縦（上がる → 目標の点へ寄せる）を仮のパッドにし、2 px／f をこえる向きには噴かない【案：原作の寄せ方は最高 8 px／f ほどになるが、噴射では追えない】
+          // 上がる間は、2 px／f をこえる向きには噴かないパッド。寄る間は、原作の位置（計画）を噴射で追う
           const pvx = e.w ? e.w.m.vx / VPF : 0, pvy = e.w ? -e.w.m.vy / VPF : 0;   // 画面の向き（下が＋）の速さ
           if (!e.up) { e.pmx = 0; e.pmy = pvy > -2 ? 1 : 0; if (ey - top < 112) { e.up = 1; e.tx = ex; e.ty = ey; } continue; }   // 下から 2 px／f で上がる（原作）。画面の縦 112 より上に来たら近づき始める
           if (e.near > 0) { e.pmy = pvy > -1 ? 1 : 0; e.vart = 'shot_v8esc' + S8.esc.pic.near[e.near >> 3]; e.near--; e.tx = ex; e.ty = ey; continue; }   // 1 px／f で上がりながら、絵が 8 f ごとに大きくなる（$82:B99B。絵の表 $83:A6EC）
           e.age = (e.age || 0) + 1;   // 護衛の数え（age。e.t は物理の処理も使うので、別に持つ）
           if (e.age % 64 === 0) { e.tx = s.camL + A.dice(s, 256); const r = A.dice(s, 256) & 0x37; e.ty = r ? top + r + 32 : s.my(A.origY(m)) - 8; }   // 横は画面の 0〜255、縦はほとんど画面の上のほう（32〜87）、ときどき自機の少し上
-          e.ty++; { const gx = e.tx - ex, gy = e.ty - ey;   // 原作：速さ ＝（速さ ＋ 距離÷32）÷2（$82:E6AF）。ここでは目標の向きへパッドを倒す
-            e.pmx = Math.abs(gx) < 6 ? 0 : Math.sign(gx); if (e.pmx * pvx >= 2) e.pmx = 0; let py = Math.abs(gy) < 6 ? 0 : Math.sign(gy); if (py * pvy >= 2) py = 0; e.pmy = -py; }
+          e.ty++; { const em = e.w && e.w.m, pl = e.plan || (e.plan = { x: e.x, y: e.y }), o = e.ov || (e.ov = [pvx, pvy]);   // 原作の速さ ov（$82:BA0C → $82:E6AF）は計画の位置 pl にだけかけ、機体が噴いて追う（場面 5 の敵と同じ）
+            o[0] = VM.seekAxis(o[0], e.tx - s.mx(pl.x)); o[1] = VM.seekAxis(o[1], e.ty - s.my(pl.y)); pl.x += o[0] * PX; pl.y -= o[1] * PX;
+            const p = A.chaseWay(em, [o[0] * VPF, -o[1] * VPF], [pl.x, pl.y], A.fieldY(s)); e.pmx = p.mx; e.pmy = p.my; }
           const dx = s.mx(m.x) - ex, ad = Math.abs(dx), i = ad >= 64 ? 2 : ad >= 32 ? 1 : 0, sd = dx < 0 ? -1 : 1; e.vart = 'shot_v8esc' + i;   // 体の絵 3 通り（$83:A6E6）。撃つ弾と同じ差で替わる
           if (e.age % S8.esc.beat === 1) {   // 弾（$84:B204）：戦う段に入ってから、1 機ずつの数えで 68 f に 1 発（＋2A に 0x43 を入れて減らす。検証 601.1。プ＋実）。自機との横の差で 3 通り。近い（32 未満）は真下へ 2、中ほどは斜め (1, 1)、遠い（64 以上）は横へ 2 px／f。威力 14
             A.foeShot(w, s.X(ex + sd * [0, 12, 28][i]), s.Y(ey + [29, 27, 8][i]), sd * [0, 1, 2][i], -[2, 1, 0][i], 14, { art: ['v8down', 'v8slant', 'v8side'][i], se: '61', lit: null /* 落とす物 */, bl: A.VBL.A831, mir: [sd < 0, 0], solidFrom: Infinity }); }   // 地形は見ない（$82:BA96。検証 383.4）
