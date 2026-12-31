@@ -116,15 +116,32 @@ def boxes(d):
 END = {0xD206: 'ghkill', 0xD20B: 'ghkill', 0xD26A: 'ghpops'}   # 倒れた時の係（定義の ＋1C）→ 爆発の組の名前（src/sim.js の BLASTS）。ほかの係は、面の側で決める
 
 
-# 水平にしか撃たず、銃の高さが相手の箱に掛かるまで撃たずに待つ敵。命令の旗を立てたまま高さを 1 px ずつ変えて測った（romtools/scratch/verify/ghflat.py）。どの係が決めているかは未読
-FLAT = {'B506', 'B7D0', 'C04F', 'DF36', 'DF7A', 'B796', 'DC3E'}
+# 撃つ部品の係：体の絵の並びの「腕」の印（gunhazard_arms.py の parts）が指す番地。面を動かして、見えた絵から集めた
+MOUNT = {'B056': (0x6E92, 0x6E9B), 'B090': (0x6EA1, 0x6EAF), 'B10A': (0x6EC4,), 'B17E': (0x6ED3,), 'B40E': (0x6F72, 0x6F78), 'B506': (0x707A,), 'B796': (0x70F5, 0x70FB), 'B7D0': (0x7101, 0x7107), 'BD44': (0x6E92, 0x6E9B),
+         'C04F': (0x7BB7,), 'DC3E': (0x9E62, 0x9E73), 'DF36': (0x9EE3,), 'DF7A': (0x9EE8,)}
+#  撃ってよい時を決める係（部品の記録の ＋4。C1:D433）→ [どちらの銃（0 主・1 副）, 決まり]。flat：銃の高さが相手に掛かる（差 0x18 px 未満）、front：相手が向いている側にいる、above：相手が砲の口より上で、向いている側にいる、line：砲の前 4〜200 px・上下 8 px の箱（C2:FCBE）に相手の体が掛かる。ほかの係は、画面の中にいれば撃つ
+WHEN = {0xD670: (0, 'flat'), 0xD683: (1, 'front'), 0xD6BB: (1, 'front'), 0xD719: (1, 'above'), 0xD7AB: (0, 'line')}
+
+
+def when(d):
+    """撃ってよい時の決まり [主, 副]。部品の係は LDX #記録／JMP D433 で終わる（途中の BRA・BRL は追い、分かれ道は飛んだ先を読む）"""
+    out = ['', '']
+    for k in MOUNT.get('%04X' % d, ()):
+        pc, rec, m, x = k + 1, None, False, False
+        for _ in range(40):
+            q = G.D.dis1(ROM, 0xC1, pc, m, x); m, x = q['m8'], q['x8']
+            if q['mn'] == 'LDX' and q['mode'].startswith('imm'): rec = q['v']
+            if q['mn'] in ('JMP', 'RTS'): break
+            pc = int(q['text'].split('$')[1], 16) if q['mn'] in ('BRA', 'BRL', 'BEQ', 'BNE') else pc + q['n']
+        if q['text'].startswith('JMP $D433') and rec and at(0x70000 + rec + 4) in WHEN: i, name = WHEN[at(0x70000 + rec + 4)]; out[i] = name
+    return out
 
 
 def body(d):
     """速さの表は、坂の番号ごと（0 宙・1 平地・2〜6 坂）の限り 1/256 px／f。7 つずつ、並の動きと速い動き"""
     t = at(0x20000 + d + 0x32); sp = [at(0x20000 + t + 2 * i) for i in range(14)]
     return {'walk': sp[:7], 'dash': sp[7:], 'acc': at(0x20000 + d + 0x30), 'up': (0x10000 - at(0x20000 + d + 0x34)) & 0xFFFF, 'gap': gaps(d), **({'aim': aims(d), 'turn': at(0x70000 + at(0x20000 + d + 0x38) + 6) / 256} if aims(d) else {}), 'hp': T.hp(d), 'xp': at(0x20000 + d + 0x0C), 'end': END.get(at(0x20000 + d + 0x1C), ''),
-            'tall': at(0x20000 + at(0x20000 + d + 0x0A) + 2), **({'flat': 1} if '%04X' % d in FLAT else {}), 'slam': int(not at(0x20000 + d + 4) & 0x307), 'jolt': at(0x20000 + d + 4) >> 3 & 1, 'box': boxes(d)}
+            'tall': at(0x20000 + at(0x20000 + d + 0x0A) + 2), **({'when': when(d)} if any(when(d)) else {}), 'slam': int(not at(0x20000 + d + 4) & 0x307), 'jolt': at(0x20000 + d + 4) >> 3 & 1, 'box': boxes(d)}
 
 
 TIERS = 0x26A44   # 強さの段の色（$C2:6A42。1 組 16 色で、先頭は透明）。$C1:2E95〜・303C が、組の段と面の段を足した番号（4 まで）で選ぶ
@@ -190,7 +207,7 @@ def data():
     with open(out, 'w') as f:
         f.write('// ガンハザードの敵の湧き方・置き場・行動の脚本・速さの表（ROM の表。romtools/gunhazard_brain.py data が書く。手で直さない）。動かすのは src/brain.js。\n'
                 '//  foes：敵の定義の番地ごとに、速さの限り walk・dash（1/256 px／f。[宙, 平地, 坂…]）、加速 acc（1/65536 px／f²）、跳ぶ速さ up（1/256 px／f）、武器の間 gap [主, 副] f、撃てる角度 aim [砲の向きの下限, 上限, [境, 水平から上への角, 弾の出る所の前, 上] …]（1 周 256。境と下限・上限は真上が 0）と、砲の回る速さ turn（1 f に 1/256 周の何倍か）、耐久 hp、倒した時の点 xp、倒れた時の爆発の組 end、\n'
-                '//   flat：銃の高さが相手に掛かるまで撃たない、地形に当たる縦の長さ tall px、ダッシュの自機とぶつかるか slam（C1:A8BF）、パラライザーで止まるか jolt（C4:3442）、弾の当たる箱 box［左, 幅, 上の端, 高さ, 弾を止める板なら 1］（右を向いた時の、物の位置から px）\n'
+                '//   when：撃ってよい時の決まり [主, 副]（flat・front・above・line。WHEN）、地形に当たる縦の長さ tall px、ダッシュの自機とぶつかるか slam（C1:A8BF）、パラライザーで止まるか jolt（C4:3442）、弾の当たる箱 box［左, 幅, 上の端, 高さ, 弾を止める板なら 1］（右を向いた時の、物の位置から px）\n'
                 '//  livery：機体の敵の色。tiers 強さの段ごとの色の並び（BGR555）、base 絵 → その絵の段\n'
                 '//  scripts：[初めの態, 条件, 態]。命令は [名前, 引数…]。waves：面ごとに [強さ, 範囲, 倒す点の合計]。範囲は [[左, 右, 上, 下（画面の左上がこの中の時）, 同時に居る数, 間, [[定義, 出る側（0 左・1 右・2 上・3 下）, 脚本, 重み, 強さの段]…]]…]。posts：[横, 縦, 定義, 脚本, 強さの段]。boxes：箱と中身 [横, 縦, 何（0 修理キット・1 品・2 特殊武器の弾・3 武器・4 部品・5 特殊武器・6 お金。C0:6BB9）, 番号か量]。traps：しかけた物 [横, 縦, 定義, 付いた面（3 床・4 天井・5 左の壁・6 右の壁）, 値, 強さの段]\n'
                 f"const GHBRAIN = {{\n  foes: {line(foes)},\n  scripts: {line(scripts)},\n  waves: {line(waves)},\n  posts: {line(posts)},\n  boxes: {line(boxes_)},\n  traps: {line(traps)},\n  livery: {line(livery())} }};\nif (typeof module !== 'undefined') module.exports = {{ GHBRAIN }};\n")
