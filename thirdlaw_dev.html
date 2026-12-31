@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 1013）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 1014）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -131,7 +131,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 1013 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 1014 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div><div id="gauge"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <canvas id="done" width="1024" height="896"></canvas>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
@@ -146,7 +146,7 @@
     <div id="mGear"><h2>装備</h2>
       <div class="gr"><label id="mOriginal" hidden><input type="checkbox" id="useOriginal">原作準拠の初期装備で試す</label>
         <span id="mSlots"></span></div><div class="gr" id="mGrade"></div></div>
-    <div id="mGo"><label id="mMech">機体 <select id="selMech"><option value="auto"></option></select><small id="mCross"></small></label><label id="mWing">僚機 <select id="selWing"></select></label><button id="start">出撃 <kbd>Enter</kbd></button><button id="mClose">閉じる <kbd>M</kbd></button></div>
+    <div id="mGo"><label id="mMech">機体 <select id="selMech"><option value="auto"></option></select><small id="mCross"></small></label><label id="mWing">僚機 <select id="selWing"></select></label><button id="start">出撃 <kbd>Enter</kbd></button><button id="mKit">装備</button><button id="mClose">閉じる <kbd>M</kbd></button></div>
   </div>
   <div id="read" role="dialog" aria-labelledby="readT"><div><h2 id="readT"></h2><p id="readP" aria-live="polite"></p><div id="readL" tabindex="0"></div><div id="readB"><button id="readN">次へ <kbd>Enter</kbd></button><button id="readX">飛ばす <kbd>Esc</kbd></button></div></div></div>
   <div id="order" role="dialog" aria-labelledby="orderT"><div><header><b id="orderK"></b><h2 id="orderT"></h2><span id="orderF"></span></header><div id="orderT0"><b id="orderH"></b><span id="orderZ"></span></div><div id="orderFig"><canvas id="orderC"></canvas></div><dl id="orderL"></dl><footer><button id="orderGo">了解 <kbd>Enter</kbd></button><button id="orderX">戻る <kbd>Esc</kbd></button></footer></div></div>
@@ -1707,7 +1707,9 @@ const GHSHIELD = { sh1: { name: 'シールド（短い）', size: 0, fast: 0 }, 
 const GHPLATE = Object.fromEntries([96, 192, 384, 768, 1536].map((hp, i) => ['pl' + (i + 1), { name: 'アーマープレート ' + (i + 1), hp }])), PLATE_KG = 1 / 8;
 // 殴っている機体の、今の動きの行（機体の表 swing）。殴っていなければ null
 const ghSwing = m => { const q = m.wv?.kit === 'g' && m.wv.ws.find(q => q.sw != null); if (!q) return null; let f = Math.floor(q.sw * 60 + 1e-6); return m.P.swing.find(r => (f -= r[0]) < 0) || null; };
-function ghArms(gear = ['vg1'], base = 0) { const slots = gear.filter(id => id && !GHSHIELD[id] && !GHPLATE[id]), sh = GHSHIELD[gear.find(id => GHSHIELD[id])], more = base && gear.reduce((n, id) => n + (GHPLATE[id] ? GHPLATE[id].hp : 0), 0) / base; return { kit: 'g', gear, base, fit: { hp: 1 + more, load: 1 + more * PLATE_KG }, slots, sh: sh ? { ...sh, hp: Infinity } : { hp: 0 }, cur: 0, use: 0, pf: [], ws: slots.map(id => { const [Q, L] = ghWpn(id); return { n: Q.mag[L], cd: 0, rel: 0, back: 0 }; }) }; }
+// 噴射のユニット（バーニア）5 種（読 $C2:E9CE）：f 噴ける長さ、pw 力（1/65536 px/f²）。機体の表 PDEF の gh は 3 番の値なので、3 番との比 tune を掛ける
+const GHVERN = Object.fromEntries([[12, 0x7800], [180, 0x2900], [240, 0x2B00], [300, 0x2D00], [480, 0x2E80]].map(([f, pw], i, all) => ['ju' + (i + 1), { name: 'バーニア ' + (i + 1), f, tune: { fuelT: f / all[2][0], thrust: pw / all[2][1] } }]));
+function ghArms(gear = ['vg1'], base = 0) { const slots = gear.filter(id => id && !GHSHIELD[id] && !GHPLATE[id] && !GHVERN[id]), sh = GHSHIELD[gear.find(id => GHSHIELD[id])], more = base && gear.reduce((n, id) => n + (GHPLATE[id] ? GHPLATE[id].hp : 0), 0) / base; return { kit: 'g', gear, base, fit: { hp: 1 + more, load: 1 + more * PLATE_KG, tune: GHVERN[gear.find(id => GHVERN[id])]?.tune }, slots, sh: sh ? { ...sh, hp: Infinity } : { hp: 0 }, cur: 0, use: 0, pf: [], ws: slots.map(id => { const [Q, L] = ghWpn(id); return { n: Q.mag[L], cd: 0, rel: 0, back: 0 }; }) }; }
 // 面の中で拾った装備を足す（ガンハザード）。ghGear：組 gear に品 id を足した組。同じ種類を持っていれば段の高い方を残し、足しても良くならなければ元の組のまま。ghEquip：機体 m の一式に足し、足せたかを返す。持っている武器の残りの弾は変わらない
 const ghSort = id => GHSHIELD[id] ? 'sh' : id.slice(0, 2);
 function ghGear(gear, id) { const i = gear.findIndex(q => q && ghSort(q) === ghSort(id)); return i < 0 ? gear.concat(id) : gear[i] < id ? gear.with(i, id) : gear; }
@@ -4034,7 +4036,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
   CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, mkOf, PDEF, VK_WALK,
-  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, GHPLATE, ghWpn, ghArms, ghGear, ghEquip, ghHp, lureOf, firm, callFrom, callShot, casing, hurl, footPuff, clearField, dieStep, trunkM, subSlots, subTurns, subNext, origY,
+  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, GHPLATE, GHVERN, ghWpn, ghArms, ghGear, ghEquip, ghHp, lureOf, firm, callFrom, callShot, casing, hurl, footPuff, clearField, dieStep, trunkM, subSlots, subTurns, subNext, origY,
 };
 
 </script>
@@ -37118,7 +37120,7 @@ const GH = (function () {
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origY, clockOf, lullAt, footPuff, trail, TRAIL, hpN, haltX, setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, packHelp, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, L2PLATES, L2DEVS, L2DEVK, L2SHIELD, L2AT, L2MOBILE, l2Start, l2Fit, tuneTo, LWPN, L2WPN, GHBODY, GHWPN, GHSHIELD, GHPLATE, ghArms, ghGear, gameUnits, perFrame, setWorld, setGravity, aside, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
+  const A = node ? require('./sim.js') : { origY, clockOf, lullAt, footPuff, trail, TRAIL, hpN, haltX, setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, packHelp, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, L2PLATES, L2DEVS, L2DEVK, L2SHIELD, L2AT, L2MOBILE, l2Start, l2Fit, tuneTo, LWPN, L2WPN, GHBODY, GHWPN, GHSHIELD, GHPLATE, GHVERN, ghArms, ghGear, gameUnits, perFrame, setWorld, setGravity, aside, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
   const ST1 = node ? require('./stage1.js') : { stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js'), GH: require('./gunhazard.js') } : { S1B, S2, S3, L1, LS, VS, GH };   // 面の進行の係
   const AR = (node ? require('./data.js') : DATA).L2ARMOR;   // レイノス2 の装甲の表（l2scene.js の頭の注。盾の行は表 L2SHIELD の番号。守り p の行は [1000 − 6p, 400p]）
@@ -37450,7 +37452,7 @@ const GM = (function () {
     } };
   // ガンハザード：主武器 1 つと、機体の枠の数（GHBODY の subs）までの特殊武器を、種類と段から選ぶ（育成の代わり。docs/GUNHAZARD.md の 5）
   const ghList = sub => Object.keys(A.GHWPN).filter(k => !A.GHWPN[k].man && !A.GHWPN[k].crew && !!A.GHWPN[k].sub === sub).flatMap(k => A.GHWPN[k].mag.map((_, i) => [k + (i + 1), A.GHWPN[k].name + ' ' + (i + 1)]));
-  const GHSUBS = Math.max(...Object.values(A.GHBODY).map(q => q.subs)), GHSH = 1 + GHSUBS, GHMAIN = ghList(false), GHGEAR = { list: GHMAIN, init: ['vg1', 'hn1', ...Array(GHSUBS - 1).fill(''), 'sh1'] /* 原作の新しいゲームの始めの持ち物（実。主記憶 $7E7547〜） */, most: v => v ? 1 : Infinity, room: (g, q) => i => i <= (q ? q.subs : A.GHBODY[1].subs) || i === GHSH, parts: { 0: { name: '主武器', list: GHMAIN }, ...cells([1, GHSH], { name: '特殊武器', list: EMPTY.concat(ghList(true), Object.keys(A.GHPLATE).map(k => [k, A.GHPLATE[k].name])) }), [GHSH]: { name: '盾', list: EMPTY.concat(Object.keys(A.GHSHIELD).map(k => [k, A.GHSHIELD[k].name])) } }, spec: v => { if (!v) return ''; if (A.GHSHIELD[v]) return '前の弾を止める。壊れない'; if (A.GHPLATE[v]) return '撃たない。機体の耐久を ' + A.GHPLATE[v].hp + ' 足す。その分、少し重くなる'; const Q = A.GHWPN[v.slice(0, 2)], i = v[2] - 1;
+  const GHSUBS = Math.max(...Object.values(A.GHBODY).map(q => q.subs)), GHSH = 1 + GHSUBS, GHMAIN = ghList(false), GHGEAR = { list: GHMAIN, init: ['vg1', 'hn1', ...Array(GHSUBS - 1).fill(''), 'sh1', 'ju3'] /* 原作の新しいゲームの始めの持ち物（実。主記憶 $7E7547〜）。バーニアは、機体を測ったデバッグ画面の 3 番【案】 */, most: v => v ? 1 : Infinity, room: (g, q) => i => i <= (q ? q.subs : A.GHBODY[1].subs) || i >= GHSH, parts: { 0: { name: '主武器', list: GHMAIN }, ...cells([1, GHSH], { name: '特殊武器', list: EMPTY.concat(ghList(true), Object.keys(A.GHPLATE).map(k => [k, A.GHPLATE[k].name])) }), [GHSH]: { name: '盾', list: EMPTY.concat(Object.keys(A.GHSHIELD).map(k => [k, A.GHSHIELD[k].name])) }, [GHSH + 1]: { name: 'バーニア', list: Object.keys(A.GHVERN).map(k => [k, A.GHVERN[k].name]) } }, spec: v => { if (!v) return ''; if (A.GHVERN[v]) return '噴ける長さ ' + (A.PSETS.gh1.fuelT * A.GHVERN[v].tune.fuelT).toFixed(1) + ' 秒。力は 3 番の ' + A.GHVERN[v].tune.thrust.toFixed(2) + ' 倍'; if (A.GHSHIELD[v]) return '前の弾を止める。壊れない'; if (A.GHPLATE[v]) return '撃たない。機体の耐久を ' + A.GHPLATE[v].hp + ' 足す。その分、少し重くなる'; const Q = A.GHWPN[v.slice(0, 2)], i = v[2] - 1;
     if (Q.arm) return '威力 ' + Q.pw[i] + '。腕を伸ばして殴る。押すたびに 1 回。弾は要らない';
     if (Q.lure) return '宙に浮く囮。' + (Q.lure[i] / 60).toFixed(0) + ' 秒、敵の照準と誘導弾を引き受ける。耐久 ' + Q.pw[i] + '。' + Q.mag[i] + ' 個、戻らない';
     if (Q.heal) return '修理の無人機の群れ。中で止まって立つと、1 秒に ' + Q.heal[i] * 30 + ' 直る。' + (Q.last[i] / 60).toFixed(0) + ' 秒続く。' + Q.mag[i] + ' 回、戻らない';
@@ -38477,7 +38479,7 @@ const ART = {"e10thighn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAA
     for (const k of L) mk('option', sel, { value: k, textContent: W[k].name + '（' + WING.ROLE[W[k].role].name + '）' }); if (!own) mk('option', sel, { value: 'none', textContent: '連れて行かない' }); const now = own || GM.along(id, pick.wing); sel.value = now ? now.who : 'none'; }
   function menuDraw() { const inStory = pick.way === 'story'; setP($('wayStory'), inStory); setP($('wayFree'), !inStory); $('selWords').value = pick.words; $('mStory').hidden = !inStory; $('mList').hidden = inStory;
     for (const s of STEPS) { const [b, mark] = sBtn[s.id]; b.setAttribute('aria-pressed', s === stepSel ? 'true' : 'false'); mark.textContent = storyDone.has(s.id) ? '✓' : ''; }
-    const text = inStory && stepSel.kind !== 'play'; $('mGear').hidden = $('mMech').hidden = text; wingDraw(text); $('start').firstChild.textContent = text ? '読む ' : '出撃 ';
+    const text = inStory && stepSel.kind !== 'play'; $('mKit').hidden = $('mGear').hidden = $('mMech').hidden = text; wingDraw(text); $('start').firstChild.textContent = text ? '読む ' : '出撃 ';
     for (const q of MISSIONS) { const [b, mark] = mBtn[q.id]; b.setAttribute('aria-pressed', q === menuSel ? 'true' : 'false'); mark.textContent = (cleared.has(q.id + '+') ? '★' : cleared.has(q.id) ? '✓' : '') + (ranks[q.id] || ''); }
     $('selMech').options[0].textContent = '主人公機（' + MECHS[menuSel.game].name + '）'; $('selMech').value = pick.mech; const now = pick.mech === 'auto' ? menuSel.game : MECHS[pick.mech].game;
     $('mCross').textContent = now === menuSel.game ? 'どの作品の機体でも出撃できます' : GAMES[now].name + 'の機体で、' + GAMES[menuSel.game].name + 'へ';
@@ -38533,6 +38535,7 @@ const ART = {"e10thighn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAA
   function closeMenu() { try { if (typeof BGMLIST !== 'undefined' && BGMLIST) audio(); } catch (e) {}   /* 音は押したときに始める（スマホの決まり） */
     menuOn = false; $('menu').style.display = 'none'; cv.focus(); last = 0; }
   function sortie() { if (pick.way === 'story') { stepGo(stepSel); return; } order(menuSel, () => { startMission(menuSel.id); closeMenu(); }); }
+  $('mKit').addEventListener('click', () => $('mGear').scrollIntoView({ behavior: 'smooth' }));   // 装備の欄は任務の一覧の下にあるので、そこへ移る
   $('start').addEventListener('click', sortie); $('mClose').addEventListener('click', closeMenu); $('bMenu').addEventListener('click', () => openMenu()); $('bMenu').addEventListener('pointerdown', e => e.stopPropagation());
   // 開発用：場面を直に選ぶ（ミッションの外で遊ぶ）
   for (const [label, L] of [...MISSIONS.map(q => [title(q), q.st.map((n, i) => [n, q.sub ? q.sub[i] : q.st.length > 1 ? '場面 ' + (i + 1) : q.name])]), ['試験場', Object.keys(STAGES).filter(n => STAGES[n].test).map(n => [n, STAGES[n].name])]]) { const og = mk('optgroup', $('selStage'), { label }); for (const [n, t] of L) mk('option', og, { value: n, textContent: t, disabled: STAGES[n].has === false }); }
