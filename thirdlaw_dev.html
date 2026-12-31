@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 1026）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 1027）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -131,7 +131,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 1026 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 1027 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div><div id="gauge"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <canvas id="done" width="1024" height="896"></canvas>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
@@ -399,14 +399,14 @@ const PDEF = {
   l2: { from: 'valken', o: l2Overrides, walk: [1.75, L2_PX], jump: L2BODY[1][4], dashJet: L2_AIR },       // レイノス2 の自機（AS-7ES LEYNOS 2）：歩きは原作の 1.75 px／フレーム（解析 04）。寸法は上の l2Overrides
 };
 for (const k in VK_WALK) if (!NAMED.includes(+k)) PDEF['v' + k] = { ...(VK_TALL[k] ? { from: 'valken', o: vSized(VK_TALL[k], () => ({})) } : { from: 'suit' }), walk: [VK_WALK[k], PXM], jump: (VK_JUMP['v' + k] || VK_JUMP.suit)[1] };   // 場面 10 の種類 12 はふだん横に歩かず（考える処理 $84:9A7A が横を押さない）、耐久力が半分より下になると種類 10 と同じ歩き方で歩き、1.125 で頭打ち（実。検証 12 章・12.2）
-for (const k in LY_WALK) PDEF[k] = { from: 'valken', o: leynosOverrides, walk: [LY_WALK[k], LY_PX], jump: LY_JUMP[k] && LY_JUMP[k][1], dashJet: LY_AIR };   // レイノスの敵と味方
+for (const k in LY_WALK) PDEF[k] = { from: 'valken', o: leynosOverrides, walk: [LY_WALK[k], LY_PX], jump: LY_JUMP[k] && LY_JUMP[k][1], dashJet: [[].concat(LY_WALK[k])[0], LY_PX, 1] };   // レイノスの敵と味方。宙の最高速は、自機と違って歩きと同じ（値の組の ＋$A を、宙の処理 $CEFC も $D36C で見る。プ＋実）
 PDEF.lydrop.o = () => { const b = leynosOverrides(), o = grown(16, () => b, LY_PX); return Object.assign(o, { tSwing: B.tSwing * o.thigh / b.thigh, stepThr: b.stepThr }); };
 //   lydrop：運ばれてきて落ちる小さい機体（全高 16 px。形は自機と同じ【案】）。歩く速さは大きい機体と同じ（原作の値）で脚だけ短いので、1 歩の時間も脚の長さの比で短くする（しないと、急な下り坂で足が間に合わずに倒れる）
 //   flies：重さのある所を、無重力と同じ 3 基の噴射で水平のまま飛ぶ機体（世界の欄 fly と同じ）。噴射の強さは、acc に重さを支える分を足す
 // 浮く機体（段階 4）：噴射は尽きない（敵と味方の機体はどれも。stepSuit）
 PDEF.lyfloat = { from: 'lysuit', flies: 1, o: lyHull(16, [-15, -14, 15, 8]), acc: [0x680 / 65536, 0, LY_PX] };   // 浮いて撃つ敵（原作 $A93C・$2EFE。箱 $BDA4 の 14 番。床を見る点は中心の 16 px 下。leynos.js の FLOAT）
 const TURN16 = 2 * Math.sin(Math.PI / 16) / 16;   // 1 px／f で飛びながら 16 f に 1 段（16 方位）向きを変えるのに要る加速（px／f²）：速さの変わり 2 sin(11.25°) を 16 f で
-for (const [k, ax] of [['lyzgace', 0x0F00], ['lyace5', 0x0E00]]) Object.assign(PDEF[k], { glide: 1, dashJet: [LY_WALK[k], LY_PX, 1], acc: [ax / 65536, 0x1587 / 65536 / 2, LY_PX, 0x1587 / 65536] });   // glide・dashJet：跳んで主噴射を止めている間も、宙の最高速（歩きと同じ値）まで横へ進む。 宙に居続ける機体（無重力でも動く機体と、5 面目の強い機体）：横は組 $D174・$D13C の加速、上へは重力の 1.5 倍で噴く（$50E4〜$5112・$500E〜$5018。重さを引いて 0.5 倍）。検証 354.3・537.3
+for (const [k, ax] of [['lyzgace', 0x0F00], ['lyace5', 0x0E00]]) Object.assign(PDEF[k], { glide: 1, acc: [ax / 65536, 0x1587 / 65536 / 2, LY_PX, 0x1587 / 65536] });   // glide：跳んで主噴射を止めている間も、宙の最高速まで横へ進む。 宙に居続ける機体（無重力でも動く機体と、5 面目の強い機体）：横は組 $D174・$D13C の加速、上へは重力の 1.5 倍で噴く（$50E4〜$5112・$500E〜$5018。重さを引いて 0.5 倍）。検証 354.3・537.3
 // 無重力で推進器で動く機体（leynos.js の zg）：縦横の加速は、原作の値の組の ＋$20（px／f²。検証 599.1。プ＋実）。lyzg 敵の機体、lyzgally 味方、lyzgfast 無重力でも動く機体と隊長の機体、lyzgrival 8b の隊長の機体
 for (const [k, a] of [['lyzg', 0x700], ['lyzgally', 0x320], ['lyzgfast', 0x900], ['lyzgrival', 0x850]]) PDEF[k] = { from: 'lysuit', zg: [a / 65536, LY_PX] };
 PDEF.lydrift = { from: 'lysuit', o: lyHull(8, [-8, -8, 8, 8]), acc: [TURN16, TURN16, LY_PX] };   // 浮く砲台（原作 $5A6C・$5A34。検証 314.3。leynos.js の DRIFT）
@@ -30053,7 +30053,7 @@ const S1B = (function () {
 // 座標：地図の px（左上原点、y は下向き）を m に直す：X = x × 0.19、Y = (H − y) × 0.19。レイノスの絵は 1 px ＝ 19 cm（ユーザーの決定 2026-11-30）。
 const L1 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origY, dice, haltX, needHp, hpOf, hpText, seOut, wreckOf, foeShot, groundAt, pxBoxes, inAir, landF, walled, landStop, enBox, felled, blastAdd, trail, regen, rnd, perFrame, solidAt, clamp, airK, origG, GAME_U, awayGone, gameUnits, setGame, leynosArms, LWPN, getG: () => G };
+  const A = node ? require('./sim.js') : { origY, dice, haltX, needHp, hpOf, hpText, seOut, wreckOf, foeShot, groundAt, pxBoxes, inAir, landF, walled, landStop, enBox, felled, touchPt, hitEn, crashed, blastAdd, trail, regen, rnd, perFrame, solidAt, clamp, airK, origG, GAME_U, awayGone, gameUnits, setGame, leynosArms, LWPN, getG: () => G };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const { LEYNOS1: D, LEYNOS: ALL } = node ? require('./data.js') : DATA, D1 = ALL && ALL['1'];   // D1：絵の置き方（奥の背景など。全部の面で同じ形）
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）。1 px/フレーム ＝ 11.4 m/s
@@ -30154,7 +30154,7 @@ const L1 = (function () {
           if (q) { if (Math.abs(q.y - en.y) < 64 * PX) en.fire = 1; else en.jnow = 6; } } }
       else if (en.pt >= LIMIT[k]) { en.ptype = 4; return; }
       else if (k === 3) { chase(en, (pm.x - em.x) / PX); if (beat && dy() < 32 * PX) en.fire = 1; }
-      else { turnTo(en, pm.x - A.haltX(em, true));   // 跳んでいる間も、着いてから脚で止まる所で見る：宙で傾いて止まる長さ（数十 px）で見ると、行き過ぎると思って跳ぶたびに引き返し、自機まで来られない（6c の段）
+      else { turnTo(en, pm.x - em.x);
         if (beat) { if (k === 2 || dy() < 12 * PX) en.fire = 1; else en.jnow = 6; } }
       if (en.jnow > 0) en.jnow--; }, 'pacc');   // 原作の 1 フレームに 1 回考える（sim.js の perFrame。端数は en.pacc）
     wallJump(en, em);
@@ -30227,7 +30227,7 @@ const L1 = (function () {
   // 出したあとの押し出し（原作 $BD7E・$BD58。出す処理のほとんどが最後に呼ぶ。解析 35 の 3 章 #7。試作 220）
   //  $BD7E：地形を見る点（欄 under。ふつうの機体は足もと）が地形の中なら 32 px ずつ上へ。画面の上の端より上に出たら消す
   //  $BD58（e.down）：先に、その点が地形に入るまで 32 px ずつ下げる（画面の縦 256 に届いたら消す）。それから $BD7E
-  function out(s, e) { if (!e || e.hp <= 0) return e; const c = () => e.y + (e.cy || 0), row = () => s.my(c()) - s.camT, on = (up = 0) => under(e, e.x, c() + up);
+  function out(s, e) { if (!e || e.hp <= 0) return e; const c = () => e.y + (e.cy || 0), row = () => Math.round(s.my(c()) - s.camT) /* 原作の画面の縦は整数。丸めないと、ちょうど上の端 0 の物が計算の誤差で消える */, on = (up = 0) => under(e, e.x, c() + up);
     if (e.down) while (!on()) { e.y -= 32 * PX; if (row() >= 256) { e.hp = 0; return e; } }
     //  機体の体：見る点が地形の外でも、足もとから中心までの間に床があれば、その床に立たせる（体を地形にめりこませて出すと、押し戻されてはね上がる）。立たせた所が別の坂の中なら、また押し出す
     for (let g = null, up = 0; ; up = PX) { while (on(up)) { e.y += 32 * PX; if (row() < 0) { e.hp = 0; return e; } } if (!e.cy || (g = A.groundAt(e.x, c())) <= e.y) break; e.y = g; }   // up：床に立たせたあとは、面のすぐ上の点で見る（足がちょうど面の上なので）
@@ -30236,7 +30236,8 @@ const L1 = (function () {
   //  出す側は種類の名前だけを渡す（検証 354.8 の【案】）。ほかの面だけの種類は src/leynos.js が足す
   const WALK = { type: 'lywalk', lot: 'walk', pset: 'lywalk', wallJ: 0, hb: A.pxBoxes([-17, 34, -34, 33], PX), ptype: 3, past: 4, shoot: walkShot, land: { drop: 2.5 ** 2 / 2 / A.GAME_U.l.g0 * PX, hold: 32, ground: 1 }, col: '#3a8a5a' };
   //  運ばれてきて落ちる機体（原作 $4EA6・$4EC8）：絵も箱も 16 px 角の小さい機体。見る点は中心の 8 px 下
-  const FALL = { art: 'lyu_fall16', pset: 'lydrop', cy: 8 * PX, under: 8, hp: 'fall', ptype: 2, hb: A.pxBoxes([-8, 16, -16, 16], PX) };
+  //  小さいので、中心の点が自機か味方の体に触れると、小さい爆発（自機を傷つける）を残して壊れる（$4EB2 → $4D7E・$76EC。プ＋実。得点は入らない）
+  const FALL = { frail: 1, rammed: 'ly1', art: 'lyu_fall16', pset: 'lydrop', cy: 8 * PX, under: 8, hp: 'fall', ptype: 2, hb: A.pxBoxes([-8, 16, -16, 16], PX) };
   // 姿の表：絵 art の名前 → [コマの並んだ絵（romtools/leynos_shots.py）, 物と面の状態 → コマ]。原作は種類ごとの処理が、毎 f 絵か形の番号を書きかえる。units が物の欄 pic・fr に入れるので、残骸も倒れた時の姿のまま落ちる
   //  機体の歩く姿は地図の横 4 px ごとに 1 枚（$CFB2：並びは 1・2・3・2）、宙は 1 枚。脚で歩く敵は 2 px ごと（$54BC・$349A）で、着地で止まる間は 4 f ごと（$55AE・$35CC）、宙は最後の姿のまま
   const paceN = (e, s, px, n) => Math.floor(s.mx(e.x) / px) & n - 1, aloft = e => !e.w || A.inAir(e.w.m), going = e => Math.abs(e.w ? e.w.m.vx / VPF : e.vx || 0) >= 0x3800 / 65536;
@@ -30279,6 +30280,7 @@ const L1 = (function () {
         volley(w, s, e);
         continue; }
       volley(w, s, e); const mv = MOVE[e.type]; if (mv) mv(w, e, s, m, E);
+      if (e.frail && e.hp > 0) { const y = e.y + (e.cy || 0); if (A.touchPt(w, e.x, y) || E.some(q => q.ally && q.hp > 0 && A.hitEn(q, e.x, y))) A.crashed(w, e); }
     }
     for (const e of E) if (e.ly && e.hp > 0) pose(s, e);
   }
