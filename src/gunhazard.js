@@ -484,10 +484,13 @@ const GH = (function () {
   const BIG = { arm: 10, gun: { ...BURST, v: [2.75, 3.5, 3.75, 4, 4.25], ric: 2, pw: 'heavy', art: 'ghnade' } };   // 地形で跳ね返る擲弾（実：$C4:4135・$C1:DA22）。ric：段を足した数だけ跳ねる。原作は速さが減らないが、硬い物どうしの反発で遅くなる【案】
   const bigStep = (w, s, e) => { mindStep(w, s, e); if (e.arm > 0) e.arm--; e.fr = e.arm > 0 ? 1 : 0; }, bigFire = (w, e) => { e.arm = BIG.arm; fire(w, e); };
   // 浮く車両：行動の脚本が決めた向きへ、床から脚本の高さ（b.level）を保って進む。砲弾は 1 G の放物線で、time f 後に自機の居た所へ落ちる【案】（原作は初速 4 px／f の山なりで、落ちるまでが 55〜60 f）
-  //  浮く戦車も同じ形で浮く。横は原作の加速と速さの限り（glide）。lift：縦の加速の限り px／f²。look：この f だけ先の地面を見て、高さを合わせる。climb：体の中心から何 px 上までの床を、足もとの床と見るか。nose：壁に当たる、体の前の端 px
-  const SKIM = { lift: 0.08, look: 20, climb: 24, nose: 20 }, BIKE = { time: 57, muzzle: 8 };
-  function skimStep(w, s, e) { const Q = SKIM, p = think(w, s, e), b = Q.lift * VPF, floor = x => A.groundAt(x, e.y + Q.climb * PX); glide(s, e, p); e.stuck = !!p.mx && A.solidAt(e.x + p.mx * Q.nose * PX, e.y); if (e.stuck) e.vx = 0;
-    const to = Math.max(floor(e.x), floor(e.x + e.vx * Q.look / FPS)) + e.br.level * PX; e.vy += A.clamp((to - e.y) * 0.05 * FPS - e.vy, -b, b); e.x += e.vx / FPS; e.y += e.vy / FPS; }
+  //  浮く戦車も同じ形で浮く。横は原作の加速と速さの限り（glide）。nose：壁に当たる、体の前の端 px
+  //  縦の決まり（読 $C4:7A10）：体の中心から脚本の高さだけ下の点が地形なら強く、空なら弱く押し上げる。free・deep・ride：重さを引いた後の加速 px/f²（下が ＋。空いている・地形の中・地形の中で bump より速く昇る間）。体が地形に触れると、落ちていれば bump で弾み、昇っていれば強く押す。押すのは beat f に beat−1 回。up・down：速さの限り px/f
+  const SKIM = { nose: 20, weight: 0x2600 / 65536, free: 0x1A00 / 65536, deep: -0x3200 / 65536, ride: -0xE00 / 65536, bump: 1, beat: 8, up: 2.1, down: 3.9 }, BIKE = { time: 57, muzzle: 8 };
+  function skimStep(w, s, e) { const Q = SKIM, p = think(w, s, e), half = BR.foes[e.def].tall / 2 * PX; glide(s, e, p); e.stuck = !!p.mx && A.solidAt(e.x + p.mx * Q.nose * PX, e.y); if (e.stuck) e.vx = 0;
+    const touch = e.stuck || inWall(e, -1), v = -e.vy / VPF, push = touch || v >= -Q.bump ? Q.deep : Q.ride;
+    e.vy = -(touch && v >= 0 ? -Q.bump : A.clamp(v + (!(e.t % Q.beat) ? Q.weight : touch || A.solidAt(e.x, e.y - e.br.level * PX) ? push : Q.free), -Q.up, Q.down)) * VPF;
+    e.x += e.vx / FPS; e.y += e.vy / FPS; if (inWall(e, -1)) e.y = Math.max(e.y, A.groundAt(e.x, e.y + half) + half); }
   function hovStep(w, s, e) { skimStep(w, s, e); e.face = Math.sign(mark(w, e).x - e.x) || e.face; }
   function bikeStep(w, s, e) { skimStep(w, s, e);
     const v = Math.abs(e.vx) / VPF; e.fr = v < 0.5 ? 2 : v < 1.2 ? 1 : 0; if (v > 0.1) e.face = Math.sign(e.vx); }
