@@ -10,9 +10,9 @@ e = Sat(); e.run(2); e.load(open(SATURN_SAVE / (st + '.st'), 'rb').read()); e.ru
 P = lambda a: (e.peek16(a) << 16) | e.peek16(a + 2); S = lambda v: v - 65536 if v > 32767 else v; w16 = lambda a, v: (e.poke8(a, v >> 8 & 255), e.poke8(a + 1, v & 255))
 n = e.peekL8(0x002FFC19) + 1; pos = lambda a: (S(e.peek16(a + 0x20)) / 16, S(e.peek16(a + 0x22)) / 16)
 R = collections.defaultdict(lambda: collections.defaultdict(list)); prev = {}; seg = {}; hp0 = {}; first = None; shots = set(); me0 = None
-gl = e.peekL8(0x002FFC00); slow = 0; tick = None
+hurt = []; gl = e.peekL8(0x002FFC00); slow = 0; tick = None
 for f in range(N):
-    w16(ME + 0x1C, 700); e.step(keys); B = struct.unpack('<18000H', ctypes.string_at(e.L.retro_get_memory_data(2) + 0x100000 + T - 0x06000000, 36000)); W = (P(0x060189FC) / 16, P(0x06018A00) / 16); m = pos(ME)
+    w16(ME + 0x1C, 700); e.step(keys); d = 700 - e.peek16(ME + 0x1C); hurt.append(d) if d > 0 else None; B = struct.unpack('<18000H', ctypes.string_at(e.L.retro_get_memory_data(2) + 0x100000 + T - 0x06000000, 36000)); W = (P(0x060189FC) / 16, P(0x06018A00) / 16); m = pos(ME)
     if first is None: first = dict(n=n, gl=gl, me=W, objs=[])
     P2 = lambda a: B[(a - T) // 2] << 16 | B[(a - T) // 2 + 1]; H2 = lambda a: S(B[(a - T) // 2]); pos2 = lambda a: (H2(a + 0x20) / 16, H2(a + 0x22) / 16); cur = {}
     for k in range(4, 113):
@@ -48,3 +48,4 @@ for h, q in sorted(R.items()):
     c = len(q['gap']) or 1; print(h, 'f', c, '| vx', Q(q['vx']), '| vy', Q(q['vy']), '| 間', Q(q['gap']), '| 上', Q(q['up']), '| 撃つ/1000f %.1f' % (1000 * len(q['shot']) / c), dict(collections.Counter(q['shot'])))
     D = collections.defaultdict(list); [D[b].append(l) for b, l in q['seg']]
     print('   ', ' '.join('%X×%d:%d' % (b & 0xFFFF, len(l), sorted(l)[len(l) // 2]) for b, l in sorted(D.items(), key=lambda t: -sum(t[1]))[:12]))
+print('自機の傷', len(hurt), '回、', sum(hurt), dict(collections.Counter(hurt).most_common(8)))   # 開発版の側は HURT=1 node l2mind.js
