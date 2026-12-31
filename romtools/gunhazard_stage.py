@@ -926,28 +926,16 @@ def naval():
 PIVOT = (-26, 18)   # 砲艦の砲身の付け根（右向きの時、物の位置から px）
 
 
-HOVER = [0xDF47, 0xDCB3, 0xDD09, 0xDD5F, 0xDDB5, 0xDE10, 0xDE6B, 0xDEC6, 0xDF21, 0xDF6D]   # 浮く戦車の砲塔の姿
-
-
 def core():
-    """面 4-5：荷電粒子砲と、浮く戦車（体は 1 枚目の背景、砲塔は物）、戦車の横から出るロケット弾、壊れた通気口とタンクの絵 ghruin1〜3、壁の砲。先に ghcore.py の 3 つの面と route（状態 /tmp/ghcore_*.st）"""
+    """面 4-5：荷電粒子砲と、浮く戦車の横から出るロケット弾（戦車は gunhazard_arms.py の ghhvt）、壊れた通気口とタンクの絵 ghruin1〜3、壁の砲。先に ghcore.py の 3 つの面と route（状態 /tmp/ghcore_*.st）"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, two, u; from ghcore import SHIFT, fly, slots, view; import bg
-    p = Play('/tmp/ghcore_boss.st', 'ghcore_art'); p.save = lambda *a: None; got, rocket = {}, None
-    body = Image.fromarray(bg.bgmap(p.e.save(), 0)[0]).crop((32, 0, 192, 64))
-    for f in range(3600):   # 砲塔の姿：画面のまん中に近く、自機から離れたコマのうち、画素のいちばん少ない物
-        w = p.w(); a = next(a for a in range(0xE80, 0x1340, 0x40) if u(w, a + 0x30) == 0xC088); x, k = two(w, a + 0x16), u(w, a + 8)
-        if 60 < x < 190 and u(w, 0x1BA7) & 1:
-            im = sprite(p, a, 60); q = np.array(im); q[100:] = 0; n = int((q[..., 3] > 0).sum())
-            if n and (k not in got or n < got[k][0]): got[k] = n, Image.fromarray(q)
+    p = Play('/tmp/ghcore_boss.st', 'ghcore_art'); p.save = lambda *a: None; rocket = None
+    while rocket is None:   # 戦車から離れたロケット弾
+        w = p.w(); a = next(a for a in range(0xE80, 0x1340, 0x40) if u(w, a + 0x30) == 0xC088); x = two(w, a + 0x16)
         for b in range(0xB80, 0xE00, 0x40):
             if rocket is None and u(w, b) == 0xE5D6 and 60 < two(w, b + 0x16) < 200 and abs(two(w, b + 0x16) - x) > 90: rocket = alone(sprite(p, b, 24))
         p.guard(); p.step([])
-    print({hex(k): v[0] for k, v in got.items()}, '無い', [hex(k) for k in HOVER if k not in got])
-    frames = []   # 位置（砲塔の物の位置）をまん中にした、一辺 240。体は、その左の端が −108、上の端が ＋22
-    for k in HOVER:
-        if k not in got: continue
-        o = Image.new('RGBA', (240, 240)); o.paste(body, (120 - 108, 120 + 22)); t = got[k][1]; o.alpha_composite(t, (60, 60)); frames.append(o)
-    paper(frames, 'ghhvt'); paper([rocket], 'ghlrk')
+    paper([rocket], 'ghlrk')
     def gun(state):   # 粒子砲は 2 枚の背景で描かれ、画面にしか出ない。画面を左右へ送りながら撮り、点ごとにいちばん多い色を取って、自機と爆発を消す。返す：地図の横 GUN[0]・縦 0 から
         p.e.load(open(f'/tmp/ghcore_{state}.st', 'rb').read()); p.e.step([]); X, Y = SHIFT['4-5B']; shots = []
         for x, y in ((700, 200), (560, 200), (900, 200), (620, 170), (980, 190)):
