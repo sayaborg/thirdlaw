@@ -398,13 +398,14 @@
   const approach = (v, goal, acc) => v + A.clamp(goal - v, -acc, acc);
   // 原作の再配置範囲を、自機から離れた艇が戻り始める距離に使う。
   // 背面にも同じ強さの噴射口があると仮定し、横も縦の最大加速度までとする。
+  const L2TIE = [640, 448];   // 原作のひも [横, 縦] px：放す前の味方は、画面の中心からこの外へ出ない（出るとその場で端へ移る。$06032A2C・$060329E4）。開発版では移さず、この外へ出たら自分の力で戻り始める
   const patrol = (m, e, ay, { maxX, maxY, acc, up }) => {
     const dx = (m.x - e.x) / PX, dy = (A.origY(m) - e.y) / PX;
     if (e.rel || (e.returnX && e.returnX * dx <= 0)) e.returnX = 0;
-    if (!e.rel && Math.abs(dx) > 640) e.returnX = Math.sign(dx);
+    if (!e.rel && Math.abs(dx) > L2TIE[0]) e.returnX = Math.sign(dx);
     const wantX = e.returnX ? e.returnX * maxX : e.cruiseX;
     e.vx = approach(e.vx, wantX, acc);
-    const returnY = !e.rel && Math.abs(dy) > 448;
+    const returnY = !e.rel && Math.abs(dy) > L2TIE[1];
     const wantY = returnY ? up * Math.sign(dy) * maxY : e.ph === 'move' ? A.clamp(e.vy + ay, -maxY, maxY) : 0;
     e.vy = approach(e.vy, wantY, acc);
     e.x += e.vx * PX; e.y += up * e.vy * PX;
@@ -1491,6 +1492,8 @@
     const foot = () => { drop(); if (q.vy >= H.fall) q.ph = 'fall'; };   // 地上の段：足もとへ落とし、縦が fall 以上なら落ちる段
     if (H.foe === 'me') q.tg = m.hp > 0 ? m : null; else allyPick(s, e, q, H.gun);   // 的：試合の相手は自機、味方は近い敵
     const L = H.look, lk = L[q.ph] ?? L.any; if (lk != null && !(e.age & lk)) side();   // 顔（下の HUM0 の注の look）
+    // 自機から離れすぎた味方（上の L2TIE）：立つ・歩く・後ずさりをやめ、自機の側へ速く進み続ける。前が壁か、自機がずっと上なら跳ぶ
+    const dX = (m.x - q.x) / PX, dY = (l2foot(m) - q.y) / PX, lost = e.ally && !e.rel && (Math.abs(dX) > L2TIE[0] || Math.abs(dY) > L2TIE[1]); if (lost) { q.face = Math.sign(dX) || q.face; if (q.ph === 'stand' || q.ph === 'walk') q.ph = 'pick'; }
     if (H.leftAt && l2mid(s)[0] >= l2ox(s, H.leftAt, 0)) q.face = -1;
     const DN = e.down && H.down; if (DN && !q.down) { q.down = 1; if (DN.ph === 'wreck') { q.ph = 'wreck'; q.t = DN.next; q.vy = 0; } }   // 倒された（上の down）
     if (DN && DN.ph === 'flee' && (q.ph === 'pick' || q.ph === 'rise')) { q.ph = 'thrust'; q.t = DN.len; q.flee = 1; e.noTerr = 1; e.tail = 'l2trail'; }   // 逃げる間は天井を見ない（上の down の注）ので、体も地形に当てない（noTerr。設計の見直し 96・101）
@@ -1502,7 +1505,7 @@
         q.ax = a / 16; q.ay = b / 16; } }   // 選び直し（上の「飛ぶ」）。飛ぶなら同じ拍に動く
     if (q.ph === 'pick') { q.vx = 0; q.vy = 0; drop();
       if (at(0, 1 / 16)) { if (H.lift) for (let d = H.up0; at(0, 1 / 16); d *= 2) q.y += d * PX; else q.ph = 'stand'; }   // 足が地形の中（原作の位置の単位 1/16 px 以上めりこむ。足もとちょうどは中でない）
-      if (q.ph === 'pick') q.ph = H.alt ? H.alt[q.ai = q.ai == null ? 0 : (q.ai + 1) % H.alt.length] : nearOk(H.nearPh && H.nearPh.box) ? 'near' : H.probe && at(q.face * H.probe[0], H.probe[1]) && B() & 16 ? 'jump' : H.pick[B() & ((q.tg ? H.pick.length : 4) - 1)];   // 表は的がいれば全部、いなければ頭の 4 行
+      if (q.ph === 'pick') q.ph = lost ? dY > L2TIE[1] || at(q.face * H.probe[0], H.probe[1]) ? 'jump' : 'dash' : H.alt ? H.alt[q.ai = q.ai == null ? 0 : (q.ai + 1) % H.alt.length] : nearOk(H.nearPh && H.nearPh.box) ? 'near' : H.probe && at(q.face * H.probe[0], H.probe[1]) && B() & 16 ? 'jump' : H.pick[B() & ((q.tg ? H.pick.length : 4) - 1)];   // 表は的がいれば全部、いなければ頭の 4 行
       turnIn(q.ph); if (q.ph === 'stand') q.t = len(); else if (q.ph === 'walk') walk(); else if (q.ph === 'creep') { walk(); q.ph = 'creep'; q.wd = -q.face; }   /* 遅い歩きは自機と逆の側へ（後ずさり。検証 165：R9 の 66AC は cmp/pz の向きが歩くと逆。245 で 3 人目の 25FC と同じ処理） */ else if (q.ph === 'turn') { q.face = -q.face; walk(); }
       else if (q.ph === 'dash') { q.t = (B() & H.dash.len[0]) + H.dash.len[1]; q.wd = q.face; } else if (q.ph === 'near') nearGo('pick');
       else if (q.ph === 'jump') jump(); else if (q.ph === 'shoot') aim(); }
@@ -1513,7 +1516,7 @@
     else if (q.ph === 'walk' || q.ph === 'creep') { const v = q.ph === 'walk' ? H.v : H.creep, see = H.walkSee || [v, H.wall]; if (at(q.wd * see[0], see[1])) { if (q.ph === 'creep') jump(); else { q.wd = -q.wd; q.face = -q.face; } }   // 前が壁：歩きは向きを返し、遅い歩きは跳ぶ
       if (q.ph !== 'crouch') { q.vx = q.wd * v * (q.wd === q.face ? 1 : H.back); q.x += q.vx * PX; foot(); if (q.ph !== 'fall' && (H.walkEnd === 'step' ? stepsOf() !== q.t : --q.t <= 0)) { if (H.after) after(); else q.ph = 'pick'; } } }   // walkEnd 'step'：体の歩数（m.steps）が歩き始めから変わったら止まる
     else if (q.ph === 'dash' || q.ph === 'slide') { const D = H.dash; if (q.ph === 'dash') q.vx = A.clamp(q.vx + q.wd * D.a, -H.vmax, H.vmax); else q.vx -= Math.sign(q.vx) * Math.min(Math.abs(q.vx), D.dec); move(1); foot();
-      if (q.ph === 'dash' && --q.t <= 0) { if (D.to === 'stop') { q.ph = 'stop'; q.t = D.stop; q.vx = 0; } else q.ph = 'slide'; } else if (q.ph === 'slide' && q.vx === 0) { q.ph = 'stop'; q.t = D.stop; } else if (q.ph === 'dash' && H.nearPh && q.t === H.nearPh.at && nearOk(H.nearPh.box2)) nearGo('slide'); }
+      if (q.ph === 'dash' && --q.t <= 0 && !(lost && q.wd === q.face && q.vx)) { if (D.to === 'stop') { q.ph = 'stop'; q.t = D.stop; q.vx = 0; } else q.ph = 'slide'; } else if (q.ph === 'slide' && q.vx === 0) { q.ph = 'stop'; q.t = D.stop; } else if (q.ph === 'dash' && H.nearPh && q.t === H.nearPh.at && nearOk(H.nearPh.box2)) nearGo('slide'); }
     else if (q.ph === 'crouch') { const v = [q.vx, q.vy]; q.vx = 0; q.vy = 0; drop(); [q.vx, q.vy] = v; if (--q.t <= 0) { q.ph = 'rise'; q.t = H.jump.rise; } }
     else if (q.ph === 'rise') { move(k, 1); q.vy += L2GR * k; up(k); const T = H.toAir;   // 天井では位置だけ戻し、上向きの速さは残す（重さで下向きになるまで張りつく）
       if (q.vy >= H.jump.skip) q.ph = 'fall'; else if ((q.t -= k) <= 0 && rnd(s) < k * (s.my(ftY(m)) <= s.my(q.y) - T[2] ? T[1] : T[0])) q.ph = 'hover'; }   // 上がって rise 拍（空の時間）からの毎 f の率

@@ -4,7 +4,7 @@ import sys, json, collections, ctypes, struct; sys.path.insert(0, 'romtools')
 from saturn_emu import Sat
 from rom_paths import SATURN_SAVE
 st, N = sys.argv[1], int(sys.argv[2]); keys = sys.argv[3].split(',') if len(sys.argv) > 3 else []; T = 0x06018824; ME = 0x0601898C
-KIND = {0x060A1E1C: 'r1', 0x060A1EB0: 'r1', 0x060A2C74: 'r1b', 0x060A0708: 'r3', 0x060A4B30: 'r2', 0x060A4238: 'r5', 0x060A9668: 'r7', 0x060A0234: 'r14', 0x060A31A8: 'r15', 0x060A634C: 'r18', 0x060A1D58: 'r16', 0x060A746C: 'ally', 0x060A9F88: 'ally', 0x060A614C: 'ally', 0x060A6338: 'ally', 0x060A9684: 'ally',
+KIND = {0x060A1E1C: 'r1', 0x060A1EB0: 'r1', 0x060A2C74: 'r1b', 0x060A0708: 'r3', 0x060A4B30: 'r2', 0x060A4238: 'r5', 0x060A86C8: 'r6', 0x060A5E24: 'r9', 0x060A67D4: 'r19', 0x060A3870: 'r21', 0x060A9668: 'r7', 0x060A0234: 'r14', 0x060A31A8: 'r15', 0x060A634C: 'r18', 0x060A1D58: 'r16', 0x060A746C: 'ally', 0x060A9F88: 'ally', 0x060A614C: 'ally', 0x060A6338: 'ally', 0x060A9684: 'ally',
         0x060A4628: 'd2', 0x060A1D74: 'd3', 0x060A5C98: 'd4', 0x060A78C0: 'd5'}   # 試合の 1 人目は R14 と同じ処理（下で d1 と読みかえる）
 e = Sat(); e.run(2); e.load(open(SATURN_SAVE / (st + '.st'), 'rb').read()); e.run(1)
 P = lambda a: (e.peek16(a) << 16) | e.peek16(a + 2); S = lambda v: v - 65536 if v > 32767 else v; w16 = lambda a, v: (e.poke8(a, v >> 8 & 255), e.poke8(a + 1, v & 255))
