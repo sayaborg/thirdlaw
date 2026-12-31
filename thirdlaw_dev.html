@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 1007）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 1008）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -131,7 +131,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 1007 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 1008 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div><div id="gauge"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <canvas id="done" width="1024" height="896"></canvas>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
@@ -34488,7 +34488,7 @@ const BRAIN = (function () {
     downElse(b, o, at) { const r = fall(b, o); return r === HERE ? go(b, at) : r; }, down(b, o) { return fall(b, o) === STAY ? STAY : 0; },
     markY(b, o) { b.y = o.wy; }, ifSameY(b, o, at) { if (!land(o)) return STAY; if (Math.abs(o.wy - b.y) < 4) return go(b, at); },
     fire(b, o) { o.shoot(0); }, fire2(b, o) { o.shoot(1); }, volley(b, o) { o.shoot(1); }, burst(b, o, v) { if (b.f >= v >> 8) return 0; if (!(b.f & v & 255)) o.shoot(0); return STAY; },
-    until: (b, o) => (land(o) ? 0 : STAY), while: (b, o) => (land(o) ? 0 : STAY), crouch(b) { b.duck = 1; return b.f < KNEEL ? STAY : 0; }, rise(b) { if (b.f) b.duck = 0; return b.f < RISE + 1 ? STAY : 0; },
+    until: (b, o) => (land(o) ? 0 : STAY), while: (b, o) => (land(o) ? 0 : STAY), crouch(b) { b.duck = 1; return b.f < KNEEL ? STAY : 0; }, rise(b) { if (b.f) b.duck = 0; if (b.f < RISE + 1) return STAY; b.go = 1; },   // 立ち終わると止まる旗が消え、前に動いていた向きへまた歩く（読 $C1:C992 が ＋34 を書き直す）
     drop(b, o, def, id) { o.drop(def, id); }, crowd(b, o, n, at) { if (o.crowd() >= n) return go(b, at); },   // drop：別の敵を放す。crowd：敵が n 体以上なら行く
     flip(b) { b.dir = -b.dir; }, awayNear(b, o) { b.dir = o.x < 128 ? -1 : 1; }, awayRight(b) { b.dir = 1; }, stay: () => STAY, gone(b) { b.gone = 1; return STAY; }, left(b) { b.gone = 2; return STAY; },
     ifMine(b, o, lo, hi, at) { if (o.hx >= lo && o.hx < hi) return go(b, at); },   // 相手が画面の横 lo〜hi にいれば行く（読 $C1:F0A3）
