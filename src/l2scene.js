@@ -1359,7 +1359,15 @@
       e.vy = (e.y - ground) / PX; e.y = ground;
     }
     if (idle) { e.ph = 'stand'; return; }
-    if (e.ph === 'prep' || --e.t > 0) return;
+    if (e.ph === 'prep') return;
+    // 自機から離れすぎたら（L2TIE）立ち止まらずに戻る。跳躍は右向きだけなので、右へは一番遠い跳躍、左へは歩き
+    const dx = (w.m.x - e.x) / PX;
+    if (!e.rel && Math.abs(dx) > L2TIE[0]) {
+      e.f = Math.sign(dx);
+      if (e.f > 0) r28Jump(e, R28.leap.length - 1); else if (e.ph === 'stand') { e.ph = 'walk'; e.t = len(); }
+      return;
+    }
+    if (--e.t > 0) return;
     if (e.ph === 'stand') { e.f = probe(e.x) ? -face : face; e.ph = 'walk'; }
     else e.ph = 'stand';
     e.t = len();
