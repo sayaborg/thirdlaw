@@ -14,6 +14,7 @@ const RIDE = (function () {
     ruven: { name: 'ルヴェン', pset: 'crew', hp: 16, arms: () => null, pic: 'ghruv', foot: 9, fr: { stand: 0, walk: 1, walks: 6, crouch: 0, up: 0, fall: 0, aim: 0, airAim: 0 } },
     anita: { name: 'アニタ', pset: 'crew', hp: 16, arms: () => null, pic: 'ghanita', foot: 9, fr: { stand: 0, walk: 0, walks: 6, crouch: 0, up: 0, fall: 0, aim: 0, airAim: 0 } },
     kurtz: { name: 'カーツ', pset: 'crew', hp: 16, arms: () => null, cells: Array.from({ length: 6 }, (_, n) => ({ pic: 'v14man' + n })), foot: 8, fr: { stand: 0, walk: 0, walks: 6, crouch: 3, up: 4, fall: 4, aim: 0, airAim: 4 } } };   // 絵はヴァルケンの場面 14 の走る人
+  const TREAD = { kick: '', land: 'g:5c', min: 0.1 };   // 人の足まわりの音（機体の表の代わり）：跳ぶ時は無く、着く時だけ（測。原作のガンハザードの人）。人の音の無い作品でも同じ
   const PILOT = { g: 'al' };   // 面の作品 → 自機から降りる人。行の無い作品では降りられない（人の絵がまだ無い）
   const FR = { stand: 0, walk: 1, walks: 4, crouch: 5, up: 6, fall: 7, aim: 8, airAim: 9 }, STRIDE = 0.55, HOLD = 0.35;   // STRIDE：歩く絵 1 コマで進む長さ m（原作の 8 f × 0.469 px）。HOLD：撃ったあと構えている秒【案】
 
@@ -26,7 +27,7 @@ const RIDE = (function () {
   const keepHp = (w, host) => { if (host.w) host.w.m.hp = host.hp * w.enJ; };
   const gunLv = m => (m.wv.kit === 'g' ? A.ghWpn(m.wv.slots[0])[1] + 1 : 1);   // 機体の主武器の段（ほかの作品の機体に段は無い）
   // 人の体を 1 つ作る。lv：銃の段。機体から降りる人は、その機体の主武器の段【案】（原作は、人の銃も店で段を選んで買う）
-  function crew(w, key, lv = 1) { const Q = CREW[key], m = A.newWorld(A.PSETS[Q.pset]).m; m.pset = Q.pset; m.crew = key; m.wv = Q.arms(lv); m.hp = m.hpMax = Q.hp * w.dmgJ; return m; }
+  function crew(w, key, lv = 1) { const Q = CREW[key], m = A.newWorld(A.PSETS[Q.pset]).m; m.pset = Q.pset; m.crew = key; m.tread = TREAD; m.wv = Q.arms(lv); m.hp = m.hpMax = Q.hp * w.dmgJ; return m; }
   // 体 m を、考えの側になる物として世界に置く
   function thing(w, m, o) { const e = { type: 'body', ly: 1, ext: true, ally: 1, t: 0, vx: 0, vy: 0, w: A.suitWorld(w, m), ...o }; give(w, e, m); sync(e); w.enemies.push(e); return e; }
   const sync = e => { const m = e.w.m; e.x = m.x + m.P.hip[0]; e.y = A.footAt(m); e.face = m.facing; };

@@ -171,6 +171,9 @@ def livery():
     return {'tiers': tiers, 'base': base}
 
 
+HAND = 0xD4C2   # 作業員：頭脳の係は違うが、湧く時は敵と同じ脚本で動く（面 8-1 の工場）
+
+
 def data():
     foes, scripts, waves, posts, boxes_, traps, crews = {}, {}, {}, {}, {}, {}, []
 
@@ -192,7 +195,7 @@ def data():
     for name, (n, scene, *more) in MADE.items():
         a, b, spots, level = T.row(n, scene); zones = [z for k in more for z in T.zones(T.row(n, k)[0])] + (T.zones(a) if a else [])   # 範囲の狭い方を先に見る
         if any(CREW in T.groups(p) for x in (a, b) if x for p in [at(0x70000 + x + 3), *(p for _, p in T.zones(x))] if p): crews.append(name)
-        waves[name] = [level, [[*z, *T.waves(p)[:2], [['%04X' % q['foe'], q['attr'] >> 11 & 3, '%04X' % q['par'], q['weight'], rank(p, level, q)] for q in T.waves(p)[2] if foe(q['foe'], q['par'])]] for z, p in zones], T.quota(a) if a else 0]
+        waves[name] = [level, [[*z, *T.waves(p)[:2], [['%04X' % q['foe'], q['attr'] >> 11 & 3, '%04X' % q['par'], q['weight'], rank(p, level, q)] for q in T.waves(p)[2] if foe(q['foe'], q['par'], q['foe'] == HAND)]] for z, p in zones], T.quota(a) if a else 0]
         posts[name] = [[x, y, '%04X' % q['foe'], '%04X' % q['par'], rank(p, level, q)] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if k < 0x38 for q in [T.kind(p, k)] if foe(q['foe'], q['par'])]
         traps[name] = [[x, y, '%04X' % q['foe'], k if q['foe'] == 0xBA7D else 5 if q['attr'] & 0x8000 else 6, v if q['foe'] != 0xBA7D else q['par'], rank(p, level, q)] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if k < 0x38 for q in [T.kind(p, k)] if q['foe'] in (0xBA7D, 0xB85A)]   # しかけた物：[横, 縦, 定義, 付いた面（3 床・4 天井・5 左の壁・6 右の壁）, 値, 強さの段]
         boxes_[name] = [[x, y, k - 0x38, v & 0x7F] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if 0x38 <= k < 0x40]

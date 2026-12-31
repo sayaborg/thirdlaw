@@ -985,14 +985,22 @@ def core():
 RUIN = [(2088, 152, 2168, 232), (2336, 384, 2368, 424), (2416, 480, 2448, 536)]   # 壊れた通気口、タンクの 2 つの形
 GUN = (640, 1120, -3, 1)   # 粒子砲のまわりの地図の横の幅と、画面の送りとの横・縦のずれ
 
-DOCTOR = [0xF26A, 0xF1F7, 0xF20E, 0xF225, 0xF23C, 0xF253, 0xF26A, 0xF281, 0xF298]   # サカタの機体：立つ・歩く 8 枚
+DOCTOR = [0xF26A, 0xF1F7, 0xF20E, 0xF225, 0xF23C, 0xF253, 0xF26A, 0xF281, 0xF298, 0xF30B, 0xF36E]   # サカタの機体：立つ・歩く 8 枚・宙・着いてしゃがむ
 
 
 def cruise():
     """面 4-8：盾の博士サカタの機体、巡航ミサイルの、炎の短いコマと長いコマ（頭を左の端にそろえる）。先に ghcruise.py（状態 /tmp/ghcruise_*.st）"""
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); from ghplay import Play, two, u
     p = Play('/tmp/ghcruise_4.st', 'ghcruise_art'); p.save = lambda *a: None
-    q = poses(p, '/tmp/ghcruise_4.st', 0xDBB6, 48, 900); paper([q[k] for k in DOCTOR], 'ghsak')
+    q = poses(p, '/tmp/ghcruise_4.st', 0xDBB6, 48, 900); p.e.load(open('/tmp/ghcruise_4.st', 'rb').read())
+    for f in range(100):   # 押し戻されて宙に浮き、しゃがんで着く所。画面の左へ外れるので、横 120 に引き戻しながら撮る
+        w = p.w(); p.guard()
+        for a in (a for a in range(0xE80, 0x1340, 0x40) if u(w, a) and u(w, a + 0x30) == 0xDBB6):
+            k = u(w, a + 8)
+            if k in DOCTOR[9:] and 100 < two(w, a + 0x16) < 140: im = sprite(p, a, 48, True).transpose(Image.FLIP_LEFT_RIGHT); q[k] = min(q.get(k, im), im, key=lambda i: (np.array(i)[..., 3] > 0).sum())   # 爆発の重ならない、画素のいちばん少ない絵
+            p.put(a + 0x16, 120)
+        p.step(p.talk() or [])
+    paper([q[k] for k in DOCTOR], 'ghsak')
     p.e.load(open('/tmp/ghcruise_3.st', 'rb').read()); p.e.step([]); got = {}   # ミサイルは枠に番地が無いので、最初の 1 発（横 4 px／f）を、画面の物の絵から切る
     for f in range(1, 125):
         im = render2(parse2(p.e.save()), 3, 0x6000); box = im[92:120]; X = np.argwhere(box[..., 3].any(0))[:, 0]; X = X[X > 130]; n = len(X)
@@ -1183,7 +1191,7 @@ def den():
 
 
 BISHOP = [0xA3DF + 35 * i for i in range(8)] + [0xA583, 0xA5AD, 0xA560, 0xA74E, 0xA5D7]   # ビショップ：歩く 8 枚・昇る・頂き・踏みこむ・盾を構える・落ちる
-VILLAGER = [0xE9BD, 0xE9C3, 0xE9C9, 0xE9D5, 0xEA11, 0xEA17]   # 村人：男が立つ・歩く 2 枚（3 枚目 E9CF は、倒れている女の上を歩く所でしか出ず、重なって取れない）・手を振る・倒れている、女が倒れている
+VILLAGER = [0xE9BD, 0xE9C3, 0xE9C9, 0xE9D5, 0xEA11, 0xEA17, 0xE9F3, 0xEA05, 0xEA0B, 0xE9E7]   # 村人：男が立つ・歩く 2 枚（3 枚目 E9CF は、倒れている女の上を歩く所でしか出ず、重なって取れない）・手を振る・倒れている、女が倒れている・手を振る 2 枚・撃たれて飛ぶ、男が撃たれて飛ぶ
 
 
 def jang():
@@ -1193,16 +1201,16 @@ def jang():
     if len(sys.argv) < 3: q = poses(p, '/tmp/ghjang_5.st', 0xBBFD, 40, 3000, keys=lambda f: (['RIGHT'] if (f + 75) // 150 % 2 == 0 else ['LEFT']) + ['B'] * ((f + 75) % 230 < 30), own=True, hp=600)
     if len(sys.argv) < 3: print('無い', [hex(i) for i in BISHOP if i not in q]); paper([q[i] for i in BISHOP if i in q], 'ghbis')
     night, red = {}, {}
-    for st, n, got in (('in', 900, night), ('2', 900, night), ('8', 2300, red)):   # 村人：姿ごとに、画素のいちばん少ない絵（すぐそばに倒れている人の重ならない物）。夜（ghjan.png）と、火の回った後（ghjan_red.png）
+    for st, n, got in (('in', 900, night), ('2', 900, night), ('26', 1640, night), ('8', 2300, red)):   # 村人：姿ごとに、画素のいちばん少ない絵（すぐそばに倒れている人の重ならない物）。夜（ghjan.png）と、火の回った後（ghjan_red.png）
         p.e.load(open(f'/tmp/ghjang_{st}.st', 'rb').read()); p.e.step([]); p.pages = []
         for f in range(n):
             w = p.w(); p.put(SUIT + 0x24, 7000); t = p.talk()
-            for a in range(0xE40, 0x1340, 0x40):
+            for a in (*range(0xE40, 0x1340, 0x40), 0x180):   # 0x180：いちばん後に動いた物の枠の写し（元の枠は空に見える）
                 if (f % 4 == 0 or st == '8' and f > 1700) and u(w, a) and u(w, a + 0x30) in (0xD920, 0xD968) and 16 < two(w, a + 0x16) < 240 and two(w, a + 0x1A) < (160 if t is not None else 208):
                     im = sprite(p, a, 16, True)
                     if im.getbbox() is None or st == '8' and f < 400: continue   # 空が赤く替わるまで待つ
                     im = alone(im); im = im if u(w, a + 0xA) & 0x4000 else im.transpose(Image.FLIP_LEFT_RIGHT); z = got.setdefault(u(w, a + 8), {}).setdefault(im.tobytes(), [im, 0]); z[1] += 1
-            p.step(t if t is not None else ['LEFT'] if st == '8' and two(w, SUIT + 0x16) + cam(w)[0] > 3096 else ['RIGHT'] if st != '8' else [])
+            p.step([['A'], []][f % 4 // 2] if t is not None and st == '26' else t if t is not None else ['LEFT'] if st == '8' and two(w, SUIT + 0x16) + cam(w)[0] > 3096 else ['RIGHT'] if st not in ('8', '26') else [])
     print('村人', *[{hex(k): len(v) for k, v in q.items()} for q in (night, red)]); night, red = ({k: min((z[0] for z in v.values()), key=lambda im: (np.array(im)[..., 3] > 0).sum()) for k, v in q.items()} for q in (night, red))
     dye = {}; [dye.update(zip(map(tuple, np.array(red[k]).reshape(-1, 4)), map(tuple, np.array(night[k]).reshape(-1, 4)))) for k in red if k in night and (np.array(red[k])[..., 3] == np.array(night[k])[..., 3]).all()]
     for k in VILLAGER:

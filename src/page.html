@@ -1261,7 +1261,7 @@ const ART = /*ART*/;
     seLoad(key); return seBuf[key]; }
   const sePlay = (buf, loop) => { const s = bgmCtx.createBufferSource(), gn = bgmCtx.createGain(); gn.gain.value = VOL; s.buffer = buf; if (loop) { s.loop = true; [s.loopStart, s.loopEnd] = loop; } s.connect(gn); gn.connect(bgmCtx.destination); s.start(); return s; };
   // 出来事の音。id があればその番号、無ければ表 SND の番号。どの口で鳴り、どの音を切るかは GM.seTake
-  function sfx(k, id, str = 0) { if (id === undefined) { const own = (kitOf(w.m).ev || {})[k], q = own ? armSe(w.m, own) : (SND[w.game] || {})[k]; id = Array.isArray(q) ? (str > q[1] ? q[0] : '') : q; } const buf = seGet(id); if (!buf) return;
+  function sfx(k, id, str = 0) { if (id === undefined) { const own = (kitOf(w.m).ev || {})[k], tread = w.m.tread && w.m.tread[k], q = tread !== undefined ? tread : own ? armSe(w.m, own) : (SND[w.game] || {})[k]; id = Array.isArray(q) ? (str > q[1] ? q[0] : '') : q; } const buf = seGet(id); if (!buf) return;
     const q = GM.seTake(seOn, w.game, id); if (!q) return;
     if (seSrc[q.at]) seSrc[q.at].stop(); const s = seSrc[q.at] = sePlay(buf); seOn[q.at] = q.p; s.onended = () => { if (seSrc[q.at] === s) { delete seSrc[q.at]; delete seOn[q.at]; } }; }
   let talkO = null;   // 前に画面に出ていた会話（会話の音。TALK.heard）
