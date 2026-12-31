@@ -1102,14 +1102,19 @@ const ART = /*ART*/;
       e1e: en => { SP('s2e1e', en.x, en.y, Math.floor(ft / 4)) || sp2('s2e1e', en); },
       e22: en => { sp2('s2e22', en, true); },   // いつも左を向く（$84:A8D0 が左右反転の絵にする）
       e28: en => { sp2(en.ph ? 's2e22' : 's2e28', en); },   // 右を向く。ミサイルを放したあとは種類 $22 と同じ絵（表 $83:9B02）
-      e28m: en => { SP('s2e28m', en.x, en.y, 0); wordPut({ ...en, pic: 's2lamp', x: en.x - 24 * PX, fr: ft >> 2 & 1 }); },   // $28 が放したミサイルと、後ろの噴射の光 2 枚（$82:AE8F）。向きはいつも右（原作も回さない）
+      e28m: en => { SP('s2e28m', en.x, en.y, 0); },   // $28 が放したミサイル（$82:AE8F）。向きはいつも右（原作も回さない）
       bpod: en => { SP('s2pod', en.x, en.y, 0); },   // ボスの場のミサイル（$82:AF07）。左向き
       brock: en => { sp2(en.form ? 's2bossrock2' : 's2bossrock', en); if (en.gun) sp2('s2rockgun', en); },
       gun: () => {},   // 射出機は自分の絵を描かない（$82:AD22。検証 392.2）
       box: en => { spr(IMG.itembox, en.x, en.y, 0, 8, 16, false); },
       saucer: en => { spr(IMG.saucer, en.x, en.y, 0, 16, 17, false); },
     };
-    const enPut = en => {
+    // 物に付く噴射の光（ヴァルケン）：種類 → [絵, 物からの横, 縦（px）, コマ, 出る時]。体の絵の手前に重ねる
+    const lampF = ft >> 2 & 1, FLARE = {
+      e28m: ['s2lamp', -24, 0, lampF], bpod: ['s2podlamp', 24, 0, lampF, en => en.ph === 2],   // ミサイルの後ろの光（$83:9C93・9C9C。4 f ごとに 2 コマ）
+      vboss: ['v4burn', 32, -32, 0, en => en.vxp < 0 && ft & 1] };   // 場面 4 の大型機：左へ動く間、1 f おき（$82:C79B）
+    const flarePut = en => { const [n, dx, dy, f, on] = FLARE[en.type] || [], p = n && !en.dead && (!on || on(en)) && shotPic({ art: n }); if (p) shotPut(p, ax(en.x) + dx, ay(en.y) + dy, f, null); };
+    const enPut = en => { enBody(en); if (en.hp > 0 && !en.hide) flarePut(en); }, enBody = en => {
       if (en.self) { g.save(); g.translate(Math.round(ax(en.x) - ax(m.x)) * Z, Math.round(ay(en.y) - ay(m.y)) * Z); bodyPut(m); g.restore(); return; }   // ばらばらになる自機（sim.js の ruin）
       if (en.hp <= 0) return;
       wiresPut(en); if (en.hide) return; barPut(en);   // hide：体の絵を出さない物（地図の絵に描かれている場面 4 のエンジン、壊れて上がる砲台）
