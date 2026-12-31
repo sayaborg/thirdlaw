@@ -547,7 +547,9 @@ function bodyAt(m, x, y) { const P = m.P, r = P.box[2], R = solidAt(x + r, y), Q
 //  lim：縦に行ってよい範囲 [下, 上]（世界の m。地図の下の端と上の端 fieldY）。体の丈ごとこの中に入る。地図の上の外は空なので、渡さないと天井の上へ抜ける道も選ぶ（設計の見直し 88）
 const fieldY = s => s && s.Y && s.H ? [s.Y(s.H), s.Y(0)] : [-Infinity, Infinity];
 //  can(横の長さ, 縦の差, すき間)：その列へ体が入って行けるか（渡さなければいつも入れる）。入れない列は、重なるすき間が無いのと同じに、その手前までとする（設計の見直し 90）
-function wayTo(m, x1, lim = [-Infinity, Infinity], can = () => true) { const P = m.P, r = P.box[2], up = P.head, dn = P.hStand - P.hip[1], d = Math.sign(x1 - m.x) || 1, n = Math.ceil(Math.abs(x1 - m.x) / r);
+//  水平のまま飛ぶ機体（flies）が何かに当たって傾いている間は、箱の角が下と上へ出る分だけ、すき間を狭く見る：水平の時の高さのままだと、角が段に掛かって起き直れず、そこで止まる
+const cornerOut = (m, end) => { const b = m.P.box, y = b[end], s = Math.abs(Math.sin(m.th)), c = Math.abs(Math.cos(m.th)); return Math.max(0, Math.max(-b[0], b[2]) * s + Math.abs(y) * c - Math.abs(y)); };
+function wayTo(m, x1, lim = [-Infinity, Infinity], can = () => true) { const P = m.P, tilt = P.flies && m.th, r = P.box[2], up = P.head + (tilt ? cornerOut(m, 3) : 0), dn = P.hStand - P.hip[1] + (tilt ? cornerOut(m, 1) : 0), d = Math.sign(x1 - m.x) || 1, n = Math.ceil(Math.abs(x1 - m.x) / r);
   let y = m.y; const off = g => Math.max(g[0] - y, y - g[1], 0); let lo = lim[0] + dn, hi = lim[1] - up, xr = m.x;
   for (let i = 0; i <= n; i++) { const x = m.x + d * i * r, occ = [], gaps = []; for (const q of rectsAt(x)) if (!q[4] && x + r > q[0] && x - r < q[1]) occ.push([botOf(q, x) - up, topOf(q, x) + dn]);
     occ.sort((a, b) => a[0] - b[0]); let b = -Infinity; for (const o of occ) { if (o[0] > b) gaps.push([b, o[0]]); b = Math.max(b, o[1]); } gaps.push([b, Infinity]);

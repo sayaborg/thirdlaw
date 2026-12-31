@@ -35,9 +35,9 @@ const L1 = (function () {
     // 物体の向きで左右を返す砲（原作 $5E4C。試作 55）：6 番目は右向きのとき、7 番目は左向きのときの撃てる向き
     //  lower：機体を降ろす物（$333C）／walk2：脚で歩く敵・別の種類（$35DC）／hop：跳ねて飛ぶ敵（$31E4）／cruA：8 面目の味方の横切る艦（$5918。向きの表が無く、原作は ROM の先頭の値を読んでいる。その結果の向き）
     lower: [16, 0, 0x2F, 0, 2.5, 0x87, 0xF0], walk2: [16, 0, 0x1F, 9, 2.5, 0x1C, 0x70], hop: [0, 4, 0x4F, 0, 4], cruA: [0, 0, 0x2F, 0, 4, 0xC6, 0xCC] };
-  // 大きい物の砲（検証 17 章。$5DB2・$5EBE）：GT の行に、向き 8 つの絵（表 ＋$C。romtools/leynos_shots.py の lgun…）を組にして、物の欄 tguns に持つ。向き d は的の居る方へ毎 f 替わる。stg：物の段階の数えがこれより少ない間は、描かず撃たない。絵の無い砲もある（6a・4c の番人）
+  // 大きい物の砲（検証 17 章。$5DB2・$5EBE）：GT の行に、向き 8 つの絵（表 ＋$C。romtools/leynos_shots.py の lgun…）を組にして、物の欄 tguns に持つ。向き d は的の居る方へ毎 f 替わる。stg：物の段階の数えがこれより少ない間は、描かず撃たない（省くと、いつも撃つ：原作が段階を見るのは $5C3C・$5F7C の 2 門目からだけ。プ）。絵の無い砲もある（6a・4c の番人）
   const TPIC = { ship1a: 'lgunship', ship1b: 'lgunship', land2: 'lgunland', ship3: 'lgunland', escort: 'lgunesc', g3a: 'lgunboss', g3b: 'lgunboss', g3c: 'lguntop' };
-  const tgun = (name, d = 6, stg = 0) => ({ g: GT[name], pic: TPIC[name], d, stg });
+  const tgun = (name, d = 6, stg = -Infinity) => ({ g: GT[name], pic: TPIC[name], d, stg });
   // q：的 [横, 縦]（居なければ撃たず、向きもそのまま）
   //  own：全体の時計でなく物の数えで動く砲。every：向きを替えて撃つのは、その f ごと（建物の砲台）
   function tguns(w, s, e, q, own, dmg) { for (const T of e.tguns) { const t = T.own ? e.t : s.f; T.off = T.stg > (e.stg || 0); if (T.off || !q || t % (T.every || 1)) continue; const d = gunDir(T.g, e.x, e.y, ...q); if (d >= 0 && (!T.g[5] || T.g[5] >> d & 1)) T.d = d; gun(w, s, e.x, e.y, T.g, ...q, own, dmg, 1, t); } }
@@ -139,7 +139,7 @@ const L1 = (function () {
     for (const [fr, up, u = 0] of G.at) A.foeShot(w, e.x + f * fr * PX, y + up * PX, vx, vy + u - (G.rnd ? VYS[A.dice(s.luck, 8)] : 0), G.dmg || s.nd, o); }
   const suitGun = G => (w, s, e) => suitFire(w, s, e, G);   // 機体の種類の表の欄 shoot に入れる形
   // 味方の 2 種類（値の組の名前で引く）：lyally＝撃たない（耐久力 8）、lyallyd＝撃つ（耐久力 12）
-  const ALLY = { lyally: { hb: A.pxBoxes([-12, 24, -24, 23], PX), cy: 12 * PX, hp: 8, ptype: 1, pto: [332, 5], col: '#5080d0' }, lyallyd: { hb: A.pxBoxes([-11, 22, -31, 30], PX), cy: 16 * PX, hp: 12, ptype: 9, shoot: suitGun(SUITGUN.ally), col: '#b09050' } };
+  const ALLY = { lyally: { hb: A.pxBoxes([-12, 24, -24, 23], PX), cy: 12 * PX, hp: 8, ptype: 1, pto: [332, 5], col: '#5080d0' }, lyallyd: { hb: A.pxBoxes([-11, 22, -31, 30], PX), cy: 16 * PX, hp: 12, ptype: 9, pd: 1 /* 出た時から右へ歩く（＋$1C の始めの値 0x800。プ＋実） */, shoot: suitGun(SUITGUN.ally), col: '#b09050' } };
   function ally(w, kind, [sx, sy], s, opt) {   // [sx, sy]：物の中心（画面の px）。opt：種類ごとに違う値（値の組など）を上書きする
     s = s || w.st; if (w.enemies.filter(e => e.hp > 0 && e.ally).length >= 9) return;   // 自機側の枠は自機のほかに 9 個
     const e = Object.assign({ type: kind, pset: kind, ly: 1, ext: true, ally: 1, under: 16, t: 0, pt: 0, pd: 0, wallJ: 1, pilot }, ALLY[kind], hpL(w, ALLY[kind].hp), opt);

@@ -78,9 +78,10 @@ const LS = (function () {
   const DOOR = [k => k + '_shut', k => k + '_half', k => k];
   // 味方の艦の動き（$4ABE。プ＋実）：画面の横 128・縦 64 を目ざして、速さ（px／f）だけを少しずつ変える。横は 128 より左にいる間は上限なしで速くなり、右では前へ進んでいる間だけ遅くなる。
   //  だから自機が進むと大きく遅れてから追いこし、画面の中を前後に行き来する。縦は、64 より下にいて上へ動き出すまでの間だけ、下へ噴く
+  //  画面の右の外（VW より先）まで追いこした時は、画面へ戻るまで後ろへも速くなる【案】：原作は戻る力がほとんど無いが、自機がダッシュで先へ行く開発版では、追いこした艦が二度と戻らないため
   const escortFly = (w, s, es) => { const x = Math.floor(s.mx(es.x) - s.camL), y = Math.floor(s.my(es.y) - s.camT), K6 = 1 / 65536;
     if (y < 64) { if (es.vy <= 0xC000 * K6) es.vy += 0x240 * K6; } else if (y > 64) { es.vy -= 0x120 * K6; if (es.vy >= 0) { es.vy -= 0x7C0 * K6; blowDown(w, s, es, [[6, 0, 1], [-70, 0, -1]]); } }
-    if (x < 128) es.vx += 0x1D0 * K6; else if (x > 128 && es.vx >= 0) es.vx -= 0x240 * K6; };
+    if (x < 128) es.vx += 0x1D0 * K6; else if (x > 128 && (es.vx >= 0 || x > VW)) es.vx -= 0x240 * K6; };
   SC['2'] = {
     time: [[144, rate(1)], [895, rate(2)], [1663, s => { s.rate += 16; }], [14400, s => { s.landGo = 1; }]],
     pos: [[1136, s => { s.escort.go = 1; say(s, '味方の艦が付いてくる', 4, '1E226'); }],
