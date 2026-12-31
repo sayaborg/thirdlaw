@@ -378,11 +378,12 @@
   //  画面の大きさ（出力の 320×224 px × r3/256。1/16 px）から引いて半分にした所までが「中」（両端を含む）。z＝320 で $FD80 は中心から 147.4×109.2 px、z＝256 で 180×132 px。
   //  縁の値：drift＝$FD80（上下へ漂う R18・R31）、r15＝$FD00（宇宙の大きい敵の向き直り）、sel＝80 px（的を選ぶ R25。$06020B86。z＝256 で 200×152）
   //  R18・R31・R15 の入口を読み、$0602085E が「自機との横の差」ではなく画面の中の判定だと確かめた（検証 45 章も同じ読み）。R25 の的の範囲は倍率で変わる（z＝256 で中心から 200×152、z＝320 で 167.3×129.1）
-  const L2SEE = { drift: -0x280, r15: -0x300, boat: -0x780, sel: -0x500, r16: -0xC80, r11: -0x2580, qz: -0x900, tank: -0x7F0 }, l2see = (s, e, r1 = L2SEE.drift) => { const r3 = Math.floor(65536 / s.z), d = Math.floor(Math.floor(r1 * s.z / 256) * r3 / 256), c = l2mid(s),
-    half = q => Math.floor((Math.floor(q * 16 * r3 / 256) - d) / 2) / 16;
-    // 画面の大きさは整数。座標の単位変換で境界上の点が外に出る丸め誤差だけを許す。
-    return Math.abs(s.mx(e.x) - c[0]) <= half(Math.round(s.vw / s.k)) + 1e-9 &&
-      Math.abs(s.my(e.y) - c[1]) <= half(Math.round(s.vh / s.k)) + 1e-9;
+  const L2SEE = { drift: -0x280, r15: -0x300, boat: -0x780, sel: -0x500, r16: -0xC80, r11: -0x2580, qz: -0x900, tank: -0x7F0 }, l2half = (s, r1) => { const r3 = Math.floor(65536 / s.z), d = Math.floor(Math.floor(r1 * s.z / 256) * r3 / 256);
+    // 画面の大きさは整数。返すのは枠の [半幅, 半高] px
+    return [s.vw, s.vh].map(v => Math.floor((Math.floor(Math.round(v / s.k) * 16 * r3 / 256) - d) / 2) / 16); };
+  const l2see = (s, e, r1 = L2SEE.drift) => { const [hx, hy] = l2half(s, r1), c = l2mid(s);
+    // 座標の単位変換で境界上の点が外に出る丸め誤差だけを許す。
+    return Math.abs(s.mx(e.x) - c[0]) <= hx + 1e-9 && Math.abs(s.my(e.y) - c[1]) <= hy + 1e-9;
   };
   // 前の向け直し（検証 213・261・262。プ＋実）：見える画面を r1 だけ広げた枠（l2see）の外にいる f だけ、前 e.face を自機の側へ向け直す。枠の中では向きが残る（自機が後ろへ回っても前は変わらない）。
   //  放す印 e.rel（l2mark）があれば自機と逆の側（$060332EC の前に符号を裏返す）。初めて見る時（e.face が無い）は自機の側。R11 本体（r1＝−600 px）・戦車（−127 px）・艇 R3・R4・宇宙の大きい敵 R15・大きい敵 R16 と R20 が使う（検証 344。プ＋実）
@@ -398,13 +399,14 @@
   const approach = (v, goal, acc) => v + A.clamp(goal - v, -acc, acc);
   // 原作の再配置範囲を、自機から離れた艇が戻り始める距離に使う。
   // 背面にも同じ強さの噴射口があると仮定し、横も縦の最大加速度までとする。
+  const L2TIE = [640, 448];   // 原作のひも [横, 縦] px：放す前の味方は、画面の中心からこの外へ出ない（出るとその場で端へ移る。$06032A2C・$060329E4）。開発版では移さず、この外へ出たら自分の力で戻り始める
   const patrol = (m, e, ay, { maxX, maxY, acc, up }) => {
     const dx = (m.x - e.x) / PX, dy = (A.origY(m) - e.y) / PX;
     if (e.rel || (e.returnX && e.returnX * dx <= 0)) e.returnX = 0;
-    if (!e.rel && Math.abs(dx) > 640) e.returnX = Math.sign(dx);
+    if (!e.rel && Math.abs(dx) > L2TIE[0]) e.returnX = Math.sign(dx);
     const wantX = e.returnX ? e.returnX * maxX : e.cruiseX;
     e.vx = approach(e.vx, wantX, acc);
-    const returnY = !e.rel && Math.abs(dy) > 448;
+    const returnY = !e.rel && Math.abs(dy) > L2TIE[1];
     const wantY = returnY ? up * Math.sign(dy) * maxY : e.ph === 'move' ? A.clamp(e.vy + ay, -maxY, maxY) : 0;
     e.vy = approach(e.vy, wantY, acc);
     e.x += e.vx * PX; e.y += up * e.vy * PX;
@@ -899,15 +901,16 @@
       //  寄る始め（$060A3224）：横の速さを 0 にし、1/2 で縦を自機の側へ bVy、ほかは 0。寄る（$060A326C）：画面の外（縁 $FD00。l2see）にいる時だけ自機の方へ向き直り、前へ bAcc ずつ bMax まで速める。縦はその速さのまま、地形で返る。
       //  自機との横の差が 32 px 未満になったら止まる段：bDec ずつ落とし、7/16 未満で横も縦も 0。そのとき自機が後ろ（通りこした）なら、撃つ構え（R15.aim 拍）の終わりに自機の側へ誘導弾 5 発（R15.at）を撃ち、撃ったあと R15.after 拍で寄る始めへ。
       //  前のままなら寄る始めへ戻り、また 32 px の中で止まるのをくり返して少しずつ寄る（実：止まるまで速さ 80 から 197 px、止まった時の差は −166 前後か ＋100 前後で撃つ）
+      //  寄る間（$060A326C）は、進む先の遠く（枠 L2SEE.r15 の半幅だけ前、半高だけ下。枠の横の外にいる間は高さの全部だけ下）が地形なら、横へは進まない（速さは残る）。直前の画面の判定が残した値がそのまま $06032BD8 の見る先になる（プ。実：l2_m6_upper の物 109 が、宙で止まったまま動かない）
       //  原作の向きの印（物の ＋6 のビット 0）は進む向きの逆（自機から離れる側）で、誘導弾はその側へ出る（検証 47 章）。
-      const dx = (m.x - e.x) / PX, g = glOf(w, e), vm = GLT.r15.max[g] / 16; if (e.ph == null) { e.ph = 3; e.face = Math.sign(dx) || -1; partsNew(w, e, R15); }
+      const dx = (m.x - e.x) / PX, g = glOf(w, e), vm = GLT.r15.max[g] / 16; let held = false; if (e.ph == null) { e.ph = 3; e.face = Math.sign(dx) || -1; partsNew(w, e, R15); }
       if (e.ph === 3) { e.vx = 0; e.vy = rnd(s) < 1 / 2 ? Math.sign((m.y - e.y) / PX) * GLT.r15.vy[g] / 16 : 0; e.ph = 0; }
-      if (e.ph === 0) { l2face(s, w, e, L2SEE.r15); e.vx = A.clamp(e.vx + e.face * GLT.r15.acc[g] / 16, -vm, vm); if (A.solidAt(e.x, e.y + e.vy * PX)) e.vy = -e.vy; if (Math.abs(dx) < 32) e.ph = 1; }
+      if (e.ph === 0) { l2face(s, w, e, L2SEE.r15); e.vx = A.clamp(e.vx + e.face * GLT.r15.acc[g] / 16, -vm, vm); const [hx, hy] = l2half(s, L2SEE.r15), out = Math.abs(s.mx(e.x) - l2mid(s)[0]) > hx; held = !!A.solidAt(e.x + (e.vx + Math.sign(e.vx) * hx) * PX, e.y - (out ? 2 : 1) * hy * PX); if (A.solidAt(e.x, e.y + e.vy * PX)) e.vy = -e.vy; if (Math.abs(dx) < 32) e.ph = 1; }
       else if (e.ph === 1) { e.vx -= Math.sign(e.vx) * GLT.r15.dec[g] / 16; if (Math.abs(e.vx) < 7 / 16) { e.vx = 0; e.vy = 0; if (Math.sign(dx) === -e.face) { e.ph = 4; e.pt = R15.aim; A.seOut(m, R15.se[0]); } else e.ph = 3; } }
       else if (e.ph === 4) { if (--e.pt <= 0) { const b = -e.face; R15.at.forEach(q => l2msl(s, w, e.x + b * q[0] * PX, e.y - q[1] * PX, b, GLT.r15.turn[g], MSLPW.big)); e.ph = 2; e.pt = R15.after; } }   // 撃つ構え（$060A33BC）
       else { if (--e.pt === R15.after - R15.se[1][0]) A.seOut(m, R15.se[1][1]); if (e.pt <= 0) e.ph = 3; }   // 撃ったあと（$060A35A8）
       //  撃つのは誘導弾 5 発（$060A33BC。解析 55 の 8 章。プ＋実。検証 47 章でも 5 発。実機で 4 個までしか見えないのは物の空きが無い時に出すのをやめるため）。出る所は R15.at（向きの印の側へ横、縦は原作の向き）
-      e.x += e.vx * PX; e.y += e.vy * PX; partsAt(e); },
+      if (!held) e.x += e.vx * PX; e.y += e.vy * PX; partsAt(e); },
     r19(s, w, e) { const g = glOf(w, e) + 1, T = R19.tab[e.par] || R19.tab[4], F = R19.fire[e.par] || R19.fire[4], want = sight(l2me(w.m), e.x, e.y, 1, F.lim);   // 上の R19。前の向きはいつも右（QZ の部品と同じ砲）
       e.arm = armTo(e.arm || 0, want, Math.abs(T[0][g]));   // 砲は前（0）から回り始める（$060A6960。検証 377.3。プ＋実）
       if (!l2beat(e.gc = e.gc || {}, T[2][g], T[1][g], F.every)) return;   // 撃つ回り（ほかの砲と同じ係）：出たあと待ちをまるごと待ち、撃つ段は長さ＋1 f で最後の f にも撃つ（検証 378.1。プ＋実）
@@ -1358,7 +1361,15 @@
       e.vy = (e.y - ground) / PX; e.y = ground;
     }
     if (idle) { e.ph = 'stand'; return; }
-    if (e.ph === 'prep' || --e.t > 0) return;
+    if (e.ph === 'prep') return;
+    // 自機から離れすぎたら（L2TIE）立ち止まらずに戻る。跳躍は右向きだけなので、右へは一番遠い跳躍、左へは歩き
+    const dx = (w.m.x - e.x) / PX;
+    if (!e.rel && Math.abs(dx) > L2TIE[0]) {
+      e.f = Math.sign(dx);
+      if (e.f > 0) r28Jump(e, R28.leap.length - 1); else if (e.ph === 'stand') { e.ph = 'walk'; e.t = len(); }
+      return;
+    }
+    if (--e.t > 0) return;
     if (e.ph === 'stand') { e.f = probe(e.x) ? -face : face; e.ph = 'walk'; }
     else e.ph = 'stand';
     e.t = len();
@@ -1491,6 +1502,8 @@
     const foot = () => { drop(); if (q.vy >= H.fall) q.ph = 'fall'; };   // 地上の段：足もとへ落とし、縦が fall 以上なら落ちる段
     if (H.foe === 'me') q.tg = m.hp > 0 ? m : null; else allyPick(s, e, q, H.gun);   // 的：試合の相手は自機、味方は近い敵
     const L = H.look, lk = L[q.ph] ?? L.any; if (lk != null && !(e.age & lk)) side();   // 顔（下の HUM0 の注の look）
+    // 自機から離れすぎた味方（上の L2TIE）：立つ・歩く・後ずさりをやめ、自機の側へ速く進み続ける。前が壁か、自機がずっと上なら跳ぶ
+    const dX = (m.x - q.x) / PX, dY = (l2foot(m) - q.y) / PX, lost = e.ally && !e.rel && (Math.abs(dX) > L2TIE[0] || Math.abs(dY) > L2TIE[1]); if (lost) { q.face = Math.sign(dX) || q.face; if (q.ph === 'stand' || q.ph === 'walk') q.ph = 'pick'; }
     if (H.leftAt && l2mid(s)[0] >= l2ox(s, H.leftAt, 0)) q.face = -1;
     const DN = e.down && H.down; if (DN && !q.down) { q.down = 1; if (DN.ph === 'wreck') { q.ph = 'wreck'; q.t = DN.next; q.vy = 0; } }   // 倒された（上の down）
     if (DN && DN.ph === 'flee' && (q.ph === 'pick' || q.ph === 'rise')) { q.ph = 'thrust'; q.t = DN.len; q.flee = 1; e.noTerr = 1; e.tail = 'l2trail'; }   // 逃げる間は天井を見ない（上の down の注）ので、体も地形に当てない（noTerr。設計の見直し 96・101）
@@ -1502,7 +1515,7 @@
         q.ax = a / 16; q.ay = b / 16; } }   // 選び直し（上の「飛ぶ」）。飛ぶなら同じ拍に動く
     if (q.ph === 'pick') { q.vx = 0; q.vy = 0; drop();
       if (at(0, 1 / 16)) { if (H.lift) for (let d = H.up0; at(0, 1 / 16); d *= 2) q.y += d * PX; else q.ph = 'stand'; }   // 足が地形の中（原作の位置の単位 1/16 px 以上めりこむ。足もとちょうどは中でない）
-      if (q.ph === 'pick') q.ph = H.alt ? H.alt[q.ai = q.ai == null ? 0 : (q.ai + 1) % H.alt.length] : nearOk(H.nearPh && H.nearPh.box) ? 'near' : H.probe && at(q.face * H.probe[0], H.probe[1]) && B() & 16 ? 'jump' : H.pick[B() & ((q.tg ? H.pick.length : 4) - 1)];   // 表は的がいれば全部、いなければ頭の 4 行
+      if (q.ph === 'pick') q.ph = lost ? dY > L2TIE[1] || at(q.face * H.probe[0], H.probe[1]) ? 'jump' : 'dash' : H.alt ? H.alt[q.ai = q.ai == null ? 0 : (q.ai + 1) % H.alt.length] : nearOk(H.nearPh && H.nearPh.box) ? 'near' : H.probe && at(q.face * H.probe[0], H.probe[1]) && B() & 16 ? 'jump' : H.pick[B() & ((q.tg ? H.pick.length : 4) - 1)];   // 表は的がいれば全部、いなければ頭の 4 行
       turnIn(q.ph); if (q.ph === 'stand') q.t = len(); else if (q.ph === 'walk') walk(); else if (q.ph === 'creep') { walk(); q.ph = 'creep'; q.wd = -q.face; }   /* 遅い歩きは自機と逆の側へ（後ずさり。検証 165：R9 の 66AC は cmp/pz の向きが歩くと逆。245 で 3 人目の 25FC と同じ処理） */ else if (q.ph === 'turn') { q.face = -q.face; walk(); }
       else if (q.ph === 'dash') { q.t = (B() & H.dash.len[0]) + H.dash.len[1]; q.wd = q.face; } else if (q.ph === 'near') nearGo('pick');
       else if (q.ph === 'jump') jump(); else if (q.ph === 'shoot') aim(); }
@@ -1513,7 +1526,7 @@
     else if (q.ph === 'walk' || q.ph === 'creep') { const v = q.ph === 'walk' ? H.v : H.creep, see = H.walkSee || [v, H.wall]; if (at(q.wd * see[0], see[1])) { if (q.ph === 'creep') jump(); else { q.wd = -q.wd; q.face = -q.face; } }   // 前が壁：歩きは向きを返し、遅い歩きは跳ぶ
       if (q.ph !== 'crouch') { q.vx = q.wd * v * (q.wd === q.face ? 1 : H.back); q.x += q.vx * PX; foot(); if (q.ph !== 'fall' && (H.walkEnd === 'step' ? stepsOf() !== q.t : --q.t <= 0)) { if (H.after) after(); else q.ph = 'pick'; } } }   // walkEnd 'step'：体の歩数（m.steps）が歩き始めから変わったら止まる
     else if (q.ph === 'dash' || q.ph === 'slide') { const D = H.dash; if (q.ph === 'dash') q.vx = A.clamp(q.vx + q.wd * D.a, -H.vmax, H.vmax); else q.vx -= Math.sign(q.vx) * Math.min(Math.abs(q.vx), D.dec); move(1); foot();
-      if (q.ph === 'dash' && --q.t <= 0) { if (D.to === 'stop') { q.ph = 'stop'; q.t = D.stop; q.vx = 0; } else q.ph = 'slide'; } else if (q.ph === 'slide' && q.vx === 0) { q.ph = 'stop'; q.t = D.stop; } else if (q.ph === 'dash' && H.nearPh && q.t === H.nearPh.at && nearOk(H.nearPh.box2)) nearGo('slide'); }
+      if (q.ph === 'dash' && --q.t <= 0 && !(lost && q.wd === q.face && q.vx)) { if (D.to === 'stop') { q.ph = 'stop'; q.t = D.stop; q.vx = 0; } else q.ph = 'slide'; } else if (q.ph === 'slide' && q.vx === 0) { q.ph = 'stop'; q.t = D.stop; } else if (q.ph === 'dash' && H.nearPh && q.t === H.nearPh.at && nearOk(H.nearPh.box2)) nearGo('slide'); }
     else if (q.ph === 'crouch') { const v = [q.vx, q.vy]; q.vx = 0; q.vy = 0; drop(); [q.vx, q.vy] = v; if (--q.t <= 0) { q.ph = 'rise'; q.t = H.jump.rise; } }
     else if (q.ph === 'rise') { move(k, 1); q.vy += L2GR * k; up(k); const T = H.toAir;   // 天井では位置だけ戻し、上向きの速さは残す（重さで下向きになるまで張りつく）
       if (q.vy >= H.jump.skip) q.ph = 'fall'; else if ((q.t -= k) <= 0 && rnd(s) < k * (s.my(ftY(m)) <= s.my(q.y) - T[2] ? T[1] : T[0])) q.ph = 'hover'; }   // 上がって rise 拍（空の時間）からの毎 f の率
@@ -1768,7 +1781,7 @@
   // 試験の操作：限界を地図の端まで開け、置き場の命令 −5〜−8 も済んだことにする（自機を先の所へ運ぶ試験は、そこまでの組を一度に越えるので、原作では先に済んでいる限界の変化が運んだ所で起きるため）。遊びの決まりには使わない
   const l2free = (s, still) => { s.lim = [0, s.W, 0, s.H]; s.movers = []; for (const g of s.zn.byG) for (const t of g || []) if (t.o[2] === 'L') t.done = 1; if (still) s.seq = []; l2edge(s); };   // still：任務の段階も止める（運んだ先で段階が限界を寄せないように）
   V.tally = tally;
-  V.kit.l2t = { rockSplit, L2HIT, l2shot, l2b, armPivot, r14Move, r14Speed, r14Aim, r25Aim, r25Speed, L2H, mapSides, qzMove, l2fx, l2need, l2free, l2edge, hitMe, l2blast, blastStep, L2AR, l2arN, l2wd, L2B, R22, R13, R12, R28, r28Jump, R31, L2MINE, L2MK, AGUN, allyGun, l2see, l2near, GLT, l2react, l2harm, R9, HUM, humMk, legs, LEG1, L2LEG, R11, R5, l2cyc, l2spin, l2talking, l2msl, MSLPW };   // 試験から決まりを直に確かめるための窓（tests/l2_rules.js）
+  V.kit.l2t = { l2group, l2do, rockSplit, L2HIT, l2shot, l2b, armPivot, r14Move, r14Speed, r14Aim, r25Aim, r25Speed, L2H, mapSides, qzMove, l2fx, l2need, l2free, l2edge, hitMe, l2blast, blastStep, L2AR, l2arN, l2wd, L2B, R22, R13, R12, R28, r28Jump, R31, L2MINE, L2MK, AGUN, allyGun, l2see, l2near, GLT, l2react, l2harm, R9, HUM, humMk, legs, LEG1, L2LEG, R11, R5, l2cyc, l2spin, l2talking, l2msl, MSLPW };   // 試験から決まりを直に確かめるための窓（tests/l2_rules.js）
   // 人が選んで乗れる機体（段階 6-3。行の形は vscene.js の mechs）：任務 3 の試合の相手 5 機。値の組は足の段の行 HUM、耐久力は試合の表、絵は L2ART
   R12.forEach((q, i) => { V.kit.mechs['l2d' + (i + 1)] = { game: 'l2', name: '任務 3 の相手 ' + (i + 1) + ' 人目', pset: HUM[q.hum].pset, hp: L2DEF[23].duel[i], pic: 'vx_l2_3_' + L2ART[23][i] }; });
   // 床の材質（検証 364・365）：L2STOP は、原作で足を離した時の減速が、ふつうの床の何倍か [床（材質 6 など）, 足場（材質 5）]。

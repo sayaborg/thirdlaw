@@ -579,6 +579,7 @@ const closeD = (v, b, tau) => { const n = 16 * tau * tau * b; return v < 4 * tau
 const walkD = (P, v, v1 = 0, g = G) => (v * v - v1 * v1) / (2 * P.bWalk * g) + (v - v1) * P.tWalk;   // 歩く速さ v から v1 まで落とすのに要る長さ（重さ g の床）
 // 背中と肩の噴射で止まる長さ：今の速さの k 倍、強くても zgA で落とす（床は P.kv、宙は P.zgKb。どちらも噴射の式と同じ）ので、速さ c = zgA / k まで一定に落ち、そこからは 1/k 秒の割合で細る
 const jetHaltD = (P, v, k = P.kv) => { const c = P.zgA / k; return v > c ? (v * v + c * c) / (2 * P.zgA) : v / k; };
+const airBrake = m => m.P.dashJet && !m.P.coast && !free(m.P) ? m.P.zgA : brakeAcc(m, 0);   // 宙で横の速さを落とす強さ：方向を離すと背中と肩の噴射で落とす機体はその強さ、ほかは傾いて出せる強さ
 const haltD = (P, v) => { if (P.keen) return jetHaltD(P, v); const f = Math.min(v, footV(P)); return (v * v - f * f) / (2 * P.aBrake) + walkD(P, f); };   // 止まるまでの長さ：足で止まれる速さを超える分は車輪で落とす
 // 着地が見込めるときは、脚で止まれる距離を使って進行方向を決める。
 const haltX = (m, landing = false) => {
@@ -614,7 +615,8 @@ function chasePad(m, tv, dp, foot, win) {
   const P = m.P, vel = [m.vx, m.vy], brake = i => Math.max(0, brakeAcc(m, i, Math.sign(dp[i]))), err = k => [0, 1].map(i => { const u = tv[i] + (dp ? k(dp[i], brake(i), i) : 0); return (win ? clamp(u, win[i][0], win[i][1]) : u) - vel[i]; });   // win：出してよい速さの範囲 [[横の下, 上], [縦の下, 上]]（chaseWay が渡す）
   // 止める強さは、無重力では噴射の半分と見る（chaseWay と同じ）：残りの半分は、計画そのものの加速に付いていく分。全部で見ると、計画が動きを変えるたびに行き過ぎて揺れた（設計の見直し 93）。地上の段（foot）は脚で止めるので、そのまま
   // 床の上でも、止まれなくなる前に、上がれない壁の手前で押すのをやめる（宙で行く先のすき間までに止まりきれる速さに抑える chaseWay と同じ決まり。計画は点で、壁の前でぴたりと止まる）
-  if (foot && blockedAhead(m, m.x, sgn(m.vx), haltD(P, Math.abs(m.vx)) + P.box[2], footAt(m), Math.abs(m.vx))) return { mx: 0, my: 0, jump: false };
+  //  車輪で走る間は、体の側が壁の手前で噴射で落とす（stepCore の slow）ので、押したままでよい
+  if (foot && !m.feet.some(f => f.st === 'RL') && blockedAhead(m, m.x, sgn(m.vx), haltD(P, Math.abs(m.vx)) + P.box[2], footAt(m), Math.abs(m.vx))) return { mx: 0, my: 0, jump: false };
   const fly = free(P); if (fly || foot) { const [ex, ey] = err((d, b) => closeV(d, fly ? b / 2 : b, 0)); return { mx: Math.sign(ex || (fly ? 0 : tv[0])), my: fly ? Math.sign(ey) : 0, jump: false }; }   // 地上で差がちょうど無い拍（計画を体へ置き直した時）は、計画の向きへ押し続ける：1 拍でも離すと、ダッシュが切れて足の歩きに替わる
   const gB = weightOf(m), tau = chaseTau(P), e = err((d, b, i) => closeV(d, b, tau[i]));
   if (m.dbg.sup) { const u = e[1] + m.vy; return { mx: Math.sign(e[0]), my: 0, jump: u > legV(P) / 2, rise: u * u / (2 * G) }; }
@@ -763,17 +765,17 @@ const mapRects = (rects, W, H, px, F = 320) => rects.flatMap(r => { const [a, b,
   const w = r.length > 7, q = r.slice(); if (!w) q[3] = dn; const o = [q]; if (a <= 0) o.push([-F, r[5], 0, w ? r[7] : dn, k]); if (c >= W) o.push([W, r[6], W + F, w ? r[8] : dn, k]); return o; }).map(r => mapRect(r, H, px));
 function thinAt(x, y, k) { for (const r of rectsAt(x)) if (r[4] && (!k || r[4] === k) && x >= r[0] && x <= r[1] && Math.abs(topOf(r, x) - y) < 0.05) return true; return false; }
 // 歩いて行く先（向き d、床の上を長さ len まで）に、一歩で上がれない（stepMax より高い）段や壁があるか。ys から床を列でたどる。つながった坂は、どれだけ急でも段ではない（設計の見直し 92）
-//  体の高さより深く落ちる所（崖）からは、速さ v で飛び出して落ちる弧をたどり、床に着いたらまた床をたどる。宙では速さを落とせないので、飛ぶ間の長さは len に数えない
+//  体の高さより深く落ちる所（崖）からは、速さ v で飛び出して落ちる弧をたどり、床に着いたらまた床をたどる。len は床の上で速さ v を落としきる長さなので、宙で落とせる強さ airBrake がその強さより弱い分（slip）だけ、見る先を延ばす
 //  床から浮いた箱：足が下をくぐっても胴は当たるので、天井が頭（tall：今の姿勢での高さ）より低くなる縦の面も壁と見る。床と同じく、つながって下がる天井は、どれだけ急でも壁ではない
-function blockedAhead(m, x0, d, len, ys, v = 0) { const P = m.P, tall = frame(m).loc([0, P.head])[1] - ys, n = Math.ceil(len / (P.stepReach / 4)) || 1, dx = len / n; let roof = roofAt(x0, ys + P.stepMax);
+function blockedAhead(m, x0, d, len, ys, v = 0) { const P = m.P, tall = frame(m).loc([0, P.head])[1] - ys, n = Math.ceil(len / (P.stepReach / 4)) || 1, dx = len / n, slip = v > 0 ? 1 - Math.min(1, 2 * len * airBrake(m) / (v * v)) : 1; let roof = roofAt(x0, ys + P.stepMax);
   for (let i = 0, was = x0, g = ys, fly = null, end = n; i <= end; i++) { const x = x0 + d * dx * i, top = g + P.stepMax;
-    if (fly) { const y = groundAt(x, top); g = fly.y - G / 2 * ((x - fly.x) / v) ** 2; if (y >= g) { g = y; fly = null; } else if (y === NOFLOOR) return false; else end++; }   // 前の点の高さから下を見るので、間で床を突き抜けない
+    if (fly) { const y = groundAt(x, top); g = fly.y - G / 2 * ((x - fly.x) / v) ** 2; if (y >= g) { g = y; fly = null; } else if (y === NOFLOOR) return false; else end += slip; }   // 前の点の高さから下を見るので、間で床を突き抜けない
     else g = Math.max(g, floorAlong(was, g, x, m.ign));
     const over = roof; roof = roofAt(x, g + P.stepMax);
     was = x; if (solidAt(x, g + P.stepMax) || roof < g + tall && over - roof > P.stepMax) return dx * i || 1e-6;
     if (fly) continue;
     const y = groundAt(x, g + P.stepMax);
-    if (y > g - P.hStand) g = y; else if (v > 0 && y !== NOFLOOR) { fly = { x, y: g }; end++; } else return false; }
+    if (y > g - P.hStand) g = y; else if (v > 0 && y !== NOFLOOR) { fly = { x, y: g }; end += slip; } else return false; }
   return false; }
 // x0 から len 先までの間で、床 ys から一段で上れる最初の段（無ければ null）。段は、縁のすぐ手前の床より高い平らな面（坂を上りきった先の平地は段ではない）。
 //  速いほど先まで見るので、途中の段を飛ばさないよう歩幅より細かくたどる
