@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 976）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 977）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -131,7 +131,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 976 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 977 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div><div id="gauge"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <canvas id="done" width="1024" height="896"></canvas>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
@@ -16067,6 +16067,54 @@ const GHTEXT = {
    "text": "急がないと　基地そのものが　崩壊する危険がある・・・"
   }
  ],
+ "9-6b:warden": [
+  {
+   "who": "b6",
+   "text": "管理官：ガーディアンめ！　私が相手だ！"
+  },
+  {
+   "who": "01",
+   "text": "アルベルト：ジャマをするな！"
+  },
+  {
+   "who": "01",
+   "text": "バイアブランカはもう　おしまいだ！"
+  },
+  {
+   "who": "b6",
+   "text": "管理官：このバイアブランカが　破壊されようとも"
+  },
+  {
+   "who": "b6",
+   "text": "きさまらを　情報管理室に　侵入させはしない！"
+  },
+  {
+   "who": "b6",
+   "text": "この情報管理室は　私の　命なのだっ！"
+  }
+ ],
+ "9-6b:fell": [
+  {
+   "who": "b6",
+   "text": "管理官：ククク・・・"
+  },
+  {
+   "who": "b6",
+   "text": "たとえソサエティの本部が　わかったところで・・・"
+  },
+  {
+   "who": "b6",
+   "text": "きさまらに行き着くことは　できない・・・"
+  },
+  {
+   "who": "b6",
+   "text": "ソサエティは・・きさまらの　想像をはるかに超えた　存在なのだ・・・"
+  },
+  {
+   "who": "b7",
+   "text": "管理官：うわっ！！"
+  }
+ ],
  "9-6c:room": [
   {
    "who": "00",
@@ -26603,6 +26651,8 @@ const GHBRAIN = {
     "990E": ["9912", [], {"9912": [["fast"], ["auto"], ["goal", 248], ["reach"], ["reachIn", 127], ["cease"], ["ifMine", 176, 256, "9944"], ["goal", 200], ["reachIn", 32], ["ifMine", 176, 256, "9944"], ["goto", "993E"]], "993E": [["lot", [112, "9994"], [144, "9942"]]], "9942": [], "9994": [["auto"], ["goalAny"], ["reach"], ["crowd", 6, "99BA"], ["drop", "BA7D", "0000"], ["cease"], ["besideHero", 16, 8], ["crowd", 6, "99BA"], ["drop", "BA7D", "0000"], ["move"]], "99BA": [["fire"], ["move"]], "9944": [["goal", 65464], ["reach"], ["fast"], ["turnR"], ["script", "9952"]]}],
     "9952": ["9956", [], {"9956": [["auto"], ["goal", 8], ["reach"], ["reachIn", 127], ["cease"], ["ifMine", 0, 80, "9980"], ["goal", 56], ["reachIn", 32], ["ifMine", 0, 80, "9980"], ["goto", "993E"]], "993E": [["lot", [112, "9994"], [144, "9942"]]], "9942": [], "9994": [["auto"], ["goalAny"], ["reach"], ["crowd", 6, "99BA"], ["drop", "BA7D", "0000"], ["cease"], ["besideHero", 16, 8], ["crowd", 6, "99BA"], ["drop", "BA7D", "0000"], ["move"]], "99BA": [["fire"], ["move"]], "9980": [["goal", 65464], ["reach"], ["turnL"], ["goal", 248], ["reach"], ["slow"], ["script", "990E"]]}],
     "98D4": ["98E0", [["stateIs", 11], ["goto", "98FA"]], {"98FA": [["still"], ["cease"], ["wait", 80], ["say", 36346], ["wait", 32], ["advance"], ["stay"]], "98E0": [["cease"], ["goal", 216], ["reach"], ["turnL"], ["reach", 8, 62398, 27], ["stop"], ["wait", 127], ["die"]]}],
+    "F362": ["F366", [], {"F366": [["hail", "1CE8"], ["shut", 0], ["move"], ["stop"], ["await", 10], ["move"], ["goal", 224], ["reach"], ["stop"], ["say", 53660], ["wait", 48], ["shut", 12000], ["unset", 8], ["advance"], ["script", "F396"]]}],
+    "F396": ["F3A2", [["spent", 0], ["goto", "F3DE"]], {"F3DE": [["cease"], ["still"], ["say", 53786], ["wait", 127], ["wait", 127], ["advance"], ["stay"]], "F3A2": [["lot", [112, "E9D6"], [64, "F3A6"], [16, "EA66"], [32, "F3C0"], [32, "E986"]]], "E986": [["stop"], ["wait", 32], ["move"]], "F3C0": [["move"], ["auto"], ["goal", 192], ["reach"], ["stop"], ["cease"], ["wait", 32], ["move"]], "EA66": [["move"], ["wait", 32], ["stop"]], "F3A6": [["move"], ["goal", 224], ["reach"], ["stop"], ["crowd", 6, "F3D6"], ["drop", "BBBD", "AF8C"], ["wait", 32]], "F3D6": [["stop"], ["fire"], ["move"]], "E9D6": [["stop"], ["fire"], ["wait", 32]]}],
     "908A": ["908E", [], {"908E": [["hail", "1CE8"], ["goal", 208], ["move"], ["reach", 32], ["stop"], ["say", 28947], ["wait", 32], ["unset", 8], ["script", "DC30"]]}],
     "DC30": ["DC34", [], {"DC34": [["move"], ["goal", 232], ["reach"], ["stop"], ["auto"], ["wait", 127], ["cease"], ["goal", 192], ["move"], ["reach"], ["stop"], ["auto"], ["wait", 127], ["cease"], ["goal", 224], ["move"], ["reach"], ["stop"], ["auto"], ["wait", 127], ["cease"], ["goal", 65472], ["move"], ["reach"], ["unmask", 16384], ["goal", 64], ["reach"], ["stop"], ["auto"], ["wait", 127], ["cease"], ["goal", 24], ["move"], ["reach"], ["stop"], ["auto"], ["wait", 127], ["cease"], ["goal", 320], ["move"], ["reach"], ["mask", 16384]]}],
     "DBD4": ["DBE8", [["face"], ["end"], ["hurtBeat"], ["goto", "DBFE"], ["ordered"], ["script", "B058"]], {"DBFE": [["move"], ["fire"], ["jump"], ["leap", 65152, 65152], ["move"], ["stop"]], "DBE8": [["lot", [80, "DC10"], [32, "DC24"], [48, "DBEC"], [64, "E95A"], [16, "E970"], [16, "E986"]]], "E986": [["stop"], ["wait", 32], ["move"]], "E970": [["move"], ["fast"], ["range", 128, 16], ["slow"], ["stop"], ["wait", 32], ["move"]], "E95A": [["move"], ["fast"], ["range", 0, 64], ["slow"], ["stop"], ["wait", 32], ["move"]], "DBEC": [["move"], ["jump"], ["leap", 384, 65152], ["move"], ["stop"], ["move"]], "DC24": [["move"], ["auto2"], ["wait", 64], ["cease2"]], "DC10": [["move"], ["auto"], ["sway", 96], ["wait", 32], ["swayFront", 96], ["cease"]]}],
@@ -27040,8 +27090,8 @@ const GHBRAIN = {
     "10-3b": [] },
   crews: ["4-6", "1-3", "1-5b", "1-5c", "2-3a", "2-3b", "2-4", "2-5a", "2-5c", "2-6a", "2-6b", "2-7", "2-8", "3-1", "3-2", "3-5", "4-2", "4-3b", "4-3c", "4-3f", "4-4", "4-5a", "4-5b", "4-8", "5-6", "5-7", "5-8", "5-9", "5-4", "5-5b", "6-1", "6-3a", "6-3b", "6-3c", "6-4", "7-9a", "7-9b", "8-1", "8-4", "8-1b", "9-1", "9-2", "9-4b", "9-4d", "9-6b", "9-6c", "10-3b"],
   livery: {
-    "tiers": [[2147, 5287, 9548, 13842, 19160, 5351, 7563, 10799, 14036, 8457, 13709, 17937, 4442, 5790, 27482], [4228, 4295, 7498, 10734, 13970, 1225, 268, 2387, 4663, 8425, 13677, 17905, 4442, 5790, 25402], [4228, 6275, 12616, 19981, 27379, 5313, 8550, 11819, 15088, 8425, 13677, 17905, 4442, 5790, 28539], [4228, 7334, 11529, 15725, 21971, 1224, 3437, 5683, 8953, 8425, 13677, 17905, 4507, 18248, 26425], [4228, 6309, 10470, 14698, 20942, 5257, 4238, 4405, 12790, 8425, 13677, 17905, 7301, 6586, 23188]],
-    "base": {"ghaeg": 0, "ghapc": 2, "ghbig": 0, "ghbike": 0, "ghbmr": 0, "ghbom": 1, "ghbrd": 0, "ghbru": 1, "ghbug": 1, "ghcan2": 0, "ghcap": 1, "ghchf": 2, "ghcsr": 3, "ghgru": 0, "ghgun": 1, "ghheli": 1, "ghhop": 0, "ghhov": 0, "ghhow": 0, "ghjav": 3, "ghjet": 2, "ghjun": 1, "ghkel": 3, "ghlav": 1, "ghlow": 0, "ghmend": 1, "ghnade": 0, "ghpor": 1, "ghport": 1, "ghquad": 0, "ghraid": 0, "ghrgun": 3, "ghrok": 1, "ghschv": 3, "ghshd": 0, "ghspot": 3, "ghspr": 0, "ghstal": 2, "ghtub": 0, "ghwgun": 1} },
+    "tiers": [[2147, 5287, 9548, 13842, 19160, 5351, 7563, 10799, 14036, 8457, 13709, 17937, 4442, 5790, 27482], [4228, 4295, 7498, 10734, 13970, 1225, 268, 2387, 4663, 8425, 13677, 17905, 4442, 5790, 25402], [4228, 6275, 12616, 19981, 27379, 5313, 8550, 11819, 15088, 8425, 13677, 17905, 4442, 5790, 28539], [4228, 7334, 11529, 15725, 21971, 1224, 3437, 5683, 8953, 8425, 13677, 17905, 4507, 18248, 26425], [4228, 6309, 10470, 14698, 20942, 5257, 4238, 4405, 12790, 8425, 13677, 17905, 7301, 6586, 23188], [1057, 2180, 4360, 5483, 7663, 9843, 4260, 7399, 11627, 15855, 20083, 437, 601, 12126, 19225], [1057, 4195, 7333, 10504, 13642, 17837, 4260, 6408, 8588, 10736, 13940, 3428, 8683, 14098, 19193]],
+    "base": {"ghaeg": 0, "ghapc": 2, "ghbig": 0, "ghbike": 0, "ghbmr": 0, "ghbom": 1, "ghbrd": 0, "ghbru": 1, "ghbug": 1, "ghcan2": 0, "ghcap": 1, "ghchf": 2, "ghcsr": 3, "ghgru": 0, "ghgun": 1, "ghheli": 1, "ghhop": 0, "ghhov": 0, "ghhow": 0, "ghjav": 3, "ghjet": 2, "ghjun": 1, "ghkel": 3, "ghlav": 1, "ghlow": 0, "ghmend": 1, "ghnade": 0, "ghpor": 1, "ghport": 1, "ghquad": 0, "ghraid": 0, "ghrgun": 3, "ghrok": 1, "ghsap": 5, "ghschv": 3, "ghshd": 0, "ghspot": 3, "ghspr": 0, "ghstal": 2, "ghtub": 0, "ghwgun": 1} },
   cast: {
     "ghhand": {"pace": 5, "walk": [4, 5, 0, 6, 0, 5], "idle": [[0, 6], [1, 6]], "act": [[2, 8], [3, 8]]},
     "ghpres": {"pace": 3, "walk": [5, 6, 7, 8, 9, 10, 11, 12], "idle": [[0, 15], [1, 15], [0, 15], [1, 15], [0, 15], [1, 15], [0, 15], [1, 15], [0, 15], [1, 15], [0, 15], [1, 15], [2, 12], [1, 8], [3, 6], [2, 12], [3, 6], [1, 8], [3, 6], [2, 12], [3, 6], [1, 8], [3, 6], [2, 12], [3, 6], [1, 8]], "act": [[4, 1]]},
@@ -33436,7 +33486,7 @@ const GH = (function () {
   // 面 4-3 の車輪の砲台：動きは 4 本足と同じ係。車輪は、転がった分だけ回る（向いた方へ 1 周 18 px〔測〕）
   const BUG = { leap: V => V.dash[1], fr: e => lap(Math.floor(e.roll / 2.25), 8), gun: { ...SPIT, at: [20, 10] } };
   // 車の体を、頭の決めた向き p へ、原作の速さの表（平地と坂。速い動きの間は dash）で走らせる
-  const roll = (e, p) => { const V = BR.foes[e.def]; e.car = { ...e.car, walk: (p.dash ? V.dash : V.walk).slice(1).map(q => q / 256) }; A.carStep(e, p.mx, 1 / FPS); };
+  const roll = (e, p) => { const V = BR.foes[e.def]; e.car = { ...e.car, walk: (p.dash ? V.dash : V.walk).slice(1).map(q => q / 256) }; A.carStep(e, e.br.still ? 0 : p.mx, 1 / FPS); };   // still：脚本の「止まる印」が立つ間は、行き先が残っていても進まない（読 $C1:F550）
   // 振り向く姿（spin：[この f まで, 絵のコマ]）。脚本の命令 about で始まり、終わると向きが変わる。振り向いていなければ null
   function turning(e, spin) { if (!e.spin) return null; const q = spin.find(z => e.spin <= z[0]); if (q) { e.spin++; return q[1]; } e.spin = 0; e.face = -e.face; return null; }
   function quadStep(w, s, e) { const V = BR.foes[e.def], p = think(w, s, e), x = e.x; e.load = p.jump && !p.crouch && !e.vy ? (e.load || 0) + 1 : 0; if (e.load > (e.kin.load || 0)) { const k = Math.sqrt(PX * A.getG() / QUAD.g); e.vy = V.up / 256 * k; e.vx = p.mx * e.kin.leap(V) / 256 * k; }
@@ -33777,7 +33827,7 @@ const GH = (function () {
   function tankFire(w, e, k) { if (k) { const M = TANK.mine, y = e.y + M.up * PX; foeOut(w, e.x, y, ...lob(w, e.x, y, M.time, M.by), M.dmg, { se: BURST.se, art: 'ghtmin', by: e, lit: 'ghmuz', kg: M.kg, life: 8, ball: { r: M.r * PX, e: M.e, mu: A.BOUNCE.mu }, om: 0, bl: [BURST.bl, null], fuse: { wait: M.fuse, bl: 'ghmine' } }); }
     else { const B = e.kin.ball, { a, at: [x, y] } = bore(w, e, e.gun), f = e.face, v = e.gun.v; foeOut(w, e.x + f * x * PX, e.y + y * PX, f * v * Math.cos(a), v * Math.sin(a), B.dmg, { ...BURST, by: e, lit: 'ghmuz', kg: B.kg, ...B.fly }); } }
   //  大きな物の最期：始めに大きい音の爆発、そのあと fire f のあいだ every f ごとに、体の広さ wide・high（px）の中で小さい音の爆発が続き、最後は音も無く消える（読 C1:D0B8〜D183）。then で次の段へ
-  const burn = (s, e, [wide, high], then, ph = 'burn') => ({ quiet: 1, go: w => { Object.assign(e, { hard: 1, way: 0, fell: null, beam: null, step: burning, pyre: { wide, high, t: FAC.fire, then } }); A.blastAdd(w, 'ghend', e.x, e.y); if (ph) s.ph = ph; } });   // ph：移る段（null なら、ほかの相手との戦いが続く）
+  const burn = (s, e, [wide, high, t = FAC.fire], then, ph = 'burn') => ({ quiet: 1, go: w => { Object.assign(e, { hard: 1, way: 0, fell: null, beam: null, step: burning, pyre: { wide, high, t, then } }); A.blastAdd(w, 'ghend', e.x, e.y); if (ph) s.ph = ph; } });   // ph：移る段（null なら、ほかの相手との戦いが続く）
   // sink：燃える間の落ち方（重力に対する割合）。0 なら、噴射で浮いたまま、その場に止まる
   function burning(w, s, e) { const Q = e.pyre; if (e.sink === 0) { glide(s, e, stand); soar(s, e, e.br); } else if (e.car) A.carStep(e, 0, 1 / FPS); else if (e.sink) { e.vy -= e.sink * A.getG() / FPS; e.x += e.vx / FPS; e.y += e.vy / FPS; } if (Q.t-- % FAC.every === 0) A.blastAdd(w, 'ghfire', e.x + (A.dice(w, Q.wide) - Q.wide / 2) * PX, e.y + (A.dice(w, Q.high) - Q.high / 2) * PX); if (Q.t > 0) return; e.after = null; e.hp = 0; A.felled(w, e); Q.then(); }
   const FAC = { hall: 432, enter: 700, park: 656, fire: 300, every: 4, core: [1240, 152, [-24, 48, -70, 150]], hp: 300, guns: [[1160, 72, -1], [1336, 72, -1], [1160, 248, 1], [1336, 248, 1]], gun: 48, posts: [[408, 231], [616, 231], [1096, 231], [1384, 231]].map(([x, y]) => ['sen', x, y - INDOOR]) };
@@ -35048,7 +35098,18 @@ const GH = (function () {
     guns: [...lots('slim', [[488, 120], [1048, 120], [1128, 120], [1304, 120], [1400, 120], [2168, 504], [360, 632], [840, 632], [2008, 120], [1752, 504], [1816, 504], [1192, 1080], [1256, 1080], [568, 920]], 'down'), ...lots('slim', [[360, 712], [840, 712], [2008, 200], [1800, 648], [792, 200], [1480, 824], [1512, 824], [1192, 1192], [1256, 1192], [568, 1016]], 'up'),
       ...lots('slim', [[920, 168], [408, 264], [72, 312], [72, 472], [2440, 952], [2440, 1032]], 'right'), ...lots('slim', [[552, 264], [2952, 552], [2952, 616], [2584, 952], [2584, 1032], [888, 1048], [824, 168], [264, 312], [264, 472]], 'left'), ...lots('pad', [[1320, 1176], [392, 1000], [1096, 1176], [472, 456], [312, 1000]])],
     bulbs: lots('bulb', [[728, 120], [1512, 120], [2888, 328], [936, 392], [2296, 504], [2728, 504], [1352, 744], [744, 920], [1192, 936], [1368, 936], [2168, 936], [2744, 1128], [2984, 1128]]) };
-  const BAHIAB = toDoor({ view: [0], gates: { 33: [...PASSAGE.door, '9-6'], 34: [...PASSAGE.room, '9-6c'] }, goal: '黄色い隔壁を撃って壊し、情報管理室の扉を探す', waves: 1, posts: works('9-6b').concat(PASSAGE.locks, PASSAGE.guns, PASSAGE.bulbs) });
+  const INNER = toDoor({ view: [0], gates: { 33: [...PASSAGE.door, '9-6'], 34: [...PASSAGE.room, '9-6c'] }, goal: '黄色い隔壁を撃って壊し、情報管理室の扉を探す', waves: 1, posts: works('9-6b').concat(PASSAGE.locks, PASSAGE.guns, PASSAGE.bulbs) });
+  //  管理官の戦車：扉 34 の手前の部屋（画面の上端が top より下）へ西から着くと、画面が hall に止まり、扉の側から戦車が来て通さない。倒すと、画面が view まで寄って扉が見える（読・測。段取り $C7:76E8、脚本 F362・F396、romtools/scratch/verify/ghwarden.py）
+  //   戦車の形は面 7-4 と同じで、色だけ違う（tier：BR の表 livery の番号）。lay：地雷の代わりに、体の所から自爆機を放つ
+  const WARDEN = { ...SAPPER, lay: [0, 0] }, KEEPER = { hall: 272, lead: 48, top: 944, at: [577, 1160], view: 432, wide: [80, 60, 74], dome: [52, 0.6, 'blast'], step: { come: 10, fell: 12 } };
+  const BAHIAB = { ...INNER, lines: { 0xD19C: ['warden', '管理官：（通信）ガーディアンめ！　きさまらを情報管理室に侵入させはしない！', 8], 0xD21A: ['fell', '管理官：（通信）ソサエティは、きさまらの想像をはるかに超えた存在なのだ……', 8] },
+    goal: { ...INNER.goal, tank: ['管理官の戦車を壊す', (w, s) => s.tank], burn: '管理官の戦車を壊す', view: INNER.goal.yard },
+    steps: { ...INNER.steps,
+      yard(w, s) { const Q = KEEPER; if (s.tank || !(s.pan || s.camT >= Q.top) || !pan(s, Q.hall, Q.lead)) { INNER.steps.yard(w, s); return; }
+        s.phase = Q.step.come; s.tank = tank(s, WARDEN, 'ghsap', 'C248', 'F362', ...Q.at, { drive: tankStep, keep: 1, tier: 6 }); w.enemies.push(bout(cue(s, s.tank, 'F362'), WARDEN.hp, outlive)); s.tank.step = tankStep; s.ph = 'tank'; },
+      tank(w, s) { const Q = KEEPER; if (s.phase >= Q.step.fell) burn(s, s.tank, Q.wide, () => { flash(s, { dome: [s.mx(s.tank.x), s.my(s.tank.y), ...Q.dome] }, 0); s.ph = 'view'; }).go(w); },
+      burn() {},
+      view(w, s) { if (!pan(s, KEEPER.view, s.W)) return; sight(s, [0]); s.ph = 'yard'; } } };
   //  崩れる基地：every f ごとに、画面の中のどこかで爆発が run f 続く
   const CRUMBLE = { every: 56, run: 28, gap: 4, wide: 72 };
   function crumble(w, s) { const Q = CRUMBLE, t = s.f % Q.every; if (t === 0) s.burst = [s.camL + A.dice(w, VW), s.camT + A.dice(w, VH)]; if (!s.burst || t >= Q.run || t % Q.gap) return; const [x, y] = s.burst.map(q => q + A.dice(w, Q.wide) - Q.wide / 2); A.blastAdd(w, t % (2 * Q.gap) ? 'ghfire' : 'ghglow', s.X(x), s.Y(y)); }
