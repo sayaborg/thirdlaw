@@ -558,12 +558,17 @@ MATES = {   # 僚機の機体：FRIEND の番号 → [定義, 絵の名前, 立�
 
 
 def mates():
-    """僚機の機体の絵：ルヴェン（ghrvn.png）・アクセル（ghaxm.png）・アニタの飛ぶ機体（ghant.png）・カゲミツ（ghkage.png）。デバッグ画面の FRIEND で連れて出て、歩く・跳ぶ間に集める。ルークの機体は面 5-9 の ghluk.png と同じ絵"""
+    """僚機の機体の絵：ルヴェン（ghrvn.png）・アクセル（ghaxm.png）・アニタの飛ぶ機体（ghant.png）・カゲミツ（ghkage.png）と、弾（mates shots で弾だけ）。デバッグ画面の FRIEND で連れて出て、歩く・跳ぶ間に集める。ルークの機体は面 5-9 の ghluk.png と同じ絵"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch', 'verify')); import ghpartner as P; from ghplay import Play
     for k in MATES:
         P.enter(k, '2-7')
         for f in range(60): P.heal(P.e.ram()[P.WRAM]); P.e.step([])
         open(f'/tmp/ghpart_{k}.st', 'wb').write(P.e.save())
+    from gunhazard_art import one, parse2 as state
+    def cut(k, word): P.enter(k, '2-7'); q = dict(state(P.e.save())); q['vram'] = bytes(0x8000) + bytes(q['vram'][0xC000:0xE000]) + bytes(0x6000); return one(q, word, 2)
+    paper([cut(3, 0x2A66)], 'ghdrm'); paper([cut(7, 0x2A68)], 'ghbmb')   # 僚機の弾は、段によらず 1 つ：爆雷、飛ぶ機体の爆弾、機関砲の弾（1 f おきに左右を返す）。並の機体の弾は、敵のふつうの弾と同じ絵
+    for k, name in ((6, 'ghmini'), (7, 'ghchop')): im = cut(k, 0x2248); paper([im, im.transpose(Image.FLIP_LEFT_RIGHT)], name)
+    if 'shots' in sys.argv: return
     P.e.em = None
     for k, (foe, name, L, n) in MATES.items():
         at = f'/tmp/ghpart_{k}.st'; p = Play(at, 'ghpart_art'); p.save = lambda *a: None; q = poses(p, at, foe, n, 1500, room=18, keys=lambda f: ['RIGHT'] * (f % 420 < 190) + ['B'] * (150 <= f % 420 < 190) + ['LEFT'] * (240 <= f % 420 < 330), hp=300, own=True, often=True)
