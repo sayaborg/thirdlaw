@@ -3519,7 +3519,8 @@ function struck(w, at, q, from) { const m = w.m, [x, y] = at[0].length > 2 ? [(a
   const push = (body, point, panel, how) => {
     if (isBullet(q)) {
       const leg = panel ? null : legLoad(body, ...point);
-      how(...stopBullet(q, body, point, leg));
+      const k = panel && q.glance ? 1 + q.glance.e : 1;   // 盾で跳ね返る弾は、返る勢いの分も押す
+      how(...stopBullet(q, body, point, leg).map(j => k * j));
     } else if (L) {
       const scale = shotP(w, q, L) / L;
       how(scale * q.vx, scale * q.vy);
@@ -3736,7 +3737,9 @@ function hopShot(w, s, dt, k) { const m = w.m;
   }
   if (!dead && !s.own && perDue(s) && !s.grp?.hitMe) {
     const previousHits = s.grp?.hitSet?.size;
-    if (struck(w, [spotOf(s.x, s.y, thickOf(s))], s, from)) {
+    const body = struck(w, [spotOf(s.x, s.y, thickOf(s))], s, from);
+    if (body && s.glance && (s.kept || body === m.wv?.sh)) glanceOff(m, s);
+    else if (body) {
       if (previousHits == null || previousHits !== s.grp.hitSet.size) m.ev.push('body');
       if (s.per) s.p = 0;
       // 斬撃の複数の判定点は一つの物体。散弾の各粒は独立して止まる。
@@ -3752,6 +3755,8 @@ function hopShot(w, s, dt, k) { const m = w.m;
   if (dead && wall && !s.hit) w.st?.chip?.(from, [s.x, s.y]);   // 弾で欠ける升のある面（field.js の chip）
   if (dead && (s.hit || wall)) shotBurst(w, s);   // 命が尽きた弾と画面の外で消えた弾は爆発しない
   return dead; }
+// 構えた盾で跳ね返る弾（弾の欄 glance。e 返る速さの割合、se 音）：来た向きへ返り、落ちていく。返った弾は、だれにも当たらない
+function glanceOff(m, s) { const { e, se } = s.glance; s.vx *= -e; s.vy *= -e; s.own = s.nohit = s.grav = 1; s.glance = null; seOut(m, se); }
 function stepShots(w, fr, dt) {
   const m = w.m;
   // 物を 1 歩動かす：操縦者のいる物は機体の物理（自機と同じ step）、ほかは種類の表の step。ext（面の係が動かす物）は動かさない
