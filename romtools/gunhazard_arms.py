@@ -75,12 +75,12 @@ def flat(a, bank, arm, x=0, y=0, deep=0):
 
 
 def moved(P, base, group):
-    """転送の命令を済ませた VRAM。命令は [行き先の語, 元のバンク, 元の番地 (, 1 行のバイト)] で、元は主記憶に広げてある絵：0E は 4×4 字、12 は 2×2 字、16 は 2 行、18 は 2 行（元の行の間が別にある）、06 は 1 行"""
+    """転送の命令を済ませた VRAM。命令は [行き先の語, 元のバンク, 元の番地 (, 1 行のバイト)] で、元は主記憶に広げてある絵か ROM の絵：0E は 4×4 字、12 は 2×2 字、16 は 2 行、18 は 2 行（元の行の間が別にある）、06 は 1 行"""
     v = bytearray(P['vram'])
     for _, c, b in (q for q in group if q[0] == '転送' and q[1] in (0x06, 0x0E, 0x12, 0x16, 0x18)):
-        to, at_ = ((b[0] | b[1] << 8) + (base & 0x1FF) * 16 & 0x7FFF) * 2, (b[2] & 1) << 16 | b[3] | b[4] << 8
+        to, at_, src = ((b[0] | b[1] << 8) + (base & 0x1FF) * 16 & 0x7FFF) * 2, (b[2] & (1 if b[2] < 0x80 else 0x3F)) << 16 | b[3] | b[4] << 8, P['ram'] if b[2] < 0x80 else ROM
         wide, rows = {0x0E: (128, 4), 0x12: (64, 2)}.get(c) or (b[5] | b[6] << 8, 1 if c == 0x06 else 2); step = b[7] | b[8] << 8 if c == 0x18 else wide
-        for i in range(rows): v[to + 512 * i:to + 512 * i + wide] = P['ram'][at_ + step * i:at_ + step * i + wide]
+        for i in range(rows): v[to + 512 * i:to + 512 * i + wide] = src[at_ + step * i:at_ + step * i + wide]
     return {**P, 'vram': bytes(v)}
 
 

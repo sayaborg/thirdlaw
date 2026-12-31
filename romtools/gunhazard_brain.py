@@ -150,7 +150,7 @@ def body(d):
     """速さの表は、坂の番号ごと（0 宙・1 平地・2〜6 坂）の限り 1/256 px／f。7 つずつ、並の動きと速い動き"""
     t = at(0x20000 + d + 0x32); sp = [at(0x20000 + t + 2 * i) for i in range(14)]
     return {'walk': sp[:7], 'dash': sp[7:], 'acc': at(0x20000 + d + 0x30), 'up': (0x10000 - at(0x20000 + d + 0x34)) & 0xFFFF, 'gap': gaps(d), **({'aim': aims(d), 'turn': at(0x70000 + at(0x20000 + d + 0x38) + 6) / 256} if aims(d) else {}), 'hp': T.hp(d), 'xp': at(0x20000 + d + 0x0C), 'end': END.get(at(0x20000 + d + 0x1C), ''), **({'crew': 1} if at(0x20000 + d + 0x1C) in END and EJECT in fx(at(0x10000 + at(0x20000 + d + 0x1C) + 1)) else {}),
-            'tall': at(0x20000 + at(0x20000 + d + 0x0A) + 2), **({'when': when(d)} if any(when(d)) else {}), 'slam': int(not at(0x20000 + d + 4) & 0x307), 'jolt': at(0x20000 + d + 4) >> 3 & 1, 'box': boxes(d)}
+            'tall': at(0x20000 + at(0x20000 + d + 0x0A) + 2), **({'when': when(d)} if any(when(d)) else {}), 'tread': ROM[0x20000 + d + 0x26], 'slam': int(not at(0x20000 + d + 4) & 0x307), 'jolt': at(0x20000 + d + 4) >> 3 & 1, 'box': boxes(d)}
 
 
 TIERS = 0x26A44   # 強さの段の色（$C2:6A42。1 組 16 色で、先頭は透明）。$C1:2E95〜・303C が、組の段と面の段を足した番号（4 まで）で選ぶ
@@ -175,6 +175,7 @@ HAND = 0xD4C2   # 作業員：頭脳の係は違うが、湧く時は敵と同�
 
 
 def data():
+    from gunhazard_cast import table as cast
     foes, scripts, waves, posts, boxes_, traps, crews = {}, {}, {}, {}, {}, {}, []
 
     def add(s):
@@ -220,10 +221,11 @@ def data():
     with open(out, 'w') as f:
         f.write('// ガンハザードの敵の湧き方・置き場・行動の脚本・速さの表（ROM の表。romtools/gunhazard_brain.py data が書く。手で直さない）。動かすのは src/brain.js。\n'
                 '//  foes：敵の定義の番地ごとに、速さの限り walk・dash（1/256 px／f。[宙, 平地, 坂…]）、加速 acc（1/65536 px／f²）、跳ぶ速さ up（1/256 px／f）、武器の間 gap [主, 副] f、撃てる角度 aim [砲の向きの下限, 上限, [境, 水平から上への角, 弾の出る所の前, 上] …]（1 周 256。境と下限・上限は真上が 0）と、砲の回る速さ turn（1 f に 1/256 周の何倍か）、耐久 hp、倒した時の点 xp、倒れた時の爆発の組 end、\n'
-                '//   when：撃ってよい時の決まり [主, 副]（flat・front・above・line。WHEN）、地形に当たる縦の長さ tall px、ダッシュの自機とぶつかるか slam（C1:A8BF）、パラライザーで止まるか jolt（C4:3442）、弾の当たる箱 box［左, 幅, 上の端, 高さ, 弾を止める板なら 1］（右を向いた時の、物の位置から px）\n'
+                '//   when：撃ってよい時の決まり [主, 副]（flat・front・above・line。WHEN）、地形に当たる縦の長さ tall px、歩く絵 1 枚で進む tread px、ダッシュの自機とぶつかるか slam（C1:A8BF）、パラライザーで止まるか jolt（C4:3442）、弾の当たる箱 box［左, 幅, 上の端, 高さ, 弾を止める板なら 1］（右を向いた時の、物の位置から px）\n'
+                '//  cast：人の姿（romtools/gunhazard_cast.py）。walk 歩く絵のコマの並び、pace 絵 1 枚で進む px、idle・act 足を止めている間の並び [コマ, f]…、hurl 撃たれて飛ぶ、down 倒れている\n'
                 '//  livery：機体の敵の色。tiers 強さの段ごとの色の並び（BGR555）、base 絵 → その絵の段\n'
                 '//  scripts：[初めの態, 条件, 態]。命令は [名前, 引数…]。waves：面ごとに [強さ, 範囲, 倒す点の合計]。範囲は [[左, 右, 上, 下（画面の左上がこの中の時）, 同時に居る数, 間, [[定義, 出る側（0 左・1 右・2 上・3 下）, 脚本, 重み, 強さの段]…]]…]。posts：[横, 縦, 定義, 脚本, 強さの段]。boxes：箱と中身 [横, 縦, 何（0 修理キット・1 品・2 特殊武器の弾・3 武器・4 部品・5 特殊武器・6 お金。C0:6BB9）, 番号か量]。traps：しかけた物 [横, 縦, 定義, 付いた面（3 床・4 天井・5 左の壁・6 右の壁）, 値, 強さの段]。crews：倒した機体（foes の crew）から兵が降りる面\n'
-                f"const GHBRAIN = {{\n  foes: {line(foes)},\n  scripts: {line(scripts)},\n  waves: {line(waves)},\n  posts: {line(posts)},\n  boxes: {line(boxes_)},\n  traps: {line(traps)},\n  crews: {json.dumps(crews)},\n  livery: {line(livery())} }};\nif (typeof module !== 'undefined') module.exports = {{ GHBRAIN }};\n")
+                f"const GHBRAIN = {{\n  foes: {line(foes)},\n  scripts: {line(scripts)},\n  waves: {line(waves)},\n  posts: {line(posts)},\n  boxes: {line(boxes_)},\n  traps: {line(traps)},\n  crews: {json.dumps(crews)},\n  livery: {line(livery())},\n  cast: {line(cast())} }};\nif (typeof module !== 'undefined') module.exports = {{ GHBRAIN }};\n")
     print(len(foes), len(scripts), os.path.getsize(out))
 
 
