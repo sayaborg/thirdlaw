@@ -119,10 +119,10 @@ END = {0xD206: 'ghkill', 0xD20B: 'ghkill', 0xD26A: 'ghpops'}   # 倒れた時の
 
 
 # 撃つ部品の係：体の絵の並びの「腕」の印（gunhazard_arms.py の parts）が指す番地。面を動かして、見えた絵から集めた
-MOUNT = {'B056': (0x6E92, 0x6E9B), 'B090': (0x6EA1, 0x6EAF), 'B10A': (0x6EC4,), 'B17E': (0x6ED3,), 'B40E': (0x6F72, 0x6F78), 'B506': (0x707A,), 'B796': (0x70F5, 0x70FB), 'B7D0': (0x7101, 0x7107), 'BD44': (0x6E92, 0x6E9B),
+MOUNT = {'B056': (0x6E92, 0x6E9B), 'B090': (0x6EA1, 0x6EAF), 'B10A': (0x6EC4,), 'B17E': (0x6ED3,), 'B40E': (0x6F72, 0x6F78), 'B506': (0x707A,), 'B796': (0x70F5, 0x70FB), 'B7D0': (0x7101, 0x7107), 'C17E': (0x7D12,), 'BD44': (0x6E92, 0x6E9B),
          'C04F': (0x7BB7,), 'DC3E': (0x9E62, 0x9E73), 'DF36': (0x9EE3,), 'DF7A': (0x9EE8,)}
 #  撃ってよい時を決める係（部品の記録の ＋4。C1:D433）→ [どちらの銃（0 主・1 副）, 決まり]。flat：銃の高さが相手に掛かる（差 0x18 px 未満）、front：相手が向いている側にいる、above：相手が砲の口より上で、向いている側にいる、line：砲の前 4〜200 px・上下 8 px の箱（C2:FCBE）に相手の体が掛かる。ほかの係は、画面の中にいれば撃つ
-WHEN = {0xD670: (0, 'flat'), 0xD683: (1, 'front'), 0xD6BB: (1, 'front'), 0xD719: (1, 'above'), 0xD7AB: (0, 'line')}
+WHEN = {0xD670: (0, 'flat'), 0xD683: (1, 'front'), 0xD6BB: (1, 'front'), 0xD719: (1, 'above'), 0xD7AB: (0, 'line'), 0xE543: (1, 'few')}
 
 
 def when(d):

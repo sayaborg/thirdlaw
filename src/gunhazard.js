@@ -79,7 +79,7 @@ const GH = (function () {
     uni: { type: 'ghuni', def: 'C454', mind: 'F5D6', pset: 'ghroy', pic: 'ghuni', cy: 26 * PX, hp: 1080, rank: 4, col: '#3a5a80', gun: { pw: 'mid', at: [21, 7], art: 'ghlaz' } },   // アトラスの無人機（面 11-2）。体の速さは近衛兵と同じ。耐久は原作（4320）の 1/4【案】
     spd: { type: 'ghspd', def: 'C138', pset: 'ghspd', pic: 'ghspd', cy: 33 * PX, keep: 1, rank: 3, col: '#3a4644', gun: { at: [21, 9] }, shoot: podFire },
     edl: { type: 'ghedl', def: 'C308', pset: 'ghedl', pic: 'ghedl', cy: 32 * PX, keep: 1, rank: 3, col: '#7aa09a', free: 1, shoot: lance, drive: lanceStep },
-    grt: { type: 'ghgrt', def: 'C17E', mind: 'A704', pset: 'ghgrt', pic: 'ghgrt', cy: 47 * PX, keep: 1, rank: 2, col: '#7a7a4a', gun: { at: [41, -8] } },
+    grt: { type: 'ghgrt', def: 'C17E', mind: 'A704', pset: 'ghgrt', pic: 'ghgrt', cy: 47 * PX, keep: 1, rank: 2, col: '#7a7a4a', gun: { at: [41, -8] }, shoot: urnFire },
     bro: { type: 'ghbro', def: 'BE3B', pset: 'ghbro', pic: 'ghbro', cy: 45 * PX, keep: 1, rank: 2, col: '#4a6aa0', gun: { pw: 'mid', v: 4, at: [43, 10] } },
     ruv: { type: 'ghsprt', pset: 'ghsprt', pic: 'ghsprt', cy: 19 * PX, hp: 375, ally: 1, thru: 1, col: '#c0a030' },
     leros: { type: 'ghfoe', pset: 'ghfoe', pic: 'ghleros', cy: 19 * PX, hp: 600, ally: 1, col: '#9aa6a0' } };
@@ -126,8 +126,8 @@ const GH = (function () {
   // 噴射で飛ぶ間（e.path）は、体が追っている点から、同じ決まりで見込む（原作の体は遅れずにその点を動く）
   //  勝手に進む画面（s.auto）の床では、画面に対して止まる所を見せる（画面の速さで走っている体は、画面の中では止まっている）
   const here = (e, m, s) => { if (e.free) return e.x; if (!e.path && s.auto && m && !A.inAir(m)) { const u = m.vx - s.scroll; return m.x + Math.sign(u) * A.closeD(Math.abs(u), A.paceB(m.P), A.paceTau); } const v = (m || e).vx / VPF, D = (m || e.car) && BR.foes[e.def]; return (m ? A.haltX(m) : e.car ? A.carHaltX(e) : e.x) + (e.path ? e.path.x - m.x : 0) - (D && D.acc ? Math.sign(v) * Math.min(Math.abs(v), (e.path && e.br.fast ? D.dash : D.walk)[0] / 256) ** 2 * 32768 / D.acc * PX : 0); };
-  // 向き d のすぐ横に壁があるか。足もと y から定義の背の高さまでを、当たりの箱の幅に gap px を足した所で見る（宙では、壁に当たって少し跳ね返った間も壁の横にいる）
-  const beside = (e, y, d) => { const D = BR.foes[e.def], x = e.x + Math.sign(d) * (D.box[0][1] / 2 + FOE.gap) * PX; for (let h = FOE.thin; h < D.tall; h += 8) if (A.solidAt(x, y + h * PX)) return true; return false; };
+  // 向き d のすぐ横に壁があるか。足もと y から定義の背の高さまでを、当たりの箱と胴の広い方に gap px を足した所で見る（宙では、壁に当たって少し跳ね返った間も壁の横にいる）
+  const beside = (e, y, d) => { const D = BR.foes[e.def], m = e.w.m, x = e.x + Math.sign(d) * (Math.max(D.box[0][1] / 2 * PX, Math.abs(d * m.facing > 0 ? m.P.box[2] : m.P.box[0])) + FOE.gap * PX); for (let h = FOE.thin; h < D.tall; h += 8) if (A.solidAt(x, y + h * PX)) return true; return false; };
   // 跳ぶ高さ m と、宙で行きたい横の速さ（体が宙で出せる速さ dashJet との比）。世界の重力で、原作と同じ形の弧を描く（A.airK）。跳びかかる時（b.leap）は、その命令の速さで、踏みこむ間もその横の速さで進む
   const rise = (b, e) => A.ghRise((b.leap ? b.leap[1] : b.up || BR.foes[e.def].up) / 256)[0] * PX, arcV = v => Math.abs(v) / 256 * A.airK() * VPF, leapV = b => arcV(b.leap[0]), bound = b => (b.leap && b.hop) || b.dir, airGo = (b, e, m) => { const D = BR.foes[e.def]; const v = b.leap ? leapV(b) : arcV((b.fast ? D.dash : D.walk)[0]); return m.vx * bound(b) > v * 1.1 ? 0 : Math.min(1, v / m.P.dashJet); };   // 弧より速い間は、離して落とす（走った勢いや飛んだ勢いのままでは、宙にいる時間が長い分、遠くへ行きすぎる）
   const firing = q => !!q.wv && q.wv.ws.some(z => z.shot && z.cd > 0);   // 撃っている間
@@ -137,7 +137,8 @@ const GH = (function () {
   // 撃つ命令は旗で、撃ってよい時まで残る（欄 $2E の 8000 主・4000 副）。どの砲も、物の位置が画面の左上から 256 px 四方の中にある間だけ撃つ（$16・$1A の上位が 0）。それに加えて、砲ごとの決まりがある（表の when。[主, 副]）〔読。C1:D670・D683・D719・D7AB〕
   //  x・y：砲の口から見た相手の位置（向いている側と上が ＋。px）、[a, b]：体の中心から見た砲の口
   const WHEN = { flat: (w, e, x, y) => Math.abs(y) < 24, front: (w, e, x) => x >= 0, above: (w, e, x, y) => x >= 0 && y > 0,
-    line: (w, e, x, y, [a, b]) => { const f = e.face || -1, p = e.x + f * (a + 4) * PX, r = e.x + f * (a + 200) * PX, h = e.y + (e.cy || 0) + b * PX; return A.touchMe(w, [Math.min(p, r), h - 8 * PX, Math.max(p, r), h + 8 * PX]); } };
+    line: (w, e, x, y, [a, b]) => { const f = e.face || -1, p = e.x + f * (a + 4) * PX, r = e.x + f * (a + 200) * PX, h = e.y + (e.cy || 0) + b * PX; return A.touchMe(w, [Math.min(p, r), h - 8 * PX, Math.max(p, r), h + 8 * PX]); },
+    few: w => w.enemies.filter(q => q.type === 'ghurn').length < URN.few };   // few：グラントの筒（C1:E543）
   const port = (w, e, k) => k ? e.shoot && e.shoot.at || [0, (e.gun || GUN).at[1]] : bore(w, e, e.gun || GUN).at;
   const inShot = (s, e) => { const u = s.mx(e.x) - s.camL, v = s.my(e.y + (e.cy || 0)) - s.camT; return u >= 0 && u < 256 && v >= 0 && v < 256; };
   const mayFire = (w, e, q, k) => { if (!inShot(w.st, e)) return false; const rule = (BR.foes[e.def].when || [])[k]; if (!rule) return true; const at = port(w, e, k), f = e.face || -1; return WHEN[rule](w, e, (q.x - e.x) * f / PX - at[0], (q.y - e.y - (e.cy || 0)) / PX - at[1], at); };
@@ -535,8 +536,16 @@ const GH = (function () {
   // 岩に埋まった火炎放射器（定義 D388。地図に描かれていて、壊れない）：画面の中にいる間、向き dir（1 周 256。0x40 右・0x80 下・0xC0 左）を swing ずつ beat f で行き来しながら、gap f おきに火の玉を放つ（実。romtools/scratch/verify/ghcave.py）
   //  原作の傷 318 は始めの機体が一度で壊れるので、強さの段 1 の爆発の威力にした【案】。solid：岩を抜けて、地形を見始めるまでの f
   const TORCH = { swing: 8, beat: 64, gap: 6, v: 4.75, life: 25, solid: 6, dmg: harm('burst', 1) };
-  const torchStep = (w, s, e) => { const Q = TORCH; if (!w.sight(e) || e.t % Q.gap) return; const a = e.aim + (Math.abs(e.t % Q.beat - Q.beat / 2) / (Q.beat / 4) - 1) * Q.swing * 2 * Math.PI / 256;
-    foeOut(w, e.x, e.y, Math.cos(a) * Q.v, Math.sin(a) * Q.v, Q.dmg, { art: 'ghflam', by: null, lit: null, se: '2d', kg: 0.5, life: Q.life / FPS, solidFrom: Q.solid, bl: ['ghfire', 'ghglow', 'ghglow'] }); };
+  const torchStep = (w, s, e, dmg = TORCH.dmg) => { const Q = TORCH; if (!w.sight(e) || e.t % Q.gap) return; const a = e.aim + (Math.abs(e.t % Q.beat - Q.beat / 2) / (Q.beat / 4) - 1) * Q.swing * 2 * Math.PI / 256;
+    foeOut(w, e.x, e.y, Math.cos(a) * Q.v, Math.sin(a) * Q.v, dmg, { art: 'ghball', by: null, lit: null, se: '2d', kg: 0.5, life: Q.life / FPS, solidFrom: Q.solid, bl: ['ghfire', 'ghglow', 'ghglow'] }); };
+  // グラントの副：火を噴く筒（読・測。放す係 $C4:4B8E、筒の係 $C1:E55C。romtools/scratch/verify/ghurn.py）。背から前へ山なりに放り、床に着くと、火炎放射器と同じ火の玉を真上へ噴き続ける。画面に few 本まで
+  //  up：放す高さ（体の中心から px）、v：放す速さ px／f（45° 上。原作と同じ弧にする）、foot：筒の中心から下の端まで px、life：着いてから燃え尽きるまでの f。wait：着いてから噴き始めるまでの f（原作は、飛んでいた時間と同じだけ待つ。ここでは 1 G で長く飛ぶので、原作で測った値にする）
+  const URN = { up: 41, v: 3, foot: 8, life: 300, wait: 57, few: 2 };
+  function urnFire(w, e, k) { if (!k) return fire(w, e); const s = w.st, Q = URN, v = Q.v * Math.SQRT1_2 * A.airK() * VPF;
+    w.enemies.push(thing(s, 'ghurn', s.mx(e.x), s.my(e.y + e.cy) - Q.up, { ally: 1, thru: 1, hb: [], step: urnStep, tail: 'ghurn', aim: Math.PI / 2, vx: (e.face || -1) * v, vy: v })); A.seOut(w.m, BURST.se); }
+  function urnStep(w, s, e) { const Q = URN;
+    if (!e.bed) { e.vy -= A.getG() / FPS; e.x += e.vx / FPS; e.y += e.vy / FPS; const low = A.groundAt(e.x, e.y + Q.foot * PX) + Q.foot * PX; if (e.vy < 0 && e.y <= low) { e.y = low; e.vx = e.vy = 0; e.tail = null; e.bed = e.t; } else if (s.my(e.y) > s.camT + 2 * VH) e.hp = 0; return; }
+    if (e.t >= e.bed + Q.life) { A.blastAdd(w, BURST.bl, e.x, e.y); e.hp = 0; } else if (e.t >= e.bed + Q.wait) torchStep(w, s, e, harm('burst', s.tier)); }
   // 跳び出す地雷（原作の係 $C1:7412・脚本 8BEE、弾の係 $6079）：自機が横 near px の内へ来ると、筒を up px 打ち上げ、beat f 休む。筒は、いちばん高い所をまん中にして、gap f おきに shots 発を、真下から spread の内へまく（1 周 256）
   //  原作の筒は、昇り切った所で止まって浮く。ここでは 1 G で昇って落ちる【案】
   const LEAP = { near: 96, beat: 128, up: 53, gap: 8, shots: 8, spread: 46, v: 2.5, dmg: harm('burst') };
