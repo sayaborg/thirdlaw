@@ -27,7 +27,7 @@
   python3 romtools/gunhazard_stage.py lamp    → ghbeam.png（面 4-5c の、上から差す灯）。先に romtools/scratch/verify/ghcore.py
   python3 romtools/gunhazard_stage.py ray     → ghray.png（面 2-1 の光の帯。先に ghsankt.py）
   python3 romtools/gunhazard_stage.py rounds  → 敵の弾（面の強さの段ごと）：ghrnd・ghkeg・ghspit・ghfmis と、火の粉 ghspt
-  python3 romtools/gunhazard_stage.py horn    → 面 2-3：ghmine.png（地雷）・ghcase2.png（箱）・ghcard.png（ID カードの箱）・ghcan2.png（大砲の機体）・ghbit.png（割れた弾）。先に romtools/scratch/verify/ghhorn.py
+  python3 romtools/gunhazard_stage.py horn    → 面 2-3：ghmine.png（地雷）・ghcase2.png（箱）・ghcard.png（ID カードの箱）・ghcan2.png（大砲の機体）。先に romtools/scratch/verify/ghhorn.py
   python3 romtools/gunhazard_stage.py home    → 面 5-6：ghlav.png（政府軍の可変機）・ghgen.png の 7〜10 コマ目。先に romtools/scratch/verify/ghhome.py
   python3 romtools/gunhazard_stage.py base    → 面 5-4：ghgun.png（回る砲台）。先に romtools/scratch/verify/ghbase.py
   python3 romtools/gunhazard_stage.py capital → 面 5-8：ghbru.png（殴る機体）。先に romtools/scratch/verify/ghcap.py
@@ -150,13 +150,15 @@ def comet():
 
 def hulled():
     """撃つ機体の絵の頁に入っている弾（札は機体の札＋α。色も機体の色なので、段で替わる）。
-    ghtubm：ミサイルの機体 B1B8（記録 $C7:5FC3、並び $C2:FD74）。ghnade：大きい機体 B230 の擲弾（5FF1、FD94）。どちらも 16 向き。ghrocket：肩にロケット砲の機体 B090（5F9F）。いつも 45° に飛ぶので 1 枚だけで、飛ぶ向きへ上下・左右を返す"""
+    ghtubm：ミサイルの機体 B1B8（記録 $C7:5FC3、並び $C2:FD74）。ghnade：大きい機体 B230 の擲弾（5FF1、FD94）。どちらも 16 向き。ghbit：大砲の機体 B1F6 の割れた弾（5FD9、FD84）。ghstreak：重い機体 B0D0 の細長い弾（5FB7、FD66。上下 67.5° までの 7 枚）。
+    ghrocket：肩にロケット砲の機体 B090（5F9F）。いつも 45° に飛ぶので 1 枚だけで、飛ぶ向きへ上下・左右を返す"""
     from gunhazard_art import one, parse2 as state
     def sheet(f): q = dict(state(open(f, 'rb').read())); q['vram'] = bytes(0x8000) + bytes(q['vram'][0xC000:0x10000]) + bytes(0x4000); return q
-    def turned(f, base, table, name):   # 並びの 0〜4 が、真上から右まで。残りは上下・左右の返し
+    def turned(f, base, table, name, ends=()):   # 並びは真上から右回りに 22.5° おき。ends：表に無い真上と真下に使う番号
         q, R = sheet(f), lambda i: ROM[0x20000 + table + 2 * i] | ROM[0x20001 + table + 2 * i] << 8
-        q = [one(q, base + (R(i) & 0x1FF) | R(i) & 0xC000, 2) for i in range(5)]; q += [im.transpose(Image.FLIP_TOP_BOTTOM) for im in q[3::-1]]; paper(ways(q), name)
-    turned('/tmp/ghbarak_ph3.st', 0x2D00, 0xFD74, 'ghtubm'); turned('/tmp/ghamaz_10.st', 0x2D80, 0xFD94, 'ghnade')
+        q = [one(q, base + (R(i) & 0x1FF) | R(i) & 0xC000, 2) for i in range(7 if ends else 8)]
+        paper(ways([q[ends[0]], *q, q[ends[1]]] if ends else [*q, q[0].transpose(Image.FLIP_TOP_BOTTOM)]), name)
+    turned('/tmp/ghbarak_ph3.st', 0x2D00, 0xFD74, 'ghtubm'); turned('/tmp/ghamaz_10.st', 0x2D80, 0xFD94, 'ghnade'); turned('/tmp/gh91a_8.st', 0x2380, 0xFD84, 'ghbit'); turned('/tmp/ghcap0_near.st', 0x2340, 0xFD66, 'ghstreak', (0, 6))
     q = one(sheet('/tmp/gh91a_8.st'), 0x2D4A, 2); paper(ways([q] * 5 + [q.transpose(Image.FLIP_TOP_BOTTOM)] * 4), 'ghrocket')
 
 
@@ -511,8 +513,6 @@ def horn():
         p.e.load(open('/tmp/ghhorn_room.st', 'rb').read()); p.e.step([]); s.go(x, 884)
         for f in range(n): p.guard(); p.step(['LEFT'] if f < 3 else []); yield f
     walk = {f: cut(0xF40, 32).transpose(Image.FLIP_LEFT_RIGHT) for f in fight(430, max(CANNON) + 1) if f in CANNON}; paper([walk[f] for f in CANNON], 'ghcan2')
-    for f in fight(480, 131):
-        if f == 130: paper([cut(0xC40, 12)], 'ghbit')   # ほぼ横へ飛ぶ物。進む向きへ回して描く
     s.go(*CARD[0]); idle(p, 40); paper([cut(find(*CARD[1]), 12)], 'ghcase2')
     for f in range(90): s.tick(['LEFT'] if f < 4 else ['DOWN'] + ['Y'] * (f % 14 < 7) if f < 24 else [])   # 撃って開け、煙が晴れるのを待つ
     paper([cut(find(*CARD[1]), 12)], 'ghcard')
