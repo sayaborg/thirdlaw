@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 1025）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 1026）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -131,7 +131,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 1025 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 1026 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div><div id="gauge"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <canvas id="done" width="1024" height="896"></canvas>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
@@ -1561,7 +1561,7 @@ const VWPN = { se: ['40', '', '1b', '13', '19'], up: '01' /* レベルが上が�
   lit: ['vmuz', , , , 'vmuz'], shell: [2, , , 1],
   msCd: [31, 25, 19], msN: 40, dry: '24', msLife: 10, msBox: [-96, 352, -64, 320], msDmg: 140, msV: 3, msAcc: 0x2000 / 65536, msWait: 6, kg: 40,
   puSwing: 22, puCap: [20, 34, 40], puTab: [10, 12, 14, 16, 18, 20, 30, 40, 50, 60, 80, 100, 120, 140, 160, 180, 200, 240, 280, 320, 400], puV: 10, puAt: 10, puLife: [3, 5, 6], puBox: 16, puTail: [, , 'vpun'],
-  npCd: 17, npE: 40, npUse: 7, npBack: 8, npDmg: 600, npV: 8, npSp: [0, -0.78, 0.78] };
+  npCd: 17, npE: 40, npUse: 7, npBack: 8, npDmg: 600, npV: 8 };
 //  mgN：弾倉 1 つで出る弾。原作の数え $005C は 40 から 2 ずつ減り、0 になる 20 回目は弾を出さずに込め直しへ移るので 19 発（$84:8726。検証 419.1。プ＋実）
 //  mgBl：VULCAN の弾が当たった時の形［体, 地形］（$82:9688・969C・96D0。レーザーは $82:9765・9741 で同じ 2 つ。検証 521 と同じ道具。プ）
 //  lit：銃口に残る光の絵（$84:961C・$82:9DF0。2 f ずつ 3 コマ。検証 391.3。プ＋実）。shell：撃つ何回に 1 つ薬莢を出すか（$84:8B6F。上の CASE。プ＋実）
@@ -1576,7 +1576,7 @@ const VWPN = { se: ['40', '', '1b', '13', '19'], up: '01' /* レベルが上が�
 //  力の戻り（検証 422.1。プ＋実）：LASER・PUNCH・NAPALM の力は、その武器を持っている間だけ進む。持った時（一式の欄 take）、LASER は満タン、PUNCH は 0 から。NAPALM と MISSILE はそのまま。
 //  msN（検証 420 章。プ＋実）：MISSILE の弾の数。撃ち切りで、途中では増えない。ミッションの始めとやり直しで満ち、場面をまたいで持ち越す（$0060）。dry：残りが無い時に撃つと鳴る音（$84:8937、毎 f。プ＋実：vmisdry.py）。
 //  MISSILE（検証 320.2。プ＋実）：慣性のある噴射（flyShot の 4）。L2・L3 は向きをすぐ的へ。L3 は当たった所に傷の雲（BLAST.ms）
-//  NAPALM（検証 316.1。プ＋実）：npCd f に 1 発、力を npUse 使い（0 以下になる時は撃てない）、npBack f に 1 戻る。縦に npSp px／f のずれが一巡りする。最初の敵 1 体で消える
+//  NAPALM（検証 316.1。プ＋実）：npCd f に 1 発、力を npUse 使い（0 以下になる時は撃てない）、npBack f に 1 戻る。撃つ向きは VULCAN と同じ 3 通り（mgDir。原作も同じ所 $84:874C と数え $1996 を使う）。最初の敵 1 体で消える
 //  kg【案】：ミサイルと NAPALM の弾の重さ。傷は炸薬で、押す力と反動は 重さ×速さ（レイノスの擲弾 40.4 kg と同じくらい）
 //  art：弾と光の線の絵の名前（レベルごと。romtools/valken_shots.py。試作 425）
 //  off（検証 373.3。プ＋実。LASER はプだけ）：持ちかえる時、出ている弾をどうするか（下の SWAP）。take（$84:860C〜。プ＋実：romtools/scratch/verify/vswap_first.py。VULCAN 17〜19 f、MISSILE・NAPALM 1〜3 f）：替わってから最初に撃てるまでの f。前の武器の間は引きつがない。PUNCH のたまりは 0 から
@@ -2395,7 +2395,7 @@ const subName = (a, i) => a.kit === 'g' ? ghName(a.slots[i]) : a.slots[i];
 function pulls(a, inp) { const hand = a.use, subs = subSlots(a), on = i => i === hand ? !!inp.fire : subs.includes(i) && !!inp.subs && inp.subs.includes(i), was = a.pf, press = i => on(i) && !was[i === hand ? 'hand' : i]; a.pf = Object.assign([], { hand: on(hand) }); for (const i of subs) a.pf[i] = on(i); return { hand, subs, on, press }; }
 function l2Arms(slots = L2ARMS0, sh = 'SHIELD', fit = l2Fit()) { const ws = {}, i0 = Math.max(0, slots.findIndex(nm => !L2WPN[nm].sub)); for (const nm of slots) ws[nm] = Object.assign({ cd: 0, mag: L2WPN[nm].mag ?? 0, res: L2WPN[nm].res ?? 0, rel: 0 }, L2WPN[nm].fill ? { t: 0, on: false, hit: new Map() } : {}); return { kit: 'l2', slots, sh: { nm: sh, ar: L2SHIELD.kind[sh][0], hp: L2SHIELD.kind[sh][1] }, cur: i0, use: i0, ws, pf: [], fit, pow: fit.pow }; }   // 間・弾倉・込め直しは武器ごと（ws）
 // held：持ち越す分（今の武器・レベル・残り P）。無ければゲームの始め
-function valkenArms(held) { const h = held || { cur: 0, lv: [1, 0, 0, 1, 0], p: [4, 3, 4, 5, 5] }; return { kit: 'v', cur: h.cur, use: h.cur, lv: h.lv.slice(), p: h.p.slice(), mag: VWPN.mgN, rel: 0, cd: 0, la: VWPN.laE, laT: 0, laN: 0, laR: 0, laOut: false, laOn: false, laIn: new WeakMap(), ms: VWPN.msN, msK: 0, pu: Infinity, np: VWPN.npE, npN: 0, c: null, pf: false }; }
+function valkenArms(held) { const h = held || { cur: 0, lv: [1, 0, 0, 1, 0], p: [4, 3, 4, 5, 5] }; return { kit: 'v', cur: h.cur, use: h.cur, lv: h.lv.slice(), p: h.p.slice(), mag: VWPN.mgN, rel: 0, cd: 0, la: VWPN.laE, laT: 0, laN: 0, laR: 0, laOut: false, laOn: false, laIn: new WeakMap(), ms: VWPN.msN, msK: 0, pu: Infinity, np: VWPN.npE, c: null, pf: false }; }
 function armsNext(a, dir) { for (let i = 1; i <= 5; i++) { const k = (a.cur + i * (dir || 1) + 10) % 5; if (a.lv[k]) { a.cur = k; return k; } } return a.cur; }
 function armsPick(w, kind) { const m = w.m; if (kind === 'H') { const over = Math.floor(hpN(w) + 64) - 256; m.hp = Math.min(m.hpMax, m.hp + 64 * w.dmgJ); note(w, 'chipH'); if (over > 0) gain(w, 10 * (over >> 4)); return; }   // H：耐久力 ＋64、上限 256。あふれた分は 16 ごとに 10 点（原作 $82:E167）。ほかは一式の決まり（KITS の pick。返す値は点）
   gain(w, kitOf(m).pick(w, m, kind) || 0); }
@@ -2549,8 +2549,8 @@ const KITS = {
     if (k === 3 && press && a.cd < HALF_F) {   // パンチ：押すたびに 1 回。【案：腕は動かさず、短い当たりで表す】
       a.cd = VWPN.puSwing * F; const at = VWPN.puAt * PXM, g = gunDir(m, VWPN.flat[k]), ca = Math.cos(g), sa = Math.sin(g), v = pxf(VWPN.puV, PXM);
       w.shots.push({ x: fr.sho[0] + ca * at, y: fr.sho[1] + sa * at, vx: ca * v + m.vx, vy: sa * v + m.vy, life: VWPN.puLife[L] * F, big: 0, own: 1, art: 0, wd: VWPN.puTab[a.pu >> 1], thick: VWPN.puBox * PXM, punch: 1, bl: 'v36', tail: VWPN.puTail[L] }); a.pu = 0; shot(0); armOut(m, VWPN.se[k]); }
-    if (k === 4 && inp.fire && a.cd < HALF_F && a.np > VWPN.npUse && shotRoom(w, true)) { a.np -= VWPN.npUse; a.cd = VWPN.npCd * F; const v = pxf(VWPN.npV, PXM), p = VWPN.kg * v; m.rcv += p / P.gunM; m.ev.push('mg'); shot(0); armOut(m, VWPN.se[k]);
-      w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: Math.cos(m.aim) * v + m.vx, vy: Math.sin(m.aim) * v - pxf(VWPN.npSp[a.npN++ % 3], PXM) + m.vy, life: 3, big: 0, own: 1, art: VWPN.art[k][L], wd: VWPN.npDmg, p, ric: VWPN.ric[L] }); }
+    if (k === 4 && inp.fire && a.cd < HALF_F && a.np > VWPN.npUse && shotRoom(w, true)) { a.np -= VWPN.npUse; a.cd = VWPN.npCd * F; const v = pxf(VWPN.npV, PXM), p = VWPN.kg * v, g = m.aim + mgDir(); m.rcv += p / P.gunM; m.ev.push('mg'); shot(0); armOut(m, VWPN.se[k]);
+      w.shots.push({ x: fr.muz[0], y: fr.muz[1], vx: Math.cos(g) * v + m.vx, vy: Math.sin(g) * v + m.vy, life: 3, big: 0, own: 1, art: VWPN.art[k][L], wd: VWPN.npDmg, p, ric: VWPN.ric[L] }); }
     },
     first: a => { a.cur = 4; armsNext(a, 1); }, next: a => { const k0 = a.cur; armsNext(a, 1); if (a.cur <= k0) { a.cur = k0; return true; } return false; }, name: a => VWPN.name[a.cur], off: a => VWPN.off[a.use], hum: a => a.laOn ? VWPN.laHum : '', take: a => { a.cd = VWPN.take[a.use] / 60; a.rel = 0; a.told = 0; if (a.use === 1) { a.la = VWPN.laE; a.laT = 0; } if (a.use === 3) a.pu = 0; }, flat: a => VWPN.flat[a.use], pose: a => a.use === 3 && a.cd > 0 && [VWPN.art[3][Math.max(1, a.lv[3]) - 1], VWPN.puSwing - a.cd * 60],   // pose：武器が上半身ごと絵を替えている間、[絵の名前, 何 f 目か]（PUNCH の腕。試作 427）
     stock: (m, a) => VWPN.name.flatMap((n, k) => a.lv[k] ? [{ n, on: k === a.cur, ...[{}, { q: a.la / VWPN.laE }, ammoOf({ mag: VWPN.msN }, { mag: a.ms }), {}, { q: a.np / VWPN.npE }][k], lv: 'L' + a.lv[k] + (a.lv[k] >= 3 ? ' MAX' : ' あと P' + a.p[k]) }] : []),
@@ -29290,7 +29290,7 @@ const S2 = (function () {
   const SEGS = D ? [...Array.from({ length: D.loops }, (_, k) => [0, D.loopW, k * D.loopW, 224]), [0, D.W, OFF]] : [];
   // 始めの打ち出し（段階 0）は面の表の欄 enter（game.js の ENTER の 'v:1'。値のわけもそこ）。押している間、画面は機体を打ち出し機の横（push.at）に置いて付いていき、放されると強制スクロール 3 px／f に変わる
   function init(w) {
-    const s = w.st = { camL: 0, camT: 0, phase: 0, next: 0, t: 0, acc: 0, seed: 12345, boss: null, clear: false, lost: false, msg: '', msgT: 0 };
+    const s = w.st = { camL: 0, camT: 0, phase: 0, next: 0, t: 0, f: 0, acc: 0, seed: 12345, boss: null, clear: false, lost: false, msg: '', msgT: 0 };
     A.setGame(w, 'v'); w.deco = [];
     FL.ground(s, D, PX, { segs: SEGS }); FL.start(w, [128, 112]);   // 画面のまん中に浮かせる
     s.cruise = { v: SCROLL / FPS, from: 0, to: GATE, slow: SLOW0 };   // 前半は勝手に流れる画面（src/game.js の cruise）
@@ -29536,7 +29536,7 @@ const S2 = (function () {
       CV.follow(s, m, [s.mx(m.x), s.my(A.origY(m))], s.boss ? { x: 48, y: 144 } : CV.EYE.turn, dt * FPS);
     }
     if (s.phase && m.rub && !s.wall) { s.wall = 1; say(s, '壁に気をつけろ', 3, '87EF'); }   // 流れる所で初めて壁に触れた時の会話（$82:8C31。原作は足もとの点が壁か地形の下の面に触れた f。試作は体のどこでも【案】。検証 446.3）
-    A.perFrame(s, dt, FPS, () => tick(w));
+    A.perFrame(s, dt, FPS, () => { s.f++; tick(w); });
   }
   // 無敵（試験用）のとき：前半（phase 1）で自機が画面の外へ出たら、画面の中（左から 60 px、高さ 112 px）へ戻す。地形と岩もすり抜けるので、外へ流れ出ても進めるように
   function ghost(w) { const q = w.m, s = w.st; if (s.phase === 1 && (sx(s, q.x) < 12 || sx(s, q.x) > 250 || sy(s, q.y) < 0 || sy(s, q.y) > 224)) { q.x = (s.camL + 60) * PX; q.y = Y(112); q.vx = w.refVx; q.vy = 0; } }
@@ -29572,7 +29572,7 @@ const S3 = (function () {
 
   function init(w, sc) {
     const d = D[sc];
-    const s = w.st = { sc, d, camL: 0, camT: 0, t: 0, acc: 0, seed: 777, todo: d.objs.map(([k, x, y, sub], i) => ({ k, x, y, sub, i })).filter(o => o.k) /* まだ出ていない配置表の行（種類 00 は始めから居る。下の sec） */, msg: '', msgT: 0, clear: false, next: null,
+    const s = w.st = { sc, d, camL: 0, camT: 0, t: 0, f: 0, acc: 0, seed: 777, todo: d.objs.map(([k, x, y, sub], i) => ({ k, x, y, sub, i })).filter(o => o.k) /* まだ出ていない配置表の行（種類 00 は始めから居る。下の sec） */, msg: '', msgT: 0, clear: false, next: null,
       room: null, lane: { ph: 'none', t: 0, ms: null, band: -1 }, fx: [] };
     A.setGame(w, 'v'); FL.ground(s, d, PX);
     if (sc === 'out') {
@@ -29887,7 +29887,7 @@ const S3 = (function () {
   function step(w, dt) {
     const s = w.st; s.t += dt; T.step(s, dt); if (s.sc === 'out') dlgTick(s, 2, { clock: s.t * 60, camX: s.camL, camY: s.camT });   // 原作の場面 2 の表（時計と画面の縦。時計は場面の始めからの f。検証 155.3）
     cam(w, dt * FPS);
-    A.perFrame(s, dt, FPS, () => { s.mapStep(w); tick(w); });   // mapStep：壊れた区画と砲台のますを、1 f に 1 つずつ原作の表の順に書きかえる（$82:F690。検証 371.1）
+    A.perFrame(s, dt, FPS, () => { s.f++; s.mapStep(w); tick(w); });   // mapStep：壊れた区画と砲台のますを、1 f に 1 つずつ原作の表の順に書きかえる（$82:F690。検証 371.1）
    
     for (let i = s.fx.length - 1; i >= 0; i--) { s.fx[i].t += dt; if (s.fx[i].t > s.fx[i].life) s.fx.splice(i, 1); }
   }
@@ -29950,7 +29950,7 @@ const S1B = (function () {
   const MOTE = { kind: 0x14 };   // 火花の行は TRAIL.vmote（自機の LASER が力をためる間と同じ処理）
   const motes = w => { const s = w.st; s.moteT = (s.moteT || 0) + 1;
     for (const [, x, y] of s.mo) { const sx = x - s.camL, sy = y - s.camT; if (sx < 0 || sx >= 256 || sy < 0 || sy >= 224) continue; A.trail(w, A.TRAIL.vmote, s.moteT, X(x), Y(y)); } };
-  function init(w) { w.st = ground({ mo: ST.objs.filter(o => o[0] === MOTE.kind), bound: [0, MAP.W, 0, null], on: false, boss: null, guns: [], t: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, seed: 1, camL: 0, camT: 0, tm: ST.objs.filter(o => o[0] === SAUCER.kind).map(o => ({ o, n: 0 })) }, PX); CV.view(w.st, 256, 224, LIM.slice()); cam(w, Infinity); }
+  function init(w) { w.st = ground({ mo: ST.objs.filter(o => o[0] === MOTE.kind), bound: [0, MAP.W, 0, null], on: false, boss: null, guns: [], t: 0, f: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, seed: 1, camL: 0, camT: 0, tm: ST.objs.filter(o => o[0] === SAUCER.kind).map(o => ({ o, n: 0 })) }, PX); CV.view(w.st, 256, 224, LIM.slice()); cam(w, Infinity); }
   // id（結果の画面から続く会話の番地。解析 49）があり原作の文がある版なら、原作の文を頁ごとに（頁の時間は会話の係 src/talk.js）
   const say = (s, t, sec, id) => T.say(s, 'v', t, sec, id);
   // 原作の会話の表（解析 47）：場面 0 の表 $96C8 は画面の横（$19CC ＝ s.camL）で比べる。原作の文がある版だけ
@@ -30041,7 +30041,7 @@ const S1B = (function () {
     b.vy = (b.ph === 1 ? 0.109 : 0.156) * VPF; b.y += b.vy / FPS;
     if (b.y > Y(TOP) && !s.lost) { s.lost = '最後の敵が昇りきった'; say(s, 'MISSION FAILED', 1e9, '8AB0'); }
   }
-  function step(w, dt) { const s = w.st; T.step(s, dt); cam(w, dt); dlgTick(s, w); A.perFrame(s, dt, FPS, () => { s.mapStep(w); tick(w); }); }
+  function step(w, dt) { const s = w.st; T.step(s, dt); cam(w, dt); dlgTick(s, w); A.perFrame(s, dt, FPS, () => { s.f++; s.mapStep(w); tick(w); }); }
   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文）
   const hud = w => { const s = w.st; return { msg: T.shown(s), goal: s.clear ? '' : s.boss ? '昇りきる前に、動力部を壊す' : '右へ進み、動力部へ向かう', pos: s.boss ? '　最後の敵 ' + Math.max(0, s.boss.hp) + '/1000（' + s.boss.ph + ' 段目）' : '' }; };
   const api = { init, view: w => cam(w, 0), step, input, hud, X, Y, SAUCER, END };
