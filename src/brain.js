@@ -97,13 +97,13 @@ const BRAIN = (function () {
     lot(b, o, ...L) { let r = o.dice(256); for (const [t, at] of L) if ((r -= t) < 0) return go(b, at); } };
   const PHASE = 0xF3BE, NEAR = [8, 72, 40];   // near：横の近い・遠い限りと、縦の限り px
   const SEEN = { 0xF398: (o, v) => o.at + o.cam < v, 0xF3A5: (o, v) => o.at + o.cam >= v, 0xF3C5: (o, v) => o.sy >= v && o.sy < 192, 0xF3B2: () => false, 0xF3B4: (o, v, b) => b.f >= v, 0xF3BE: (o, v) => o.phase >= v };   // reach の test：面の横が v より左・右、画面の縦が v〜192、いつまでも成り立たない（割りこみで抜ける）、v f たつ、面の段が v
-  const list = b => B.scripts[b.id || b.back.id][2][b.at];
+  const list = b => B.scripts[b.id || b.back.id][2][b.at], onView = o => o.at >= 0 && o.at < 256 && o.sy >= 0 && o.sy < 256;
   function think(b, o) {
     let n = 0; if (b.id) for (let L = B.scripts[b.id][1], i = 0; i < L.length;) { if (++n >= b.till) break; const [op, ...a] = L[i++]; if (!COND[op](b, o, ...a)) { i++; continue; }
       const [then, ...q] = L[i] || ['end']; COND[then](b, o, ...q); if (then === 'goto') b.till = n; break; }   // 成り立った条件より下の条件は、行き先の態が終わるまで見ない
     while (b.i >= list(b).length) { if (b.back) { Object.assign(b, b.back); b.back = null; } else { go(b, B.scripts[b.id][0]); b.till = ALL; } }   // 態の終わり：割りこみなら元の命令へ、でなければ初めの態へ
     b.f++; if (b.back && b.back.run) b.back.f++; b.jump = 0; if (land(o) && b.f === 1) b.leap = b.up = b.hop = null; const [op, ...a] = list(b)[b.i], r = ACT[op](b, o, ...a); if (r !== STAY && r !== HERE) { b.i++; b.f = 0; }
-    for (const k of [0, 1]) if (b.auto[k] && b.gap[k] && --b.cd[k] < 0) { b.cd[k] = b.gap[k] + 5; o.shoot(k); }   // 5：間に足される端数（$C4:73E1）
+    for (const k of [0, 1]) if (b.auto[k] && b.gap[k] && (k || onView(o)) && --b.cd[k] < 0) { b.cd[k] = b.gap[k] + 9 - (o.rank >> 1); o.shoot(k); }   // 9 − 段/2：強い段ほど、わずかに早く撃つ。主の銃の間は、画面の中にいる時だけ数える。副の銃と、脚本が名ざしで撃つ弾は、外からでも撃つ（読 $C4:73E1・$C4:7415）
     return b; }
   // 湧く敵：画面の左上がある範囲の表を引く。枠が空いている間だけ、4 f のうち 3 f で数え、間がたつと 1 体。種類は重みのくじで、外れたらすぐ引き直す。返す値 [定義, 出る側, 脚本, 強さの段]
   function wave(q, name, cam, alive, f, dice) { const z = B.waves[name][1].find(([l, r, t, b]) => cam[0] >= l && cam[0] < r && cam[1] >= t && cam[1] < b); if (!z) return null; if (q.z !== z) { q.z = z; q.n = z[5]; }
