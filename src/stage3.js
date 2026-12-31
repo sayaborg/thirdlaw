@@ -22,7 +22,7 @@ const S3 = (function () {
 
   function init(w, sc) {
     const d = D[sc];
-    const s = w.st = { sc, d, camL: 0, camT: 0, t: 0, acc: 0, seed: 777, todo: d.objs.map(([k, x, y, sub], i) => ({ k, x, y, sub, i })).filter(o => o.k) /* まだ出ていない配置表の行（種類 00 は始めから居る。下の sec） */, msg: '', msgT: 0, clear: false, next: null,
+    const s = w.st = { sc, d, camL: 0, camT: 0, t: 0, f: 0, acc: 0, seed: 777, todo: d.objs.map(([k, x, y, sub], i) => ({ k, x, y, sub, i })).filter(o => o.k) /* まだ出ていない配置表の行（種類 00 は始めから居る。下の sec） */, msg: '', msgT: 0, clear: false, next: null,
       room: null, lane: { ph: 'none', t: 0, ms: null, band: -1 }, fx: [] };
     A.setGame(w, 'v'); FL.ground(s, d, PX);
     if (sc === 'out') {
@@ -337,7 +337,7 @@ const S3 = (function () {
   function step(w, dt) {
     const s = w.st; s.t += dt; T.step(s, dt); if (s.sc === 'out') dlgTick(s, 2, { clock: s.t * 60, camX: s.camL, camY: s.camT });   // 原作の場面 2 の表（時計と画面の縦。時計は場面の始めからの f。検証 155.3）
     cam(w, dt * FPS);
-    A.perFrame(s, dt, FPS, () => { s.mapStep(w); tick(w); });   // mapStep：壊れた区画と砲台のますを、1 f に 1 つずつ原作の表の順に書きかえる（$82:F690。検証 371.1）
+    A.perFrame(s, dt, FPS, () => { s.f++; s.mapStep(w); tick(w); });   // mapStep：壊れた区画と砲台のますを、1 f に 1 つずつ原作の表の順に書きかえる（$82:F690。検証 371.1）
    
     for (let i = s.fx.length - 1; i >= 0; i--) { s.fx[i].t += dt; if (s.fx[i].t > s.fx[i].life) s.fx.splice(i, 1); }
   }

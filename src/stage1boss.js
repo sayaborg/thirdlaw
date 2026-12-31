@@ -48,7 +48,7 @@ const S1B = (function () {
   const MOTE = { kind: 0x14 };   // 火花の行は TRAIL.vmote（自機の LASER が力をためる間と同じ処理）
   const motes = w => { const s = w.st; s.moteT = (s.moteT || 0) + 1;
     for (const [, x, y] of s.mo) { const sx = x - s.camL, sy = y - s.camT; if (sx < 0 || sx >= 256 || sy < 0 || sy >= 224) continue; A.trail(w, A.TRAIL.vmote, s.moteT, X(x), Y(y)); } };
-  function init(w) { w.st = ground({ mo: ST.objs.filter(o => o[0] === MOTE.kind), bound: [0, MAP.W, 0, null], on: false, boss: null, guns: [], t: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, seed: 1, camL: 0, camT: 0, tm: ST.objs.filter(o => o[0] === SAUCER.kind).map(o => ({ o, n: 0 })) }, PX); CV.view(w.st, 256, 224, LIM.slice()); cam(w, Infinity); }
+  function init(w) { w.st = ground({ mo: ST.objs.filter(o => o[0] === MOTE.kind), bound: [0, MAP.W, 0, null], on: false, boss: null, guns: [], t: 0, f: 0, acc: 0, msg: '', msgT: 0, clear: false, lost: false, seed: 1, camL: 0, camT: 0, tm: ST.objs.filter(o => o[0] === SAUCER.kind).map(o => ({ o, n: 0 })) }, PX); CV.view(w.st, 256, 224, LIM.slice()); cam(w, Infinity); }
   // id（結果の画面から続く会話の番地。解析 49）があり原作の文がある版なら、原作の文を頁ごとに（頁の時間は会話の係 src/talk.js）
   const say = (s, t, sec, id) => T.say(s, 'v', t, sec, id);
   // 原作の会話の表（解析 47）：場面 0 の表 $96C8 は画面の横（$19CC ＝ s.camL）で比べる。原作の文がある版だけ
@@ -139,7 +139,7 @@ const S1B = (function () {
     b.vy = (b.ph === 1 ? 0.109 : 0.156) * VPF; b.y += b.vy / FPS;
     if (b.y > Y(TOP) && !s.lost) { s.lost = '最後の敵が昇りきった'; say(s, 'MISSION FAILED', 1e9, '8AB0'); }
   }
-  function step(w, dt) { const s = w.st; T.step(s, dt); cam(w, dt); dlgTick(s, w); A.perFrame(s, dt, FPS, () => { s.mapStep(w); tick(w); }); }
+  function step(w, dt) { const s = w.st; T.step(s, dt); cam(w, dt); dlgTick(s, w); A.perFrame(s, dt, FPS, () => { s.f++; s.mapStep(w); tick(w); }); }
   // 画面の表示（page.html が出す。msg：言葉、pos：位置の欄に足す文）
   const hud = w => { const s = w.st; return { msg: T.shown(s), goal: s.clear ? '' : s.boss ? '昇りきる前に、動力部を壊す' : '右へ進み、動力部へ向かう', pos: s.boss ? '　最後の敵 ' + Math.max(0, s.boss.hp) + '/1000（' + s.boss.ph + ' 段目）' : '' }; };
   const api = { init, view: w => cam(w, 0), step, input, hud, X, Y, SAUCER, END };
