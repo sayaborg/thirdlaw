@@ -846,7 +846,7 @@ const GH = (function () {
   const burn = (s, e, [wide, high, t = FAC.fire], then, ph = 'burn') => ({ quiet: 1, go: w => { Object.assign(e, { hard: 1, way: 0, fell: null, beam: null, step: burning, pyre: { wide, high, t, then } }); A.blastAdd(w, 'ghend', e.x, e.y); if (ph) s.ph = ph; } });   // ph：移る段（null なら、ほかの相手との戦いが続く）
   // sink：燃える間の落ち方（重力に対する割合）。0 なら、噴射で浮いたまま、その場に止まる
   function burning(w, s, e) { const Q = e.pyre; if (e.sink === 0) { glide(s, e, stand); soar(s, e, e.br); } else if (e.car) A.carStep(e, 0, 1 / FPS); else if (e.sink) { e.vy -= e.sink * A.getG() / FPS; e.x += e.vx / FPS; e.y += e.vy / FPS; } if (Q.t-- % FAC.every === 0) A.blastAdd(w, 'ghfire', e.x + (A.dice(w, Q.wide) - Q.wide / 2) * PX, e.y + (A.dice(w, Q.high) - Q.high / 2) * PX); if (Q.t > 0) return; e.after = null; e.hp = 0; A.felled(w, e); Q.then(); }
-  const FAC = { hall: 432, enter: 700, park: 656, fire: 300, every: 4, core: [1240, 152, [-24, 48, -70, 150]], hp: 300, guns: [[1160, 72, -1], [1336, 72, -1], [1160, 248, 1], [1336, 248, 1]], gun: 48, posts: [[408, 231], [616, 231], [1096, 231], [1384, 231]].map(([x, y]) => ['sen', x, y - INDOOR]) };
+  const FAC = { hall: 432, enter: 700, park: 656, fire: 300, every: 4, core: [1240, 152, [-32, 64, -88, 176]], hp: 300, guns: [[1160, 72, -1], [1336, 72, -1], [1160, 248, 1], [1336, 248, 1]], gun: 48, posts: [[408, 231], [616, 231], [1096, 231], [1384, 231]].map(([x, y]) => ['sen', x, y - INDOOR]) };
   const PLANT = { ph: 'hall', van: null,
     first(w, s) { for (const [x, y, k] of FAC.guns) turret(w, s, x, y, k * Math.PI / 2, { ...TUR, hp: FAC.gun, swing: Math.PI }); const [x, y, hb] = FAC.core; s.core = thing(s, 'ghcore', x, y, { hard: 1, hb: A.pxBoxes(hb, PX), ...A.hpOf('g', FAC.hp) }); s.core.after = burn(s, s.core, [60, 150], () => { say(s, 'end', 'アルベルト：これで、やつらに化学兵器を使われることもなくなった'); s.ph = 'end'; }); w.enemies.push(s.core); },
     goal: { hall: ['工場の奥へ進む', FAC.enter], fight: ['戦車を壊す', (w, s) => s.tank], core: ['制御装置を壊す', (w, s) => s.core] },
@@ -1081,11 +1081,12 @@ const GH = (function () {
       leave(w, s) { if (s.mx(s.jes.x) < s.camL + VW + 40) return; s.jes.hp = 0; s.ph = 'back'; },
       back(w, s) { if (gateAt(w, s, { ...HIDE, gates: ESCORT43.gates }) != null) s.next = '4-3e'; } } };
   // 甲板：湧く敵を抜けて左へ進む。画面の左端が stop に来ると止まり、艦橋（上の砲塔）と 3 連の砲を両方壊すと終わる
-  //  どちらの砲も beat f で一巡する拍で撃つ。at：弾の出る所（物の位置から前と上へ px）。main は拍の始めの 4 f に 1 発ずつ自機へ。自機が真下へ入ると、under f おきに撃ち続ける【間は仮】。tri は aim で自機へ、flat で水平に、3 発ずつ。自機が砲より後ろなら撃たない
+  //  どちらの砲も beat f で一巡する拍で撃つ。at：弾の出る所（物の位置から前と上へ px）。main は拍の始めの 4 f に 1 発ずつ自機へ。自機が真下や後ろへ入ると、弾の枠 slots が空くたびに、出る所を順に替えて撃ち続ける。枠は、弾が消えた後の火が燃える f の間もふさがる（測。verify/ghtower.py）。tri は aim で自機へ、flat で水平に、3 発ずつ。自機が砲より後ろなら撃たない
   //  scar：壊れた所の絵 [置く枠, 絵]。両方壊れると、艦橋から光の球 dome が広がり、画面は 1 px／f で右の away まで離れる（読・測 $C4:4917 の段 11）
-  const TOWER = { stop: 1118, away: 1274, dome: [1185, 353, 52, 0.6, 'blast'], beat: 256, v: 4, main: { wide: [60, 40], scar: [[1152, 320, 1232, 400], 'ghruin45'], at: [[0, -8], [16, 8], [32, 0], [-16, -24]], spot: [1185, 353], hb: [[0, 48, -24, 40], [-32, 48, 0, 32]], hp: 1800, under: 8 }, tri: { wide: [40, 30], scar: [[1136, 400, 1184, 432], 'ghruin44'], at: [[38, 0], [62, 8], [54, -8]], spot: [1153, 417], hb: [-16, 40, -16, 32], hp: 1200, aim: 64, flat: 192 } };
-  function towerShot(w, e, [dx, dy], flat, o) { const x = e.x + dx * PX, y = e.y + dy * PX, a = flat ? 0 : Math.atan2(mark(w, e).y - y, mark(w, e).x - x); foeOut(w, x, y, TOWER.v * Math.cos(a), TOWER.v * Math.sin(a), harm('burst'), { ...BURST, by: null, lit: 'ghmuz', ...o }); }
-  function mainStep(w, s, e) { if (e.hard) return; const Q = TOWER.main, t = s.f % TOWER.beat, under = w.m.x < e.x; if (under ? t % Q.under === 0 : t < Q.at.length) towerShot(w, e, Q.at[under ? t / Q.under % Q.at.length : t], false, { art: 'ghspit' }); }
+  const TOWER = { stop: 1118, away: 1274, dome: [1185, 353, 52, 0.6, 'blast'], beat: 256, v: 4, main: { wide: [60, 40], scar: [[1152, 320, 1232, 400], 'ghruin45'], at: [[0, -8], [16, 8], [32, 0], [-16, -24]], spot: [1185, 353], hb: [[0, 48, -24, 40], [-32, 48, 0, 32]], hp: 1800, slots: 10, burst: 12 }, tri: { wide: [40, 30], scar: [[1136, 400, 1184, 432], 'ghruin44'], at: [[38, 0], [62, 8], [54, -8]], spot: [1153, 417], hb: [-16, 40, -16, 32], hp: 1200, aim: 64, flat: 192 } };
+  function towerShot(w, e, [dx, dy], flat, o) { const x = e.x + dx * PX, y = e.y + dy * PX, a = flat ? 0 : Math.atan2(mark(w, e).y - y, mark(w, e).x - x); return foeOut(w, x, y, TOWER.v * Math.cos(a), TOWER.v * Math.sin(a), harm('burst'), { ...BURST, by: null, lit: 'ghmuz', ...o }); }
+  function mainStep(w, s, e) { if (e.hard) return; const Q = TOWER.main, t = s.f % TOWER.beat, L = e.busy = (e.busy || []).filter(b => (w.shots.includes(b.q) ? (b.at = s.f) : s.f - b.at < Q.burst));
+    if (w.m.x < e.x ? L.length < Q.slots : t < Q.at.length) { e.turn = (e.turn + 1 || 0) % Q.at.length; L.push({ q: towerShot(w, e, Q.at[w.m.x < e.x ? e.turn : t], false, { art: 'ghspit' }), at: s.f }); } }
   function triStep(w, s, e) { if (e.hard || w.m.x < e.x) return; const Q = TOWER.tri, t = s.f % TOWER.beat; for (const at of [Q.aim, Q.flat]) if (t >= at && t < at + Q.at.length) towerShot(w, e, Q.at[t - at], at === Q.flat, { art: 'ghbar', se: '4c' }); }
   const DECK = { ph: 'deck', map: '4-3a', d: { start: [2176, 427] }, van: null,
     first(w, s) { sight(s, [TOWER.stop, SHIP.stop]); sandy(s); litter(w, s); s.left = 2; const part = (Q, step) => { const e = thing(s, null, ...Q.spot, { type: 'ghtower', hide: 1, hard: 1, hb: A.pxBoxes(Q.hb, PX), step, ...A.hpOf('g', Q.hp) }); const [box, pic] = Q.scar, end = burn(s, e, Q.wide, () => {}, null);
@@ -1631,7 +1632,7 @@ const GH = (function () {
       out(w, s) { cooked(w, s); if (s.mx(w.m.x) < CELLAR.out) s.clear = true; } } };
   // 面 7-5（北の海岸）：崖を下り、岬の駆逐艦の砲撃をくぐって、接岸した揚陸艇の砲台と艦橋を壊す。降伏した兵をビショップが撃つ。段取りは $C7:6A24（読・測。romtools/scratch/verify/ghshore.py）
   //  bis・sea・dock：画面を止める左端、end：揚陸艇の前で動ける右の端。yield：降伏する兵の機体の [横, 縦]、greed：ビショップが戻ってくる横。hull：壊れた船体の絵の [左, 上, 右, 下]、boom：船体の爆発の [数, 間 f]、dome：光の球 [まん中の横, 縦, 白くなりきる f, 戻る間 f]
-  const SHORE = { left: 530, bis: 1024, sea: 2784, dock: 3136, end: 3259, ahead: 242, posts: [['deck', 3320, 616], ['deck', 3384, 616], ['deck', 3448, 616], ['pane', 3480, 584]], yield: [3368, 590], greed: 3104, hull: [3216, 560, 3552, 672], scar: [[3216, 560, 3552, 672], 'ghruin18'], boom: [24, 9], dome: [3400, 600, 106, 3], wait: [60, 60, 40],
+  const SHORE = { left: 530, bis: 1024, sea: 2784, dock: 3136, end: 3259, ahead: 242, posts: [['deck', 3320, 616], ['deck', 3384, 616], ['deck', 3448, 616], ['pane', 3480, 584]], yield: [3368, 590], greed: 3104, hull: [3222, 591, 3468, 623], scar: [[3216, 560, 3552, 672], 'ghruin18'], boom: [55, 1], swap: 41, over: 85, dome: [3400, 560, 41, 1.5, 'blast'], wait: [60, 60, 40],
     step: { bis: 4, done: 6, yield: 30, told: 31, greed: 33, shot: 34 }, lines: { 0x8F35: ['bis', 'アルベルト：ビショップ！', 9], 0x8F8C: ['yield', '兵士：（通信）ま、待って！　撃たないでくれ！', 18], 0x9035: ['greed', 'アルベルト：なにっ！　ビショップ！？', 3], 0x9045: ['kill', 'ビショップ：（通信）これで40機目だぜ', 20] } };
   // 岬の駆逐艦：奥の景色の中に居て、奥と同じ割合 far で送られる。自機が立っている時だけ、その足もとを狙って撃つ（宙にいる間は待つ）。shots 発撃つと、加速 acc px／f² で右へ去る
   //  砲弾は time f で届く。近づくほど大きくなり（絵の替わる f：big）、始めの hard f は撃ち落とせない。落ちると火柱が burn f 立ち、触れている間は beat f ごとに傷を受ける（測）
@@ -1643,11 +1644,11 @@ const GH = (function () {
   function shellStep(w, s, e) { const Q = DESTROYER.shell, u = ++e.age / Q.time, [x, y] = e.from; e.hard = e.age < Q.hard ? 1 : 0; e.fr = Q.big.findLastIndex(f => e.age > f); e.x = x + (e.to[0] - x) * u; e.y = y + (e.to[1] - y) * u + Q.g / 2 * Q.time ** 2 * u * (1 - u) * PX;
     if (u < 1) return; e.hp = 0; if (touched(w, e, Q.near)) A.hurt(w, Q.dmg); A.blastAdd(w, 'ghruin', e.x, e.y); w.enemies.push(thing(s, 'ghpill', 0, 0, { x: e.x, y: e.y + DESTROYER.pillar.up * PX, ally: 1, thru: 1, hb: [], age: 0, step: pillarStep })); A.seOut(w.m, DESTROYER.pillar.se); }
   function pillarStep(w, s, e) { const Q = DESTROYER.pillar, [x, W, y, H] = Q.hb; if (++e.age >= Q.burn) { e.hp = 0; return; } e.fr = Math.floor(e.age / Q.burn * Q.cells); if (e.age >= Q.from && (e.age - Q.from) % Q.beat === 0 && touched(w, e, [x, W, y, H])) A.hurt(w, Q.dmg); }
-  // 船体が続けて爆発し、光の球が画面を白くする間に、壊れた絵へ替わる
-  //  Q：hull 爆発の起きる枠、boom［数, 間 f］、dome 光の球［横, 縦, 白くなりきる f, 戻る速さ］、scar 絵の替わる枠と壊れた絵、cut 抜ける床。絵の替わる f に真を返す
+  // 船体が続けて爆発し、光（光の球 dome か、画面の全部の白 white）が強い間に、壊れた絵へ替わる
+  //  Q：hull 爆発の起きる枠、boom［数, 間 f］、dome 光の球［横, 縦, 白くなりきる f, 戻る速さ, 種類］、swap 絵の替わる f、over 光の消える f、scar 絵の替わる枠と壊れた絵、cut 抜ける床。絵の替わる f に真を返す
   const flash = (s, Q, wait) => { const [x, y, full, fade, kind] = Q.dome; s.boom = 0; s.dome = { at: s.f + wait, x, y, full, fade, kind }; };
-  function scuttle(w, s, Q) { const [l, t, r, b] = Q.hull, [n, gap] = Q.boom, [box, pic] = Q.scar, k = s.boom++; if (k % gap === 0 && k < n * gap) A.blastAdd(w, k % (3 * gap) ? 'ghburst' : 'ghend', s.X(l + 32 + A.dice(w, r - l - 64)), s.Y(t + 32 + A.dice(w, b - t - 48)));
-    if (k !== Q.dome[2]) return false; s.patch({ cells: [box], pic: 'vx_shot_' + pic, at: box.slice(0, 2), ...(Q.cut && { cut: Q.cut }) }); return true; }
+  function scuttle(w, s, Q) { const [l, t, r, b] = Q.hull, [n, gap] = Q.boom, [box, pic] = Q.scar, k = s.boom++; if (k % gap === 0 && k < n * gap) A.blastAdd(w, k % (3 * gap) ? 'ghburst' : 'ghend', s.X(l + A.dice(w, r - l)), s.Y(t + A.dice(w, b - t)));
+    if (k !== Q.swap) return false; s.patch({ cells: [box], pic: 'vx_shot_' + pic, at: box.slice(0, 2), ...(Q.cut && { cut: Q.cut }) }); return true; }
   const BEACH = { ph: 'road', van: null, lines: SHORE.lines, step: SHORE.step,
     first(w, s) { sight(s, [SHORE.left, SHORE.dock]); s.phase = 0; s.ship = destroyer(s); w.enemies.push(s.ship); say(s, 'start', 'ブレンダ：（通信）敵の揚陸艇らしき反応をキャッチしたわ！', 12); },
     goal: { road: ['東へ進み、揚陸艇を探す', SHORE.dock + VW / 2], bis: 'ビショップと話す', cape: ['東へ進み、揚陸艇を探す', SHORE.dock + VW / 2], warn: '砲撃に備える', salvo: '駆逐艦の砲撃を避ける', shore: ['東の揚陸艇へ進む', SHORE.dock + VW / 2], guns: ['揚陸艇の砲台と艦橋を壊す', (w, s) => s.guns.find(e => e.hp > 0)], burst: '爆発に備える', yield: ['降伏した兵に近づく', (w, s) => s.pow], greed: '兵士と話す', leave: 'ビショップと話す', end: '通信を聞く' },
@@ -1659,7 +1660,7 @@ const GH = (function () {
       salvo(w, s) { salvo(w, s, s.ship); if (!s.ship.off) return; sight(s, [SHORE.sea, SHORE.dock]); s.ph = 'shore'; },
       shore(w, s) { posts(w, s, SHORE); if (!pan(s, SHORE.dock)) { waves(w, s); return; } posts(w, s, { ...SHORE, ahead: 1e9 }); s.guns = w.enemies.filter(e => e.post); sight(s, [SHORE.dock, SHORE.end]); s.ph = 'guns'; },
       guns(w, s) { if (s.guns.some(e => e.hp > 0)) return; s.wait = SHORE.wait[1]; flash(s, SHORE, s.wait); s.ph = 'burst'; },
-      burst(w, s) { if (s.wait-- > 0) return; scuttle(w, s, SHORE); if (s.boom < SHORE.boom[0] * SHORE.boom[1]) return; s.song = { no: '18' }; s.phase = SHORE.step.yield; const [x, y] = SHORE.yield; s.pow = cue(s, unit(s, 'gru', x, { y: ground(s, x, y), rank: 1, pilot: mindPilot }), '9ACC'); w.enemies.push(s.pow); s.ph = 'yield'; },
+      burst(w, s) { if (s.wait-- > 0) return; scuttle(w, s, SHORE); if (s.boom < SHORE.over) return; s.song = { no: '18' }; s.phase = SHORE.step.yield; const [x, y] = SHORE.yield; s.pow = cue(s, unit(s, 'gru', x, { y: ground(s, x, y), rank: 1, pilot: mindPilot }), '9ACC'); w.enemies.push(s.pow); s.ph = 'yield'; },
       yield(w, s) { if (s.phase < SHORE.step.told || !quiet(s)) return; s.phase = SHORE.step.greed; s.bis = cue(s, unit(s, 'bis', SHORE.greed, { face: 1, pilot: mindPilot }), '9AF2'); w.enemies.push(s.bis); s.ph = 'greed'; },
       greed(w, s) { if (s.said !== 0x9045) return; s.ph = 'leave'; },
       leave(w, s) { if (s.bis.hp > 0 && w.enemies.includes(s.bis) || !quiet(s)) return; say(s, 'end', 'アルベルト：くそっ！　もう少しで聞き出せたところを……', 4); s.ph = 'end'; },
@@ -1667,7 +1668,7 @@ const GH = (function () {
   // 面 7-6（敵基地の砲台）：爆薬を積んだ無人の揚陸艇に乗って海を渡る。艇が進んだ横 X で段が進む：上空の艦隊が光線で全滅し、岸の砲台に着く。爆薬が発火しないので、艇の 3 つの蓋の中の起爆部を撃って爆発させる。段取りは $C1:85B5・$C1:8956（読・測。romtools/scratch/verify/ghsea.py）
   //  at：艇の始めの X と絵のまん中の縦、mid：X から絵のまん中まで、deck：X から甲板の左右の端・縦・厚み（下からは抜けられる）、v：速さ px／f。sky・near・dock：艦隊の会話・着く前の会話・着岸の X、shock：着岸した先で続く爆発の［f, 間, 左右］、core：X から核の横と、縦・当たる箱・耐久
   const CRAFT = { left: 591, right: 4901, at: [715, 439], mid: 12, deck: [-184, 184, 412, 16], v: 1, sky: 1280, near: 4736, dock: 5040, shock: [600, 16, 152, 64], lid: 32, core: { at: [-20, 44, 108], y: 419, hb: [-16, 32, -16, 32], hp: 128 }, ahead: 242, posts: [['bore', 5176, 280], ['bore', 5128, 328], ['bore', 5176, 376]],
-    hull: [4860, 380, 5200, 500], boom: [24, 9], dome: [5060, 430, 106, 3], scar: [[5040, 224, 5152, 464], 'ghruin19'], cut: [[5040, 224, 5120, 464]], rest: 120 };
+    hull: [4887, 380, 5163, 489], boom: [27, 2], swap: 64, over: 130, white: { from: 31, up: 2, hold: 4, step: 2 }, scar: [[5040, 224, 5152, 464], 'ghruin19'], cut: [[5040, 224, 5120, 464]], rest: 120 };
   function craftStep(w, s, e) { const Q = CRAFT, [l, r, y, h] = Q.deck; if (e.go) e.X += Q.v; e.x = s.X(e.X + Q.mid); board(s, e, [s.X(e.X + l), s.X(e.X + r), s.Y(y), s.Y(y + h)], e.go ? Q.v * VPF : 0); }
   // 上空の艦隊：艇と一緒に進む 1 枚の絵。光線の先が tip[0] から tip[1] へ grow px／f で伸び、hold f の後に、元の側から fade px／f で消える（横は画面の px、high：太さ）。先が着くと燃える絵 2 つを beat f おきに替え、光線の後 gone f で消える
   const SKY = { at: [18, 336], tip: [VW, 16], grow: 8, hold: 120, fade: 12, high: 14, col: '#c8e8d0', beat: 8, gone: 60, rise: '7a' };   // rise：光線が伸びる間の音（$C1:897A）
@@ -1689,8 +1690,8 @@ const GH = (function () {
       near(w, s) { if (s.craft.X < CRAFT.dock) return; s.craft.go = 0; s.wait = CRAFT.shock[0]; s.ph = 'dock'; },
       dock(w, s) { const [, gap, x, r] = CRAFT.shock; if (--s.wait > 0) { if (s.wait % gap === 0) A.blastAdd(w, 'ghburst', s.X(s.craft.X + x + A.dice(w, r)), s.Y(CRAFT.at[1] + 12 - r / 2 + A.dice(w, r))); return; } say(s, 'dud', 'ブレンダ：（通信）艦の3つのハッチを開けて、中のコアを撃つのよ！', 18); s.wait = CRAFT.lid; s.ph = 'dud'; },
       dud(w, s) { if (!quiet(s) || --s.wait > 0) return; const Q = CRAFT.core; s.craft.fr = 1; s.cores = Q.at.map(x => thing(s, null, s.craft.X + x, Q.y, { type: 'ghcore', hide: 1, hb: A.pxBoxes([Q.hb], PX), ...A.hpOf('g', Q.hp), onFell: () => A.blastAdd(w, 'ghend', s.X(s.craft.X + x), s.Y(Q.y)) })); w.enemies.push(...s.cores); s.ph = 'cores'; },
-      cores(w, s) { if (s.cores.some(e => e.hp > 0)) return; flash(s, CRAFT, 0); s.wait = CRAFT.rest; s.ph = 'blast'; },
-      blast(w, s) { if (scuttle(w, s, CRAFT)) { s.drop(s.craft.bed); s.craft.hp = 0; for (const e of w.enemies) if (e.post) e.hp = 0; } if (s.boom < CRAFT.boom[0] * CRAFT.boom[1] || --s.wait > 0) return; say(s, 'end', 'アルベルト：砲台を破壊した！', 4); s.ph = 'end'; },
+      cores(w, s) { if (s.cores.some(e => e.hp > 0)) return; s.boom = 0; s.white = { at: s.f, ...CRAFT.white }; s.wait = CRAFT.rest; s.ph = 'blast'; },
+      blast(w, s) { if (scuttle(w, s, CRAFT)) { s.drop(s.craft.bed); s.craft.hp = 0; for (const e of w.enemies) if (e.post) e.hp = 0; } if (s.boom < CRAFT.over || --s.wait > 0) return; say(s, 'end', 'アルベルト：砲台を破壊した！', 4); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
   // 面 7-7（敵基地の地下トンネル）：ルヴェンがトンネルに爆弾を 7 つ仕掛ける間、彼を守る。終わると、止まっている列車の荷台に 2 人で乗って逃げ、追ってきた大型機ブロンテスと走りながら戦う。段取りは $C4:5820・$C7:6ACC（読・測。romtools/scratch/verify/ghtunnel.py）
   //  mate：ルヴェンの始めの横と、始めの会話まで先に行く横、plan：会話の画面の左端、charges：爆弾の横、y その絵のまん中の縦、blink［点滅の 1 周り, 明るい f］、work：1 つ仕掛ける間の [この f まで, 絵のコマ]、lay：爆弾を置く f、lead［画面の左端が、ルヴェンの何 px 手前まで, 何 px 手前から］
