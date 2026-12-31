@@ -3,7 +3,7 @@
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origY, clockOf, footPuff, trail, TRAIL, hpN, haltX, setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, packHelp, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, L2PLATES, L2DEVS, L2DEVK, L2SHIELD, L2AT, L2MOBILE, l2Start, l2Fit, tuneTo, LWPN, L2WPN, GHBODY, GHWPN, GHSHIELD, GHPLATE, ghArms, ghGear, gameUnits, perFrame, setWorld, setGravity, aside, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
+  const A = node ? require('./sim.js') : { origY, clockOf, lullAt, footPuff, trail, TRAIL, hpN, haltX, setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, packHelp, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, L2PLATES, L2DEVS, L2DEVK, L2SHIELD, L2AT, L2MOBILE, l2Start, l2Fit, tuneTo, LWPN, L2WPN, GHBODY, GHWPN, GHSHIELD, GHPLATE, ghArms, ghGear, gameUnits, perFrame, setWorld, setGravity, aside, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
   const ST1 = node ? require('./stage1.js') : { stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js'), GH: require('./gunhazard.js') } : { S1B, S2, S3, L1, LS, VS, GH };   // 面の進行の係
   const AR = (node ? require('./data.js') : DATA).L2ARMOR;   // レイノス2 の装甲の表（l2scene.js の頭の注。盾の行は表 L2SHIELD の番号。守り p の行は [1000 − 6p, 400p]）
@@ -168,8 +168,8 @@ const GM = (function () {
   const FIN = 'fin';
   const RETRY = 210;   // 失敗からやり直しまでの f（ミッションの決まり 3.1）
   // 世界の進む速さ（ふだん 1）。画面の側が、1 f に進める回数に掛ける。1 回の刻み DT は変えないので、力も動きも同じで、ゆっくり見えるだけ。
-  //  わざとゆっくりにするのは、ヴァルケンの 2 か所だけ（検証 566・567。プ＋実）：自機がやられたあと（作品の表 GAME_U の欄 down.pace）と、場面の係が決める間（面の状態の欄 pace。場面 7 の中ボスを倒したあと）
-  const pace = w => (w.m.hp <= 0 && w.game && A.GAME_U[w.game].down.pace) || (w.st && w.st.pace) || 1;
+  //  わざとゆっくりにするのは次の 3 つ。長く続く 2 つ（検証 566・567。プ＋実）：自機がやられたあと（作品の表 GAME_U の欄 down.pace）と、場面の係が決める間（面の状態の欄 pace。場面 7 の中ボスを倒したあと）。一瞬だけの物は sim.js の lull（ガンハザードの殴りと、面 11-4 の突進）
+  const pace = w => (w.m.hp <= 0 && w.game && A.GAME_U[w.game].down.pace) || (w.st && w.st.pace) || A.lullAt(w);
   function judge(w) { const S = STAGES[w.stage], o = w.over;
     const due = S.go(w) != null;   // 移る先が決まった
     if (o) { if (due && !o.due) { o.due = 1; o.t = 0; } if (o.why || due || !TK.talking(w.st)) o.t += DT * 60 / pace(w); return; }   // 結果のあとで決まる面（終わりの演出のある面）は、決まった時から数え直す。結果の時から数えると、消える間が無く急に黒くなる（検証 463.2）

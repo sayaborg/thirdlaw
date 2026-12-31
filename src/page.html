@@ -192,7 +192,7 @@
         <dt><kbd>X</kbd></dt><dd>機体を降りる（ガンハザードの面。機体は降りた所に残り、触れると乗る）。画面の左の「機体を降りる」ボタンでも同じ</dd>
         <dt><kbd>Space</kbd></dt><dd>押すとジャンプ、空中で押し続けるとブースト。レイノス2 の無重力では方向キーと同時に押して加速。上昇加速で肩を上げます。マウス操作・射撃・<kbd>F</kbd> での照準固定を優先します。過熱中は冷えるまで噴射できません</dd>
         <dt><kbd>S</kbd></dt><dd>しゃがむ（高く跳べる）</dd>
-        <dt>マウス</dt><dd>照準。左ボタンで選んだ武器、右ボタンか <kbd>E</kbd> で主砲。レイノス2 で誘導弾や S-COBRA を持つ時は、右ボタンと <kbd>E</kbd> がその武器になる（撃ちながらでも、盾を構えていても撃てる。2 つ目からは <kbd>2</kbd> <kbd>3</kbd>。主砲は <kbd>Q</kbd> で選ぶ）</dd>
+        <dt>マウス</dt><dd>照準。左ボタンで選んだ武器、右ボタンか <kbd>E</kbd> で主砲。レイノス2 で誘導弾や S-COBRA を、ガンハザードで特殊武器を持つ時は、右ボタンと <kbd>E</kbd> がその武器になる（撃ちながらでも、盾を構えていても撃てる。2 つ目からは <kbd>2</kbd> <kbd>3</kbd>。主砲は <kbd>Q</kbd> で選ぶ）</dd>
         <dt><kbd>K</kbd> <kbd>L</kbd></dt><dd>試験用。自機と、動いている敵メカをすべて、前へ（K）・後ろへ（L）倒す</dd>
         <dt><kbd>G</kbd></dt><dd>無敵（試験用）。傷を受けない。ステージ2 では地形と岩もすり抜ける</dd>
         <dt><kbd>P</kbd></dt><dd>一時停止（画面の「一時停止」ボタンも同じ）。ヴァルケンでは、右上に地形の小さい地図が出る：四角が今の画面、黄の十字が目標（無い場面もある）</dd>
@@ -528,7 +528,7 @@ const ART = /*ART*/;
   // 手に持たない武器のボタン（sim.js の subSlots。検証 625.1）：1 つに 1 つ。押している間、その枠の引き金を引く。キーは n 番目が数字の n、1 番目は E と右ボタンも
   const subOn = new Set(); let subKey = '';
   const subShow = () => { const a = w.m.wv, L = subSlots(a), key = L.map(i => a.slots[i]).join(); if (key === subKey) return; subKey = key; subOn.clear();
-    $('subs').textContent = ''; for (const i of L) { const b = mk('button', $('subs'), { textContent: '撃つ：' + a.slots[i] }); b.addEventListener('pointerdown', e => { e.stopPropagation(); subOn.add(i); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => subOn.delete(i)); } };
+    $('subs').textContent = ''; for (const i of L) { const b = mk('button', $('subs'), { textContent: '撃つ：' + subName(a, i) }); b.addEventListener('pointerdown', e => { e.stopPropagation(); subOn.add(i); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => subOn.delete(i)); } };
   const wrapEl = $('wrap'), stickEl = { L: $('stL'), R: $('stR') };
   const tsSet = (k, e, down) => { const t = TS[k], el = stickEl[k], r = wrapEl.getBoundingClientRect();
     if (down) { t.on = true; t.id = e.pointerId; t.ox = e.clientX; t.oy = e.clientY; t.x = t.y = 0; el.style.display = 'block'; el.style.left = (e.clientX - r.left) + 'px'; el.style.top = (e.clientY - r.top) + 'px'; }
