@@ -838,7 +838,7 @@ const ART = /*ART*/;
   // 小さい地図（レイノス2 の画面の左下。検証 412.2。実）：1 点 ＝ 地図の px 個ぶんで、まん中が画面の中心。at 左上・n 広さ（画面の点）、grid 地図に付いて動く線の間（点）、dot 物の印の大きさ。
   //  赤い枠が今の画面、水色が自機と味方、赤が敵、黄の 1 点が誘導弾（欄 alert）。出る形は物の欄 blip（l2scene.js の BLIP。大きい物は網目の四角）。欄の無い物は、敵なら印、味方・弾が抜ける物（爆発・絵だけの物）・隠れている物は出さない
   // 付いてくる僚機が画面の外に居る時の印：居る側の端に、名札（tagPut）と同じ色の三角を横向きで出す。画面の中では名札が出る
-  function wingPut() { const q = WING.mark(w); if (q) { const x = Math.round(ax(q[0])), y = Math.round(ay(q[1])); g.save(); g.setTransform(Z, 0, 0, Z, 0, 0); for (const [c, o] of [['#003040', 1], [ALLY, 0]]) { g.fillStyle = c; for (const a of [-1, 1]) for (const b of [-1, 1]) { g.fillRect(x + a * 8 - (a > 0 ? 5 : 0) + o, y + b * 8 + o, 6, 1); g.fillRect(x + a * 8 + o, y + b * 8 - (b > 0 ? 5 : 0) + o, 1, 6); } } g.restore(); }
+  function wingPut() { const q = WING.mark(w), im = q && skinOf('vx_shot_ghsight'); if (im && im.width) g.drawImage(im, Math.round(ax(q[0]) - im.width / 2) * Z, Math.round(ay(q[1]) - im.height / 2) * Z, im.width * Z, im.height * Z);
     const e = WING.shown(w); if (!e) return; const em = e.w.m, u = cv.width / OW, x = ax(em.x), y = ay(em.y) - 26, X = clamp(x, 6, VW - 6), Y = clamp(y, 10, VH - 10); if (x > 4 && x < VW - 4) return; const d = x < 0 ? [[2, -4], [2, 4], [-4, 0]] : [[-2, -4], [-2, 4], [4, 0]];
     g.save(); g.setTransform(Z, 0, 0, Z, 0, 0); g.fillStyle = ALLY; g.strokeStyle = '#003040'; g.lineWidth = 1; g.beginPath(); d.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](X + a, Y + b)); g.closePath(); g.fill(); g.stroke(); g.restore(); }
   //  land：地形も描く作品の色（ガンハザード。原作はカゲミツを連れている間だけ、地形の図を右上に出す）。need：出すのに要る物

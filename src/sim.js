@@ -1406,7 +1406,7 @@ const GHWPN = ghFit({
   cm: { name: '僚機の機関砲', crew: 1, mag: Array(5).fill(Infinity), pw: [12, 36, 96, 240, 576], cd: [34, 34, 34, 34, 34], v: [6, 6, 6, 6, 6], kg: 1, art: 'ghmini', bl: ['ghhit', 'ghspark', 'ghspark'], se: '19' },
   ca: { name: '僚機の機関砲', crew: 1, mag: Array(5).fill(Infinity), pw: [12, 36, 96, 240, 576], cd: [58, 58, 58, 58, 58], v: [6, 6, 6, 6, 6], kg: 1, art: 'ghchop', bl: ['ghhit', 'ghspark', 'ghspark'], se: '19' },
   cd: { name: '僚機の爆弾', crew: 1, mag: Array(5).fill(Infinity), pw: [16, 48, 128, 320, 768], cd: [58, 58, 58, 58, 58], v: [0.5, 0.5, 0.5, 0.5, 0.5], lob: 1, kg: 40, art: 'ghbmb', bl: 'ghgren', se: '2b' },
-  cs: { name: '艦の砲', crew: 1, mag: Array(5).fill(Infinity), pw: [72, 216, 576, 1440, 3456], cd: [58, 58, 58, 58, 58], v: [7.5, 7.5, 7.5, 7.5, 7.5], kg: 40, art: 'ghshell', bl: 'ghfire', se: '38' },
+  cs: { name: '艦の砲', crew: 1, mag: Array(5).fill(Infinity), pw: [72, 216, 576, 1440, 3456], cd: [58, 58, 58, 58, 58], v: [7.5, 7.5, 7.5, 7.5, 7.5], kg: 40, art: 'ghsalvo', bl: 'ghfire', se: '38' },
   cb: { name: '僚機の爆雷', crew: 1, mag: Array(5).fill(Infinity), pw: [24, 48, 96, 192, 384], cd: [48, 48, 48, 48, 48], v: [2.83, 2.83, 2.83, 2.83, 2.83], lob: 1, lay: { f: Array(5).fill(20), art: 'ghdrmb', r: 8 }, kg: 40, art: 'ghdrm', bl: 'ghgren', blast: [18, 20, 22.5, 24.5, 27], se: '2b' },
   pg: { name: '拳銃', man: 1, mag: Array(5).fill(Infinity), pw: [8, 16, 32, 48, 64], cd: [22, 20, 18, 16, 14], lag: 8 /* 構える f */, v: [4, 4, 4, 4, 4], kg: 0.12, art: 'ghvul', bl: ['ghhit', 'ghspark', 'ghspark'], se: '5b' },   // 機体を降りた人の銃（表 $C2:EDA3 の 25 番から。読＋実：ghman.py）。弾は限りなし。kg【案】：遅い弾なので反動は小さく、威力は炸薬とみる
   ng: { name: 'ナパームガン', mag: [20, 24, 28, 32, 36], pw: [56, 140, 280, 504, 1008], cd: [48, 46, 44, 42, 40], fill: [81, 81, 65, 65, 65], v: [7, 7, 7, 7, 7], lob: 1, ric: [2, 2, 2, 2, 2], rest: 0.5, kg: 40, art: 'ghnap', bl: 'ghfire', se: '97', ricSe: '2c' },
@@ -1666,7 +1666,7 @@ const TRAIL = { v1: { pic: 'v1tail', r: 8, every: 4, on: 1, life: 14, run: 0.5 }
   ghbaz: { pic: 'ghring', r: 24, every: 1024, on: [1, 3, 5, 7, 9, 11, 13], life: 8, run: 1, way: 1 },   // バズーカの後ろに広がる煙の輪：始めの 14 f だけ、2 f おき（$C1:BD77。実：7 組）
   ghbnc: { pic: 'ghbnt', r: 8, every: 2, on: 1, life: 8, run: 1 },   // バウンスショットの跡（2 f おき。実）
   ghtlow: { pic: 'ghpuff', r: 8, every: 4, x: [-16, 15], y: [-5, 26], vy: 2, life: 12, run: 1 }, ghtburn: { pic: 'ghfire', r: 16, every: 8, x: [-60, 58], y: [-32, 14], life: 20, run: 1 },   // 面 7-2 のトラック：耐久が残り 1/8 を切ると煙、尽きると荷台の火（読 $C4:F77A・F78B）
-  ghcall: { pic: 'ghfire', r: 16, every: 4, on: 1, life: 20, run: 1 },   // 面 3-2 のヘリが呼ぶロケットの跡の火の玉：4 f おきに 1 つ、その場で膨らんで消える（実）
+  ghcall: { pic: 'ghfire', r: 16, every: 4, on: 1, life: 20, run: 1 }, ghsalvo: { pic: 'ghfire', r: 16, every: 4, on: 1, life: 20, run: 1 },   // 面 3-2 のヘリが呼ぶロケットと、支援砲撃の弾（$C1:D960、効果 $C2:E1AE）の跡の火の玉：4 f おきに 1 つ、その場で膨らんで消える（実）
   ghnap: { pic: 'ghfire', r: 16, every: 14, on: 1, life: 20, run: 1 },   // ガンハザードのナパームの通った跡の炎：原作は 35 px おき（7 px／f で 5 f ごと。実）。弾は airK 倍の速さで飛ぶので 14 f ごと
   vmis: { pic: 'vmistail', r: 8, every: 2, away: 3, life: 12, run: 1 }, vnap: { pic: 'vnaptail', r: 16, every: 2, x: [-16, 16], y: [-16, 16], life: 16, run: 1 },
   v16suit: { pic: 'v16shot', r: 8, every: 32, vx: -4, life: 0, ride: 1, se: '37' }, v16fire: { pic: 'v16spark', r: 8, every: 4, x: [-32, 31], y: [-32, 31], vx: -2, life: 16, run: 0.25, ride: 1 },   // 場面 16 の、漂う機体の弾（$84:F8BF）と、落ちる残骸の炎（$82:FB80。原作は 1 f に 1 つずつ頼み、物の枠が空いた時だけ出る。実機で 1 つの炎のまわりに 3〜4 つ → 4 f に 1 つ）
