@@ -158,7 +158,7 @@ def data():
     def drop(p):   # 敵が敵を放す命令（C4:38A7）。放す物の表は $C7：[定義, 性質, 札, 横, 縦, 脚本]
         d, par = at(0x70000 + p), at(0x7000A + p); foe(d, par); return [WORDS[DROP], '%04X' % d, '%04X' % par]
 
-    def rank(p, level, q): i = q['attr'] & 7; return level if q['attr'] & 0x40 else 0 if i > 2 else T.slots(p, level)[i] or 0   # 強さの段：色の組ごと。人の色の敵は、面の段そのまま（測：面 5-7 の守備隊は耐久 64 × 3）
+    def rank(p, level, q): i = q['attr'] & 7; return min(i, 4) if q['attr'] & 0x40 else 0 if i > 2 else T.slots(p, level)[i] or 0   # 強さの段：色の組ごと。性質に 0x40 が立つ敵は、下 3 bit が段そのもの（測：97 面の保存した状態で、耐久の倍率と全部合う）
 
     def foe(d, par, cast=False):   # cast：頭脳の係を持たない定義でも、同じ脚本で動く物（味方の機体や通りかかる艇）
         if not cast and at(0x20000 + d + 0x2A) != THINK: return False
@@ -167,7 +167,7 @@ def data():
         a, b, spots, level = T.row(n, scene); zones = [z for k in more for z in T.zones(T.row(n, k)[0])] + (T.zones(a) if a else [])   # 範囲の狭い方を先に見る
         waves[name] = [level, [[*z, *T.waves(p)[:2], [['%04X' % q['foe'], q['attr'] >> 11 & 3, '%04X' % q['par'], q['weight'], rank(p, level, q)] for q in T.waves(p)[2] if foe(q['foe'], q['par'])]] for z, p in zones], T.quota(a) if a else 0]
         posts[name] = [[x, y, '%04X' % q['foe'], '%04X' % q['par'], rank(p, level, q)] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if k < 0x38 for q in [T.kind(p, k)] if foe(q['foe'], q['par'])]
-        traps[name] = [[x, y, '%04X' % q['foe'], k if q['foe'] == 0xBA7D else 5 if q['attr'] & 0x8000 else 6, v if q['foe'] != 0xBA7D else q['par']] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if k < 0x38 for q in [T.kind(p, k)] if q['foe'] in (0xBA7D, 0xB85A)]   # しかけた物：[横, 縦, 定義, 付いた面（3 床・4 天井・5 左の壁・6 右の壁）, 値]
+        traps[name] = [[x, y, '%04X' % q['foe'], k if q['foe'] == 0xBA7D else 5 if q['attr'] & 0x8000 else 6, v if q['foe'] != 0xBA7D else q['par'], rank(p, level, q)] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if k < 0x38 for q in [T.kind(p, k)] if q['foe'] in (0xBA7D, 0xB85A)]   # しかけた物：[横, 縦, 定義, 付いた面（3 床・4 天井・5 左の壁・6 右の壁）, 値, 強さの段]
         boxes_[name] = [[x, y, k - 0x38, v & 0x7F] for z, p in (T.zones(b) if b and spots else []) for x, y, k, v in T.spots(spots) if 0x38 <= k < 0x40]
         for t in (posts, boxes_): t[name] = [q for i, q in enumerate(t[name]) if q not in t[name][:i]]   # 範囲が 2 つある面でも、同じ物は 1 度だけ
     for name, n in STILL.items(): waves[name] = [T.row(n, 0 if n != 3 else 1)[3], [], 0]
@@ -192,7 +192,7 @@ def data():
                 '//  foes：敵の定義の番地ごとに、速さの限り walk・dash（1/256 px／f。[宙, 平地, 坂…]）、加速 acc（1/65536 px／f²）、跳ぶ速さ up（1/256 px／f）、武器の間 gap [主, 副] f、撃てる角度 aim [砲の向きの下限, 上限, [境, 水平から上への角, 弾の出る所の前, 上] …]（1 周 256。境と下限・上限は真上が 0）と、砲の回る速さ turn（1 f に 1/256 周の何倍か）、耐久 hp、倒した時の点 xp、倒れた時の爆発の組 end、\n'
                 '//   flat：銃の高さが相手に掛かるまで撃たない、地形に当たる縦の長さ tall px、ダッシュの自機とぶつかるか slam（C1:A8BF）、パラライザーで止まるか jolt（C4:3442）、弾の当たる箱 box［左, 幅, 上の端, 高さ, 弾を止める板なら 1］（右を向いた時の、物の位置から px）\n'
                 '//  livery：機体の敵の色。tiers 強さの段ごとの色の並び（BGR555）、base 絵 → その絵の段\n'
-                '//  scripts：[初めの態, 条件, 態]。命令は [名前, 引数…]。waves：面ごとに [強さ, 範囲, 倒す点の合計]。範囲は [[左, 右, 上, 下（画面の左上がこの中の時）, 同時に居る数, 間, [[定義, 出る側（0 左・1 右・2 上・3 下）, 脚本, 重み, 強さの段]…]]…]。posts：[横, 縦, 定義, 脚本, 強さの段]。boxes：箱と中身 [横, 縦, 何（0 修理キット・1 品・2 特殊武器の弾・3 武器・4 部品・5 特殊武器・6 お金。C0:6BB9）, 番号か量]。traps：しかけた物 [横, 縦, 定義, 付いた面（3 床・4 天井・5 左の壁・6 右の壁）, 値]\n'
+                '//  scripts：[初めの態, 条件, 態]。命令は [名前, 引数…]。waves：面ごとに [強さ, 範囲, 倒す点の合計]。範囲は [[左, 右, 上, 下（画面の左上がこの中の時）, 同時に居る数, 間, [[定義, 出る側（0 左・1 右・2 上・3 下）, 脚本, 重み, 強さの段]…]]…]。posts：[横, 縦, 定義, 脚本, 強さの段]。boxes：箱と中身 [横, 縦, 何（0 修理キット・1 品・2 特殊武器の弾・3 武器・4 部品・5 特殊武器・6 お金。C0:6BB9）, 番号か量]。traps：しかけた物 [横, 縦, 定義, 付いた面（3 床・4 天井・5 左の壁・6 右の壁）, 値, 強さの段]\n'
                 f"const GHBRAIN = {{\n  foes: {line(foes)},\n  scripts: {line(scripts)},\n  waves: {line(waves)},\n  posts: {line(posts)},\n  boxes: {line(boxes_)},\n  traps: {line(traps)},\n  livery: {line(livery())} }};\nif (typeof module !== 'undefined') module.exports = {{ GHBRAIN }};\n")
     print(len(foes), len(scripts), os.path.getsize(out))
 
