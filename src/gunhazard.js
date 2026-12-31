@@ -1497,27 +1497,27 @@ const GH = (function () {
       out(w, s) { if (s.mx(w.m.x) > PEACE.out) s.clear = true; } } };
   function hides(w, s) { const [gap, rest] = PEACE.hide, e = s.pm; e.idle = arrived(s, e) ? (e.idle || 0) + 1 : 0; if (e.idle > rest) e.to = s.mx(w.m.x) - (w.m.lf || w.m.face || 1) * gap; }   // 首相は、自機の後ろへ隠れ続ける
   // 面 7-1（油田プラント）：人質を逃がしながら、水の上のプラントを東へ抜ける。始めに傭兵のジェノスとビショップが味方に来て、ビショップは途中まで一緒に戦う（src/wing.js）。東の端で首領シヴァルツと戦い、退いた後に、部下の動かす作業機械の腕を 3 組壊す。段取りは $C4:7686（読・測。romtools/scratch/verify/ghplant.py）
-  //  deck・end：止まる画面の左端、gen・bis：味方の 2 機の [横, 縦]、hands：人質の [横, 縦]、near：近づいたと見る横・縦 px、talk：画面の左端がここを過ぎると始まる会話、part：ビショップが別れる横、high：最後の部屋へ入ったと見る縦、boss：シヴァルツの [横, 縦]、rest：腕が出る前と、終わった後の f
-  const PLAT = { deck: 680, end: 3862, near: [28, 24], gen: [872, 248], bis: [920, 248], hands: [[1368, 488], [2568, 120], [1736, 88], [1208, 568], [1048, 248], [2424, 488], [3192, 344], [2296, 344], [840, 600]], talk: [[1344, 'rough'], [1792, 'slow'], [2304, 'late']], part: 3008, high: 288, lead: 60, boss: [4052, 259], hp: 800, rounds: 3, rest: [60, 180],
+  //  deck・end：止まる画面の左端、gen・bis：味方の 2 機の [横, 縦]、hands：人質の [横, 縦]、near：近づいたと見る横・縦 px、talk：画面の左端がここを過ぎると始まる会話、part：ビショップが別れる横、high：最後の部屋へ入ったと見る縦、boss：シヴァルツの [横, 縦]、rest：部下の会話の前・その後・終わった後の f、turn：爆破の、空が白くなって燃える景色に替わる段（測）、pith：作業機械の芯の [横, 縦, 灯るまでの f]
+  const PLAT = { deck: 680, end: 3862, near: [28, 24], gen: [872, 248], bis: [920, 248], hands: [[1368, 488], [2568, 120], [1736, 88], [1208, 568], [1048, 248], [2424, 488], [3192, 344], [2296, 344], [840, 600]], talk: [[1344, 'rough'], [1792, 'slow'], [2304, 'late']], part: 3008, high: 288, lead: 60, boss: [4052, 259], hp: 800, rounds: 3, rest: [60, 50, 180], turn: { step: 2, n: 32 }, pith: [3984, 208, 23],
     ahead: 242, tall: 250, posts: [...[[2760, 24], [2840, 24], [2920, 24], [1944, 136], [2040, 136], [2136, 136], [2232, 136], [2904, 280], [2984, 280], [3064, 280], [3352, 328], [3448, 328], [3256, 568], [3352, 568], [3448, 568], [1640, 712], [1720, 712]].map(p => ['vatfoot', ...p]), ...[[1944, 72], [2040, 72], [2136, 72], [2232, 72], [2648, 104], [2728, 104], [2808, 104], [2888, 104], [2904, 216], [2984, 216], [3064, 216], [3352, 264], [3448, 264], [1432, 472], [1512, 472], [1592, 472], [3256, 504], [3352, 504], [3448, 504], [1640, 648], [1720, 648], [3096, 728], [3192, 728], [1160, 744]].map(p => ['vat', ...p]), ...[[1720, 88], [3400, 104], [1800, 120], [1112, 136], [1176, 136], [3560, 136], [3512, 168], [3128, 232], [696, 248], [1288, 248], [1336, 248], [600, 488], [1096, 568], [984, 600], [2952, 632], [3000, 632], [3048, 632], [3096, 632]].map(p => ['gauge', ...p]), ...[[984, 264], [1992, 280], [2088, 280], [2184, 280], [2904, 424], [2984, 424], [3064, 424], [984, 504], [3352, 824]].map(p => ['silo', ...p]), ...[[664, 520], [1048, 520], [1112, 520], [1176, 520], [1240, 520], [1672, 520], [1736, 520], [1800, 520]].map(p => ['pipe', ...p])],
     step: { chase: 3, genos: 5, met: 6, bishop: 8, jeer: 9, leap: 11, off: 12, leave: 14, free: 15, boss: 40, fight: 41, beat: 42, gone: 43 },
     lines: { 0x867E: ['boss', 'シヴァルツ：てめえらみたいな連中にやられたとあっては、だまっちゃいられねぇな！', 14], 0x8762: ['beat', 'シヴァルツ：くそっ！　ここはまかせたぞ！', 9] } };
   // 作業機械の腕（読 $C7:3E33。測）：天井の台車 → 鎖の上腕 → 前腕 → 手首と球 → 筒。角は 256 で 1 周、0x80 が真下、増えると右から左へ回る。手首から先は、いつも部屋のまん中を向く
-  //  pose：[前腕の角, 上腕の角, 保つ f] の並び。左右とも最後の後は始めへ戻る。move：次の角へ移る f、track：台車の横（画面の左端から）の行き来 [端, 端, f]、top：肩の縦、drop：天井から降りてくる長さ、fore・upper：輪と板の、付け根からの長さ。neck・ball：手首から首と球まで、noz：球から筒まで。gap：撃つ間 f、v：弾の速さ px／f
-  const RIG = { hp: 544, top: 143, drop: 96, sink: 1.5, move: 12, neck: 7, ball: 31, noz: 20, upper: 72, fore: 48, ring: [[12, 32, 52, 72], [8, 28, 48]], plate: [[22, 42, 62], [18, 38]], gap: 175, v: 2, hb: [-15, 30, -15, 30],
-    side: { 1: { track: [16, 32, 600], pose: [[0x80, 0x80, 120], [0x78, 0x98, 180], [0x70, 0xA8, 120], [0x68, 0xB8, 180], [0x60, 0x80, 120], [0x68, 0xB8, 180], [0xB0, 0xA8, 120], [0x80, 0x98, 180]] },
-      [-1]: { track: [224, 208, 600], pose: [[0x80, 0x40, 120], [0x90, 0x50, 180], [0xA0, 0x60, 120], [0xB0, 0x70, 180], [0xC0, 0x80, 120], [0xB0, 0x70, 180], [0xA0, 0x60, 120], [0x90, 0x50, 180]] } } };
+  //  pose：[前腕の角, 上腕の角, 保つ f] の並び。左右とも最後の後は始めへ戻る。track：台車の行き先の横（画面の左端から）[偶数番, 奇数番]、stay：その行き先を替える間 f、ease：なめらかに寄る割合。どちらも 1 番から始まる。from：出た時の台車の横。腕は真上へ伸びた形で出て、どちらの関節も近い方へ 1 f に 1/256 周ずつ回る（読 主記憶の仕事の枠 $01C0・$0200）。top：肩の縦、fore・upper：輪と板の、付け根からの長さ。neck・ball：手首から首と球まで、noz：球から筒まで。gap：撃つ間 f、v：弾の速さ px／f
+  const RIG = { hp: 544, top: 143, stay: 600, ease: 64, neck: 7, ball: 32, noz: 20, upper: 72, fore: 48, ring: [[12, 32, 52, 72], [8, 28, 48]], plate: [[22, 42, 62], [18, 38]], gap: 175, v: 2, hb: [-16, 32, -16, 32],
+    side: { 1: { from: -128, track: [16, 32], pose: [[0x80, 0x80, 120], [0x78, 0x98, 180], [0x70, 0xA8, 120], [0x68, 0xB8, 180], [0x60, 0x80, 120], [0x68, 0xB8, 180], [0xB0, 0xA8, 120], [0x80, 0x98, 180]] },
+      [-1]: { from: 384, track: [224, 208], pose: [[0x80, 0x40, 120], [0x90, 0x50, 180], [0xA0, 0x60, 120], [0xB0, 0x70, 180], [0xC0, 0x80, 120], [0xB0, 0x70, 180], [0xA0, 0x60, 120], [0x90, 0x50, 180]] } } };
   const RIGPIC = { trolley: 0, ring: 1, plate: 2, neck: 3, ball: 4 };
   function rig(w, s, side) { const Q = RIG, bit = (kind, arm, at) => thing(s, kind === 'noz' ? 'ghnoz_dir' : 'ghcrane', 0, 0, { ally: 1, thru: 1, hb: [], fr: RIGPIC[kind] || 0, face: -side, kind, arm, at }), chain = kind => Q[kind].flatMap((L, arm) => L.map(at => bit(kind, arm, at)));
-    const e = thing(s, 'ghcrane', 0, 0, { type: 'ghcrane', keep: 1, rank: 1, hard: 1, fr: RIGPIC.ball, face: -side, side, down: -Q.drop, fore: Q.side[side].pose[0][0], upper: Q.side[side].pose[0][1], k: 0, n: 0, hb: A.pxBoxes(Q.hb, PX), step: rigStep, ...A.hpOf('g', Q.hp) });
+    const e = thing(s, 'ghcrane', 0, 0, { type: 'ghcrane', keep: 1, rank: 1, fr: RIGPIC.ball, face: -side, side, arm: [0, 0], cart: { x: Q.side[side].from, y: Q.top }, k: 1, n: 0, hb: A.pxBoxes(Q.hb, PX), step: rigStep, ...A.hpOf('g', Q.hp) });
     e.noz = bit('noz'); e.bits = [bit('neck'), ...chain('ring'), ...chain('plate'), bit('trolley')]; e.noz.face = -1; e.onFell = () => { for (const q of [e.noz, ...e.bits]) { q.hp = 0; A.blastAdd(w, 'ghfire', q.x, q.y); } s.rigs--; }; rigStep(w, s, e); w.enemies.push(e.noz, e, ...e.bits); }
   function rigStep(w, s, e) {
-    const Q = RIG, S = Q.side[e.side], P = S.pose, [l, r, half] = S.track; if (++e.n > P[e.k][2]) { e.n = 0; e.k = (e.k + 1) % P.length; } e.down = Math.min(0, e.down + Q.sink); e.hard = e.down ? 1 : 0;
-    const from = P[(e.k + P.length - 1) % P.length], u = Math.min(1, e.n / Q.move), [fore, upper] = [0, 1].map(i => from[i] + (P[e.k][i] - from[i]) * u), t = e.t % (2 * half) / half, along = ([x, y], a, L) => [x + Math.sin(a * Math.PI / 128) * L, y - Math.cos(a * Math.PI / 128) * L];
-    const top = [s.camL + l + (r - l) * (t < 1 ? t : 2 - t), Q.top + e.down], elbow = along(top, upper, Q.upper), hand = along(elbow, fore, Q.fore), put = (q, [x, y]) => { q.x = s.X(x); q.y = s.Y(y); };
+    const Q = RIG, S = Q.side[e.side], P = S.pose; if (++e.n > P[e.k][2]) { e.n = 1; e.k = (e.k + 1) % P.length; } spring(e.cart, { x: S.track[(1 + Math.floor(e.t / Q.stay)) % 2], y: Q.top }, Q.ease);
+    e.arm = e.arm.map((a, i) => a + A.clamp(((P[e.k][i] - a + 384) & 255) - 128, -1, 1)); const [fore, upper] = e.arm, along = ([x, y], a, L) => [x + Math.sin(a * Math.PI / 128) * L, y - Math.cos(a * Math.PI / 128) * L];
+    const top = [s.camL + e.cart.x, e.cart.y], elbow = along(top, upper, Q.upper), hand = along(elbow, fore, Q.fore), put = (q, [x, y]) => { q.x = s.X(x); q.y = s.Y(y); };
     for (const q of e.bits) put(q, q.kind === 'trolley' ? [top[0], top[1] - 3] : q.kind === 'neck' ? [hand[0] + e.side * Q.neck, hand[1]] : q.arm ? along(elbow, fore, q.at) : along(top, upper, q.at));
     put(e, [hand[0] + e.side * Q.ball, hand[1]]); const a = Math.atan2(mark(w, e).y - e.y, mark(w, e).x - e.x), c = Math.cos(a), d = Math.sin(a), x = e.x + c * Q.noz * PX, y = e.y + d * Q.noz * PX; Object.assign(e.noz, { x, y, fr: Math.round((a / Math.PI + 0.5) * 8) & 15 });
-    if (!e.hard && e.t % Q.gap === 0) foeOut(w, x, y, c * Q.v, d * Q.v, harm('burst', tierOf(w, 'ghfmis')), { ...BURST, se: '2a', art: 'ghfmis', by: e, lit: 'ghmuz', kg: TUBE.kg }); }
+    if (e.t % Q.gap === 0 && w.sight(e)) foeOut(w, x, y, c * Q.v, d * Q.v, harm('burst', tierOf(w, 'ghfmis')), { ...BURST, se: '2a', art: 'ghfmis', by: e, lit: 'ghmuz', kg: TUBE.kg }); }
   // 人質：手を振って待つ。自機が近づくと礼を言い、画面の左の外へ走って逃げる。弾は当たらない【案】
   const HAND = { h: 9, says: [['man1', '作業員：おお！　助けにきてくれたのか！'], ['man2', '作業員：はやくテロリストを止めてくれ。原油が流出してしまう！'], ['man3', '作業員：ああ、もうだめかとおもったぜ！']] };
   function handStep(w, s, e) { const [near, high] = PLAT.near; if (e.free) { strollStep(w, s, e); if (off(s, e)) e.hp = 0; return; } e.fr = posed(e, 'idle', e.t);
@@ -1539,17 +1539,17 @@ const GH = (function () {
         if (a) a.order = 1; for (const e of s.band || []) e.fled = 1; s.phase = Q.step.boss; s.sch = foil(w, s, 'sch', floored(s, Q.boss), '9740', Q.hp, 'beat', '976C'); s.ph = 'halt'; },
       halt(w, s) { if (s.phase >= PLAT.step.fight) s.ph = 'duel'; },
       duel() {},
-      beat(w, s) { if (s.phase < PLAT.step.gone) return; s.wait = PLAT.rest[0]; s.ph = 'blow'; },
-      blow(w, s) { if (s.wait && --s.wait) return; if (!s.blown) { s.blown = 1; s.song = { no: '4A' }; say(s, 'blow', '部下：こうなったら、プラントを爆破してでも、お前を倒してやる！', 10); return; } if (!quiet(s)) return; s.rigs = 0; s.round = 0; s.ph = 'rigs'; },
-      rigs(w, s) { if (s.rigs) return; if (s.round++ < PLAT.rounds) { s.rigs = 2; rig(w, s, 1); rig(w, s, -1); return; } say(s, 'end', '部下：うわあっ、シヴァルツ様……失敗しました！　あれの完成を急いで……', 7); s.wait = PLAT.rest[1]; s.ph = 'end'; },
+      beat(w, s) { const [x, y, n] = PLAT.pith; if (s.phase < PLAT.step.gone) return; w.enemies.unshift(thing(s, 'ghpith', x, y, { ally: 1, thru: 1, hb: [], step(w, s, e) { e.fr = Math.min(n - 1, e.t); } })); s.wait = PLAT.rest[0]; s.ph = 'blow'; },
+      blow(w, s) { if (s.wait && --s.wait) return; if (!s.blown) { s.blown = 1; s.song = { no: '4A' }; say(s, 'blow', '部下：こうなったら、プラントを爆破してでも、お前を倒してやる！', 10); return; } if (!quiet(s) || ++s.blown <= PLAT.rest[1]) return; s.turn = { at: s.f, ...PLAT.turn }; s.rigs = 0; s.round = 0; s.ph = 'rigs'; },
+      rigs(w, s) { if (s.f - s.turn.at === s.turn.n * s.turn.step) s.far = 'blast'; if (s.rigs) return; if (s.round++ < PLAT.rounds) { s.rigs = 2; rig(w, s, 1); rig(w, s, -1); return; } say(s, 'end', '部下：うわあっ、シヴァルツ様……失敗しました！　あれの完成を急いで……', 7); s.wait = PLAT.rest[2]; s.ph = 'end'; },
       end(w, s) { if (quiet(s) && s.wait-- <= 0) s.clear = true; } } };
   // 面 7-2（鉄橋のトラック隊）：食料を運ぶトラック 4 台と並んで橋を走り、倒す点の合計が尽きるまで守る。最後に残った機体が、撃つ前に話す。段取りは $C7:6948（読・測。romtools/scratch/verify/ghrail.py）
   //  面は隊列に固定する：トラック・自機・敵は止まった床の上にいる形で動き、橋の絵と街灯だけが左へ road px／f で流れる（原作も同じ形。機体の足の車輪は、隊列と同じ速さで回り続けている）
   //  left・right：画面の左端の限り、cars：トラックの横（まん中）、y その絵のまん中の縦、hb 当たる箱、hp 耐久（測）、lamp：街灯の間と縦、cloud：雲の帯 [画面の行, 左へ px／f]（どれも測）、foe：最後の機体の [横（画面の左端から）, 耐久]、rest：段の間の f
-  const RAIL = { left: 256, right: 1024, road: 3, cars: [384, 640, 896, 1152], y: 154, hb: [-60, 118, -14, 46], hp: 480, wheel: 4, fire: 9, lamp: { gap: 128, n: 5, y: 141 }, far: 9, cloud: [[0, 0], [26, 4], [55, 3], [74, 2], [89, 1], [90, 3], [106, 0]], foe: [288, 550], rest: { boss: 180, end: 120 },
+  const RAIL = { left: 256, right: 1024, road: 3, cars: [384, 640, 896, 1152], y: 154, hb: [-60, 118, -14, 46], hp: 480, low: 1 / 8, wheel: 4, lamp: { gap: 128, n: 5, y: 141 }, far: 9, cloud: [[0, 0], [26, 4], [55, 3], [74, 2], [89, 1], [90, 3], [106, 0]], foe: [288, 550], rest: { boss: 180, end: 120 },
     lines: { 0x885B: ['boss', '兵士：きさま……なかなかやるな。それが、フェルダー司令から受けた命令だ！', 14] } };
-  // トラック：敵の弾で傷つき、耐久が尽きると荷台が焼けたまま走り続ける
-  function truckStep(w, s, e) { e.fr = e.i * 4 + (e.burnt ? 2 : 0) + Math.floor(e.t / RAIL.wheel) % 2; if (e.burnt && e.t % RAIL.fire === 0) A.blastAdd(w, 'ghfire', e.x + (A.dice(w, 80) - 20) * PX, e.y + (A.dice(w, 24) - 8) * PX); }
+  // トラック：敵の弾で傷つき、残りが low を切ると煙を吐き、耐久が尽きると荷台が焼けたまま走り続ける
+  function truckStep(w, s, e) { e.fr = e.i * 4 + (e.burnt ? 2 : 0) + Math.floor(e.t / RAIL.wheel) % 2; e.tail = e.burnt ? 'ghtburn' : e.hp < e.hp0 * RAIL.low ? 'ghtlow' : null; }
   function truck(w, s, x, i) { const e = thing(s, 'ghtruck', x, RAIL.y, { type: 'ghtruck', i, ally: 1, thru: 1, face: 1, hb: A.pxBoxes(RAIL.hb, PX), step: truckStep, ...A.hpOf('g', RAIL.hp) });
     e.after = { quiet: 1, go: w2 => { Object.assign(e, { burnt: 1, hard: 1, hb: [], after: null }); A.blastAdd(w2, 'ghend', e.x, e.y); s.burnt = (s.burnt || 0) + 1; if (s.burnt === RAIL.cars.length) s.lost = '輸送隊が全滅した'; } }; return e; }
   const lampStep = (w, s, e) => { driftStep(w, s, e); e.fr = A.clamp(Math.floor((s.mx(e.x) - s.camL) / 32), 0, 7); };   // 灯の向きは、画面の横 32 px ごとに変わる
@@ -1558,7 +1558,8 @@ const GH = (function () {
   function jetStep(w, s, e) { const b = e.br; b.go = b.still ? 0 : 1; glide(s, e, think(w, s, e)); soar(s, e, b); e.fr = turning(e, JET.spin) ?? (e.t >> 1 & 1); }
   const jet = (s, x, o) => { const e = wakes(s, { type: 'ghjet', pic: 'ghjet', def: 'B6D8', gun: JET.gun, shoot: fire, ly: 1, ext: true, tb: [], t: 0, cy: 0, fr: 0, vx: 0, vy: 0, free: 1, hover: 1, car: A.VCAR.ghjet, x: s.X(x), ...boxed('B6D8'), step: jetStep, ...o, y: s.Y(s.camT + JET.up) }, x); return Object.assign(e, A.hpOf('g', tough(e))); };
   const CONVOY = { ph: 'ride', van: null, lines: RAIL.lines,
-    first(w, s) { const Q = RAIL, L = Q.lamp; sight(s, [Q.left, Q.right]); s.cars = Q.cars.map((x, i) => truck(w, s, x, i)); snowy(s, 5);
+    first(w, s) { const Q = RAIL, L = Q.lamp; sight(s, [Q.left, Q.right]); s.cars = Q.cars.map((x, i) => truck(w, s, x, i)); snowy(s, 5); w.air = { vx: -Q.road * VPF, vy: 0 };   // 隊列が走る速さの分、まわりの空気が左へ流れる（煙と火も流される）
+     
       w.enemies.push(...s.cars, ...Array.from({ length: L.n }, (_, i) => thing(s, 'ghlamp', 0, L.y, { ally: 1, thru: 1, hb: [], at: i * L.gap, v: Q.road, span: L.n * L.gap, step: lampStep }))); say(s, 'start', 'ブレンダ：（通信）トラックがやられないように、テロリストたちから守って！', 5); },
     tick(w, s) { const Q = RAIL; s.roll = Q.road * s.f; s.farAt = Q.cloud.map(([y, v]) => [y, 0, v * s.f, 0, Q.far, 256]); },
     goal: { ride: (w, s) => `トラックを守る（残り${RAIL.cars.length - (s.burnt || 0)}／${RAIL.cars.length}台）`, lull: '次の敵に備える', boss: ['最後の機体を倒す', (w, s) => s.last], end: 'トラック隊を見送る' },

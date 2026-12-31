@@ -1660,6 +1660,7 @@ const TRAIL = { v1: { pic: 'v1tail', r: 8, every: 4, on: 1, life: 14, run: 0.5 }
   ghmina: { pic: 'ghpuff', r: 8, every: 8, on: 6, life: 12, run: 1 },   // マインの、着くまでの煙：6 f 目から 8 f おき（実）
   ghbaz: { pic: 'ghring', r: 24, every: 1024, on: [1, 3, 5, 7, 9, 11, 13], life: 8, run: 1, way: 1 },   // バズーカの後ろに広がる煙の輪：始めの 14 f だけ、2 f おき（$C1:BD77。実：7 組）
   ghbnc: { pic: 'ghbnt', r: 8, every: 2, on: 1, life: 8, run: 1 },   // バウンスショットの跡（2 f おき。実）
+  ghtlow: { pic: 'ghpuff', r: 8, every: 4, x: [-16, 15], y: [-5, 26], vy: 2, life: 12, run: 1 }, ghtburn: { pic: 'ghfire', r: 16, every: 8, x: [-60, 58], y: [-32, 14], life: 20, run: 1 },   // 面 7-2 のトラック：耐久が残り 1/8 を切ると煙、尽きると荷台の火（読 $C4:F77A・F78B）
   ghcall: { pic: 'ghfire', r: 16, every: 4, on: 1, life: 20, run: 1 },   // 面 3-2 のヘリが呼ぶロケットの跡の火の玉：4 f おきに 1 つ、その場で膨らんで消える（実）
   ghnap: { pic: 'ghfire', r: 16, every: 14, on: 1, life: 20, run: 1 },   // ガンハザードのナパームの通った跡の炎：原作は 35 px おき（7 px／f で 5 f ごと。実）。弾は airK 倍の速さで飛ぶので 14 f ごと
   vmis: { pic: 'vmistail', r: 8, every: 2, away: 3, life: 12, run: 1 }, vnap: { pic: 'vnaptail', r: 16, every: 2, x: [-16, 16], y: [-16, 16], life: 16, run: 1 },

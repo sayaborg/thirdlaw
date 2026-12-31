@@ -595,7 +595,7 @@ const ART = /*ART*/;
   const lookOf = () => LOOK[w.game] || {}, flare = e => { const L = lookOf(), q = e[4] || { art: e[3] && L[e[3]] || L.flare }, p = q.art && shotPic(q); if (p) puffAt(p, e[1], e[2], 0, 0, 0, 0, 0, null, null, q.v); return !!p || q.art === ''; };   // e[4]：当たった弾が自分で持つ火花（sim.js の fxOf）。名前 '' は、火花の無い印
   //  lit：物 1 つを描く。K の見せ方の間（傷を受けた f が f0、傷 d）なら、別の紙に描いて、塗ってから画面へ重ねる
   const paper = (c, W, H) => { c = c || document.createElement('canvas'); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.imageSmoothingEnabled = false; q.clearRect(0, 0, W, H); return c; };   // きれいな紙 1 枚（c を使い回す）
-  let litCv = null; const aside = put => { litCv = paper(litCv, cv.width, cv.height); g = litCv.getContext('2d'); try { put(); } finally { g = g0; } return litCv; };   // put を、画面と同じ大きさの別の紙に描く
+  let litCv = null; const aside = put => { const was = g; litCv = paper(litCv, cv.width, cv.height); g = litCv.getContext('2d'); try { put(); } finally { g = was; } return litCv; };   // put を、画面と同じ大きさの別の紙に描く
   function lit(K, f0, d, put) { const n = K && f0 != null ? clockOf(w) - f0 : -1; if (!(n >= 0 && n < K.n(d))) return put();
     const p = aside(() => { put(); if (K.col) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = K.a; g.fillStyle = K.col; g.fillRect(0, 0, cv.width, cv.height); g.restore(); } });
     g.save(); g.globalAlpha = K.see || 1; g.drawImage(p, 0, 0); g.restore(); }
@@ -731,18 +731,24 @@ const ART = /*ART*/;
       const md = mid && IMG['far_' + mid[0]]; if (md && md.width) for (let x = -(((Math.floor(L * mid[1]) % md.width) + md.width) % md.width), y = -Math.floor(T * mid[2]) - mid[3]; x < VW; x += md.width) g.drawImage(md, x * Z, y * Z, md.width * Z, md.height * Z);   // その手前の遠い物の列（mid ＝ [絵, 横の割合, 縦の割合, 始めの縦]）：横へだけくり返す（面 7-3 の後ろの艦）
       const n = s.f, up = run ? run[1] / run[0] : 0, auto = !run ? 0 : n < up ? run[0] * n * n / 2 : run[1] * (n - up / 2), at = (v, d) => -(((Math.floor(v) % d) + d) % d), [a, b] = eye ? s.eye.map(q => q * (s.k || 1)) : [0, 0];   // 自動の送り：速さが 0 から増え、限りで一定になる
       const go = (v, k, c) => { if (!Array.isArray(k)) return (v + c) * k - c; const i = Math.max(1, k.findIndex((q, j) => j && (v < q[0] || j === k.length - 1))), [p, q] = [k[i - 1], k[i]]; return p[1] + (v - p[0]) * (q[1] - p[1]) / (q[0] - p[0]); };   // 割合、または折れ線
-      B.forEach(([y1, kx, x0, ky, y0, rep, drift = 0], i) => { const y2 = i + 1 < B.length ? B[i + 1][0] : VH, wide = rep || im.width; if (y2 <= y1) return; g.save(); g.beginPath(); g.rect(0, y1 * Z, VW * Z, (y2 - y1) * Z); g.clip();
-        const v = go(T, ky, b) + y0, over = sky && v < 0 ? Math.ceil(-v) : 0;
+      B.forEach(([y1, kx, x0, ky, y0, rep, drift = 0, rise = 0], i) => { const y2 = i + 1 < B.length ? B[i + 1][0] : VH, wide = rep || im.width; if (y2 <= y1) return; g.save(); g.beginPath(); g.rect(0, y1 * Z, VW * Z, (y2 - y1) * Z); g.clip();
+        const v = go(T, ky, b) + y0 + rise * n, over = sky && v < 0 ? Math.ceil(-v) : 0;
         for (let y = over || at(v, im.height); y < y2; y += im.height) for (let x = at(go(L, kx, a) + x0 + auto + drift * n, wide); x < VW; x += wide) { if (over) { g.save(); g.translate(0, over * Z); g.scale(1, -1); g.drawImage(im, 0, 0, wide, over, x * Z, 0, wide * Z, over * Z); g.restore(); } if (y + im.height > y1) g.drawImage(im, 0, 0, wide, im.height, x * Z, y * Z, wide * Z, im.height * Z); }
         g.restore(); });
       return true; }
-  const backdrop = (L, T) => { const d = w.st.d || {}; R(0, 0, VW, VH, '#000'); grainsPut(0); if (!plane('far', L, T) && d.sky) SKY[d.sky](L, T); const haze = w.st.haze && IMG['vx_shot_' + w.st.haze]; if (haze) { g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(haze, 0, 0, cv.width, cv.height); g.restore(); } grainsPut(1); };   // 地形の奥：景色の絵、無ければ仮の空、それも無ければ黒（ヴァルケンの場面 17。絵の透明な所も黒）。haze：奥の景色にだけ足す、画面の大きさの明るさの絵の名前（面の状態の欄。ガンハザードの面 10-2）
+  const backdrop = (L, T) => { const d = w.st.d || {}; R(0, 0, VW, VH, '#000'); grainsPut(0); if (!plane('far', L, T) && d.sky) SKY[d.sky](L, T); const haze = w.st.haze && IMG['vx_shot_' + w.st.haze]; if (haze) { g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(haze, 0, 0, cv.width, cv.height); g.restore(); } grainsPut(1); turnSky(); };   // 地形の奥：景色の絵、無ければ仮の空、それも無ければ黒（ヴァルケンの場面 17。絵の透明な所も黒）。haze：奥の景色にだけ足す、画面の大きさの明るさの絵の名前（面の状態の欄。ガンハザードの面 10-2）
   // 地図の絵 1 つの道（3 作品で共通。試作 443）：画面の大きさの別の紙に、地図の px のまま put(紙, 左, 上, 右, 下, 絵の引き方) で描き、書きかわったます（field.js の patch。s.patches の順に、そのあと今だけの分 now）を
   //  抜いてから書きかえ後の絵を置き、まとめて画面へ写す。抜けたままの所は、奥の景色が見える（原作と同じ）
   //  物より手前に出る所（木・金網・岩の縁。試作 449、検証 411 章）：型紙 pri_<絵の名前> があれば、同じ put で型紙を並べ、出来上がった地図の絵を抜いて別の紙 front.cv に取っておく。物を描いたあとに frontPut で重ねる。書きかわったますは型紙からも抜く（いつも物の後ろ）
   // 地図の絵の色を n 段（32 段階）黒へ寄せる（面の状態の欄 shade）：裏返して足して裏返す＝引き算（0 で止まる）。透明な所はそのまま
-  let dimCv = null; const dim = (cv, n) => { const W = cv.width, H = cv.height, q = (dimCv = paper(dimCv, W, H)).getContext('2d'), c = cv.getContext('2d'), fill = (op, v) => { c.globalCompositeOperation = op; c.fillStyle = `rgb(${v},${v},${v})`; c.fillRect(0, 0, W, H); };
-    q.clearRect(0, 0, W, H); q.drawImage(cv, 0, 0); fill('difference', 255); fill('lighter', 8 * n); fill('difference', 255); c.globalCompositeOperation = 'destination-in'; c.drawImage(dimCv, 0, 0); c.globalCompositeOperation = 'source-over'; };
+  let dimCv = null; const toned = (cv, put) => { const W = cv.width, H = cv.height, q = (dimCv = paper(dimCv, W, H)).getContext('2d'), c = cv.getContext('2d'); q.clearRect(0, 0, W, H); q.drawImage(cv, 0, 0); c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+    put((op, v) => { c.globalCompositeOperation = op; c.fillStyle = `rgb(${v},${v},${v})`; c.fillRect(0, 0, W, H); }); c.globalCompositeOperation = 'destination-in'; c.drawImage(dimCv, 0, 0); c.restore(); return cv; };
+  const dim = (cv, n) => toned(cv, fill => { fill('difference', 255); fill('lighter', 8 * n); fill('difference', 255); });
+  // 場面の替わり目（面の状態の欄 turn ＝ { at 始まり, step 1 段の f, n 段の数 }。ガンハザードの面 7-1 の爆破）：n 段かけて、奥の景色を白へ、手前（地形・物・自機）を黒へ寄せ、同じ段数で戻す。奥の絵は、まん中で面の係が替える
+  //  手前は、奥の景色の後から物を描き終えるまで別の紙（turnCv）に描き、turnPut で寄せて重ねる
+  let turnCv = null, turnOn = false; const turnAt = () => { const q = w.st.turn, k = q ? Math.floor((w.st.f - q.at) / q.step) : -1; return q && k >= 0 && k < 2 * q.n ? [k < q.n, k % q.n] : null; };
+  const turnSky = () => { const q = turnAt(); turnOn = !!q; if (!q) return; const [out, k] = q, v = out ? 8 * k : 248 - 8 * k; g.save(); g.globalCompositeOperation = out ? 'lighter' : 'lighten'; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, 0, cv.width, cv.height); g.restore(); turnCv = paper(turnCv, cv.width, cv.height); g = turnCv.getContext('2d'); };
+  const turnTone = cv => { const [out, k] = turnAt(); return out ? dim(cv, k) : toned(cv, fill => fill('darken', 8 * k)); }, turnPut = () => { if (!turnOn) return; g = g0; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(turnTone(turnCv), 0, 0); g.restore(); };
   let mapCv = null, mapAt = null, frontCv = null, inkCv = null, front = null, toCv = null, mixed = false; const picOf = k => skinIn(w.st.skin, k), picTo = k => { const im = skinIn(w.st.skinTo.to, k); mixed = mixed || im !== picOf(k); return im; };   // 地図の絵は大きいので、色の組が替わる途中は、画面の大きさの紙 2 枚（もとの組と行き先の組）から寄せる
   function mapDraw(L, T, put, now = []) { const X0 = Math.floor(L), Y0 = Math.floor(T), W = Math.ceil(VW) + 1, H = Math.ceil(VH) + 1, at = mapAt = [Math.round((X0 - L) * Z), Math.round((Y0 - T) * Z), W * Z, H * Z];
     const c = (mapCv = paper(mapCv, W, H)).getContext('2d'), ps = [...w.st.patches, ...(w.st.flows || []), ...now].filter(p => p.cells.some(q => q[2] > X0 && q[0] < X0 + W && q[3] > Y0 && q[1] < Y0 + H)), cut = (c, p) => { for (const [x0, y0, x1, y1] of p.cells) c.clearRect(x0 - X0, y0 - Y0, x1 - x0, y1 - y0); };
@@ -978,7 +984,7 @@ const ART = /*ART*/;
     // 画面を暗くする（面の状態の欄 dim：色の値から引く量 0〜255。原作の画面の色の足し引きと同じ）：色を max(色, 量) にしてから量を引く
     const dimPut = (n, white) => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgb(' + n + ',' + n + ',' + n + ')'; for (const op of white ? ['lighter'] : ['lighten', 'difference']) { g.globalCompositeOperation = op; g.fillRect(0, 0, cv.width, cv.height); } g.restore(); };
     bgPut(); const scenePut = (p, late) => { if (!redOn && !glow && !(late && (shine || whiteN)) && !light && !seaOf()) p(); else g.drawImage(aside(() => { p(); bgPut(); if (late) shinePut(); if (light) light(); seaPut(); g.save(); g.globalCompositeOperation = 'destination-in'; p(); g.restore(); }), 0, 0); };   // 景色の一部を後から描く（p が描く所だけ、背景と同じ照り返し・赤・白・暗さを受ける）
-    const frontPut = () => { if (front) scenePut(() => g.drawImage(front.cv, ...front.at), true); };   // 地形のうち物より手前の所
+    const frontPut = () => { if (front && turnOn) turnTone(front.cv); if (front) scenePut(() => g.drawImage(front.cv, ...front.at), true); };   // 地形のうち物より手前の所
     // 描く順（3 作品で共通。検証 411 章）：奥の景色 → 地形 → 敵・飾り・箱 → 暗さ → 自機 → 弾・爆発 → 地形の手前 → 手前に出る爆発（表 LOOK の over）→ 手前の景色
     // 体の後ろの絵（場面 8・11 の砲身、レイノス 3 面目で打ち出される機体の炎）：絵の名前 bar、コマ barF、ずれ out（[右, 下] px か、向き a8 への伸び。÷2 px 先に置く）
     // 物を吊るワイヤー（ステージ1 の最後の敵。$82:9C43・9CC5）：絵 wire を、物の点から 16 px ごとに画面の上の外まで積む。欄 wires の行は [右, 上（物の点から px）, 1 枚ごとに右へずれる px]
@@ -1141,7 +1147,7 @@ const ART = /*ART*/;
     for (const it of w.items) if (itemOn(it)) { const p = shotPic({ art: 'vit' + (it.kind === 'H' ? 'H' : typeof it.kind === 'number' ? 'W' : 'P') }); if (p) shotPut(p, ax(it.x), ay(it.y + ITEM.foot), w.t * 60); else spr(IMG.itemP, it.x, it.y, 0, 8, 16, false); }   // 箱の中身：H（耐久力）・P・W（武器）。消える前は点滅（itemOn）
     if (light) light();
     if (!(w.enter && w.enter.ride && w.enter.E.ride.inside) && !w.m.gone) drawOwn();   // inside：シャトルの中にいる間は描かない
-    thingsPut(1); shinePut(); seaPut();
+    thingsPut(1); turnPut(); shinePut(); seaPut();
     if (w.beams) for (const [c, W] of [['#2a5cff', 7], ['#c8f4ff', 4]]) for (const b of w.beams) PL(ax(b[0]), ay(b[1]), ax(b[2]), ay(b[3]), c, W); // 光線（ヴァルケン場面 16 の種類 7E）：青い縁 7 px と白い芯 4 px（太さは実機の画面で測った。試作 411。絵ではなく線で描く）
     for (const s of w.shots) { // 弾：原作の絵。自機の主砲は線のまま（原作に同じ武器がない）
       // 通常弾は銃口に登録した時点では描かない。実際に飛び始めた更新から描く。
