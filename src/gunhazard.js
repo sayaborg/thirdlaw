@@ -333,7 +333,7 @@ const GH = (function () {
   const LOOK = { ghman: { walk: [0, 1, 2, 3, 4, 3, 2, 1], pace: 3, shoot: [[5, 2], [6, 1], [7, 5], [5, 1]], fire: 1 },
     ghgue: { walk: [0, 1, 2, 3], pace: 3, shoot: [[4, 6], [5, 1], [6, 4], [7, 4], [8, 4], [4, 1]], fire: 1 },
     ghgua: { walk: [0, 1, 2, 3, 2, 1], pace: 4, shoot: [[2, 4], [4, 10], [5, 1], [6, 4], [4, 1]], fire: 2 },
-    ghhand: { walk: [1, 2, 0, 3, 0, 2], pace: 5 } };
+    ghhand: { walk: [1, 2, 0, 3, 0, 2], pace: 5 }, ghpres: { walk: [2, 1, 2, 3], pace: 3 } };
   const treadOf = (e, air) => { const { walk, pace } = LOOK[e.pic]; return walk[air ? 0 : Math.floor((e.wk || 0) / pace) % walk.length]; };
   function drawStep(w, e) { const { shoot, fire: n } = LOOK[e.pic]; let t = e.draw++; for (const [i, [fr, f]] of shoot.entries()) { if (t < f) { if (i === n && !t) fire(w, e, A.GHWPN.pg.kg); return fr; } t -= f; } e.draw = null; if (e.br) e.br.go = 1; return null; }   // 弾の重さは、人の持つ銃の弾
   function manStep(w, s, e) { const p = e.pad = e.guide ? e.guide(w, s, e) : think(w, s, e), V = BR.foes[e.def], v = (p.dash ? V.dash : V.walk)[1] / 256; e.face = p.ax !== undefined ? Math.sign(p.ax - e.x) || 1 : p.mx || e.face; const air = !!e.vy, shot = e.draw == null ? null : drawStep(w, e), go = shot == null ? p.mx : 0, a = V.acc / 65536 * VPF;
