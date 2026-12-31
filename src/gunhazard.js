@@ -1018,7 +1018,7 @@ const GH = (function () {
       chase(w, s) { if (s.hatch.hp <= 0) { s.ph = 'open'; return; } if (s.my(A.footAt(w.m)) > SHIP.hatch[1] + 16 || A.inAir(w.m)) return; say(s, 'hatch', 'アルベルト：ハッチを発見した。破壊すれば、中へ入れそうだ'); s.ph = 'hatch'; },
       hatch(w, s) { if (s.hatch.hp <= 0) s.ph = 'open'; },
       open(w, s) { if (Math.abs(s.mx(w.m.x) - SHIP.hatch[0]) < HIDE.near && s.my(A.footAt(w.m)) < SHIP.hatch[1] + 16 && !A.inAir(w.m)) s.next = '4-3b'; } } };
-  const HOLDS = toDoor({ view: [0], door: [3408, 560], to: '4-3c', goal: '監房へ続く戸口を探す', start: 'アルベルト：内部に潜入した。中は迷路のようだ',
+  const HOLDS = toDoor({ view: [0], door: [3408, 560], to: '4-3c', waves: 1, goal: '監房へ続く戸口を探す', start: 'アルベルト：内部に潜入した。中は迷路のようだ',
     posts: [...[[168, 536], [360, 744], [216, 744], [648, 712], [616, 936], [2936, 280], [2392, 840], [2872, 840], [3000, 936], [2888, 440], [3080, 440]].map(p => ['floor', ...p]),
       ...[[472, 488], [856, 104], [904, 104], [248, 648], [408, 648], [696, 648], [808, 648], [1240, 648], [1512, 648], [1144, 392], [1368, 392], [2456, 216], [2664, 216], [2984, 376], [2392, 648], [2488, 648], [2648, 648], [2760, 648], [2936, 664], [2184, 840], [2872, 776], [1816, 872], [2744, 216], [3272, 216], [3352, 216]].map(p => ['roof', ...p]),
       ...[[408, 184], [1016, 264], [2712, 328], [2104, 552], [1912, 440], [2232, 440], [392, 360]].map(p => ['bug', ...p]), ...[[2088, 120], [2648, 536], [2952, 536], [1384, 808], [2152, 696], [3032, 248]].map(p => ['brd', ...p])] });
@@ -2052,7 +2052,7 @@ const GH = (function () {
   function flyer(w, s, k, mind, y) { const Q = ESCORT; let e; if (k === 'sch') e = unit(s, 'schv', s.camL + Q.from, { mind, pilot: mindPilot, y: s.Y(s.camT + y), face: -1 });
     else { const [pic, def, V, o] = FLYERS[k]; e = floater(s, pic, def, Q.from, y, { ally: 0, thru: 0, rank: 3, face: -1, hb: A.pxBoxes(BR.foes[def].box, PX), ...o }); Object.assign(e, A.hpOf('g', tough(e)), { after: burn(s, e, V.wide, () => {}, null) }); }
     w.enemies.push(rouse(s, e, mind)); return e; }
-  const ESCORTS = { ph: 'talk', van: null,
+  const ESCORTS = { ph: 'talk', van: null, aloft: 1,
     first(w, s) { const Q = ESCORT; airborne(w, 1); frame(s, [Q.way[0], Q.way[0]], [Q.top, Q.top]); s.rain = { pic: 'ghcloud', step: CHASER.cloud, pace: [0, 1] }; s.band = []; s.sent = 0; w.m.facing = w.m.lf = 1; say(s, ['aboard', 'start'], 'ブレンダ：はげしい攻撃よ', 30); },
     tick(w, s) { overSea(s, 1); },
     goal: { talk: 'ブレンダと話す', run: (w, s) => `敵の艦隊の間を抜け、センチネルに近づく（あと ${Math.ceil((ESCORT.way[1] - s.camL) / ESCORT.pace / FPS)} 秒）`, end: 'ブレンダの話を聞く' },
@@ -2258,7 +2258,7 @@ const GH = (function () {
   //  下を流れる雲の海：始めの行 top から下へ、1 行ごとに k px/f ずつ速く流れる。行ごとに、横の始めの位置はばらばら（原作 $C0:81A2 のくじ）なので、筋の流れる海に見える。rise は絵の縦のずれ
   const SEA = { top: 73, k: 768 / 65536, rise: -7 }, STREAK = Array.from({ length: VH - SEA.top }, (_, i) => Math.floor(Math.abs(Math.sin((i + 1) * 78.233) * 43758.5453) % 1 * 256));
   const overSea = (s, way) => { s.farAt = [[0, 0, 0, 0, SEA.rise, 256], ...STREAK.map((x, i) => [SEA.top + i, 0, x + way * (i + 1) * SEA.k * s.f, 0, SEA.rise, 256])]; };
-  const PURSUIT = { ph: 'scout', van: null, step: CHASER.step, lines: { 0xC033: ['bye', 'ジェノス：（通信）アルベルト、さらばだ！', 5], 0xC045: ['warn', '近衛隊長：（通信）アルベルト君。これ以上、われわれのジャマをしてほしくないものだ', 16], 0xC0A0: ['fire', 'ブレンダ：（通信）アルベルト！　下がって！　こちらから砲撃するわ！', 10] },
+  const PURSUIT = { ph: 'scout', van: null, aloft: 1, step: CHASER.step, lines: { 0xC033: ['bye', 'ジェノス：（通信）アルベルト、さらばだ！', 5], 0xC045: ['warn', '近衛隊長：（通信）アルベルト君。これ以上、われわれのジャマをしてほしくないものだ', 16], 0xC0A0: ['fire', 'ブレンダ：（通信）アルベルト！　下がって！　こちらから砲撃するわ！', 10] },
     first(w, s) {
       const Q = CHASER; airborne(w, -1); frame(s, [Q.scout, Q.scout], [3, 253]); s.rain = { pic: 'ghcloud', step: Q.cloud, pace: [0, 1] }; s.sent = 0; s.band = []; s.wait = Q.band[2]; w.m.facing = w.m.lf = -1;
       s.domes = DOMES.at.map(([x, y, pic, [l, t, r, b]]) => thing(s, null, x, y, { type: 'ghdome', hide: 1, hard: 1, cd: DOMES.rest / 2, step: domeStep, hb: A.pxBoxes([-DOMES.r, 2 * DOMES.r, -DOMES.r, 2 * DOMES.r], PX), ...A.hpOf('g', DOMES.hp), onFell: () => { s.patch({ cells: [[l, t, r, b]], pic: 'vx_shot_' + pic, at: [l, t] }); A.blastAdd(w, 'ghend', s.X(x), s.Y(y)); } })); w.enemies.push(...s.domes);
@@ -2384,7 +2384,7 @@ const GH = (function () {
   const hud = w => { const s = w.st; return { msg: T.shown(s), goal: aim(w, s), pos: s.quota === undefined ? '' : '　敵の残り ' + Math.ceil(100 * s.quota / BR.quota(s.name)) + '%' }; };   // 湧く敵の段に入るまでは、残りを出さない
   const downs = (w, e) => { if (!e.ally && BR.foes[e.def]) w.carry.count++; };   // 壊した敵の数（任務の終わりの画面）。原作の表にある敵だけを数え、箱や扉は入れない
   const tally = w => ({ rows: [['▼破壊した敵', w.carry.count + ' 機'], ['作戦時間', Math.floor(w.carry.clock / 60) + ' 分 ' + Math.floor(w.carry.clock % 60) + ' 秒']] });
-  const api = { init, step, tally, input: (w, inp) => (w.st.low = !!inp.crouch, w.st.numb ? stand : RUN.keepUp(w.st, w, inp)), cam, hud, PX, VW, VH, has: id => !!(D && D[STAGE[id].map || id]), saved: s => STAGE[s.name].saved ? STAGE[s.name].saved(s) : null, goal: (id, carry) => STAGE[id].saved ? !!carry.won[id] : null,   // map：ほかの面の地図を使う面（d：その上で変える欄）。saved：連れ帰った人数 [人, 居た人]。goal：その全員を連れ帰ったか（人を連れて帰る面だけ）
+  const api = { init, step, tally, input: (w, inp) => (w.st.low = !!inp.crouch, w.st.numb ? stand : RUN.keepUp(w.st, w, inp)), cam, hud, PX, VW, VH, has: id => !!(D && D[STAGE[id].map || id]), aloft: id => STAGE[id].aloft, saved: s => STAGE[s.name].saved ? STAGE[s.name].saved(s) : null, goal: (id, carry) => STAGE[id].saved ? !!carry.won[id] : null,   // aloft：噴射器で飛び続ける面。map：ほかの面の地図を使う面（d：その上で変える欄）。saved：連れ帰った人数 [人, 居た人]。goal：その全員を連れ帰ったか（人を連れて帰る面だけ）
     STAGE, kit: { A, T, RD, PX, FPS, say, unit, man, stroll, strollStep, thing, quiet, nearest, sight, leadPilot, ground, MAN } };   // 面を別のファイルから足す時に使う（src/ghcut.js）
   if (node) { module.exports = api; require('./ghcut.js'); } return api;
 })();
