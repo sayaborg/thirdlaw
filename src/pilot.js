@@ -3,7 +3,7 @@
 //  どこに居るか、だれを、いつ撃つかは、それぞれの操縦者が決める。長さは、書いてない限り m。
 const PILOTS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { solidAt, haltX, walled, inAir, footAt, getG: () => G, foeShot, gameUnits, chaseWay, planted, thinAt, brakeAcc };
+  const A = node ? require('./sim.js') : SIM;
   const SEE = 0.56;   // 間の地形を見る細かさ（ヴァルケンの地図の 4 px）
   const bodyOf = e => (e.w ? e.w.m : e);   // 物の体。体の無い物（車など）は、その物の所
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
