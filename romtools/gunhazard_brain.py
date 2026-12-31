@@ -158,7 +158,7 @@ TIERS = 0x26A44   # 強さの段の色（$C2:6A42。1 組 16 色で、先頭は�
 
 
 def livery():
-    """機体の敵の色。tiers：組の番号（段 0〜4 と OWN）→ 色の並び（BGR555）、base：絵 → その絵がどの組の色で描いてあるか（色の 7 割と 7 種類以上が並びと合う絵だけ）"""
+    """機体の敵の色。tiers：組の番号（段 0〜4 と OWN）→ 色の並び（BGR555）、base：絵 → その絵がどの組の色で描いてあるか（色の 7 割と 7 種類以上が並びと合う絵か、小さくて、5 種類以上の色が全部合う絵だけ）"""
     import glob
     from collections import Counter
     from PIL import Image
@@ -168,7 +168,7 @@ def livery():
         if n.startswith('gh_') or n.startswith('ghruin'): continue
         c = Counter(r >> 3 | g >> 3 << 5 | b >> 3 << 10 for r, g, b, a in Image.open(f).convert('RGBA').getdata() if a); total = sum(c.values()) or 1
         fit = [(sum(c[v] for v in q) / total, len(c.keys() & set(q))) for q in tiers.values()]; fit = dict(zip(tiers, fit)); t = max(tiers, key=lambda i: fit[i])
-        if fit[t][0] >= 0.7 and fit[t][1] >= 7: base[n] = t
+        if fit[t][0] >= 0.7 and fit[t][1] >= 7 or fit[t][0] == 1 and fit[t][1] >= 5: base[n] = t
     return {'tiers': tiers, 'base': base}
 
 
