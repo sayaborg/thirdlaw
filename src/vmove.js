@@ -25,6 +25,8 @@ const VMOVE = (function () {
   const FLYBACK = 0.059, flyCap = (v, vmax) => Math.abs(v) > vmax ? v - Math.sign(v) * FLYBACK : v;
   //  padAxis（$82:A1A1 横・$82:A142 縦の、入力のある形）：vmax 以上なら 0x0F20 ずつ戻し、そうでなければ入力の向き dir へ 0x2500 ずつ速める（px／f²）。r：時間の速さ（空の時間 κ で動く計画が渡す）。場面 7 の種類 78 が自前で持っていた式を 1 つにした
   const padAxis = (v, vmax, dir, r = 1) => v + (Math.abs(v) >= vmax ? -Math.sign(v) * 0x0F20 : dir * 0x2500) / 65536 * r;
+  //  footAxis（$82:A20D・$82:8FF3）：地面を歩く物の横の速さ。入力 dir があればその向きへ 0x1100 ずつ速め、vmax に届いた f は 0x2100 戻す（ならすと vmax より 0.06 px／f ほど遅い）。入力が無ければ 0x0D20 ずつ 0 へ
+  const footAxis = (v, vmax, dir) => { if (!dir) return Math.sign(v) * Math.max(0, Math.abs(v) - 0x0D20 / 65536); v += dir * 0x1100 / 65536; return Math.abs(v) < vmax ? v : v - Math.sign(v) * 0x2100 / 65536; };
   const BOX9660 = [-48, 304, -32, 272];   // 世界の外の箱（画面の座標 [左, 右, 上, 下]。右と下の端は含まない。$82:A296〜$A2D9 が組の ＋18 で引く。表 $83:9660。$82:A8DD の表 $83:9670 も同じ値。検証 97・125 章）
   const BOX9678 = [-16, 272, -16, 256];   // 画面の箱（表 $83:9678。$82:A8E2 が引く。場面 7 のミサイルなど。検証 109・125 章）
   const BOXA6C4 = [-256, 512, -256, 288];   // 場面 7 の中ボス 0x30 の山なりの物の箱（表 $83:A6C4。検証 130.2）
@@ -37,7 +39,7 @@ const VMOVE = (function () {
   // 決まった動きの並び way：[[この f まで, [横, 下] の速さ px／f, 速さの変わり方 px／f²（無ければ 0）], …]。wayV：f での速さ、wayLen：全部で進む長さ [横, 下] px（面の始まりの艦 game.js の ENTER、場面 6 の空の物 vscene.js の SKY6）
   const wayAt = (W, f) => { let t = 0; for (const [b, v, a = [0, 0]] of W) { if (f < b) return { v, a, t: f - t }; t = b; } return { v: [0, 0], a: [0, 0], t: 0 }; }, wayV = (W, f) => { const { v, a, t } = wayAt(W, f); return v.map((q, i) => q + a[i] * t); };
   const wayLen = W => { let t = 0; const s = [0, 0]; for (const [b, v, a = [0, 0]] of W) { const n = b - t; for (const i of [0, 1]) s[i] += v[i] * n + a[i] * n * n / 2; t = b; } return s; };
-  const api = { wayV, wayLen, towAxis, TOW, tow2, seekAxis, flyCap, padAxis, BOX9660, BOX9668, BOX9678, BOXA016, BOXA6C4, outBox, EA28, shotMv };
+  const api = { wayV, wayLen, towAxis, TOW, tow2, seekAxis, flyCap, padAxis, footAxis, BOX9660, BOX9668, BOX9678, BOXA016, BOXA6C4, outBox, EA28, shotMv };
   if (typeof module !== 'undefined') module.exports = api;
   return api;
 })();
