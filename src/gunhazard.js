@@ -55,6 +55,7 @@ const GH = (function () {
     vlt: { type: 'ghvlt', def: 'BDBF', mind: 'AC6C', pset: 'ghvlt', pic: 'ghvlt', tone: '3f' /* 回る翼（$C3:72B9） */, cy: 50 * PX, keep: 1, rank: 1, col: '#70789a', gun: { at: [47, -1] } },
     spr: { type: 'ghspr', def: 'B506', mind: 'A45A', pset: 'ghspr', pic: 'ghspr', cy: 17 * PX, col: '#8a8070', gun: { at: [16, 4] } },
     tub: { type: 'ghtub', def: 'B1B8', mind: 'B2EE', pset: 'ghtub', pic: 'ghtub', cy: 26 * PX, col: '#8a7a68' },
+    rvn: { type: 'ghrvn', pset: 'ghrvn', pic: 'ghrvn', cy: 20 * PX, hp: 375, ally: 1, thru: 1, hard: 1, col: '#c8a030' },   // ルヴェンの機体（面 4-3）
     sak: { type: 'ghsak', pset: 'ghsak', pic: 'ghsak', cy: 28 * PX, hp: 600, ally: 1, thru: 1, hard: 1, col: '#4a9a78' },
     gen: { type: 'ghgen', pset: 'ghgen', pic: 'ghgen', cy: 27 * PX, hp: 600, ally: 1, thru: 1, col: '#c0452a' },
     grd: { type: 'ghgrd', def: 'DF36', mind: 'B82A', pset: 'ghgrd', pic: 'ghgrd', cy: 21 * PX, col: '#6a8a3a', gun: { at: [10, 7] } },
@@ -1033,22 +1034,34 @@ const GH = (function () {
     posts: [...[[168, 536], [360, 744], [216, 744], [648, 712], [616, 936], [2936, 280], [2392, 840], [2872, 840], [3000, 936], [2888, 440], [3080, 440]].map(p => ['floor', ...p]),
       ...[[472, 488], [856, 104], [904, 104], [248, 648], [408, 648], [696, 648], [808, 648], [1240, 648], [1512, 648], [1144, 392], [1368, 392], [2456, 216], [2664, 216], [2984, 376], [2392, 648], [2488, 648], [2648, 648], [2760, 648], [2936, 664], [2184, 840], [2872, 776], [1816, 872], [2744, 216], [3272, 216], [3352, 216]].map(p => ['roof', ...p]),
       ...[[408, 184], [1016, 264], [2712, 328], [2104, 552], [1912, 440], [2232, 440], [392, 360]].map(p => ['bug', ...p]), ...[[2088, 120], [2648, 536], [2952, 536], [1384, 808], [2152, 696], [3032, 248]].map(p => ['brd', ...p])] });
-  const WARD = toDoor({ view: [0], door: [1232, 112], to: '4-3d', goal: 'ルヴェンの監房を探す',
-    posts: [...[[456, 104], [1096, 536], [808, 248]].map(p => ['roof', ...p]), ...[[1032, 280], [1176, 280], [1112, 424], [728, 136], [1032, 136], [280, 136], [168, 280], [696, 600], [1128, 680], [392, 280]].map(p => ['man', ...p])] });
+  const WARDENS = [...[[456, 104], [1096, 536], [808, 248]].map(p => ['roof', ...p]), ...[[1032, 280], [1176, 280], [1112, 424], [728, 136], [1032, 136], [280, 136], [168, 280], [696, 600], [1128, 680], [392, 280]].map(p => ['man', ...p])];
+  const WARD = toDoor({ view: [0], door: [1232, 112], to: '4-3d', goal: 'ルヴェンの監房を探す', posts: WARDENS });
   // 監房：柱を撃って壊すと、ルヴェンと話せる。話し終えると、ルヴェンは右の廊下へ走って逃げる。自機も右の端から出る
   //  ruven：始めの所、by：話しに寄って来る所、away・pace：逃げて行く所と速さ、rest：寄ってから話すまで f
   const LOCK43 = { view: 3, bars: [200, 104], ruven: [72, 131], by: 131, away: 270, pace: 1, rest: 80 };
   const LOCKUP = { ph: 'bars', van: null,
     first(w, s) { const Q = LOCK43; sight(s, [Q.view, Q.view]); s.ruv = stroll(s, 'ghruv', ...Q.ruven, { face: 1 }); w.enemies.push(s.ruv); wreck(w, s, 'grate', ...Q.bars); s.bars = w.enemies.at(-1); s.song = { no: '4B' }; w.m.facing = w.m.lf = -1; },
-    goal: { bars: ['監房の柱を撃って壊す', (w, s) => s.bars], meet: 'ルヴェンと話す', near: 'ルヴェンと話す', plan: 'ルヴェンと話す', part: 'ルヴェンと話す', run: 'ルヴェンを逃がす', out: ['右の端から甲板へ出る', CELL.out] },
+    goal: { bars: ['監房の柱を撃って壊す', (w, s) => s.bars], meet: 'ルヴェンと話す', near: 'ルヴェンと話す', plan: 'ルヴェンと話す', run: 'ルヴェンを追って、監房を出る', out: ['ルヴェンを追って、監房を出る', CELL.out] },
     steps: {
       bars(w, s) { if (s.bars.hp > 0) return; s.song = { no: '44' }; say(s, 'meet', 'アルベルト：お前が「ボマー」だな？　お前を救出にきた', 6); T.act(s, { look: s.ruv }); s.ph = 'meet'; },
       meet(w, s) { if (!quiet(s)) return; Object.assign(s.ruv, { to: LOCK43.by, pace: LOCK43.pace }); s.wait = LOCK43.rest; s.ph = 'near'; },
       near(w, s) { if (!arrived(s, s.ruv) || --s.wait > 0) return; say(s, 'plan', 'アルベルト：おれが敵を引き付ける。その間に逃げ出すんだ', 6); s.ph = 'plan'; },
-      plan(w, s) { if (!quiet(s)) return; say(s, 'part', 'ルヴェン：おれは自分のヴァンツァーを取りもどす。外で落ち合おうぜ！'); s.ph = 'part'; },
-      part(w, s) { if (!quiet(s)) return; s.ruv.to = LOCK43.away; s.ph = 'run'; },
+      plan(w, s) { if (!quiet(s)) return; s.ruv.to = LOCK43.away; s.ph = 'run'; },
       run(w, s) { if (!arrived(s, s.ruv)) return; s.ruv.hp = 0; s.ph = 'out'; },
-      out(w, s) { if (s.mx(w.m.x) > CELL.out) s.next = '4-3e'; } } };
+      out(w, s) { if (s.mx(w.m.x) > CELL.out) s.next = '4-3f'; } } };
+  // 監房を出た後（4-3c と同じ所）：ルヴェンが先に走って格納庫まで案内し、自分の機体に乗って右の口から飛び出す。自機は、来た戸口から甲板へ引き返す（読・測。脚本 $A9:8F2C・9016、romtools/scratch/verify/ghruven.py）
+  //  bay：機体の置いてある [横, 床を探し始める縦]、near：この近さ [横, 縦] まで来ると話す、door：来た戸口
+  const BAY43 = { bay: [1184, 640], near: [90, 40], door: [208, 400] };
+  const ESCORT43 = { ph: 'lead', map: '4-3c', d: { start: [1232, 123] }, van: null, gates: { 0: BAY43.door },
+    first(w, s) { const [x, y] = s.d.guide[0][0], [bx, by] = BAY43.bay; sight(s, [0]); s.leg = 0; s.ruv = stroll(s, 'ghruv', x, y, { step: guideStep, leg: 0, at: 1 }); s.jes = unit(s, 'rvn', bx, { pilot: (w2, e) => e.pad || stand, y: ground(s, bx, by), face: 1 }); w.enemies.push(s.jes, s.ruv); w.m.facing = w.m.lf = -1; say(s, 'part', 'ルヴェン：おれは自分のヴァンツァーを取りもどす。外で落ち合おうぜ！'); },
+    tick(w, s) { posts(w, s, { ...HIDE, posts: WARDENS }); },
+    goal: { lead: ['ルヴェンについて、格納庫へ向かう', (w, s) => s.ruv], talk: 'ルヴェンと話す', board: 'ルヴェンを見送る', leave: 'ルヴェンを見送る', back: ['来た戸口まで引き返す', BAY43.door[0]] },
+    steps: {
+      lead(w, s) { const [x, y] = BAY43.near; if (s.ruv.at < s.d.guide[0].length || Math.abs(w.m.x - s.ruv.x) > x * PX || Math.abs(w.m.y - s.ruv.y) > y * PX || !quiet(s)) return; say(s, 'jester', 'ルヴェン：おれはこのジェスターで脱出する。先に行かせてもらうぜ', 7); T.act(s, { look: s.ruv }); s.ph = 'talk'; },
+      talk(w, s) { if (!quiet(s)) return; Object.assign(s.ruv, { step: strollStep, to: BAY43.bay[0] }); s.ph = 'board'; },
+      board(w, s) { if (!arrived(s, s.ruv)) return; s.ruv.hp = 0; s.jes.pad = { mx: 1 }; s.ph = 'leave'; },
+      leave(w, s) { if (s.mx(s.jes.x) < s.camL + VW + 40) return; s.jes.hp = 0; s.ph = 'back'; },
+      back(w, s) { if (gateAt(w, s, { ...HIDE, gates: ESCORT43.gates }) != null) s.next = '4-3e'; } } };
   // 甲板：湧く敵を抜けて左へ進む。画面の左端が stop に来ると止まり、艦橋（上の砲塔）と 3 連の砲を両方壊すと終わる
   //  どちらの砲も beat f で一巡する拍で撃つ。at：弾の出る所（物の位置から前と上へ px）。main は拍の始めの 4 f に 1 発ずつ自機へ。自機が真下へ入ると、under f おきに撃ち続ける【間は仮】。tri は aim で自機へ、flat で水平に、3 発ずつ。自機が砲より後ろなら撃たない
   //  scar：壊れた所の絵 [置く枠, 絵]。両方壊れると、艦橋から光の球 dome が広がり、画面は 1 px／f で右の away まで離れる（読・測 $C4:4917 の段 11）
@@ -1379,13 +1392,13 @@ const GH = (function () {
     lines: { 0x768F: ['flare', 'アルベルト：照明弾か！　敵に発見された。村長、おれが引きつける', 8], 0x773B: ['again', 'ビショップ：（通信）将軍からの情報通りだぜ。この道をくるとはなァ', 8], 0x785C: ['beat', 'ビショップ：（通信）ぬかったぜ……楽しみは後に残しておくもんだ。あばよっ！', 6] },
     posts: [] };
   // 道を案内する人：面のデータの道 guide［横, 縦, 前の点からの f］をたどる。自機が GUIDE.far px より離れると、手を振って待つ【案】。道の終わり（s.leg 本目まで許す）で立ち止まる
-  const GUIDE = { far: [150, 130] };
+  const GUIDE = { far: [150, 130], slow: 0.1 };
   function guideStep(w, s, e) {
     const L = s.d.guide[e.leg], q = L[e.at], lost = [w.m.x - e.x, w.m.y - e.y].some((d, i) => Math.abs(d) > GUIDE.far[i] * PX);
     if (!q) { if (e.leg < s.leg) { e.leg++; e.at = 0; } }
     if (!q || lost) { e.face = Math.sign(w.m.x - e.x) || e.face; e.rest = lost && 'idle'; e.fr = bodily(e, 0); return; }
-    const X = s.X(q[0]), Y = s.Y(q[1]), left = Math.max(1, q[2] - (e.gone || 0)), d = X - e.x; e.x += d / left; e.y += (Y - e.y) / left; e.wk = (e.wk || 0) + Math.hypot(d, Y - e.y) / left / PX; if (Math.abs(d) > PX / 2) e.face = Math.sign(d);
-    e.fr = bodily(e, 1); e.gone = left > 1 ? (e.gone || 0) + 1 : 0; if (!e.gone) e.at++; }
+    const X = s.X(q[0]), Y = s.Y(q[1]), left = Math.max(1, q[2] - (e.gone || 0)), d = X - e.x; e.x += d / left; e.y += (Y - e.y) / left; const v = Math.hypot(d, Y - e.y) / left / PX, go = v > GUIDE.slow; e.wk = (e.wk || 0) + v; if (Math.abs(d) > PX / 2) e.face = Math.sign(d);
+    e.rest = !go && 'idle'; e.fr = bodily(e, go); e.gone = left > 1 ? (e.gone || 0) + 1 : 0; if (!e.gone) e.at++; }
   const RAVINE = { ph: 'road', van: null, lines: TRAIL.lines, step: TRAIL.step,
     first(w, s) { const [x, y] = s.d.guide[0][0]; sight(s, [TRAIL.left, TRAIL.end]); s.phase = 0; s.leg = 0; s.chief = stroll(s, VILLAGER.man, x, y, { face: 1, step: guideStep, leg: 0, at: 1 }); w.enemies.push(s.chief); say(s, 'start', '村長：首相には、わしの息子がついておる。こっちじゃ', 8); },
     goal: { road: ['村長について、谷を東へ抜ける', (w, s) => s.chief], fall: '照明弾に備える', halt: 'ビショップと話す', duel: ['ビショップを倒す', (w, s) => s.bis], beat: 'ビショップと話す', trek: ['村長について、谷を東へ抜ける', (w, s) => s.chief.at < s.d.guide[1].length ? s.chief : { x: s.X(TRAIL.out), y: s.chief.y }], end: '村長と話す' },
@@ -2370,7 +2383,7 @@ const GH = (function () {
       },
       fight(w, s) { if (!raided(w, s)) return; s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
-  const STAGE = { '4-6': BULWARKS, '9-9': STORMS, '11-4': SPINES, '11-4b': HUBS, '11-4c': HEARTS, '11-4d': ESCAPES, '11-4e': DUELS, '11-3': UPPERS, '11-2': SPIRES, '11-1': ATLAS, '10-3a': COCKPITS, '10-3b': COCKPITB, '10-3c': THRONES, '10-2': ENGINES, '10-1': ESCORTS, '9-6': BAHIAS, '9-6b': BAHIAB, '9-6c': BAHIAC, '9-6d': BAHIAD, '9-6e': BAHIAE, '9-5': RIOS, '9-4': DATAS, '9-4b': DATAB, '9-4c': DATAC, '9-4d': DATAD, '9-4e': DATAE, '9-3': GALZAS, '9-2': AIRRAIDS, '9-1': RALLIES, '8-5': PURSUIT, '8-1b': RETURNS, '8-1c': WORKS, '8-1d': PRISONS, '8-1e': BELOWS, '8-4': DEPOTS, '8-3': INCAS, '8-2': CUSCOS, '8-1': MANORS, '7-12': CARRIER, '7-9a': SNOWS, '7-9b': REDFORT, '7-9c': TRAPPED, '7-9d': AEGIS, '7-8': SEABED, '7-7': SUBWAY, '7-6': FERRY, '7-5': BEACH, '7-4': VAULT, '7-3': FLOTILLA, '7-2': CONVOY, '7-1': PLATFORM, '6-7': CONFERENCE, '6-6': CAVE, '6-5': RAVINE, '6-4': VILLAGE, '6-3a': CAMP63, '6-3b': DEN, '6-3c': DEPTH, '6-2': CHASE, '6-1': CRASHED, '5-5a': ROOFS, '5-5b': HALLWAY, '5-4': BASE5S, '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
+  const STAGE = { '4-3f': ESCORT43, '4-6': BULWARKS, '9-9': STORMS, '11-4': SPINES, '11-4b': HUBS, '11-4c': HEARTS, '11-4d': ESCAPES, '11-4e': DUELS, '11-3': UPPERS, '11-2': SPIRES, '11-1': ATLAS, '10-3a': COCKPITS, '10-3b': COCKPITB, '10-3c': THRONES, '10-2': ENGINES, '10-1': ESCORTS, '9-6': BAHIAS, '9-6b': BAHIAB, '9-6c': BAHIAC, '9-6d': BAHIAD, '9-6e': BAHIAE, '9-5': RIOS, '9-4': DATAS, '9-4b': DATAB, '9-4c': DATAC, '9-4d': DATAD, '9-4e': DATAE, '9-3': GALZAS, '9-2': AIRRAIDS, '9-1': RALLIES, '8-5': PURSUIT, '8-1b': RETURNS, '8-1c': WORKS, '8-1d': PRISONS, '8-1e': BELOWS, '8-4': DEPOTS, '8-3': INCAS, '8-2': CUSCOS, '8-1': MANORS, '7-12': CARRIER, '7-9a': SNOWS, '7-9b': REDFORT, '7-9c': TRAPPED, '7-9d': AEGIS, '7-8': SEABED, '7-7': SUBWAY, '7-6': FERRY, '7-5': BEACH, '7-4': VAULT, '7-3': FLOTILLA, '7-2': CONVOY, '7-1': PLATFORM, '6-7': CONFERENCE, '6-6': CAVE, '6-5': RAVINE, '6-4': VILLAGE, '6-3a': CAMP63, '6-3b': DEN, '6-3c': DEPTH, '6-2': CHASE, '6-1': CRASHED, '5-5a': ROOFS, '5-5b': HALLWAY, '5-4': BASE5S, '5-9': BYWAYS, '5-8': CAPITALS, '5-7': PALACES, '5-6': HOMECOMING, '4-8': CRUISER, '4-5a': SUMMIT, '4-5b': SHAFT, '4-5c': LASTGATE, '4-4': NAVAL, '4-3a': BOARD, '4-3b': HOLDS, '4-3c': WARD, '4-3d': LOCKUP, '4-3e': DECK, '4-2': DESERT, '3-7': BRIDGE, '3-6': MINES, '3-1': RADAR, '3-5': CITY, '3-3': LOST, '3-2': CHOPS, '1-1': PORT, '1-2': STREET, '1-3': HILLS, '1-4': BASE4, '1-5a': JAIL, '1-5b': JAILBREAK, '1-5c': OUT, '2-1': HEADQ, '2-4': OSTEN, '2-7': ELENE, '2-2': ALPEN, '2-8': FOREST, '2-3a': YARD, '2-3b': HALLS, '2-6a': DURA, '2-6b': CORE, '2-5a': VENT, '2-5b': MAZE, '2-5c': PLANT };
 
   // 画面の縦の限り（主記憶 $012C・$012E。実。romtools/scratch/verify/ghview.py：20 の面の全部）：左上は、上は 3、下は地図の高さ（256 の倍数）− 259 まで。上の限りの違う面は、面の係の欄 roof
   const RIM = 3;
