@@ -1397,7 +1397,9 @@
   //   速くは (乱数 & len[0])＋len[1] 拍、1 f に a ずつ vmax まで → dec ずつ 0 まで → stop 拍止まる（R32 の 50.1。R26 の速くの始めは R32 と命令が同じ。R26 の上限は実の 126/16、加速と減速は 1/16。検証 436.2）。前が壁なら横 0。
   //   跳ぶ：横 ((乱数 & 3)×16 − 24)/16、縦 (乱数 & 3) − 6 px／f。構え crouch 拍のあと上がる（重さは共通の L2GR）。上がる間、毎 f toAir[0]（自機が toAir[2] px 以上上なら toAir[1]）で選び直し hover（$060ACC8C。下の「飛ぶ」）へ。重さがあれば次の拍に噴射で上がる段 thrust へ（選び直しの拍は動かない）：
   //   (乱数 & len) 拍、縦は 1 f に ay ずつ −vy まで、横は顔の向きへ ax ずつ vx まで。そのあと落ちる。落ちるは縦 L2GR ずつ cap まで、着くと着地 land 拍（cap で着いたら強い着地）。
-  //  空の時間（決定 A から。sim.js の airK）：重さ L2GR と、上がる・噴射で上がる・落ちる段の動きと数えは、原作の時間を κ 倍の速さで進める（同じ高さ・同じ形で、1 G の世界の時間に延びる）。歩き・速くは原作の速さ
+  //  空の時間（決定 A から。sim.js の airK）：重さ L2GR と、上がる・落ちる段の動きと数えは、原作の時間を κ 倍の速さで進める（同じ高さ・同じ形で、1 G の世界の時間に延びる）。歩き・速くは原作の速さ
+  //   噴射で上がる段は、重さで落ちる動きではなく噴射で昇る動きなので、計画は原作の時間で昇る（飛ぶ段と同じく κ をかけない）。原作は、数えが尽きた時に縦の速さを 0 にして、すぐ落ち始める（道具 $06032D5C。どの機体も同じ。プ、r9 で実）。
+  //    本物の体は遅れて昇り、噴き終わっても勢いで昇るので、体の勢いで計画の頂点に届く所で噴き終える（頂点の高さを原作に合わせる）。落ちる段は、その時の体の位置と速さから始める（計画だけが先に着いて、宙の体が地上の段へ移らないように）
   //  向き：的がいる間、数え（age）の下 6 ビットが 0 の拍に的の側を向く（$06032AF4）。
   //   放す印のある物（e.rel。上の l2mark）は向きの決め直しを裏返し、的と逆の側を向く（$06032AC0 の r9＋6 ビット 0。検証 253）。浮く・歩くは向いた側へ、遅い歩きは向きの逆へ動くので、浮く・歩くで離れ、遅い歩きだけ寄る
   //  銃（138.3・44.2）：足と別に毎 f。的は l2near（R25 と同じ）、消えたら探し直す。砲の向き gun（前から、下が＋。1024 で 1 周）を、胴の中心の aim.up px 上から的への向き（±aim.lim に収める）へ 1 f に turn ずつ寄せる。
@@ -1478,11 +1480,12 @@
   HUM.r25g = { ...HUM.r26, dash: { ...HUM.r26.dash, a: 4 / 16 }, vmax: 128 / 16, gun: AGUN.r25, thrust: flo('r25g', 240) };   // vmax：126 以上で足すのをやめるので 4 ずつは 128 まで（241 章）。銃は飛ぶ形と同じ行（検証 270）
   const L2GND = { r14: HUM.d1, r25: HUM.r25g };
   const l2gnd = (s, e) => { const H = L2GND[e.h]; if (H && !e.hum && !l2zg(s)) humMk(e, H); };   // 飛ぶ形の位置も足もと（箱の行が足もとから。検証 339・341.4）
-  const HUMAIR = { rise: 1, thrust: 1, fall: 1, hover: 0, fly: 0 }, humFoot = (s, ph) => !(ph in HUMAIR) && !l2zg(s),   // HUMAIR：空の段（脚でなく噴射で追う）。1 は時間を κ 倍で進める段。humFoot：脚で立つ段か（無重力では、どの段も立たない）
+  const HUMAIR = { rise: 1, thrust: 0, fall: 1, hover: 0, fly: 0 }, humFoot = (s, ph) => !(ph in HUMAIR) && !l2zg(s),   // HUMAIR：空の段（脚でなく噴射で追う）。1 は時間を κ 倍で進める段。humFoot：脚で立つ段か（無重力では、どの段も立たない）
     HUMHOLD = { mx: 0, my: 0, jump: false }, humPilot = (w2, q) => q.pad || HUMHOLD;
   const humMk = (e, H) => Object.assign(e, { hum: H, seDash: H.seDash, hb: A.pxBoxes(L2MAN, PX), mirB: 1, pset: H.pset, pilot: humPilot });   // 物理の機体で出す（位置は足もと。検証 444）。味方の部隊 L2MK と試合の相手が使う
   const humH = H => A.PSETS[H.pset].hStand - A.PSETS[H.pset].hip[1];   // 立った機体の胴の中心の、足もとからの高さ（m）。物も計画も位置は足もと（検証 167・444）
-  const humStep = (s, w, e) => { const H = e.hum, m = w.m, B = () => A.dice(s, 256), h0 = humH(H), tw = e.rel ? -1 : 1, k = A.airK();   // k：空の時間の速さ κ（sim.js の airK。重さと空の段の速さ・数えは κ 倍で進める。歩き・速くは原作の速さ）
+  const humStep = (s, w, e) => { const H = e.hum, m = w.m, B = () => A.dice(s, 256), h0 = humH(H), tw = e.rel ? -1 : 1, k = A.airK(),   // k：空の時間の速さ κ（sim.js の airK。重さで落ちる段の速さ・数えは κ 倍で進める。歩き・速く・噴射は原作の速さ）
+      burn = t => { q.ph = 'thrust'; q.t = t; q.vx *= k; q.vy *= k; };   // burn：噴射の段へ。跳んだ勢いを、原作の時間の速さに直して引きつぐ
     const q = e.plan || (e.plan = { x: e.x, y: e.y, vx: 0, vy: 0, face: 1, wd: 1, ph: H.order[e.par >> 8] != null ? 'order' : H.wake ? 'wait' : H.fly && l2zg(s) ? 'hover' : 'pick', t: 0, ax: 0, ay: 0, gun: 0, tg: null });
     const at = (dx, up) => A.solidAt(q.x + dx * PX, q.y + up * PX), edge = r => { const x = q.x + q.vx * r * PX; return !!(e.w && e.w.sides) && (q.vx < 0 ? x < s.X(0) : x > s.X(s.W)); },   // 体が止まる地図の端（mapSides）
       move = (r, keep) => { if (at(q.vx * r, H.wall) || edge(r)) { if (!keep) q.vx = 0; } else q.x += q.vx * r * PX; },   // 横に動く（r：時間の速さ。前 wall px 上が壁なら動かず横 0。keep：速さは残す＝上がる段 $06032E50。検証 226）
@@ -1506,11 +1509,11 @@
     const dX = (m.x - q.x) / PX, dY = (l2foot(m) - q.y) / PX, lost = e.ally && !e.rel && (Math.abs(dX) > L2TIE[0] || Math.abs(dY) > L2TIE[1]); if (lost) { q.face = Math.sign(dX) || q.face; if (q.ph === 'stand' || q.ph === 'walk') q.ph = 'pick'; }
     if (H.leftAt && l2mid(s)[0] >= l2ox(s, H.leftAt, 0)) q.face = -1;
     const DN = e.down && H.down; if (DN && !q.down) { q.down = 1; if (DN.ph === 'wreck') { q.ph = 'wreck'; q.t = DN.next; q.vy = 0; } }   // 倒された（上の down）
-    if (DN && DN.ph === 'flee' && (q.ph === 'pick' || q.ph === 'rise')) { q.ph = 'thrust'; q.t = DN.len; q.flee = 1; e.noTerr = 1; e.tail = 'l2trail'; }   // 逃げる間は天井を見ない（上の down の注）ので、体も地形に当てない（noTerr。設計の見直し 96・101）
+    if (DN && DN.ph === 'flee' && (q.ph === 'pick' || q.ph === 'rise')) { burn(DN.len); q.flee = 1; e.noTerr = 1; e.tail = 'l2trail'; }   // 逃げる間は天井を見ない（上の down の注）ので、体も地形に当てない（noTerr。設計の見直し 96・101）
     if (q.flee && l2far(s, q)) { e.hp = 0; e.gone = 1; e.done = 1; return; }
     const aim = () => { q.ph = 'shoot'; q.vx = 0; q.vy = 0; q.t = H.shoot.pre; q.shot = 0; };   // 撃つ段に入る（速さは 0。$060A3D4C）
     if (H.fly && l2zg(s) && (q.ph === 'pick' || q.ph === 'rise' || q.ph === 'fall')) { if (q.ph === 'fall') q.vy = 0; q.ph = 'hover'; }   // 無重力では、選ぶ・上がる・落ちるの代わりに飛ぶ段を選び直す（原作も落ちる段の入口 $060A4110 で印を見て 41B0 へ戻す）。【案】飛んでいて下の地形に当たった時、原作は無重力でも重さを足して落ちる段（4124）へ入るが、物理に無い重さなので、地形で縦の速さが 0 になったとして、ここで選び直す。無重力では空の時間の速さ κ が 0 なので、上がる・落ちるの段では動けない（設計の見直し 106）
-    if (q.ph === 'hover') { const F = H.fly; if (!F || !l2zg(s)) { q.ph = 'thrust'; q.t = B() & H.thrust.len; A.seOut(w.m, '37'); }   /* 噴いて浮く段に入る時の噴射の音（$060A6412・$060A0A4E など、どの機体も。プ、試合で実） */
+    if (q.ph === 'hover') { const F = H.fly; if (!F || !l2zg(s)) { burn(B() & H.thrust.len); A.seOut(w.m, '37'); }   /* 噴いて浮く段に入る時の噴射の音（$060A6412・$060A0A4E など、どの機体も。プ、試合で実） */
       else { q.ph = 'fly'; q.t = (B() & F.len[0]) + F.len[1]; let a = 0, b = 1; if (q.tg) { q.face = q.tg.x >= q.x ? 1 : -1; const o = () => ((B() & F.off[0]) + F.off[1]) * 16, ox = o(), oy = o(), an = l2dir(s.mx(q.tg.x) - (s.mx(q.x) + ox), s.my(ftY(q.tg)) - (s.my(q.y) + oy)); a = Math.floor(Math.cos(an) * F.n); b = Math.floor(Math.sin(an) * F.n); } else { q.face = 1; a = 1; }
         q.ax = a / 16; q.ay = b / 16; } }   // 選び直し（上の「飛ぶ」）。飛ぶなら同じ拍に動く
     if (q.ph === 'pick') { q.vx = 0; q.vy = 0; drop();
@@ -1530,7 +1533,9 @@
     else if (q.ph === 'crouch') { const v = [q.vx, q.vy]; q.vx = 0; q.vy = 0; drop(); [q.vx, q.vy] = v; if (--q.t <= 0) { q.ph = 'rise'; q.t = H.jump.rise; } }
     else if (q.ph === 'rise') { move(k, 1); q.vy += L2GR * k; up(k); const T = H.toAir;   // 天井では位置だけ戻し、上向きの速さは残す（重さで下向きになるまで張りつく）
       if (q.vy >= H.jump.skip) q.ph = 'fall'; else if ((q.t -= k) <= 0 && rnd(s) < k * (s.my(ftY(m)) <= s.my(q.y) - T[2] ? T[1] : T[0])) q.ph = 'hover'; }   // 上がって rise 拍（空の時間）からの毎 f の率
-    else if (q.ph === 'thrust') { const T = H.thrust; q.vy = Math.max(-T.vy, q.vy - T.ay * k); q.vx = A.clamp(q.vx + q.face * T.ax * k, -T.vx, T.vx); move(k); if (up(k)) { q.vy = 0; q.ph = 'fall'; } else if ((q.t -= k) <= 0) q.ph = 'fall'; }   // 天井では縦 0 で浮くを終える（数えが残っていても）
+    else if (q.ph === 'thrust') { const T = H.thrust, b = e.w && e.w.m; if (q.t > 0) { q.vy = Math.max(-T.vy, q.vy - T.ay); q.vx = A.clamp(q.vx + q.face * T.ax, -T.vx, T.vx); move(1); if (up(1) || --q.t <= 0) { q.t = 0; q.vy = 0; } }   // 計画が昇る。天井か、数えが尽きた所が頂点（縦 0。天井では数えが残っていても終わる）
+      const rest = Math.min(-q.vy * q.t, q.flee ? Infinity : Math.max(0, (A.roofAt(q.x, q.y) - q.y) / PX - H.head));   // 計画があと何 px 昇るか（天井まで。去る間は天井を見ない）
+      if (!b) { if (q.t <= 0) q.ph = 'fall'; } else if (e.y + Math.max(0, b.vy) ** 2 / (2 * A.getG()) >= q.y + rest * PX || q.t <= 0 && b.vy <= 0) { q.ph = 'fall'; q.y = e.y; q.vy = -b.vy / (VPF * k); } }   // 体の勢いで頂点に届くか、体がもう昇れなければ噴き終わり、体の所と速さから落ちる
     else if (q.ph === 'fall') { move(k); const r = drop(); if (r) { q.t = H.land[r - 1]; q.ph = q.t ? 'land' : 'pick'; q.vx = 0; } }   // 着地の長さ 0 は止まらずに選ぶへ（4・5 人目。検証 228）
     else if (q.ph === 'fly') { const F = H.fly, P = F.probe; q.vx = A.clamp(q.vx + q.ax, -F.vmax[0], F.vmax[0]); q.x += q.vx * PX; if (at(q.vx >= 0 ? P[0] : -P[0], P[1])) q.x -= q.vx * PX;
       q.vy = A.clamp(q.vy + q.ay, -F.vmax[1], F.vmax[1]); q.y -= q.vy * PX; const hit = at(0, q.vy >= 0 ? -P[2] : P[2]); if (hit) q.y += q.vy * PX;
