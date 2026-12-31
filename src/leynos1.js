@@ -2,7 +2,7 @@
 // 座標：地図の px（左上原点、y は下向き）を m に直す：X = x × 0.19、Y = (H − y) × 0.19。レイノスの絵は 1 px ＝ 19 cm（ユーザーの決定 2026-11-30）。
 const L1 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origY, dice, haltX, needHp, hpOf, hpText, seOut, wreckOf, foeShot, groundAt, pxBoxes, inAir, landF, walled, landStop, enBox, felled, blastAdd, trail, regen, rnd, perFrame, solidAt, clamp, airK, origG, GAME_U, awayGone, gameUnits, setGame, leynosArms, LWPN, getG: () => G };
+  const A = node ? require('./sim.js') : { origY, dice, haltX, needHp, hpOf, hpText, seOut, wreckOf, foeShot, groundAt, pxBoxes, inAir, landF, walled, landStop, enBox, felled, touchPt, hitEn, crashed, blastAdd, trail, regen, rnd, perFrame, solidAt, clamp, airK, origG, GAME_U, awayGone, gameUnits, setGame, leynosArms, LWPN, getG: () => G };
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const { LEYNOS1: D, LEYNOS: ALL } = node ? require('./data.js') : DATA, D1 = ALL && ALL['1'];   // D1：絵の置き方（奥の背景など。全部の面で同じ形）
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）。1 px/フレーム ＝ 11.4 m/s
@@ -103,7 +103,7 @@ const L1 = (function () {
           if (q) { if (Math.abs(q.y - en.y) < 64 * PX) en.fire = 1; else en.jnow = 6; } } }
       else if (en.pt >= LIMIT[k]) { en.ptype = 4; return; }
       else if (k === 3) { chase(en, (pm.x - em.x) / PX); if (beat && dy() < 32 * PX) en.fire = 1; }
-      else { turnTo(en, pm.x - A.haltX(em, true));   // 跳んでいる間も、着いてから脚で止まる所で見る：宙で傾いて止まる長さ（数十 px）で見ると、行き過ぎると思って跳ぶたびに引き返し、自機まで来られない（6c の段）
+      else { turnTo(en, pm.x - em.x);
         if (beat) { if (k === 2 || dy() < 12 * PX) en.fire = 1; else en.jnow = 6; } }
       if (en.jnow > 0) en.jnow--; }, 'pacc');   // 原作の 1 フレームに 1 回考える（sim.js の perFrame。端数は en.pacc）
     wallJump(en, em);
@@ -176,7 +176,7 @@ const L1 = (function () {
   // 出したあとの押し出し（原作 $BD7E・$BD58。出す処理のほとんどが最後に呼ぶ。解析 35 の 3 章 #7。試作 220）
   //  $BD7E：地形を見る点（欄 under。ふつうの機体は足もと）が地形の中なら 32 px ずつ上へ。画面の上の端より上に出たら消す
   //  $BD58（e.down）：先に、その点が地形に入るまで 32 px ずつ下げる（画面の縦 256 に届いたら消す）。それから $BD7E
-  function out(s, e) { if (!e || e.hp <= 0) return e; const c = () => e.y + (e.cy || 0), row = () => s.my(c()) - s.camT, on = (up = 0) => under(e, e.x, c() + up);
+  function out(s, e) { if (!e || e.hp <= 0) return e; const c = () => e.y + (e.cy || 0), row = () => Math.round(s.my(c()) - s.camT) /* 原作の画面の縦は整数。丸めないと、ちょうど上の端 0 の物が計算の誤差で消える */, on = (up = 0) => under(e, e.x, c() + up);
     if (e.down) while (!on()) { e.y -= 32 * PX; if (row() >= 256) { e.hp = 0; return e; } }
     //  機体の体：見る点が地形の外でも、足もとから中心までの間に床があれば、その床に立たせる（体を地形にめりこませて出すと、押し戻されてはね上がる）。立たせた所が別の坂の中なら、また押し出す
     for (let g = null, up = 0; ; up = PX) { while (on(up)) { e.y += 32 * PX; if (row() < 0) { e.hp = 0; return e; } } if (!e.cy || (g = A.groundAt(e.x, c())) <= e.y) break; e.y = g; }   // up：床に立たせたあとは、面のすぐ上の点で見る（足がちょうど面の上なので）
@@ -185,7 +185,8 @@ const L1 = (function () {
   //  出す側は種類の名前だけを渡す（検証 354.8 の【案】）。ほかの面だけの種類は src/leynos.js が足す
   const WALK = { type: 'lywalk', lot: 'walk', pset: 'lywalk', wallJ: 0, hb: A.pxBoxes([-17, 34, -34, 33], PX), ptype: 3, past: 4, shoot: walkShot, land: { drop: 2.5 ** 2 / 2 / A.GAME_U.l.g0 * PX, hold: 32, ground: 1 }, col: '#3a8a5a' };
   //  運ばれてきて落ちる機体（原作 $4EA6・$4EC8）：絵も箱も 16 px 角の小さい機体。見る点は中心の 8 px 下
-  const FALL = { art: 'lyu_fall16', pset: 'lydrop', cy: 8 * PX, under: 8, hp: 'fall', ptype: 2, hb: A.pxBoxes([-8, 16, -16, 16], PX) };
+  //  小さいので、中心の点が自機か味方の体に触れると、小さい爆発（自機を傷つける）を残して壊れる（$4EB2 → $4D7E・$76EC。プ＋実。得点は入らない）
+  const FALL = { frail: 1, rammed: 'ly1', art: 'lyu_fall16', pset: 'lydrop', cy: 8 * PX, under: 8, hp: 'fall', ptype: 2, hb: A.pxBoxes([-8, 16, -16, 16], PX) };
   // 姿の表：絵 art の名前 → [コマの並んだ絵（romtools/leynos_shots.py）, 物と面の状態 → コマ]。原作は種類ごとの処理が、毎 f 絵か形の番号を書きかえる。units が物の欄 pic・fr に入れるので、残骸も倒れた時の姿のまま落ちる
   //  機体の歩く姿は地図の横 4 px ごとに 1 枚（$CFB2：並びは 1・2・3・2）、宙は 1 枚。脚で歩く敵は 2 px ごと（$54BC・$349A）で、着地で止まる間は 4 f ごと（$55AE・$35CC）、宙は最後の姿のまま
   const paceN = (e, s, px, n) => Math.floor(s.mx(e.x) / px) & n - 1, aloft = e => !e.w || A.inAir(e.w.m), going = e => Math.abs(e.w ? e.w.m.vx / VPF : e.vx || 0) >= 0x3800 / 65536;
@@ -228,6 +229,7 @@ const L1 = (function () {
         volley(w, s, e);
         continue; }
       volley(w, s, e); const mv = MOVE[e.type]; if (mv) mv(w, e, s, m, E);
+      if (e.frail && e.hp > 0) { const y = e.y + (e.cy || 0); if (A.touchPt(w, e.x, y) || E.some(q => q.ally && q.hp > 0 && A.hitEn(q, e.x, y))) A.crashed(w, e); }
     }
     for (const e of E) if (e.ly && e.hp > 0) pose(s, e);
   }

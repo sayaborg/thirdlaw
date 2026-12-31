@@ -181,14 +181,14 @@ const PDEF = {
   l2: { from: 'valken', o: l2Overrides, walk: [1.75, L2_PX], jump: L2BODY[1][4], dashJet: L2_AIR },       // レイノス2 の自機（AS-7ES LEYNOS 2）：歩きは原作の 1.75 px／フレーム（解析 04）。寸法は上の l2Overrides
 };
 for (const k in VK_WALK) if (!NAMED.includes(+k)) PDEF['v' + k] = { ...(VK_TALL[k] ? { from: 'valken', o: vSized(VK_TALL[k], () => ({})) } : { from: 'suit' }), walk: [VK_WALK[k], PXM], jump: (VK_JUMP['v' + k] || VK_JUMP.suit)[1] };   // 場面 10 の種類 12 はふだん横に歩かず（考える処理 $84:9A7A が横を押さない）、耐久力が半分より下になると種類 10 と同じ歩き方で歩き、1.125 で頭打ち（実。検証 12 章・12.2）
-for (const k in LY_WALK) PDEF[k] = { from: 'valken', o: leynosOverrides, walk: [LY_WALK[k], LY_PX], jump: LY_JUMP[k] && LY_JUMP[k][1], dashJet: LY_AIR };   // レイノスの敵と味方
+for (const k in LY_WALK) PDEF[k] = { from: 'valken', o: leynosOverrides, walk: [LY_WALK[k], LY_PX], jump: LY_JUMP[k] && LY_JUMP[k][1], dashJet: [[].concat(LY_WALK[k])[0], LY_PX, 1] };   // レイノスの敵と味方。宙の最高速は、自機と違って歩きと同じ（値の組の ＋$A を、宙の処理 $CEFC も $D36C で見る。プ＋実）
 PDEF.lydrop.o = () => { const b = leynosOverrides(), o = grown(16, () => b, LY_PX); return Object.assign(o, { tSwing: B.tSwing * o.thigh / b.thigh, stepThr: b.stepThr }); };
 //   lydrop：運ばれてきて落ちる小さい機体（全高 16 px。形は自機と同じ【案】）。歩く速さは大きい機体と同じ（原作の値）で脚だけ短いので、1 歩の時間も脚の長さの比で短くする（しないと、急な下り坂で足が間に合わずに倒れる）
 //   flies：重さのある所を、無重力と同じ 3 基の噴射で水平のまま飛ぶ機体（世界の欄 fly と同じ）。噴射の強さは、acc に重さを支える分を足す
 // 浮く機体（段階 4）：噴射は尽きない（敵と味方の機体はどれも。stepSuit）
 PDEF.lyfloat = { from: 'lysuit', flies: 1, o: lyHull(16, [-15, -14, 15, 8]), acc: [0x680 / 65536, 0, LY_PX] };   // 浮いて撃つ敵（原作 $A93C・$2EFE。箱 $BDA4 の 14 番。床を見る点は中心の 16 px 下。leynos.js の FLOAT）
 const TURN16 = 2 * Math.sin(Math.PI / 16) / 16;   // 1 px／f で飛びながら 16 f に 1 段（16 方位）向きを変えるのに要る加速（px／f²）：速さの変わり 2 sin(11.25°) を 16 f で
-for (const [k, ax] of [['lyzgace', 0x0F00], ['lyace5', 0x0E00]]) Object.assign(PDEF[k], { glide: 1, dashJet: [LY_WALK[k], LY_PX, 1], acc: [ax / 65536, 0x1587 / 65536 / 2, LY_PX, 0x1587 / 65536] });   // glide・dashJet：跳んで主噴射を止めている間も、宙の最高速（歩きと同じ値）まで横へ進む。 宙に居続ける機体（無重力でも動く機体と、5 面目の強い機体）：横は組 $D174・$D13C の加速、上へは重力の 1.5 倍で噴く（$50E4〜$5112・$500E〜$5018。重さを引いて 0.5 倍）。検証 354.3・537.3
+for (const [k, ax] of [['lyzgace', 0x0F00], ['lyace5', 0x0E00]]) Object.assign(PDEF[k], { glide: 1, acc: [ax / 65536, 0x1587 / 65536 / 2, LY_PX, 0x1587 / 65536] });   // glide：跳んで主噴射を止めている間も、宙の最高速まで横へ進む。 宙に居続ける機体（無重力でも動く機体と、5 面目の強い機体）：横は組 $D174・$D13C の加速、上へは重力の 1.5 倍で噴く（$50E4〜$5112・$500E〜$5018。重さを引いて 0.5 倍）。検証 354.3・537.3
 // 無重力で推進器で動く機体（leynos.js の zg）：縦横の加速は、原作の値の組の ＋$20（px／f²。検証 599.1。プ＋実）。lyzg 敵の機体、lyzgally 味方、lyzgfast 無重力でも動く機体と隊長の機体、lyzgrival 8b の隊長の機体
 for (const [k, a] of [['lyzg', 0x700], ['lyzgally', 0x320], ['lyzgfast', 0x900], ['lyzgrival', 0x850]]) PDEF[k] = { from: 'lysuit', zg: [a / 65536, LY_PX] };
 PDEF.lydrift = { from: 'lysuit', o: lyHull(8, [-8, -8, 8, 8]), acc: [TURN16, TURN16, LY_PX] };   // 浮く砲台（原作 $5A6C・$5A34。検証 314.3。leynos.js の DRIFT）
