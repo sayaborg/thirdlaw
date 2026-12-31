@@ -3415,10 +3415,10 @@ const landStop = en => { const L = en.land; return !!L && !!L.ground && !!en.w &
 //  inTerr：その物から見える地形の中で fn をする（その間だけ地形の一覧を入れかえる。noTerr の物なら空）。機体の 1 歩と、計画を追う操縦（道さがし・計画の置き直し）が使う
 //   種類 3 の足場（奥にある物の上）は、自機と、いまその上に乗っている物（欄 aboard）だけに見える。ほかの物は手前の地形だけを見る（検証 473.1。設計の見直し 117）
 function inTerr(en, fn) { const V = en.noTerr ? BARE : en.aboard ? null : FORE; if (!V) return fn(); const S = SOLIDS, M = MAP, C = COLS; [SOLIDS, MAP, COLS] = V; try { return fn(); } finally { SOLIDS = S; MAP = M; COLS = C; } }
-// 機体の足まわりの音（作品の表 GAME_U の欄 gait。無い作品は鳴らさない）：床を離れて上がる jump、着く land、上限の速さで着く hard、滑り出す dash（機体ごとに違えば物の欄 seDash）。
+// 機体の足まわりの音（作品の表 GAME_U の欄 gait。人は体の欄 tread。無ければ鳴らさない）：床を離れて上がる jump、着く land、上限の速さで着く hard、滑り出す dash（機体ごとに違えば物の欄 seDash）。
 //  レイノス2 の敵と味方の人型はどれも、絵の台本の中の命令（14 07 ff 00 00 04 66 00 00 番号）でこの音を頼む（試作 459。プ：romtools/scratch/verify/l2scriptsnd.py、4 人目の試合で実）。
 //  ここは物理の体が実際にした事だけを見る（操縦の決まりによらない）。cap：原作の落ちる速さの上限 px／f（世界の速さへは airK で直す）
-function gaitSe(w, en, em, dash, dt) { const Q = GAME_U[w.game].gait; if (!Q) return; const air = inAir(em), S = en.gait || (en.gait = { air, dash, t: 0, vy: 0 }), px = GAME_U[w.game].px;
+function gaitSe(w, en, em, dash, dt) { const Q = em.tread || GAME_U[w.game].gait; if (!Q) return; const air = inAir(em), S = en.gait || (en.gait = { air, dash, t: 0, vy: 0 }), px = GAME_U[w.game].px;
   if (air && !S.air) { S.t = 0; S.up = false; } if (air) { S.t += dt; S.vy = em.vy; if (!S.up && em.vy > Q.up) { S.up = true; seOut(w.m, Q.jump); } }
   if (!air && S.air && S.t > Q.min) seOut(w.m, -S.vy >= (Q.cap - origG()) * airK() * px * 60 ? Q.hard : Q.land);
   if (dash && !S.dash && !air) seOut(w.m, en.seDash || Q.dash); S.air = air; S.dash = dash; }
