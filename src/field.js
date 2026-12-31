@@ -22,12 +22,12 @@ const FLD = (function () {
     const give = () => A.setSolids(s.dyn, s.stat);
     s.terrain = rects => { s.cur = rects; s.stat = A.mapRects(rects, s.W, d.H, px); if (dx || dy) s.stat = s.stat.map(move); if (grip) for (const b of s.stat) b.grip = grip[b[4] ? 1 : 0]; give(); };
     s.layout = q => { s.segs = q; s.W = Math.max(...q.map(([a, b, o]) => o + b - a)); s.terrain(q.flatMap(g => part(d.rects, g))); };
-    // 地図の書きかえ 1 つ ＝ { cut 当たりを抜く四角の並び, add 足す当たり（どちらも無ければ絵だけ）, cells 絵が書きかわる四角の並び, pic 書きかえ後の絵（無ければ空き）, at その左上, sx 横に並んだ絵の中の左（16 px 四方だけ使う時） }。
+    // 地図の書きかえ 1 つ ＝ { cut 当たりを抜く四角の並び, add 足す当たり（どちらも無ければ絵だけ）, cells 絵が書きかわる四角の並び, pic 書きかえ後の絵（無ければ空き）, at その左上, sx 横に並んだ絵の中の左, size 使う大きさ［横, 縦］（sx がある時。無ければ 16 px 四方） }。
     //  書きかえたあとの絵は s.patches の順に重ねる（画面は page.html の mapDraw 1 つ。3 作品で共通。試作 443）
     s.patches = []; s.jobs = [];
     s.patch = (...qs) => { const T = qs.filter(q => q.cut || q.add); if (T.length) s.terrain(T.reduce((r, q) => (q.cut || []).reduce(cut, r).concat(q.add || []), s.cur)); s.patches.push(...qs); };
-    // 壊れると少しずつ書きかわる物（物の欄 brk ＝ 仕事の並び。倒れた時に sim.js の felled が渡す）：仕事 ＝ { rows 行の並び（形は tools/breaks.py）, every 何 f ごとか（無ければ 1）, n 1 回の行の数（無ければ 1） }
-    const tile = ([x, y, i, add]) => { const box = [[x, y, x + 16, y + 16]]; return { cells: box, ...(add ? { cut: box, add } : null), ...(i >= 0 ? { pic: d.brkPic, at: [x, y], sx: i * 16 } : null) }; };
+    // 少しずつ書きかわる物（壊れた物の欄 brk ＝ 仕事の並び。倒れた時に sim.js の felled が渡す）：仕事 ＝ { rows 行の並び（形は tools/breaks.py。書きかえ patch そのままでもよい）, every 何 f ごとか（無ければ 1）, n 1 回の行の数（無ければ 1） }
+    const tile = q => { if (q.cells) return q; const [x, y, i, add] = q, box = [[x, y, x + 16, y + 16]]; return { cells: box, ...(add ? { cut: box, add } : null), ...(i >= 0 ? { pic: d.brkPic, at: [x, y], sx: i * 16 } : null) }; };
     s.breakMap = jobs => { for (const j of jobs) s.jobs.push({ every: 1, n: 1, ...j, rows: j.rows.slice(), t: 0 }); };
     s.mapStep = w => { if (!s.jobs.length) return; const out = []; for (const j of s.jobs) if (++j.t % j.every === 0) { const q = j.rows.splice(0, j.n); out.push(...q.map(tile)); }
       s.jobs = s.jobs.filter(j => j.rows.length); if (out.length) s.patch(...out); };   // 1 f に 1 回、面の係が呼ぶ

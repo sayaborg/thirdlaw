@@ -795,7 +795,10 @@ const GH = (function () {
   const GATE = { up: 48, beat: 16, se: '98' };
   function sign(w, s, [x, y]) { if (!s.sign) w.enemies.push(s.sign = thing(s, 'ghdown', x, y, { ally: 1, thru: 1, hb: [], fore: 1, hp: 1 })); const t = s.f % GATE.beat; Object.assign(s.sign, { x: s.X(x), y: s.Y(y - GATE.up + t), hide: 0 }); if (s.f % (2 * GATE.beat) === GATE.beat) A.seOut(w.m, GATE.se); }
   const gateAt = (w, s, Q) => { const n = Q.gates && Object.keys(Q.gates).find(k => Math.abs(s.mx(w.m.x) - Q.gates[k][0]) <= Q.near && Math.abs(s.my(w.m.y) - Q.gates[k][1]) <= 2 * Q.near && !A.inAir(w.m)); if (n != null) sign(w, s, Q.gates[n]); if (!s.low) s.off = 1; return n != null && s.off && s.low ? n : null; };
-  const pass = (w, s, Q, n) => { const to = Q.gates[n][2] || Q.to; w.carry.gate = { to, n }; s.next = to; };
+  // 扉を抜けて面 to へ。自機の立つ扉に開く絵（面のデータの欄 door）があれば、消える前に開く。絵が 1 枚だけの扉は音 74 も鳴る（読。$C1:2C24）
+  const through = (w, s, to) => { if (s.next) return; s.next = to; const L = s.d.door, x = s.mx(w.m.x), y = s.my(w.m.y), at = L && L.at.find(([l, t, wide, h]) => x >= l - HIDE.near && x <= l + wide + HIDE.near && y >= t && y <= t + h); if (!at) return;
+    const [l, t, wide, h, every, ...pics] = at, [first, ...rest] = pics.map(k => ({ cells: [[l, t, l + wide, t + h]], pic: L.pic, at: [l, t], sx: k * L.wide, size: [wide, h] })); s.patch(first); if (rest.length) s.breakMap([{ every, rows: rest }]); else A.seOut(w.m, '74'); };
+  const pass = (w, s, Q, n) => { if (s.next) return; const to = Q.gates[n][2] || Q.to; w.carry.gate = { to, n }; through(w, s, to); };
   // 扉を探す面：view 画面の左の端が行ける範囲、door 扉（いくつもあれば gates）、to 次の面。扉に入ると、会話 open のあと次へ
   const toDoor = q => { const Q = { ...HIDE, ...(q.door && { gates: { 0: q.door } }), ...q }; return { ph: 'yard', van: null, gates: Q.gates,
     first(w, s) { sight(s, Q.view); if (Q.start) say(s, 'start', Q.start); },
@@ -1059,12 +1062,12 @@ const GH = (function () {
       chase(w, s) { if (s.hatch.hp <= 0) { s.ph = 'open'; return; } if (s.my(A.footAt(w.m)) > SHIP.hatch[1] + 16 || A.inAir(w.m)) return; say(s, 'hatch', 'アルベルト：ハッチを発見した。破壊すれば、中へ入れそうだ'); s.ph = 'hatch'; },
       hatch(w, s) { if (s.hatch.hp <= 0) s.ph = 'open'; },
       open(w, s) { if (Math.abs(s.mx(w.m.x) - SHIP.hatch[0]) < HIDE.near && s.my(A.footAt(w.m)) < SHIP.hatch[1] + 16 && !A.inAir(w.m)) s.next = '4-3b'; } } };
-  const HOLDS = toDoor({ view: [0], door: [3408, 560], to: '4-3c', waves: 1, goal: '監房へ続く戸口を探す', start: 'アルベルト：内部に潜入した。中は迷路のようだ',
+  const HOLDS = toDoor({ view: [0], door: [3448, 576], to: '4-3c', waves: 1, goal: '監房へ続く戸口を探す', start: 'アルベルト：内部に潜入した。中は迷路のようだ',
     posts: [...[[168, 536], [360, 744], [216, 744], [648, 712], [616, 936], [2936, 280], [2392, 840], [2872, 840], [3000, 936], [2888, 440], [3080, 440]].map(p => ['floor', ...p]),
       ...[[472, 488], [856, 104], [904, 104], [248, 648], [408, 648], [696, 648], [808, 648], [1240, 648], [1512, 648], [1144, 392], [1368, 392], [2456, 216], [2664, 216], [2984, 376], [2392, 648], [2488, 648], [2648, 648], [2760, 648], [2936, 664], [2184, 840], [2872, 776], [1816, 872], [2744, 216], [3272, 216], [3352, 216]].map(p => ['roof', ...p]),
       ...[[408, 184], [1016, 264], [2712, 328], [2104, 552], [1912, 440], [2232, 440], [392, 360]].map(p => ['bug', ...p]), ...[[2088, 120], [2648, 536], [2952, 536], [1384, 808], [2152, 696], [3032, 248]].map(p => ['brd', ...p])] });
   const WARDENS = [...[[456, 104], [1096, 536], [808, 248]].map(p => ['roof', ...p]), ...[[1032, 280], [1176, 280], [1112, 424], [728, 136], [1032, 136], [280, 136], [168, 280], [696, 600], [1128, 680], [392, 280]].map(p => ['man', ...p])];
-  const WARD = toDoor({ view: [0], door: [1232, 112], to: '4-3d', goal: 'ルヴェンの監房を探す', posts: WARDENS });
+  const WARD = toDoor({ view: [0], door: [1264, 128], to: '4-3d', goal: 'ルヴェンの監房を探す', posts: WARDENS });
   // 監房：柱を撃って壊すと、ルヴェンと話せる。話し終えると、ルヴェンは右の廊下へ走って逃げる。自機も右の端から出る
   //  ruven：始めの所、by：話しに寄って来る所、away・pace：逃げて行く所と速さ、rest：寄ってから話すまで f
   const LOCK43 = { view: 3, bars: [200, 104], ruven: [72, 131], by: 131, away: 270, pace: 1, rest: 80 };
@@ -1080,7 +1083,7 @@ const GH = (function () {
       out(w, s) { if (s.mx(w.m.x) > CELL.out) s.next = '4-3f'; } } };
   // 監房を出た後（4-3c と同じ所）：ルヴェンが先に走って格納庫まで案内し、自分の機体に乗って右の口から飛び出す。自機は、来た戸口から甲板へ引き返す（読・測。脚本 $A9:8F2C・9016、romtools/scratch/verify/ghruven.py）
   //  bay：機体の置いてある [横, 床を探し始める縦]、near：この近さ [横, 縦] まで来ると話す、door：来た戸口
-  const BAY43 = { bay: [1184, 640], near: [90, 40], door: [208, 400] };
+  const BAY43 = { bay: [1184, 640], near: [90, 40], door: [184, 400] };
   const ESCORT43 = { ph: 'lead', map: '4-3c', d: { start: [1232, 123] }, van: null, gates: { 0: BAY43.door },
     first(w, s) { const [x, y] = s.d.guide[0][0], [bx, by] = BAY43.bay; sight(s, [0]); s.leg = 0; s.ruv = stroll(s, 'ghruv', x, y, { step: guideStep, leg: 0, at: 1 }); s.jes = unit(s, 'rvn', bx, { pilot: (w2, e) => e.pad || stand, y: ground(s, bx, by), face: 1 }); w.enemies.push(s.jes, s.ruv); w.m.facing = w.m.lf = -1; say(s, 'part', 'ルヴェン：おれは自分のヴァンツァーを取りもどす。外で落ち合おうぜ！'); },
     tick(w, s) { posts(w, s, { ...HIDE, posts: WARDENS }); },
@@ -1090,7 +1093,7 @@ const GH = (function () {
       talk(w, s) { if (!quiet(s)) return; Object.assign(s.ruv, { step: strollStep, to: BAY43.bay[0] }); s.ph = 'board'; },
       board(w, s) { if (!arrived(s, s.ruv)) return; s.ruv.hp = 0; s.jes.pad = { mx: 1 }; s.ph = 'leave'; },
       leave(w, s) { if (s.mx(s.jes.x) < s.camL + VW + 40) return; s.jes.hp = 0; s.ph = 'back'; },
-      back(w, s) { if (gateAt(w, s, { ...HIDE, gates: ESCORT43.gates }) != null) s.next = '4-3e'; } } };
+      back(w, s) { if (gateAt(w, s, { ...HIDE, gates: ESCORT43.gates }) != null) through(w, s, '4-3e'); } } };
   // 甲板：湧く敵を抜けて左へ進む。画面の左端が stop に来ると止まり、艦橋（上の砲塔）と 3 連の砲を両方壊すと終わる
   //  どちらの砲も beat f で一巡する拍で撃つ。at：弾の出る所（物の位置から前と上へ px）。main は拍の始めの 4 f に 1 発ずつ自機へ。自機が真下や後ろへ入ると、弾の枠 slots が空くたびに、出る所を順に替えて撃ち続ける。枠は、弾が消えた後の火が燃える f の間もふさがる（測。verify/ghtower.py）。tri は aim で自機へ、flat で水平に、3 発ずつ。自機が砲より後ろなら撃たない
   //  scar：壊れた所の絵 [置く枠, 絵]。両方壊れると、艦橋から光の球 dome が広がり、画面は 1 px／f で右の away まで離れる（読・測 $C4:4917 の段 11）
@@ -1816,7 +1819,7 @@ const GH = (function () {
         s.aides = Q.aides.map(x => unit(s, 'bru', x, { mind: 'BC44', y: ground(s, x, Q.hose[1]), face: -1 })); s.gen = unit(s, 'merc', Q.gen, { y: ground(s, Q.gen, Q.hose[1]), face: -1, ally: 1, thru: 1, pilot: mindPilot }); w.enemies.push(...s.aides, cue(s, s.gen, 'BC0A')); s.ph = 'genos';
       },
       genos(w, s) { const Q = RETURN; if (s.phase < Q.step.told) return; if (s.hose.to !== Q.flee) { Object.assign(s.hose, { to: Q.flee, pace: Q.pace }); s.song = { no: '06' }; } if (!arrived(s, s.hose)) return; s.hose.hp = 0; if (s.phase < Q.step.fight) return; tremble(w, 0); sight(s, [MANOR.view[0]]); s.ph = 'hunt'; },
-      hunt(w, s) { posts(w, s, RETURN); waves(w, s); if (gateAt(w, s, RETURN) != null) s.next = '8-1c'; } } };
+      hunt(w, s) { posts(w, s, RETURN); waves(w, s); if (gateAt(w, s, RETURN) != null) through(w, s, '8-1c'); } } };
   // 工場（上）：左の扉の奥が監房
   //  しかけた物（BR.traps の [横, 縦, 定義, 付いた面, 値, 強さの段]）は、付いた面と値で種類が決まる：B85A 壁の砲台、BA7D 0 地雷・2 壁の機銃・4 床か天井の機銃・6 跳び出す地雷
   const trap = ([x, y, def, on, v]) => { const way = on === 5 ? 1 : -1; return def === 'B85A' ? ['sock', x, y, way] : v === 2 ? ['wall', x, y, way] : [v === 4 ? (on === 4 ? 'hang' : 'sprout') : v === 6 ? 'pop' : 'mine', x, y]; };
@@ -2495,7 +2498,7 @@ const GH = (function () {
   function slams(w) { const m = w.m, fast = Math.abs(m.vx) >= SLAM.from * VPF;
     for (const e of w.enemies) { const Q = BR.foes[e.def]; if (!Q || !Q.slam || !e.w || e.ally || e.hp <= 0) continue; if (!A.meetMe(w, e.w.m)) { e.slam = false; continue; }
       if (!fast || !A.reboundMe(w, e.w.m) || e.slam) continue; e.slam = true; A.seOut(m, '67'); if (Q.tall >= SLAM.tall) A.hurt(w, SLAM.dmg); } }
-  function tick(w) { const s = w.st; s.f++; assign(w, s); if (s.sign) s.sign.hide = 1; slams(w); if (w.sea) for (const m of [w.m, ...w.enemies.filter(e => e.w).map(e => e.w.m)]) A.wetStep(w, m); FL.stepSkin(s); FL.gasStep(s); s.beltStep(1 / FPS); const Q = STAGE[s.name]; Q.steps[s.ph](w, s); if (Q.tick) Q.tick(w, s); if (s.van) drive(w, s, s.van); shards(w);
+  function tick(w) { const s = w.st; s.f++; s.mapStep(w); assign(w, s); if (s.sign) s.sign.hide = 1; slams(w); if (w.sea) for (const m of [w.m, ...w.enemies.filter(e => e.w).map(e => e.w.m)]) A.wetStep(w, m); FL.stepSkin(s); FL.gasStep(s); s.beltStep(1 / FPS); const Q = STAGE[s.name]; Q.steps[s.ph](w, s); if (Q.tick) Q.tick(w, s); if (s.van) drive(w, s, s.van); shards(w);
     for (const e of w.enemies) if (e.hp > 0) { e.t++; if (e.step) e.step(w, s, e); pose(s, e); } w.enemies = w.enemies.filter(e => e.hp > 0); }
   function step(w, dt) { const s = w.st; if (s.f === undefined) start(w); s.t += dt; T.step(s, dt); A.perFrame(s, dt, FPS, () => tick(w)); cam(w); }
   // 任務の目標（面の表 goal。段ごとに、文か [文か (w, s) から文を返す関数, 行く先]）：行く先は、面の横 px か、(w, s) から物を返す関数。向きと距離は共通の側（src/order.js の goal）が足す

@@ -5,6 +5,7 @@
 区画は 256 px 四方で、16 px の部品が 16 × 16。部品の番号の下 8 bit は $A3 の指す所（1 区画 256 バイト）、上 2 bit は $9F の指す所（1 区画 64 バイト）。
   python3 romtools/gunhazard_field.py chip 2-5B 2-5b [左 右 下]    → 弾が当たると欠ける升の絵 gh_2-5b_chip.png（assets/original/bg/。16 px の絵を横に並べた物）と、升の並び（gunhazarddata.js の chip）
 弾が地形に当たると（$C3:2D4E）、$A1 の指す表（部品ごとに 1 バイト。0 は替わらない）が 0 でない升は、部品が 1 度だけ替わる。替わった後の番号は、同じ表の 0x300 から 2 バイトずつ。
+  python3 romtools/gunhazard_field.py door 2-3 2-3a    → 開く扉の絵 gh_2-3a_door.png（assets/original/bg/）と、面のデータの欄 door（標準出力）
   python3 romtools/gunhazard_field.py front 2-3 2-3a [左]    → 機体や弾より手前に出る所の型紙 gh_2-3a_front.png（assets/original/bg/。同じ所の地図 gh_2-3a.png と同じ大きさで、手前の点だけ白）。左は、地図の左の端（世界の px）
 原作の機体・敵・弾は、どれも優先 2 の物で描かれ、8 px の絵の札の優先の bit（$2000）が立った升の後ろに隠れる。
   python3 romtools/gunhazard_field.py sky 状態.st 面の名前…    → 奥の景色の絵 gh_<面>_far.png（assets/original/bg/）の空を、画面の行ごとの色に塗り直す
@@ -24,6 +25,7 @@ from PIL import Image
 
 import bg
 from gunhazard import WRAM, Game, data
+from gunhazard_dis import ROM
 from gunhazard_map import right, tap
 from snesgfx import blocks, rgb555, tile4
 from valken_shots import ROOT
@@ -135,6 +137,32 @@ def chips(stage, name, *span):
     strip = np.concatenate([np.frombuffer(b, np.uint8).reshape(16, 16, 4) for b in pics], 1)
     Image.fromarray(strip).save(os.path.join(ROOT, 'bg', f'gh_{name}_chip.png'))
     print(f"{name}：chip: {{ pic: 'ghchip_{name}', rows: {rows} }}".replace(' ', ''))
+
+
+def doors(stage, name):
+    """開く絵のある扉（係 $C1:2C24）：絵 gh_<name>_door.png（部品の組を横に並べた物）と、[扉の左, 上, 横の長さ, 縦の長さ, 組を替える間 f（どの扉も 1 つの値）, 組…] の並び。
+    出入口は $F4 の指す所から $A1 の表の前まで、10 バイトずつ（左・上・右・下・番号・向き。同じ番号の 2 つのうち、狭い方は出てくる所）。扉の表 $1E68 は 6 バイトずつで、
+    1 語目の bit 15 が開く絵のある印、2 語目が組の番号（音 74 が鳴る。bit 15 が立てば、残りは［間, 組］の並びの番地で、FF で終わり、音は無い）。
+    組は $F6 の表の指す［横の数, 縦の数, 部品の番号（語）…］で、出入口の左上の升から置く"""
+    g = opened(stage)
+    ram = np.frombuffer(bytes(g.e.ram()[WRAM]), np.uint8); word = lambda a: int(ram[a]) | int(ram[a + 1]) << 8; rom = lambda a: ROM[a] | ROM[a + 1] << 8
+    base, sets, pics, rows = 0x10000 + word(0xF6), [], [], []
+    for at in range(0x10000 + word(0xF4), 0x10000 + word(0xA1) - 10, 10) if word(0x1E68) else ():
+        l, t, r = (word(at + 2 * i) for i in range(3)); q = 0x70000 + word(0x1E68) + 6 * int(ram[at + 8] & 15)
+        if not rom(q) & 0x8000 or r - l <= 16: continue
+        n = rom(q + 2); s = 0x70000 + (n & 0x7FFF); beat, seq = 0, [n]
+        if n & 0x8000:
+            beat, seq = ROM[s], []
+            while ROM[s] != 0xFF: assert ROM[s] == beat; seq.append(ROM[s + 1]); s += 2
+        for k in seq:
+            if k in sets: continue
+            p = base + word(base + 2 * k); w, h = int(ram[p]), int(ram[p + 1]); sets.append(k)
+            pics.append(Image.fromarray(picture(g.e.save(), ram, np.array([word(p + 2 + 2 * i) & 0x3FF for i in range(w * h)]).reshape(h, w))))
+        rows.append([l, t, *pics[sets.index(seq[0])].size, beat, *map(sets.index, seq)])
+    if not rows: return print(f'{name}：開く扉は無い')
+    wide = max(q.width for q in pics); strip = Image.new('RGBA', (wide * len(pics), max(q.height for q in pics)))
+    for i, q in enumerate(pics): strip.paste(q, (i * wide, 0))
+    strip.save(os.path.join(ROOT, 'bg', f'gh_{name}_door.png')); print(f"{name}：door: {{ pic: 'ghdoor_{name}', wide: {wide}, at: {sorted(rows)} }}")
 
 
 def flow(stage, name, beat=2, n=8):
@@ -257,4 +285,4 @@ def main(stage, out, *span):
 
 
 if __name__ == '__main__':
-    {'chip': chips, 'flow': flow, 'front': front, 'sky': sky, 'tile': tile, 'wide': wide, 'veil': veil, 'pane': pane, 'lamp': lamp}.get(sys.argv[1], lambda *a: main(sys.argv[1], *a))(*sys.argv[2:])
+    {'chip': chips, 'flow': flow, 'front': front, 'sky': sky, 'tile': tile, 'wide': wide, 'veil': veil, 'pane': pane, 'lamp': lamp, 'door': doors}.get(sys.argv[1], lambda *a: main(sys.argv[1], *a))(*sys.argv[2:])
