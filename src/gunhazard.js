@@ -825,8 +825,8 @@ const GH = (function () {
   //  peak：ジェノスと会う所で画面の左端が止まる所、gen ジェノスの居る所 [横, 縦]。camp：基地で画面の左端が止まる所、view 戦いの間に動ける範囲、men 工兵 [横, 縦]、shell 砲撃が続く f【仮】
   //  squad：会話の後に来る all 機。画面の左端から at px に、同時に most 機まで、gap f の間を置いて（読 $C4:5D33）
   // 雪と砂の面の 3 枚目の背景（測。docs/GUNHAZARD.md の「雪と砂の光」）：地図と同じ速さに風を足して流れ、地面には、画面の下ほど明るい光を足す
-  const snowy = (s, wind = 8) => { s.rain = { pic: 'ghsnow', step: [wind, -4], pace: [1, 1] }; s.glow = 'ghmist'; };
-  const sandy = s => { s.rain = { pic: 'ghdrift', step: [8, 4], pace: [1, 1], fade: [103, 134] }; s.glow = 'ghsand'; };
+  const snowy = (s, wind = 8) => { s.rain = { pic: 'ghsnow', step: [wind, -4], pace: [1, 1] }; s.shine = 'ghmist'; };
+  const sandy = s => { s.rain = { pic: 'ghdrift', step: [8, 4], pace: [1, 1], fade: [103, 134] }; s.shine = 'ghsand'; };
   const SITE = { left: 515, peak: 1604, gen: [1784, 329], away: 1900, camp: 4160, view: [4019, 4349], shell: 24, floor: 384, men: [[3992, 440], [4072, 440], [4168, 376], [4264, 376], [4328, 376], [4376, 376], [4488, 328]],
     squad: { at: 287, all: 3, most: 2, gap: 416 } };
   const slide = (w, s) => { const x = s.camL + SITE.squad.at; w.enemies.push(unit(s, 'hov', x, { wave: 1, rank: 1, face: -1, y: ground(s, x, 0) })); };
@@ -1038,7 +1038,7 @@ const GH = (function () {
   function triStep(w, s, e) { if (e.hard || w.m.x < e.x) return; const Q = TOWER.tri, t = s.f % TOWER.beat; for (const at of [Q.aim, Q.flat]) if (t >= at && t < at + Q.at.length) towerShot(w, e, Q.at[t - at], at === Q.flat, { art: 'ghbar', se: '4c' }); }
   const DECK = { ph: 'deck', map: '4-3a', d: { start: [2176, 427] }, van: null,
     first(w, s) { sight(s, [TOWER.stop, SHIP.stop]); sandy(s); litter(w, s); s.left = 2; const part = (Q, step) => { const e = thing(s, null, ...Q.spot, { type: 'ghtower', hide: 1, hard: 1, hb: A.pxBoxes(Q.hb, PX), step, ...A.hpOf('g', Q.hp) }); const [box, pic] = Q.scar, end = burn(s, e, Q.wide, () => {}, null);
-        e.after = { quiet: 1, go: w2 => { s.patch({ cells: [box], pic: 'vx_shot_' + pic, at: box.slice(0, 2) }); end.go(w2); if (--s.left) return; for (const q of s.band) if (q.hp > 0) slain(w2, q); flash(s, TOWER, 0); s.glow = s.rain = null; s.ph = 'blast'; } }; w.enemies.push(e); return e; };
+        e.after = { quiet: 1, go: w2 => { s.patch({ cells: [box], pic: 'vx_shot_' + pic, at: box.slice(0, 2) }); end.go(w2); if (--s.left) return; for (const q of s.band) if (q.hp > 0) slain(w2, q); flash(s, TOWER, 0); s.shine = s.rain = null; s.ph = 'blast'; } }; w.enemies.push(e); return e; };
       s.tower = [part(TOWER.main, mainStep), part(TOWER.tri, triStep)]; say(s, 'start', 'アルベルト：やっと甲板までたどり着いたぞ。いや、この艦をたたく！'); },
     goal: { deck: ['左へ進み、艦橋へ向かう', TOWER.stop + 160], fight: ['艦橋と、その下の砲を壊す', (w, s) => s.tower.find(e => !e.hard)], blast: '艦橋が爆発する', won: 'ブレンダを待つ' },
     steps: {
@@ -1261,7 +1261,7 @@ const GH = (function () {
       halt(w, s) { if (s.phase < JANG.step.duel) return; s.song = { no: '09' }; s.ph = 'duel'; },
       duel() {},
       beat(w, s) { if (s.phase < JANG.step.fire) return; s.wait = JANG.late; s.ph = 'blast'; },
-      blast(w, s) { if (--s.wait) return; s.white = { at: s.f, from: 31, step: 3 }; s.skin = 'ghred'; s.glow = 'ghheat'; s.rain = { pic: 'ghember', step: [3, 8], pace: [1, 1] }; s.song = { no: '3C' }; A.seOut(w.m, '8d'); s.ph = 'seek'; },
+      blast(w, s) { if (--s.wait) return; s.white = { at: s.f, from: 31, step: 3 }; s.skin = 'ghred'; s.shine = 'ghheat'; s.rain = { pic: 'ghember', step: [3, 8], pace: [1, 1] }; s.song = { no: '3C' }; A.seOut(w.m, '8d'); s.ph = 'seek'; },
       seek(w, s) { const e = s.chief, d = Math.abs(w.m.x - e.x) / PX, [near, far, high] = JANG.by; if (!quiet(s) || d < near || d > far || Math.abs(w.m.y - e.y) / PX > high) return; say(s, 'alive', 'アルベルト：まだ息がある！　おい、しっかりしろ！'); T.act(s, { look: e }); s.ph = 'wake'; },
       wake(w, s) { const e = s.chief; if (!quiet(s)) return; if (!e.up) { e.up = 1; say(s, 'chief', '村長：エルガー首相は東の洞窟じゃ。案内してやるぞ', 8); T.act(s, { look: e }); return; } e.to = JANG.to; s.ph = 'walk'; },
       walk(w, s) { if (!arrived(s, s.chief)) return; say(s, 'hurt', 'アルベルト：やせがまんするな。さあ、こい'); T.act(s, { look: s.chief }); s.ph = 'hurt'; },
@@ -1555,7 +1555,7 @@ const GH = (function () {
       dying(w, s) { if (!quiet(s) || s.wait-- > 0) return; const Q = CELLAR; if (!s.over) { s.over = 1; s.song = { no: '40' }; say(s, 'luke', 'ルーク：（通信）だから、お前は甘いというのだ。早くとどめをさせっ！', 6); return; }
         s.luke = unit(s, 'luke', Q.luke[0], { face: 1, y: ground(s, ...Q.luke), pilot: mindPilot, prey: () => s.tank }); w.enemies.push(cue(s, s.luke, '97CE')); s.phase = Q.step.luke; s.ph = 'luke'; },
       luke(w, s) { const Q = CELLAR; if (s.said !== 0x8DF0 || !quiet(s) || s.tank.hp > 0) return; s.phase = Q.step.dead; s.song = { no: '26' }; s.ph = 'flee'; },
-      flee(w, s) { const Q = CELLAR; if (!pan(s, Q.flee)) return; s.phase = Q.step.blast; s.white = { at: s.f, from: 31, step: 3 }; s.skin = 'ghred'; s.glow = 'ghheat'; s.rain = { pic: 'ghember', step: [3, 8], pace: [1, 1] }; A.seOut(w.m, '8d'); s.wait = Q.wait[1]; s.ph = 'blast'; },
+      flee(w, s) { const Q = CELLAR; if (!pan(s, Q.flee)) return; s.phase = Q.step.blast; s.white = { at: s.f, from: 31, step: 3 }; s.skin = 'ghred'; s.shine = 'ghheat'; s.rain = { pic: 'ghember', step: [3, 8], pace: [1, 1] }; A.seOut(w.m, '8d'); s.wait = Q.wait[1]; s.ph = 'blast'; },
       blast(w, s) { const Q = CELLAR; if (s.wait-- > 0) return; if (s.wait === -1) { say(s, 'blast', 'アルベルト：なんてことを！　やつを破壊すると、爆弾のスイッチが入るんだ！', 14); return; } if (!quiet(s)) return;
         s.song = { no: '3C' }; sight(s, [Q.far, s.W - VW]); s.lim[2] = RIM; s.burnt = 0; s.luke.hp = 0; s.phase = Q.step.trap; s.luke = unit(s, 'luke', Q.trap[0], { face: 1, y: ground(s, ...Q.trap), pilot: mindPilot }); w.enemies.push(cue(s, s.luke, '9838'));
         s.rub = thing(s, 'ghrub', ...Q.rub, { hard: 1, hb: A.pxBoxes([-12, 24, -28, 56], PX), ...A.hpOf('g', Q.hp), onFell: () => A.blastAdd(w, 'ghend', s.rub.x, s.rub.y) }); w.enemies.push(s.rub); for (const p of Q.props) wreck(w, s, 'prop', ...p); for (const p of Q.slabs) wreck(w, s, 'slab', ...p); s.ph = 'run'; },
@@ -2064,7 +2064,7 @@ const GH = (function () {
   //  崩れる基地：every f ごとに、画面の中のどこかで爆発が run f 続く
   const CRUMBLE = { every: 56, run: 28, gap: 4, wide: 72 };
   function crumble(w, s) { const Q = CRUMBLE, t = s.f % Q.every; if (t === 0) s.burst = [s.camL + A.dice(w, VW), s.camT + A.dice(w, VH)]; if (!s.burst || t >= Q.run || t % Q.gap) return; const [x, y] = s.burst.map(q => q + A.dice(w, Q.wide) - Q.wide / 2); A.blastAdd(w, t % (2 * Q.gap) ? 'ghfire' : 'ghglow', s.X(x), s.Y(y)); }
-  const aflame = s => { s.glow = 'ghheat'; s.rain = { pic: 'ghember', step: [3, 8], pace: [1, 1] }; };
+  const aflame = s => { s.shine = 'ghheat'; s.rain = { pic: 'ghember', step: [3, 8], pace: [1, 1] }; };
   const FALLING = toDoor({ view: [0], gates: { 33: [...PASSAGE.door, '9-6e'] }, goal: ['来た道を、基地の外まで戻る', PASSAGE.door[0]], posts: PASSAGE.locks.concat(PASSAGE.bulbs) });
   const BAHIAD = { ...FALLING, map: '9-6b', gates: { 34: PASSAGE.room }, first(w, s) { aflame(s); FALLING.first(w, s); }, tick(w, s) { crumble(w, s); } };
   //  管理室：hall 画面の左端が止まる所、desk 端末の横、bren ブレンダが立つ横、pace 走る速さ、gen ジェノスの出る横（画面の左端から）、off ここより左で機体を降りる、link 線をつないでから話すまでの f
