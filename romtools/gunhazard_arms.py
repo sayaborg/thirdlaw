@@ -74,6 +74,24 @@ def flat(a, bank, arm, x=0, y=0, deep=0):
     return out
 
 
+def seat(a, bank, deep=0):
+    """絵 a の中で、砲の角で替わる腕が付く所 [前, 上] px（体の中心から）。その腕の無い絵は None"""
+    for p in parts(a, bank):
+        under = [p[3]] if p[0] == '重' else [q[1] for q in over(p[3])] if p[0] == '腕' and ('角',) not in over(p[3]) else []
+        at_ = [0, 0] if p[0] == '腕' and ('角',) in over(p[3]) else next(filter(None, (seat(k, bank, deep + 1) for k in under if k and deep < 3)), None)
+        if at_: return [p[1] + at_[0], at_[1] - p[2]]
+
+
+def seats():
+    """敵の絵の名前 → コマごとの、腕の付け根（seat）。絵のバンクは定義の ＋3"""
+    rows = {}
+    for name, (d, _, pics, kin) in FOES.items():
+        if not aims(d): continue
+        row = [k and seat(k, ROM[0x20000 + d + 3]) for k in [*pics, *GAIT.get(name, [])]]
+        if any(row): rows.update({n: row for n in (name, *kin)})
+    return rows
+
+
 def moved(P, base, group):
     """転送の命令を済ませた VRAM。命令は [行き先の語, 元のバンク, 元の番地 (, 1 行のバイト)] で、元は主記憶に広げてある絵か ROM の絵：0E は 4×4 字、12 は 2×2 字、16 は 2 行、18 は 2 行（元の行の間が別にある）、06 は 1 行"""
     v = bytearray(P['vram'])
