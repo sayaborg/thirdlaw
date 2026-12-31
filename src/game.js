@@ -230,7 +230,7 @@ const GM = (function () {
   defStage('t:flat', { name: '平地の試験場', test: 'flat', look: 'flat', game: 'l', solids: LYGROUND });   // レイノス自機の歩きを見る平地（画面はヴァルケンの縮尺のまま）
   defStage('l:1', { look: 'ls', has: l1.has(), init: nw => l1.init(nw), mod: l1, clear: w => w.st && w.st.clear, wait: 128, next: () => ls.has() ? 'l:2' : null });   // レイノス 1 面目。重力は選んだ値（原作はどの面も同じ重力。ガニメデの本物の重力にするかは未決）
   // VS の場面（場面の番号 → 面の名前 id と作品 game は場面の表が持つ。ヴァルケンの場面は vscene.js、レイノス2 の任務は l2scene.js）
-  const ghDef = (id, next, film) => defStage('g:' + id, { look: 'ls', has: gh.has(id), init: nw => gh.init(nw, id), mod: gh, go: w => w.st && w.st.next ? 'g:' + w.st.next : null, clear: w => w.st && w.st.clear, goal: () => gh.goal(id, carry), wait: 64, next: () => next, film: () => film });   // ガンハザード（src/gunhazard.js）
+  const ghDef = (id, next, film) => defStage('g:' + id, { look: 'ls', has: gh.has(id), init: nw => gh.init(nw, id), mod: gh, aloft: gh.aloft(id), go: w => w.st && w.st.next ? 'g:' + w.st.next : null, clear: w => w.st && w.st.clear, goal: () => gh.goal(id, carry), wait: 64, next: () => next, film: () => film });   // ガンハザード（src/gunhazard.js）
   ['1-1', '1-2', '1-3', '1-4', '1-5a', '1-5b', '1-5c', '2-1', '2-4', '2-7', '2-2', '2-8', '2-3a', '2-3b', '2-6a', '2-6b', '2-5a', '2-5b', '2-5c', '3-1', '3-2', '3-3', '3-5', '3-6', '3-7', '4-2', '4-3a', '4-3b', '4-3c', '4-3d', '4-3e', '4-4', '4-5a', '4-5b', '4-5c', '4-6', '4-8', '5-6', '5-7', '5-8', '5-9', '5-4', '5-5a', '5-5b', '6-1', '6-2', '6-3a', '6-3b', '6-3c', '6-4', '6-5', '6-6', '6-7', '7-1', '7-2', '7-3', '7-4', '7-5', '7-6', '7-7', '7-8', '7-9a', '7-9b', '7-9c', '7-9d', '7-12', '8-1', '8-2', '8-3', '8-4', '8-1b', '8-1c', '8-1d', '8-1e', '8-5', '9-1', '9-2', '9-9', '9-3', '9-4', '9-4b', '9-4c', '9-4d', '9-4e', '9-5', '9-6', '9-6b', '9-6c', '9-6d', '9-6e', '10-1', '10-2', '10-3a', '10-3b', '10-3c', '11-1', '11-2', '11-3', '11-4', '11-4b', '11-4c', '11-4d', '11-4e'].forEach((id, i, ids) => ghDef(id, ids[i + 1] ? 'g:' + ids[i + 1] : FIN, 'g_end'));
   ghDef('cut', FIN);   // アトラスが切れる日。原作の後の話なので、原作の面の並びには入れない
   const vsDef = (n, id) => defStage(id, { look: 'vs', thr: true, has: vs.has(), init: nw => vs.init(nw, n), mod: vs, go: w => !w.st ? null : w.st.ending ? FIN : w.st.next ? vs.id(w.st.next) : null, clear: w => vs.decided(w.st), film: w => vs.film(w.st), goal: () => vs.goal(n, carry) });   // 場面 4 は成功でも失敗でも次へ進む（VS が w.st.next を決める）
@@ -240,7 +240,7 @@ const GM = (function () {
   // 使う機体（機体の表 MECHS の名前）：sel は画面の機体の欄の値。'auto' と知らない値（試験の仮の画面の空の値など）は面の作品の機体。試験場（作品なし）はいつもヴァルケン
   const mechOf = (stage, sel) => { const game = STAGES[stage].game; return sel === 'auto' || !MECHS[sel] || !game ? (game || 'v') : sel; };
   // 出撃前に選ぶ僚機：面 stage に連れて行ける人の一覧と、選んだ値 pick（'none' は連れて行かない。無いか、まだ艦に居ない人なら、先に仲間になった人）で決まる人。面の表で人が決まっている面（欄 wing）では選ばない
-  const crewOf = stage => WG.aboard(MISSIONS.filter(q => q.game === STAGES[stage].game).flatMap(q => q.st), stage);
+  const crewOf = stage => WG.aboard(MISSIONS.filter(q => q.game === STAGES[stage].game).flatMap(q => q.st), stage, STAGES[stage].aloft);
   const along = (stage, pick) => { const L = crewOf(stage), who = L.includes(pick) ? pick : L[0]; return who && pick !== 'none' ? { who, along: 1 } : null; };
   // 世界を作る（面の表から）。opt：wing 出撃前に選んだ僚機、画面で選んだ値 { mech：機体の欄の値、g：重力の倍率（面の重力が 'sel' のとき）、tBack・tSho：噴射の強さ [kN]（面が thr のとき）、again：やり直しなら 1（艦に乗って入る所を飛ばす【案】。原作は始めから見せる）、enter：false なら始まりの動き（欄 enter）をせず、着いた所から始める（試験で使う） }。自機は機体の値の組の複製を持つ（newWorld）
   function makeWorld(stage, opt) {

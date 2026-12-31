@@ -77,10 +77,10 @@ const WING = (function () {
   const tell = (w, e, k) => { e.say = e.who.lines[k]; }, speak = (w, K, text) => TK.tell(w.st, K.game, [{ who: K.face, text: K.name + '：' + text }]);
   // この任務を休んでいるか
   const resting = w => { const q = w.mates && w.carry.wing && w.carry.wing[w.mates.who]; return !!q && q.out === 'rest'; };
-  // 出撃前に選べる人：面の並び order（任務の順）で、面 id までに艦に乗っている人（欄 away の面では、話の中で別の所に居る）
-  const aboard = (order, id) => Object.keys(WHO).filter(k => WHO[k].from && !(WHO[k].away || []).includes(id) && order.indexOf(WHO[k].from) >= 0 && order.indexOf(WHO[k].from) <= order.indexOf(id));
-  // 出る所（地図の横 px）：面の表か、面の欄 wingAt。選んで連れて来た人（欄 along）は、原作と同じで自機の居る所。自機が人として歩いている間と、飛んでいる間は出ない。後から出る時は、画面の左の外から来る
-  const spot = (w, Q) => { if (!Q.along) return Q.at ?? w.st.wingAt; if (w.fly || w.m.crew) { Q.late = 1; return null; } return Q.late ? w.st.camL - 24 : w.st.mx(w.m.x); };
+  // 出撃前に選べる人：面の並び order（任務の順）で、面 id までに艦に乗っている人（欄 away の面では、話の中で別の所に居る）。飛ぶ面 aloft へは、機体では付いて来ない（測：原作も出ない）
+  const aboard = (order, id, aloft) => Object.keys(WHO).filter(k => WHO[k].from && (!aloft || ROLE[WHO[k].role].call) && !(WHO[k].away || []).includes(id) && order.indexOf(WHO[k].from) >= 0 && order.indexOf(WHO[k].from) <= order.indexOf(id));
+  // 出る所（地図の横 px）：面の表か、面の欄 wingAt。選んで連れて来た人（欄 along）は、原作と同じで自機の居る所。自機が人として歩いている間は出ない。後から出る時は、画面の左の外から来る
+  const spot = (w, Q) => { if (!Q.along) return Q.at ?? w.st.wingAt; if (w.m.crew) { Q.late = 1; return null; } return Q.late ? w.st.camL - 24 : w.st.mx(w.m.x); };
   // 出る：機体を、spot の床に置く。MECHS：機体の表
   function join(w, Q, q, MECHS) {
     const K = WHO[Q.who], x = w.st.X(spot(w, Q)), e = RD.mech(w, K.mech, K.body || MECHS[K.mech], K.arms(RD.gunLv(w.m)), x, A.groundAt(x, w.m.y + 3), { pilot, role: ROLE[K.role], who: K, wing: q, tag: K.name, ...K.look }); e.w.m.skin = K.skin;
