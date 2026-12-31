@@ -1586,13 +1586,14 @@ function nearTerr(x, y, near) {
   }
   return best;
 }
-// 転がる丸い物の 1 拍。o.om は左回りを正とする角速度。b：{ r 半径 m, e 反発係数, mu 摩擦係数, k 慣性モーメント ÷ mr²（省くと一様な円板の ½） }
+// 転がる丸い物の 1 拍。o.om は左回りを正とする角速度。b：{ r 半径 m, e 反発係数, mu 摩擦係数, k 慣性モーメント ÷ mr²（省くと一様な円板の ½）, shelf 1 なら、落ちる間は下から抜けられる床にも上から当たる }
 //  触れるまで放物線で進め、触れた時に面から力積を受け、残りの時間を続ける。力は重さと面からの力だけなので、力学的エネルギーは増えない。
 //  触れる速さが 1 拍の重さで付く速さより遅ければ跳ねず、残りの時間は面に載って転がる（滑る）。跳ね返った回数を返す
 function ballStep(o, dt, b) {
   const k = b.k ?? 0.5; let ax = 0, ay = -G, al = 0, hits = 0;
   const at = t => [o.x + (o.vx + ax * t / 2) * t, o.y + (o.vy + ay * t / 2) * t];
-  const hit = t => { const n = nearTerr(...at(t), b.r); return n && (o.vx + ax * t) * n[1] + (o.vy + ay * t) * n[2] < -1e-6 ? n : null; };
+  const seat = (x, y, y0) => { const q = b.shelf && shelfAt(x, y0 - b.r + SEAM, y - b.r); if (!q) return null; const k = slopeOf(q), c = flatOf(q); return [0, -k * c, c]; };
+  const hit = t => { const p = at(t), n = nearTerr(...p, b.r) || seat(...p, o.y); return n && (o.vx + ax * t) * n[1] + (o.vy + ay * t) * n[2] < -1e-6 ? n : null; };
   for (let left = dt, i = 0; left > 1e-9 && i < 8; i++) {
     let t = left, n = hit(t);
     if (n) for (let lo = 0, j = 0; j < 16; j++) { const mid = (lo + t) / 2, q = hit(mid); if (q) { t = mid; n = q; } else lo = mid; }
@@ -3690,7 +3691,7 @@ function hopShot(w, s, dt, k) { const m = w.m;
     if (!s.grip) { s.grip = 1; const [u, v] = put(s.limb[k + 1]); s.x = 2 * x - u; s.y = 2 * y - v; } s.vx = (x - s.x) / dt; s.vy = (y - s.y) / dt; }
   const from = [s.x, s.y];
   if (s.run) { const n = nearTerr(s.x, s.y, s.ball.r * 1.1); if (n) { if (n[2] < Math.SQRT1_2) { shotBurst(w, s); return true; } s.vx = n[2] * s.run; s.vy = -n[1] * s.run; } }   // run：面に着いている間、面に沿ってこの速さで走る弾（車輪。正が右）。45°より急な面に着くと爆発する
-  if (s.ball) { if (ballStep(s, dt, s.ball)) seOut(m, s.ricSe); }   // 跳ねて転がる弾。落ちるのも、面から受ける力もここで進める。跳ねると、欄 ricSe の音
+  if (s.ball) { if (ballStep(s, dt, { ...s.ball, shelf: GAME_U[w.game].shelf })) seOut(m, s.ricSe); }   // 跳ねて転がる弾。落ちるのも、面から受ける力もここで進める。跳ねると、欄 ricSe の音
   else { s.x += s.vx * dt; s.y += (coast ? s.vy + G * dt / 2 : s.vy) * dt; }   // 等加速度区間は平均速度で進む
   if (s.bnc && solidAt(s.x, s.y) && !solidAt(s.x, s.y - s.vy * dt)) { s.y -= s.vy * dt; s.vy = -s.vy; }   // 床と天井で縦だけ跳ね返る弾（レイノスの破片。原作 $6992）
   if (s.fuse && tick && --s.fuse.wait <= 0) { if (s.fuse.bl) blastAdd(w, s.fuse.bl, s.x, s.y, s); return true; }   // 導火の付いた弾：fuse の wait f がたつと、その場で bl の形に爆発する

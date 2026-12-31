@@ -67,6 +67,7 @@ const BRAIN = (function () {
     // 面で共有する印（番地ごと。読 $C1:F0EC・F510・F5C9・F5B4）：n 以上なら行く・1 足す・自分を入れる・空にする。levelDice：下 8 bit までのくじ＋上 8 bit の高さ。levelMate：印 1CEE に入っている仲間の 16 px 下に並ぶ。居なければくじ、段 15 からは相手の高さ（読 $C1:EEBF）
     ifMark(b, o, key, n, at) { if ((o.marks[key] || 0) >= n) return go(b, at); }, bump(b, o, key) { o.marks[key] = (o.marks[key] || 0) + 1; }, hail(b, o, key) { o.marks[key] = o.self; }, clear(b, o, key) { o.marks[key] = 0; },
     levelDice(b, o, v) { b.level = ((v >> 8) + o.dice(v & 255)) * 4 - 768; }, levelMate(b, o) { const q = o.marks['1CEE']; if (o.phase >= 15) b.level = o.tmid; else if (q && q.hp > 0) b.level = o.midOf(q) + 16; else ACT.levelAny(b, o); },
+    goalBy(b, o, n) { b.goal = o.at + s16(n); },   // 今いる所から横へ n px の、画面の横（$C1:EE67）
     goalHere(b, o, n) { b.goal = o.cam + o.at + s16(n); },   // 今いる所から横へ n px の、世界の横（読 $C1:EE43。reachAt と組で使う）
     levelFoe(b, o) { b.level = o.tmid; }, levelHero(b, o) { b.level = o.hmid; }, about(b, o) { o.about(); }, die(b, o) { o.die(); return STAY; },   // 相手と同じ高さへ・振り向く姿（定義の ＋22）を始める・耐久を 0 にする（読 $C1:EEE4・F7ED・F6C2）
     levelAny(b, o) { b.level = (198 + o.dice(48)) * 4 - 768; }, levelHere(b, o) { b.level = o.mid; }, levelBy(b, o, n) { b.level = o.hmid + s16(n); },   // 今の高さ・相手の高さから n px 下に保つ（読 $C1:EEFB・EED4）

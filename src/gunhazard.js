@@ -1715,13 +1715,13 @@ const GH = (function () {
     posts: [...((BR.posts || {})['7-9b'] || []).map(([x, y, def]) => [KIND[def], x, y]), ...[[1048, 312], [920, 952], [1064, 952], [3320, 1032], [3384, 1032], [1016, 312]].map(p => ['mine', ...p]), ...[[1400, 424], [1496, 424], [2632, 1032], [2808, 1032], [3400, 184], [2760, 248]].map(p => ['pop', ...p]),
       ...[[1496, 1048], [1576, 696], [2104, 616], [1544, 696], [2888, 1176]].map(p => ['sprout', ...p]), ...[[712, 600], [840, 872], [984, 872], [2712, 968], [1032, 1080], [2984, 376], [2888, 1112], [2712, 616], [2808, 616]].map(p => ['hang', ...p]),
       ...[[632, 648], [1288, 1160], [1128, 344], [1976, 264], [2376, 520], [2648, 1128]].map(p => ['wall', ...p, 1]), ...[[2152, 264], [1064, 504], [2536, 520]].map(p => ['wall', ...p, -1])] });
-  //  view：止まった画面の左端、wait：ボスが来るまでの f、out：この横より左で退いたと見る、call［ブレンダが呼ぶ間 f, 回数］、men：先に来ていた味方の 2 機、demo：始めの細い光の半径、lead：サカタが自機の前に立つ間 px、gap：ボスとの間 px、bars：盾の［前の端, 高さ］
+  //  view：止まった画面の左端、wait：ボスが来るまでの f、out：この横より左で退いたと見る、call［ブレンダが呼ぶ間 f, 回数］、men：ボスの光の帯に巻きこまれる、敵の 2 機（脚本 9C48：寄ってきて 1 回撃つ）、demo：始めの細い光の半径、lead：サカタが自機の前に立つ間 px、gap：ボスとの間 px、bars：盾の［前の端, 高さ］
   //  chief：フェルダーが上の足場に [出る, 止まる] 横（画面の左端から）と、足場を見下ろす縦、merc：ジェノスの同じ、dome 光の球［広がる f, 戻る速さ］
   const LAIR79 = { view: 515, wait: 78, out: 590, call: [420, 3], men: [[744, 72], [712, 168]], demo: 20, lead: 30, gap: 76, bars: [18, 57], sak: 600, chief: [VW + 24, 150, 80], merc: [VW + 24, 200], dome: [106, 3], fall: [100, 90], step: { hit: 2, shown: 3, flee: 15, fight: 3, fell: 11 } };
   const midgard = (s, mind, o) => cue(s, tank(s, MIDG, 'ghmid', 'BCFE', mind, s.camL + VW + 60, 176, { drive: tankStep, keep: 1, ...o }), mind);
   const enterMidg = (w, s, mind, o) => { if (++s.wave < LAIR79.wait) return false; s.phase = 1; s.song = { no: '4A' }; s.boss = midgard(s, mind, o); w.enemies.push(s.boss, ...(s.hatches = hatches(s, s.boss))); s.ph = 'meet'; return true; };
   const TRAPPED = { ph: 'in', van: null, lines: { 0x9737: ['meet', 'アルベルト：こ、このヴァンツァーは！！', 4], 0x9755: ['ray', 'シヴァルツ：（通信）見たか、わが軍の技術力を！　この“ミドガルズオルム”が完成した以上は、きさまらの進撃もここまでだ！', 16] },
-    first(w, s) { const Q = LAIR79; sight(s, [Q.view, Q.view]); s.wave = 0; s.men = Q.men.map(([x, y]) => unit(s, 'jun', x, { mind: null, step: null, pilot: () => stand, y: ground(s, x, y), ally: 1, thru: 1, face: 1 })); w.enemies.push(...s.men); },
+    first(w, s) { const Q = LAIR79; sight(s, [Q.view, Q.view]); s.wave = s.phase = 0; s.men = Q.men.map(([x, y]) => unit(s, 'jun', x, { mind: '9C48', rank: 2, y: ground(s, x, y), face: -1 })); w.enemies.push(...s.men); },
     goal: { in: '通路を調べる', meet: ['大型の機体から離れる', (w, s) => s.boss], flee: ['左の出口から退く', 568], away: '左の出口から退く' },
     steps: {
       in(w, s) { enterMidg(w, s, '9C62', { glow: LAIR79.demo }); },
