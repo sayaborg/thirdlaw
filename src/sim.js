@@ -152,6 +152,7 @@ let SUIT_HIPX = 2; // 股関節の横 [px]。 逆関節。寸法は調整画面�
 //   jump：[脚の力 fJump（機体の地球上の重さの倍数）, 短く押した時の溜めの深さ m]。押し続けた時の深さ jDeep は、しゃがんだ姿勢まで（hStand − hCrouch）。数 1 つなら、いつも jDeep まで溜める機体（原作で跳ぶ速さが 1 つの敵と味方）。
 //     両脚で支える力の上限 fLeg2 は、基準の値と fJump の大きい方。片脚の fLeg1 は基準の機体と同じ割合
 //   zg：無重力で押す加速 [原作の px／フレーム², 1 px の長さ]。主噴射は変えない。省けば基準の 27 m/s²（ヴァルケンとレイノス2。原作は 33 G・19 G の即応型で、決定「無重力は噴射による慣性で作る」に合わないので使わない。レイノスは原作も慣性で動く。検証 308、設計の見直し 66）
+//   zgTop：無重力で、押し続けて出す最高速 [[横, 縦]（原作の px／フレーム）, 1 px の長さ]。着いたら、その向きの噴射を止めて惰性で進む（決定 2027-01-01。$1D2E、検証 308。プ＋実）。省けば限り無し
 //   dashJump：[ダッシュから跳ぶ高さ, 立って跳ぶ高さ]（px。どちらも [短く押す, 押し続ける]）。比にして、車輪から跳ぶ時の跳ぶ勢い（下の legE）に掛ける。省けば同じ高さ（ヴァルケン・レイノスは実機でも同じ。検証 327.4）
 // 跳ぶ高さ（ユーザーの決定 2026-12-16：本物の重力のもとで、原作の高さに合わせる。設計の見直し 65）：短く押す・押し続ける。ヴァルケン 34.0・96.2 px ＝ 4.8・13.5 m、レイノス 26.3・71.3 px ＝ 5.0・13.5 m（検証 327.4）、
 //  レイノス2 94.4・183.1 px ＝ 15.1・29.3 m（1 px ＝ 0.16 m。検証 328.2）。敵と味方は原作の跳ぶ速さから（VK_JUMP・LY_JUMP）。どれも tools/fit_jump.js で求める
@@ -176,7 +177,7 @@ const PDEF = {
   suit: { from: 'valken', o: suitOverrides, walk: [VK_WALK[0x10], PXM], jump: VK_JUMP.suit[1] },             // 人型の敵メカ（原作の種類 10）
   walker: { from: 'valken', o: walkerOverrides, walk: [VK_WALK[0x1A], PXM], jump: VK_JUMP.walker[1] },       // 盾持ち（種類 1A）
   s3walk: { from: 'suit', o: vSized(VK_TALL[0x52], suitOverrides), walk: [VK_WALK[0x52], PXM], jump: VK_JUMP.s3walk[1] },          // ステージ3 の脚の多い敵（種類 52。解析 81）：歩きは原作の 0.75 px／フレーム。体は種類 10 と同じ形を、絵の高さに合わせる【案】
-  leynos: { from: 'valken', o: leynosOverrides, walk: [[1.125, 1.125, 1.125, 0.6], LY_PX], jump: [13.0, 0.263], dashJet: LY_AIR, zg: [0xD55 / 65536, LY_PX] },   // レイノスの自機（AS-5E3）：歩きは原作の 1.125 px／フレーム（解析 01）
+  leynos: { from: 'valken', o: leynosOverrides, walk: [[1.125, 1.125, 1.125, 0.6], LY_PX], jump: [13.0, 0.263], dashJet: LY_AIR, zg: [0xD55 / 65536, LY_PX], zgTop: [[0x17000 / 65536, 0x14000 / 65536], LY_PX] },   // レイノスの自機（AS-5E3）：歩きは原作の 1.125 px／フレーム（解析 01）
   l2: { from: 'valken', o: l2Overrides, walk: [1.75, L2_PX], jump: L2BODY[1][4], dashJet: L2_AIR },       // レイノス2 の自機（AS-7ES LEYNOS 2）：歩きは原作の 1.75 px／フレーム（解析 04）。寸法は上の l2Overrides
 };
 for (const k in VK_WALK) if (!NAMED.includes(+k)) PDEF['v' + k] = { ...(VK_TALL[k] ? { from: 'valken', o: vSized(VK_TALL[k], () => ({})) } : { from: 'suit' }), walk: [VK_WALK[k], PXM], jump: (VK_JUMP['v' + k] || VK_JUMP.suit)[1] };   // 場面 10 の種類 12 はふだん横に歩かず（考える処理 $84:9A7A が横を押さない）、耐久力が半分より下になると種類 10 と同じ歩き方で歩き、1.125 で頭打ち（実。検証 12 章・12.2）
@@ -325,7 +326,7 @@ const LEN = { aWalk: 1, vWin: 1, hRiseV: 1, vTrip: 1, vGive: 1, leanK: -1 }, STE
 function alike(k, base) { const o = {}, put = (n, p) => { const u = k ** p, v = base[n] || BASE[n]; o[n] = Array.isArray(v) ? v.map(q => q * u) : v * u; }; for (const p in BY_G) for (const n of BY_G[p]) put(n, (LEN[n] || 0) - p); for (const n of STEP) put(n, 1); return o; }
 function buildPsets() {
   for (const k in PDEF) { const d = PDEF[k], r = cloneP(d.from ? PSETS[d.from] : BASE);
-    if (d.o) Object.assign(r, d.o(r)); r.I = r.M * r.gyr * r.gyr; zgThrust(r, r.zgA, r.zgMax / r.zgA, r.aRoll / r.zgA) /* 受け継ぐのは押す加速。推力は、この機体の質量で決め直す */; if (d.walk) { const v = [].concat(d.walk[0]); r.vWalk = pxf(v[0], d.walk[1]); r.upK = v.map(u => u / v[0]); } if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = d.dip ?? (r.hStand - r.hCrouch); r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0].map((h, i) => h / d.dashJump[1][i]) : [1, 1]; if (d.dash) { const [q, px, back] = d.dash, v = [].concat(q); r.vDash = pxf(v[0], px); r.dashK = v.map(u => u / v[0]); r.vBack = pxf(back ?? v[0], px); } if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuel) r.fuelT = d.fuel; r.flies = d.flies ? 1 : 0; if (d.dashJet) { r.vAir = pxf(d.dashJet[0], d.dashJet[1]); r.coast = d.dashJet[2] || 0; } r.dashJet = d.man ? 0 : r.vAir; r.glide = d.glide ? 1 : 0; if (d.keen) { r.keen = d.keen; r.zgKb = BASE.zgKb * d.keen; } if (d.lean) r.boostLean = d.lean; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (r.flies) zgThrust(r, r.zgA + G0); if (d.zg) zgThrust(r, d.zg[0] * d.zg[1] * 3600, d.zg[2], d.zg[3]);
+    if (d.o) Object.assign(r, d.o(r)); r.I = r.M * r.gyr * r.gyr; zgThrust(r, r.zgA, r.zgMax / r.zgA, r.aRoll / r.zgA) /* 受け継ぐのは押す加速。推力は、この機体の質量で決め直す */; if (d.walk) { const v = [].concat(d.walk[0]); r.vWalk = pxf(v[0], d.walk[1]); r.upK = v.map(u => u / v[0]); } if (d.jump) { const [f, tap] = [].concat(d.jump), one = BASE.fLeg1 / BASE.fLeg2; r.fJump = f; r.fLeg2 = Math.max(BASE.fLeg2, f); r.fLeg1 = r.fLeg2 * one; r.jDeep = d.dip ?? (r.hStand - r.hCrouch); r.jPrep = tap || r.jDeep; } r.dashJump = d.dashJump ? d.dashJump[0].map((h, i) => h / d.dashJump[1][i]) : [1, 1]; if (d.dash) { const [q, px, back] = d.dash, v = [].concat(q); r.vDash = pxf(v[0], px); r.dashK = v.map(u => u / v[0]); r.vBack = pxf(back ?? v[0], px); } if (d.heat) [r.fuelT, r.fuelRe, r.fuelAir, r.fuelHot] = d.heat.map(h => L2HEAT.max / h / 60); if (d.fuel) r.fuelT = d.fuel; r.flies = d.flies ? 1 : 0; if (d.dashJet) { r.vAir = pxf(d.dashJet[0], d.dashJet[1]); r.coast = d.dashJet[2] || 0; } r.dashJet = d.man ? 0 : r.vAir; r.glide = d.glide ? 1 : 0; if (d.keen) { r.keen = d.keen; r.zgKb = BASE.zgKb * d.keen; } if (d.lean) r.boostLean = d.lean; if (d.acc) thrustFromAcc(r, d.acc, d.accBoth); if (r.flies) zgThrust(r, r.zgA + G0); if (d.zg) zgThrust(r, d.zg[0] * d.zg[1] * 3600, d.zg[2], d.zg[3]); if (d.zgTop) r.zgTop = d.zgTop[0].map(v => pxf(v, d.zgTop[1]));
     r.man = d.man || r.man || 0; r.spike = d.spike || r.spike || 0; r.cobra = d.cobra ? 1 : 0; r.hRoll = rollH(r, d.low); r.hStop = [-1, 1].map(d => stopH(r, d)); r.standX = Math.min(0, footMax(r, r.hCrouch)); PSETS[k] = r; }
 }
 // ローラーで走る時の股関節の高さ：後ろの足を、かかとを着けたままいちばん遠くへ置ける、いちばん低い高さ ＝ 足首の高さ ＋ 足首をいっぱいに曲げた脛の高さ ＋ まっすぐの大腿。
@@ -3008,7 +3009,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
             if (zgHeat) return br * clamp((ref - v) * 60, -L2_COAST, L2_COAST);
             return br * clamp((ref - v) * P.zgKb, -A, A);
           }
-          if (!zgHeat) return input * A;
+          if (!zgHeat) return P.zgTop ? input * clamp((P.zgTop[horizontal ? 0 : 1] - input * v) * 60, 0, A) : input * A;   // 最高速に着いたら噴かない（それより速くても、止めにはいかない）
           return l2FlightAcc(input, v, ref, air?.k || 0, boost, horizontal);
         };
         const axW = drive(inp.mx, m.vx, rvx, true), ayW = hold + drive(inp.my, m.vy, rvy, false);
