@@ -139,6 +139,8 @@ KEEP = {'ghmid', 'ghjet'}
 # 歩きの輪：どの敵も、絵の表（バンク C4。枠の ＋8 の元）の先頭の並び。前へ歩くと昇順、後ろへは降順。今の絵の表が全部のコマを持つ敵は、ここに書かない
 GAIT = {
     'ghshd': run(0x8829, 33, 8), 'ghraid': run(0x8CB9, 33, 8), 'ghgru': run(0x919B, 33, 8), 'gharc': run(0xD5FD, 43, 8), 'ghhop': run(0x8A03, 23, 8), 'ghcan2': run(0x9C26, 33, 8), 'ghfoe': run(0xF75D, 23, 8),
+    'ghzer': [0xD8BE, 0xD8E5, 0xD99C, 0xD9CA, 0xD974, 0xDA5E, 0xDAB1, 0xDB1B, 0xDB86],   # 歩きではなく、突きの間の姿（遠い突き 5 枚、近い突き 4 枚）
+    'ghrok': [0x90AA],   # 殴る前に、体を沈める姿
     'ghbig': run(0x9EEA, 33, 8), 'ghspr': run(0xC551, 28, 8), 'ghlow': run(0x9441, 28, 8), 'ghpor': run(0xCDA7, 46, 16), 'ghgen': [0xE479, 0xE4C6, 0xE513, 0xE560, 0xE5AD, 0xE5FA, 0xE647, 0xE689]}
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../assets/original/sprites/gunhazard/')
 cells = lambda name: (lambda im: [im.crop((i, 0, i + im.height, im.height)) for i in range(0, im.width, im.height)])(Image.open(OUT + name + '.png').convert('RGBA'))
