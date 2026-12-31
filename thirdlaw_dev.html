@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 951）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 952）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -131,7 +131,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 951 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 952 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div><div id="gauge"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <canvas id="done" width="1024" height="896"></canvas>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
@@ -459,13 +459,13 @@ for (const n in L2BODY) PDEF['l2b' + n] = { from: 'l2', walk: [L2BODY[n][1], L2_
 // ガンハザードの自機：歩き・ダッシュ・噴射はどの機体も同じ（romtools/gunhazard.py moves。実）。噴射で昇る加速 0.0405 px／f²。力を出すフレームで 255 続き、着地するとすぐ満ちる（gunhazard.py fuel。実）
 // keen：足りない速さを詰める強さが、ほかの機体の何倍か（歩きの kv と、噴射の zgKb）。この欄のある機体は、床の上でも、歩きの速さを最後まで噴射で詰め、止まる時と引き返す時も噴く。原作の機体は、床でも宙でも 1/16 px／f² の一定の強さで、出せる速さまで速まり、同じ強さで止まる（18 f で 1.1 px／f、16 f で停止。実）ので、脚と車輪だけでは 4 倍かかる
 //  lean：横へ速まる間の体の傾き [rad]（原作の自機は、飛んでも体を傾けない）。横の速さは傾きでなく噴射 dashJet で出す
-for (const n in GHBODY) PDEF['gh' + n] = { keen: 3, lean: 0.1, from: 'valken', o: () => ghOverrides(n), walk: [1.125, PXM], dash: [3.39, PXM], jump: GHBODY[n].jump[1], acc: [null, 0.0405, PXM, 0x2600 / 65536], dashJet: [2, PXM, 2] /* 宙で横へ押して出せる速さ。離すと惰性で進み、それより速い間は半分の強さで落ちる（gunhazard.py air。実） */, zg: [1 / 16, PXM, 2] /* 2：原作は噴いて飛ぶ間も同じ加速で横へ動くので、それを背中と肩だけで出せる余裕【案】。無重力の面は原作でまだ測っていないので、宙で横へ押す加速と同じとする【仮】 */, fuel: 255 / 60 };
+const climb = v => [[1, 0.894, 0.707, 0.223].map(k => v * k), PXM];   // 坂を上る時の速さの限り（傾き 0・1/2・1・2）。定義の表の 2・4・5・6 つ目で、自機（$C2:FB0C）もどの敵も平地との比が同じ〔読・測〕。下りは落とさない
+for (const n in GHBODY) PDEF['gh' + n] = { keen: 3, lean: 0.1, from: 'valken', o: () => ghOverrides(n), walk: climb(1.125), dash: [3.39, PXM], jump: GHBODY[n].jump[1], acc: [null, 0.0405, PXM, 0x2600 / 65536], dashJet: [2, PXM, 2] /* 宙で横へ押して出せる速さ。離すと惰性で進み、それより速い間は半分の強さで落ちる（gunhazard.py air。実） */, zg: [1 / 16, PXM, 2] /* 2：原作は噴いて飛ぶ間も同じ加速で横へ動くので、それを背中と肩だけで出せる余裕【案】。無重力の面は原作でまだ測っていないので、宙で横へ押す加速と同じとする【仮】 */, fuel: 255 / 60 };
 // ガンハザード面 1-1 の敵（docs/GUNHAZARD.md。実）：緑の敵機 ghfoe（絵の高さ 36 px。自機の 1 番と同じ形とする【案】。走る速さ 2.8）、アーク gharc（絵の高さ約 50 px。5 番と同じ形とする【案】。床を 2.6 で走り、空では横に 0.0703 px／f² で速さを替えて飛ぶ）。噴射は無重力の面では使わない
 //  敵の歩き・ダッシュ・跳ぶ高さは、原作の定義の表（gunhazardbrain.js の foes：平地の並と速い動き、跳ぶ速さ v の高さ v²／2g）の値。jump のばねの速さは、釦を足が離れるまで押した時の高さが表の高さになる値
 const foeJet = (v, k = 1) => ({ keen: 3 /* 原作の敵は床でも 24〜36 f で止まる〔測〕 */, lean: BASE.boostLean, dashJet: [v, PXM], zg: [0.0703, PXM, k] });   // 敵の宙の動き（読 $C1:EC05）：行く向きへ v px／f まで 0.0703 px／f² で速まり、「止まる」なら同じ強さで止まる。
 // ガンハザードの敵の walk・dash は、定義の速さの表（assets/original/gunhazardbrain.js の foes）の 2 つ目＝平地の値。1 つ目は宙の値で、平地の 1.25 倍ある（宙の速さは gunhazard.js の airGo が表から読む）
 //  jump の 1 つ目は脚の力（重さの何倍か）で、定義の跳ぶ速さではない。跳ぶ高さは定義の跳ぶ速さ up から決まり（gunhazard.js の rise）、脚の力は、その高さまで届くだけ要る
-const climb = v => [[1, 0.894, 0.707, 0.223].map(k => v * k), PXM];   // 坂を上る時の速さの限り（傾き 0・1/2・1・2）。定義の表の 2・4・5・6 つ目で、どの敵も平地との比が同じ〔読。面 7-5 の実測とも合う〕。下りは落とさない
 PDEF.ghfoe = { from: 'gh1', ...foeJet(2.625), walk: climb(1.9), dash: climb(2.85), jump: [5.2, 0.054] };   // 50 px
 // 構えた盾の板：原作の盾の箱（当たると傷が 0 になる札 3 の箱）[前へ, 幅, 下へ, 高さ] px と、物の位置の床からの高さ cy px
 const ghPlate = ([x, wide, y, tall], cy) => r => ({ guardBox: [x * PXM + r.hip[0], (cy - y - tall) * PXM - r.hStand, (x + wide) * PXM + r.hip[0], (cy - y) * PXM - r.hStand], guardDuck: 1 });
