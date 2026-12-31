@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 966）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 967）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -131,7 +131,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 966 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 967 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div><div id="gauge"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <canvas id="done" width="1024" height="896"></canvas>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
@@ -27453,10 +27453,10 @@ const WING = (function () {
   const tell = (w, e, k) => { e.say = e.who.lines[k]; }, speak = (w, K, text) => TK.tell(w.st, K.game, [{ who: K.face, text: K.name + '：' + text }]);
   // この任務を休んでいるか
   const resting = w => { const q = w.mates && w.carry.wing && w.carry.wing[w.mates.who]; return !!q && q.out === 'rest'; };
-  // 出撃前に選べる人：面の並び order（任務の順）で、面 id までに艦に乗っている人（欄 away の面では、話の中で別の所に居る）
-  const aboard = (order, id) => Object.keys(WHO).filter(k => WHO[k].from && !(WHO[k].away || []).includes(id) && order.indexOf(WHO[k].from) >= 0 && order.indexOf(WHO[k].from) <= order.indexOf(id));
-  // 出る所（地図の横 px）：面の表か、面の欄 wingAt。選んで連れて来た人（欄 along）は、原作と同じで自機の居る所。自機が人として歩いている間と、飛んでいる間は出ない。後から出る時は、画面の左の外から来る
-  const spot = (w, Q) => { if (!Q.along) return Q.at ?? w.st.wingAt; if (w.fly || w.m.crew) { Q.late = 1; return null; } return Q.late ? w.st.camL - 24 : w.st.mx(w.m.x); };
+  // 出撃前に選べる人：面の並び order（任務の順）で、面 id までに艦に乗っている人（欄 away の面では、話の中で別の所に居る）。飛ぶ面 aloft へは、機体では付いて来ない（測：原作も出ない）
+  const aboard = (order, id, aloft) => Object.keys(WHO).filter(k => WHO[k].from && (!aloft || ROLE[WHO[k].role].call) && !(WHO[k].away || []).includes(id) && order.indexOf(WHO[k].from) >= 0 && order.indexOf(WHO[k].from) <= order.indexOf(id));
+  // 出る所（地図の横 px）：面の表か、面の欄 wingAt。選んで連れて来た人（欄 along）は、原作と同じで自機の居る所。自機が人として歩いている間は出ない。後から出る時は、画面の左の外から来る
+  const spot = (w, Q) => { if (!Q.along) return Q.at ?? w.st.wingAt; if (w.m.crew) { Q.late = 1; return null; } return Q.late ? w.st.camL - 24 : w.st.mx(w.m.x); };
   // 出る：機体を、spot の床に置く。MECHS：機体の表
   function join(w, Q, q, MECHS) {
     const K = WHO[Q.who], x = w.st.X(spot(w, Q)), e = RD.mech(w, K.mech, K.body || MECHS[K.mech], K.arms(RD.gunLv(w.m)), x, A.groundAt(x, w.m.y + 3), { pilot, role: ROLE[K.role], who: K, wing: q, tag: K.name, ...K.look }); e.w.m.skin = K.skin;
@@ -33892,7 +33892,7 @@ const GH = (function () {
       chase(w, s) { if (s.hatch.hp <= 0) { s.ph = 'open'; return; } if (s.my(A.footAt(w.m)) > SHIP.hatch[1] + 16 || A.inAir(w.m)) return; say(s, 'hatch', 'アルベルト：ハッチを発見した。破壊すれば、中へ入れそうだ'); s.ph = 'hatch'; },
       hatch(w, s) { if (s.hatch.hp <= 0) s.ph = 'open'; },
       open(w, s) { if (Math.abs(s.mx(w.m.x) - SHIP.hatch[0]) < HIDE.near && s.my(A.footAt(w.m)) < SHIP.hatch[1] + 16 && !A.inAir(w.m)) s.next = '4-3b'; } } };
-  const HOLDS = toDoor({ view: [0], door: [3408, 560], to: '4-3c', goal: '監房へ続く戸口を探す', start: 'アルベルト：内部に潜入した。中は迷路のようだ',
+  const HOLDS = toDoor({ view: [0], door: [3408, 560], to: '4-3c', waves: 1, goal: '監房へ続く戸口を探す', start: 'アルベルト：内部に潜入した。中は迷路のようだ',
     posts: [...[[168, 536], [360, 744], [216, 744], [648, 712], [616, 936], [2936, 280], [2392, 840], [2872, 840], [3000, 936], [2888, 440], [3080, 440]].map(p => ['floor', ...p]),
       ...[[472, 488], [856, 104], [904, 104], [248, 648], [408, 648], [696, 648], [808, 648], [1240, 648], [1512, 648], [1144, 392], [1368, 392], [2456, 216], [2664, 216], [2984, 376], [2392, 648], [2488, 648], [2648, 648], [2760, 648], [2936, 664], [2184, 840], [2872, 776], [1816, 872], [2744, 216], [3272, 216], [3352, 216]].map(p => ['roof', ...p]),
       ...[[408, 184], [1016, 264], [2712, 328], [2104, 552], [1912, 440], [2232, 440], [392, 360]].map(p => ['bug', ...p]), ...[[2088, 120], [2648, 536], [2952, 536], [1384, 808], [2152, 696], [3032, 248]].map(p => ['brd', ...p])] });
@@ -34926,7 +34926,7 @@ const GH = (function () {
   function flyer(w, s, k, mind, y) { const Q = ESCORT; let e; if (k === 'sch') e = unit(s, 'schv', s.camL + Q.from, { mind, pilot: mindPilot, y: s.Y(s.camT + y), face: -1 });
     else { const [pic, def, V, o] = FLYERS[k]; e = floater(s, pic, def, Q.from, y, { ally: 0, thru: 0, rank: 3, face: -1, hb: A.pxBoxes(BR.foes[def].box, PX), ...o }); Object.assign(e, A.hpOf('g', tough(e)), { after: burn(s, e, V.wide, () => {}, null) }); }
     w.enemies.push(rouse(s, e, mind)); return e; }
-  const ESCORTS = { ph: 'talk', van: null,
+  const ESCORTS = { ph: 'talk', van: null, aloft: 1,
     first(w, s) { const Q = ESCORT; airborne(w, 1); frame(s, [Q.way[0], Q.way[0]], [Q.top, Q.top]); s.rain = { pic: 'ghcloud', step: CHASER.cloud, pace: [0, 1] }; s.band = []; s.sent = 0; w.m.facing = w.m.lf = 1; say(s, ['aboard', 'start'], 'ブレンダ：はげしい攻撃よ', 30); },
     tick(w, s) { overSea(s, 1); },
     goal: { talk: 'ブレンダと話す', run: (w, s) => `敵の艦隊の間を抜け、センチネルに近づく（あと ${Math.ceil((ESCORT.way[1] - s.camL) / ESCORT.pace / FPS)} 秒）`, end: 'ブレンダの話を聞く' },
@@ -35132,7 +35132,7 @@ const GH = (function () {
   //  下を流れる雲の海：始めの行 top から下へ、1 行ごとに k px/f ずつ速く流れる。行ごとに、横の始めの位置はばらばら（原作 $C0:81A2 のくじ）なので、筋の流れる海に見える。rise は絵の縦のずれ
   const SEA = { top: 73, k: 768 / 65536, rise: -7 }, STREAK = Array.from({ length: VH - SEA.top }, (_, i) => Math.floor(Math.abs(Math.sin((i + 1) * 78.233) * 43758.5453) % 1 * 256));
   const overSea = (s, way) => { s.farAt = [[0, 0, 0, 0, SEA.rise, 256], ...STREAK.map((x, i) => [SEA.top + i, 0, x + way * (i + 1) * SEA.k * s.f, 0, SEA.rise, 256])]; };
-  const PURSUIT = { ph: 'scout', van: null, step: CHASER.step, lines: { 0xC033: ['bye', 'ジェノス：（通信）アルベルト、さらばだ！', 5], 0xC045: ['warn', '近衛隊長：（通信）アルベルト君。これ以上、われわれのジャマをしてほしくないものだ', 16], 0xC0A0: ['fire', 'ブレンダ：（通信）アルベルト！　下がって！　こちらから砲撃するわ！', 10] },
+  const PURSUIT = { ph: 'scout', van: null, aloft: 1, step: CHASER.step, lines: { 0xC033: ['bye', 'ジェノス：（通信）アルベルト、さらばだ！', 5], 0xC045: ['warn', '近衛隊長：（通信）アルベルト君。これ以上、われわれのジャマをしてほしくないものだ', 16], 0xC0A0: ['fire', 'ブレンダ：（通信）アルベルト！　下がって！　こちらから砲撃するわ！', 10] },
     first(w, s) {
       const Q = CHASER; airborne(w, -1); frame(s, [Q.scout, Q.scout], [3, 253]); s.rain = { pic: 'ghcloud', step: Q.cloud, pace: [0, 1] }; s.sent = 0; s.band = []; s.wait = Q.band[2]; w.m.facing = w.m.lf = -1;
       s.domes = DOMES.at.map(([x, y, pic, [l, t, r, b]]) => thing(s, null, x, y, { type: 'ghdome', hide: 1, hard: 1, cd: DOMES.rest / 2, step: domeStep, hb: A.pxBoxes([-DOMES.r, 2 * DOMES.r, -DOMES.r, 2 * DOMES.r], PX), ...A.hpOf('g', DOMES.hp), onFell: () => { s.patch({ cells: [[l, t, r, b]], pic: 'vx_shot_' + pic, at: [l, t] }); A.blastAdd(w, 'ghend', s.X(x), s.Y(y)); } })); w.enemies.push(...s.domes);
@@ -35258,7 +35258,7 @@ const GH = (function () {
   const hud = w => { const s = w.st; return { msg: T.shown(s), goal: aim(w, s), pos: s.quota === undefined ? '' : '　敵の残り ' + Math.ceil(100 * s.quota / BR.quota(s.name)) + '%' }; };   // 湧く敵の段に入るまでは、残りを出さない
   const downs = (w, e) => { if (!e.ally && BR.foes[e.def]) w.carry.count++; };   // 壊した敵の数（任務の終わりの画面）。原作の表にある敵だけを数え、箱や扉は入れない
   const tally = w => ({ rows: [['▼破壊した敵', w.carry.count + ' 機'], ['作戦時間', Math.floor(w.carry.clock / 60) + ' 分 ' + Math.floor(w.carry.clock % 60) + ' 秒']] });
-  const api = { init, step, tally, input: (w, inp) => (w.st.low = !!inp.crouch, w.st.numb ? stand : RUN.keepUp(w.st, w, inp)), cam, hud, PX, VW, VH, has: id => !!(D && D[STAGE[id].map || id]), saved: s => STAGE[s.name].saved ? STAGE[s.name].saved(s) : null, goal: (id, carry) => STAGE[id].saved ? !!carry.won[id] : null,   // map：ほかの面の地図を使う面（d：その上で変える欄）。saved：連れ帰った人数 [人, 居た人]。goal：その全員を連れ帰ったか（人を連れて帰る面だけ）
+  const api = { init, step, tally, input: (w, inp) => (w.st.low = !!inp.crouch, w.st.numb ? stand : RUN.keepUp(w.st, w, inp)), cam, hud, PX, VW, VH, has: id => !!(D && D[STAGE[id].map || id]), aloft: id => STAGE[id].aloft, saved: s => STAGE[s.name].saved ? STAGE[s.name].saved(s) : null, goal: (id, carry) => STAGE[id].saved ? !!carry.won[id] : null,   // aloft：噴射器で飛び続ける面。map：ほかの面の地図を使う面（d：その上で変える欄）。saved：連れ帰った人数 [人, 居た人]。goal：その全員を連れ帰ったか（人を連れて帰る面だけ）
     STAGE, kit: { A, T, RD, PX, FPS, say, unit, man, stroll, strollStep, thing, quiet, nearest, sight, leadPilot, ground, MAN } };   // 面を別のファイルから足す時に使う（src/ghcut.js）
   if (node) { module.exports = api; require('./ghcut.js'); } return api;
 })();
@@ -35549,7 +35549,7 @@ const GM = (function () {
   defStage('t:flat', { name: '平地の試験場', test: 'flat', look: 'flat', game: 'l', solids: LYGROUND });   // レイノス自機の歩きを見る平地（画面はヴァルケンの縮尺のまま）
   defStage('l:1', { look: 'ls', has: l1.has(), init: nw => l1.init(nw), mod: l1, clear: w => w.st && w.st.clear, wait: 128, next: () => ls.has() ? 'l:2' : null });   // レイノス 1 面目。重力は選んだ値（原作はどの面も同じ重力。ガニメデの本物の重力にするかは未決）
   // VS の場面（場面の番号 → 面の名前 id と作品 game は場面の表が持つ。ヴァルケンの場面は vscene.js、レイノス2 の任務は l2scene.js）
-  const ghDef = (id, next, film) => defStage('g:' + id, { look: 'ls', has: gh.has(id), init: nw => gh.init(nw, id), mod: gh, go: w => w.st && w.st.next ? 'g:' + w.st.next : null, clear: w => w.st && w.st.clear, goal: () => gh.goal(id, carry), wait: 64, next: () => next, film: () => film });   // ガンハザード（src/gunhazard.js）
+  const ghDef = (id, next, film) => defStage('g:' + id, { look: 'ls', has: gh.has(id), init: nw => gh.init(nw, id), mod: gh, aloft: gh.aloft(id), go: w => w.st && w.st.next ? 'g:' + w.st.next : null, clear: w => w.st && w.st.clear, goal: () => gh.goal(id, carry), wait: 64, next: () => next, film: () => film });   // ガンハザード（src/gunhazard.js）
   ['1-1', '1-2', '1-3', '1-4', '1-5a', '1-5b', '1-5c', '2-1', '2-4', '2-7', '2-2', '2-8', '2-3a', '2-3b', '2-6a', '2-6b', '2-5a', '2-5b', '2-5c', '3-1', '3-2', '3-3', '3-5', '3-6', '3-7', '4-2', '4-3a', '4-3b', '4-3c', '4-3d', '4-3e', '4-4', '4-5a', '4-5b', '4-5c', '4-6', '4-8', '5-6', '5-7', '5-8', '5-9', '5-4', '5-5a', '5-5b', '6-1', '6-2', '6-3a', '6-3b', '6-3c', '6-4', '6-5', '6-6', '6-7', '7-1', '7-2', '7-3', '7-4', '7-5', '7-6', '7-7', '7-8', '7-9a', '7-9b', '7-9c', '7-9d', '7-12', '8-1', '8-2', '8-3', '8-4', '8-1b', '8-1c', '8-1d', '8-1e', '8-5', '9-1', '9-2', '9-9', '9-3', '9-4', '9-4b', '9-4c', '9-4d', '9-4e', '9-5', '9-6', '9-6b', '9-6c', '9-6d', '9-6e', '10-1', '10-2', '10-3a', '10-3b', '10-3c', '11-1', '11-2', '11-3', '11-4', '11-4b', '11-4c', '11-4d', '11-4e'].forEach((id, i, ids) => ghDef(id, ids[i + 1] ? 'g:' + ids[i + 1] : FIN, 'g_end'));
   ghDef('cut', FIN);   // アトラスが切れる日。原作の後の話なので、原作の面の並びには入れない
   const vsDef = (n, id) => defStage(id, { look: 'vs', thr: true, has: vs.has(), init: nw => vs.init(nw, n), mod: vs, go: w => !w.st ? null : w.st.ending ? FIN : w.st.next ? vs.id(w.st.next) : null, clear: w => vs.decided(w.st), film: w => vs.film(w.st), goal: () => vs.goal(n, carry) });   // 場面 4 は成功でも失敗でも次へ進む（VS が w.st.next を決める）
@@ -35559,7 +35559,7 @@ const GM = (function () {
   // 使う機体（機体の表 MECHS の名前）：sel は画面の機体の欄の値。'auto' と知らない値（試験の仮の画面の空の値など）は面の作品の機体。試験場（作品なし）はいつもヴァルケン
   const mechOf = (stage, sel) => { const game = STAGES[stage].game; return sel === 'auto' || !MECHS[sel] || !game ? (game || 'v') : sel; };
   // 出撃前に選ぶ僚機：面 stage に連れて行ける人の一覧と、選んだ値 pick（'none' は連れて行かない。無いか、まだ艦に居ない人なら、先に仲間になった人）で決まる人。面の表で人が決まっている面（欄 wing）では選ばない
-  const crewOf = stage => WG.aboard(MISSIONS.filter(q => q.game === STAGES[stage].game).flatMap(q => q.st), stage);
+  const crewOf = stage => WG.aboard(MISSIONS.filter(q => q.game === STAGES[stage].game).flatMap(q => q.st), stage, STAGES[stage].aloft);
   const along = (stage, pick) => { const L = crewOf(stage), who = L.includes(pick) ? pick : L[0]; return who && pick !== 'none' ? { who, along: 1 } : null; };
   // 世界を作る（面の表から）。opt：wing 出撃前に選んだ僚機、画面で選んだ値 { mech：機体の欄の値、g：重力の倍率（面の重力が 'sel' のとき）、tBack・tSho：噴射の強さ [kN]（面が thr のとき）、again：やり直しなら 1（艦に乗って入る所を飛ばす【案】。原作は始めから見せる）、enter：false なら始まりの動き（欄 enter）をせず、着いた所から始める（試験で使う） }。自機は機体の値の組の複製を持つ（newWorld）
   function makeWorld(stage, opt) {
