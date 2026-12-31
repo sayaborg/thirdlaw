@@ -2218,7 +2218,7 @@ const GH = (function () {
   //  画面は輸送機といっしょに進む枠で、自機・敵・輸送機の速さは画面に対する速さ。飛ぶ仕組みは、作品に共通の「噴射で飛ぶ面」（w.fly と、重さを支える噴射器 m.pack。sim.js の PACK）
   //  scout：始めの画面の左端、ship・cabin・wide：輸送機に追いついた所・その上へ抜けた所・砲台と戦う間に左端が行ける範囲、wreck：輸送機が壊れる間の画面 [左, 上]。band：護衛 [同時に居る数, 合計, 出る間 f]
   //  sea：雲の流れ [雲の始まる行, 1 行下がるごとに増す速さ px/f（測：1 行に 0x300/65536）, まとめて動かす行の数]。cloud：手前を流れる雲の、1 f の送り
-  const CHASER = { scout: 1021, ship: [640, 128], cabin: [768, 3], wide: [515, 768], wreck: [515, 120], band: [2, 4, 60], mind: '9FEC', sea: [64, 768 / 65536, 2], cloud: [-10, 2], pack: 'v9pack',
+  const CHASER = { scout: 1021, ship: [640, 128], cabin: [768, 3], wide: [515, 768], wreck: [515, 120], band: [2, 4, 60], mind: '9FEC', cloud: [-10, 2], pack: 'v9pack',
     step: { pod: 0x34, five: 0x39, last: 0x3D, turn: 0x3E, done: 0x3F }, blasts: { every: 24, wide: 300, high: 120, at: [776, 250] }, wait: 300 };
   //  砲台：[横, 縦, 壊れた後の絵, その絵の左上]。rest：撃つ間 f、v：弾の速さ、r：当たる箱の半分。hp は、原作の耐久 960 の 4 割【案】
   const DOMES = { at: [[656, 256, 'ghbow', [592, 176, 720, 288]], [872, 304, 'ghfin', [832, 288, 896, 336]], [960, 192, 'ghaft', [912, 176, 976, 224]]], rest: 90, v: 3.25, r: 10, hp: 384 };
@@ -2238,7 +2238,9 @@ const GH = (function () {
   function haul(s, to) { const at = s.haul || (s.haul = [s.camL, s.camT]); at.forEach((v, i) => { at[i] = v + A.clamp(to[i] - v, -1, 1); }); frame(s, [at[0], at[0]], [at[1], at[1]]); if (at.some((v, i) => v !== to[i])) return false; s.haul = null; return true; }
   const frame = (s, x, [top, low]) => { sight(s, x); s.lim[2] = top; s.lim[3] = low + VH; };   // 画面の左端と上端が行ける範囲
   const airborne = (w, way) => { w.fly = 1; w.m.pack = CHASER.pack; w.air = { vx: way * CHASER.cloud[0] * VPF, vy: 0 }; for (const f of w.m.feet) f.st = 'AIR'; };   // 噴射器を背負って、飛んでいる所から始める。way：飛んで行く向き（風は逆に吹く）
-  const overSea = (s, way) => { const [y0, k, n] = CHASER.sea; s.farAt = [[0, 0, 0, 0, 0, 256]]; for (let y = y0; y < VH; y += n) s.farAt.push([y, 0, way * (y - y0 + n / 2) * k * s.f, 0, 0, 256]); };   // 下を流れる雲の海
+  //  下を流れる雲の海：始めの行 top から下へ、1 行ごとに k px/f ずつ速く流れる。行ごとに、横の始めの位置はばらばら（原作 $C0:81A2 のくじ）なので、筋の流れる海に見える。rise は絵の縦のずれ
+  const SEA = { top: 73, k: 768 / 65536, rise: -7 }, STREAK = Array.from({ length: VH - SEA.top }, (_, i) => Math.floor(Math.abs(Math.sin((i + 1) * 78.233) * 43758.5453) % 1 * 256));
+  const overSea = (s, way) => { s.farAt = [[0, 0, 0, 0, SEA.rise, 256], ...STREAK.map((x, i) => [SEA.top + i, 0, x + way * (i + 1) * SEA.k * s.f, 0, SEA.rise, 256])]; };
   const PURSUIT = { ph: 'scout', van: null, step: CHASER.step, lines: { 0xC033: ['bye', 'ジェノス：（通信）アルベルト、さらばだ！', 5], 0xC045: ['warn', '近衛隊長：（通信）アルベルト君。これ以上、われわれのジャマをしてほしくないものだ', 16], 0xC0A0: ['fire', 'ブレンダ：（通信）アルベルト！　下がって！　こちらから砲撃するわ！', 10] },
     first(w, s) {
       const Q = CHASER; airborne(w, -1); frame(s, [Q.scout, Q.scout], [3, 253]); s.rain = { pic: 'ghcloud', step: Q.cloud, pace: [0, 1] }; s.sent = 0; s.band = []; s.wait = Q.band[2]; w.m.facing = w.m.lf = -1;
