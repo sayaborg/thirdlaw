@@ -696,6 +696,9 @@ function groundRect(x, yMax, ign = null) { // x の位置で、yMax 以下にあ
   for (const r of rectsAt(x)) if (x >= r[0] && x <= r[1]) { const t = topOf(r, x); if (t <= yMax && t > g && !(r[4] && ign !== null && (ign === true || Math.abs(t - ign) < 0.05))) { g = t; b = r; } }
   return b;
 }
+// 弾や爆弾が x の所で y0 から y1 へ落ちる間に、上から当たる、すり抜け足場（無ければ null）。昇る物と、横へ進む物には当たらない
+function shelfAt(x, y0, y1) { const r = y1 < y0 ? groundRect(x, y0) : null; return r && r[4] && topOf(r, x) >= y1 ? r : null; }
+const stopAt = (w, x, y0, y1, up = 0) => solidAt(x, y1 + up) || (GAME_U[w.game].shelf ? shelfAt(x, y0, y1) : null);   // 弾と光の線が、x の所で y0 から y1 へ進んで止まる地形。up：固い所を見る点の、上へのずれ
 const NOFLOOR = -1e9;   // 床が無い時の高さ
 function groundAt(x, yMax, ign = null) { const r = groundRect(x, yMax, ign); return r ? topOf(r, x) : NOFLOOR; }   // その上面の高さ（無ければ NOFLOOR）
 // 地形の中の点 (x, y) から、上へたどって外に出る面の高さ（重なった箱の継ぎ目は越える。地形の外の点なら y のまま）。SEAM：継ぎ目とみる幅 m
@@ -1511,7 +1514,7 @@ const GAME_U = {
   v: { slug: MG.v, org: 21, g0: 0x2600 / 65536, at0: 1, warn: 64 / 256, px: PXM, fps: 60, ow: 256, oh: 224, die: [8, 243], stop: [16, 240], floatY: [40, 192], hit: 1, en: 1, iframe: { rows: [[0, 24]], sum: 1 }, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, fxN: 33, mine: 6, fell: { _: 'v8', mech: ['shed', 'v8'] /* 人型 $82:A376・A382 */, saucer: 'v4' /* $82:A9C7 */, box: 'one' /* $82:E0CB。検証 518.2 */ }, bl: VBL.A7FF, smoke: 'vjets', foot: 'vfoot', lit: 'vmuz', down: { blasts: [[33, ['shed', 'v8', 'lostarm']]], gone: 33, pace: 1 / 2 }, roll: '2d', score: 10 },
   l: { slug: pxf(LWPN.v[1], LY_PX), org: 16, score: 1, g0: 0x1587 / 65536, at0: 1, se: '01', lit: 'lmuz', down: { blasts: [[0, 'lydown'], ...[8, 24, 40, 56].map(f => [f, 'lydownq'])], gone: 80, still: 1 }, warn: 7 / 16, px: LY_PX, fps: 60, ow: 320, oh: 224, stop: [26, 299], floatY: [21, 166], hit: 18, en: 18, iframe: { rows: [] }, keep: [192, 120, -24], away: [208, 376, -24], slots: 10, mine: 10, fell: { _: 'lyd' } },
   l2: { org: 0, floatOrg: -5, g0: 3 / 16, down: { blasts: Array.from({ length: 13 }, (_, k) => [12 * k, 'l2down']), gone: 50 }, roll: '72', burn: '71', stay: 7, at0: 0, warn: 12 / 64, px: L2_PX, fps: 60, ow: 320, oh: 224, hit: L2K, en: L2K, iframe: { rows: [[200, 17], [50, 9]] }, keep: [480, 336, 0], away: [1000, 500, 0], slots: 32, fell: { _: 'one' }, chip: { pic: 'l2chunk', tail: 'l2trail', one: 4, v: 4, life: 60, kinds: 4, half: 4, spin: 6 }, gait: { jump: '10', land: '11', hard: '12', dash: '31', cap: 6, up: 1, min: 0.1 } },
-  g: { slug: pxf(13, PXM), org: 20, g0: 0x2600 / 65536, at0: 0, warn: 64 / 256, alarm: ['18', 32] /* 測 */, px: PXM, fps: 60, ow: 256, oh: 224, stop: [8, 247] /* 面 4-5C で左右に押し続けた。測 */, floatY: [32, 216] /* 面 8-5 で上下に押し続けた。測 */, hit: 18 / 16, en: 18 / 16, iframe: { rows: [] }, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, mine: 10, fell: { _: 'ghburst' }, fellMid: 1, bl: ['ghhit', 'ghflashq', 'ghflashq'], se: '19', burn: '11', roll: '12', down: { blasts: [[0, 'ghruin']], gone: 1, pace: 0.25 } /* 体はすぐ消え、世界が 1/4 の速さになって爆発が続く（実：ghdown.py） */ } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵の行（loseJ。レイノスは無し：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
+  g: { slug: pxf(13, PXM), org: 20, shelf: 1 /* 落ちる弾は、下から抜けられる床に上から当たる（読 $C3:2199・$C3:245E） */, g0: 0x2600 / 65536, at0: 0, warn: 64 / 256, alarm: ['18', 32] /* 測 */, px: PXM, fps: 60, ow: 256, oh: 224, stop: [8, 247] /* 面 4-5C で左右に押し続けた。測 */, floatY: [32, 216] /* 面 8-5 で上下に押し続けた。測 */, hit: 18 / 16, en: 18 / 16, iframe: { rows: [] }, keep: [144, 136, 8], away: [176, 152, 8], slots: 10, mine: 10, fell: { _: 'ghburst' }, fellMid: 1, bl: ['ghhit', 'ghflashq', 'ghflashq'], se: '19', burn: '11', roll: '12', down: { blasts: [[0, 'ghruin']], gone: 1, pace: 0.25 } /* 体はすぐ消え、世界が 1/4 の速さになって爆発が続く（実：ghdown.py） */ } };   // 作品の単位（setGame。上の newWorld のあとの説明）。iframe：傷のあとの無敵の行（loseJ。レイノスは無し：実機で 1 f あけて次の傷を受けた。検証 17.1。実）
 // 原作の自機の位置の、世界での高さ：立ち姿の足の裏から、作品の欄 org（px）だけ上の点（ヴァルケンの $14F0 は床の 21 px 上、レイノスの物の中心は 16 px 上、レイノス2 の物の位置は足もと）。
 //  試作の体の点 m.y は重心で、機体ごとに高さが違う。画面の送り・始めの位置・自機の縦を見る原作の決まりは、どれもこの点を使う（設計の見直し 168）
 // レイノス2 の無重力姿勢は同じ基準点に対して胴・腕・銃がそろって 5 px 高い。
@@ -1851,7 +1854,7 @@ function mslVolley(w, m, fr, q) { const F = 1 / 60, f = m.facing;
 //  one：最初に当たった敵で止まる線（ガンハザード）。敵の構えた盾の板でも止まり、その時の長さは 0。
 //  線は m.beam に残す：p ＝ [始め, 先]、art ＝ 絵の名前、t ＝ 絵のコマ（原作の f）、out ＝ 閉じている間の太さの半分（px。閉じていなければ無し）。絵は src/page.html の beamPut
 function beamCast(w, m, fr, within, art, t, r = 0, out, one) { const x0 = fr.muz[0], y0 = fr.muz[1], ux = Math.cos(m.aim), uy = Math.sin(m.aim), hits = new Map(); let x = x0, y = y0;
-  for (let d = 0; ; d += 4 * PXM) { if (!within(x0 + ux * d, y0 + uy * d, d)) break; x = x0 + ux * d; y = y0 + uy * d; if (solidAt(x, y)) break;
+  for (let d = 0; ; d += 4 * PXM) { if (!within(x0 + ux * d, y0 + uy * d, d)) break; x = x0 + ux * d; y = y0 + uy * d; if (stopAt(w, x, d ? y - uy * 4 * PXM : y, y)) break;
     if (one) { const en = w.enemies.find(q => q.hp > 0 && !q.ally && (onPanel(q, x, y, r, [x - ux * 4 * PXM, y - uy * 4 * PXM]) || hitThick(q, x, y, r))); if (en) { hits.set(en, onPanel(en, x, y, r, [x - ux * 4 * PXM, y - uy * 4 * PXM]) ? 0 : 4 * PXM); break; } continue; }
     for (const en of w.enemies) if (en.hp > 0 && !en.ally && hitThick(en, x, y, r)) hits.set(en, (hits.get(en) || 0) + 4 * PXM); }
   m.beam = { p: [x0, y0, x, y], art, t, out }; return hits; }
@@ -3695,7 +3698,7 @@ function hopShot(w, s, dt, k) { const m = w.m;
   // solidFrom：地形を見始めるフレーム（出てからの数）。無ければ初めから、Infinity は見ない。例：天井から落ちるかけら。ヴァルケン 44 は 6 フレーム目から。解析 84 の 4 章）
   // skid：地形に当たったら消えずに、横の速さをこの倍にし、縦を 0 にして、重力で落ちる（そのあとは地形を見ない。原作 $82:BF19 → $82:E661）
   const sunk = w.sea && !w.sea.lift && s.age >= (s.solidFrom || 0) && inSea(w, s.x, s.y); if (sunk) { splash(w, s.x, s.bl); dead = true; }   // 水に入った弾は、水しぶきを上げて止まる（爆発しない）
-  let wall = !sunk && s.age >= (s.solidFrom || 0) && solidAt(s.x, s.y - (s.lay && s.lay.r || 0));
+  let wall = !sunk && s.age >= (s.solidFrom || 0) && stopAt(w, s.x, s.ball ? s.y : from[1], s.y, -(s.lay && s.lay.r || 0));
   if (s.skim) { const r = solidAt(s.x, s.y); if (!!r !== !!s.dug) m.ev.push(['spark', s.x, s.y, 'wall', fxOf(w, s, r || s.dug, dt)]); s.dug = r; }   // skim：地形をすり抜け、入る時と出る時に火花を出す弾（レイノス2 の門の弾。$060A452C。検証 627.2。プ＋実）
   if (wall && s.skid) { s.vx *= s.skid; s.vy = 0; s.grav = 1; s.solidFrom = Infinity; s.skid = 0; wall = false; }
   if (wall) { const en = s.own && w.enemies.find(en => en.hp > 0 && en.inWall && !en.ally && hitEn(en, s.x, s.y)); if (!s.flow && (en || !s.lay)) m.ev.push(['spark', s.x, s.y, 'wall', fxOf(w, s, wall, dt)]);   // 壁そのものが敵（壊せる区画・扉・隔壁・足場）：当たりの中に入った弾も効く
@@ -3784,7 +3787,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   knockMe, struck, touchMe, guardMul, VBL, placeEn, airK, origG, atOrig, VWPN, LWPN,
   L2WPN, L2MSL_KG, launcher, lwRecoil, l2Arms, leynosArms, valkenArms, armsNext, armsPick,
   KITS, kitOf, armSe, kitJ, boxKind, zgAlloc, zgThrusters, wrap, thinAt,
-  groundAt, groundRect, slopeOf, topOf, botOf, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, dice, onLeg, planted,
+  groundAt, groundRect, shelfAt, slopeOf, topOf, botOf, solidAt, getG: () => G, newWorld, step, frame, clamp, rnd, dice, onLeg, planted,
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
   CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, mkOf, PDEF, VK_WALK,
