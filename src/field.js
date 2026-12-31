@@ -52,6 +52,8 @@ const FLD = (function () {
     m.x += dx; m.y += dy; for (const f of m.feet) { f.x += dx; f.y += dy; if (air) { f.st = 'AIR'; f.mass = false; } } }
   // 原作の出す決まり（ヴァルケンの全部の場面。解析 56 の 6 章）：配置表の物 o（地図の px）は、画面のまわりの幅 32 px の帯に入った時に出る。画面の中にいきなりは出ない
   const band = (s, o) => { const x = o.x - s.camL, y = o.y - s.camT; return x >= -48 && x < 304 && y >= -48 && y < 272 && !(x >= -16 && x < 272 && y >= -16 && y < 240); };
+  //  sendBack：画面の外へ去って消えた物 e（出した行を欄 o に持つ）を、去った所で配置表へ戻す。近づけば、始めの形でまた出る（$82:A2BE → $82:E29B。検証 315.3）
+  const sendBack = (s, e) => { Object.assign(e.o, { x: s.mx(e.x), y: s.my(e.y), done: 0 }); e.hp = -1; };
   // 上がっていく縦穴（面の状態の欄 lift ＝ { e 上がった px, loop くり返す段 [上, 下] }。場面 17）：見える縦 Y0〜Y1 に置く絵の段の並び [絵の縦, 置く縦, 高さ]。絵は e だけ下へずれ、loop の下の端より上は loop の間をくり返す。lift が無ければ地図のまま
   const bands = (s, Y0, Y1) => { if (!s.lift) return [[Y0, Y0, Y1 - Y0]]; const { e, loop: [a, b] } = s.lift, d = Math.floor(e), out = [];
     for (let y = Y0; y < Y1;) { const r = y - d, q = r < b ? a + ((r - a) % (b - a) + b - a) % (b - a) : r, h = Math.min(Y1 - y, r < b ? b - q : Infinity); out.push([q, y, h]); y += h; } return out; };
@@ -69,6 +71,6 @@ const FLD = (function () {
   //  s.gas ＝ { pic 模様の絵, x, to, v 広がる速さ px／f, top, low, per, edge 先の形（top から 8 px おきの、x からのずれ。重いので下ほど先へ出る） }。描くのは page.html の gasPut
   const gasStep = s => { const q = s.gas; if (!q) return; q.n = A.clamp((q.n || 0) + (q.off ? -1 : 1) / q.per, 0, 1); q.x = Math.max(q.to, q.x - q.v); };
   const inGas = (s, x, y) => { const q = s.gas, X = s.mx(x), Y = s.my(y); return !!q && q.n > 0 && X > q.x && X < q.from && Y > q.top && Y < q.low; };
-  const api = { gasStep, inGas, chart, bands, frame, ground, start, cut, band, fadeSkin, stepSkin };
+  const api = { gasStep, inGas, chart, bands, frame, ground, start, cut, band, sendBack, fadeSkin, stepSkin };
   if (typeof module !== 'undefined') module.exports = api; return api;
 })();
