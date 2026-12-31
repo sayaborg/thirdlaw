@@ -747,8 +747,6 @@ def atlas():
 
 # 大型兵器ツェルネンコのコマ：物の絵の番地（枠の ＋8）。立つ・歩く 8 枚・殴る（下から 95BE と、正面へ 9548 の、それぞれ振りかぶる・伸ばす・戻す）・しゃがむ・昇る・落ちる・蹴り下ろす・着地
 ZERN = (0xD5C8, 0xD5EF, 0xD616, 0xD642, 0xD66E, 0xD69A, 0xD6C6, 0xD6F2, 0xD911, 0xD932, 0xD953, 0xD9F8, 0xDA2B, 0xDA85, 0xDAD2, 0xDAF3, 0xDB4E, 0xDBBE, 0xDD10, 0xDD5E, 0xDD85, 0xDDAC, 0xDDFA, 0xDDD3, 0xDE1D, 0xDE44, 0xDE6B, 0xDE92, 0xDEB9, 0xDEE0)   # 終わりの 6 枚は着地：沈んで立つ間に腕を振る
-ZLEG = (0xD84E, 0xD81E, 0xD7EE, 0xD7BE, 0xD78E, 0xD75E)   # 残る脚：分かれてから構えるまで
-LEAN = (0x43, 0x33, 0x23, 0x13, 0x53)   # 砲の向き：水平・上へ 27°・45°・65°・下へ 25°（この値の前後で絵と弾の向きが替わる）
 ZTOP = (0xD719, 0xE09F, 0xE0DC, 0xE14D)   # 飛ぶ上半身：浮く・ためる・伸ばす・伸びきる
 
 
@@ -781,13 +779,11 @@ def zern():
         if 60 < apart <= 700: look(TOP, 'top')
         if 0 < apart <= 60: p.put(TOP + 0x16, 20)   # 分かれてから脚が構えるまでは、上半身を画面の左へどける
         if apart in (1, 700): p.put(LOW + 0x16, 170)   # 脚は画面の端で半分隠れているので、中へ動かす
-        if 1 < apart <= 60: look(LOW, 'legs')
-        if apart > 700: n, t = divmod(apart - 701, 12); aim = LEAN[n % len(LEAN)]; [p.put(*q) for q in ((LOW + 0x36, aim << 8), (LOW + 0x16, 170), (TOP + 0x16, 20), (TOP + 0x1A, 40))]; t == 11 and look(LOW, 'legs', aim)
         w = p.w(); b = [a for a in range(0xB80, 0xE00, 0x40) if u(w, a) in (0xDAD0, 0xDAD3) and 40 < two(w, a + 0x16) < 200 and abs(two(w, a + 0x16) - two(w, TOP + 0x16)) > 60]
         if b and shot is None: shot = alone(sprite(p, b[0], 12))
         tick(-1)
-    print('無い', [hex(k) for k in ZERN if ('one', k) not in best], [hex(k) for k in ZTOP if ('top', k) not in best], [hex(k) for k in ZLEG if ('legs', k) not in best])
-    paper([best['one', k] for k in ZERN], 'ghzer'); paper([best['top', k] for k in ZTOP] + [most['top', ZTOP[0]]], 'ghzert'); paper([best['legs', 0xD739, t] for t in LEAN] + [best['legs', k] for k in ZLEG], 'ghzerl')
+    print('無い', [hex(k) for k in ZERN if ('one', k) not in best], [hex(k) for k in ZTOP if ('top', k) not in best])
+    paper([best['one', k] for k in ZERN], 'ghzer'); paper([best['top', k] for k in ZTOP] + [most['top', ZTOP[0]]], 'ghzert')   # 残る脚 ghzerl と、上半身の突きの姿は gunhazard_arms.py
 
 
 CAMIL = (0xEA1D, 0xEA23, 0xEA29, 0xEA2F, 0xEA29, 0xEA23, 0xEA1D, 0xEA35)   # カミーラ：立つ・歩く 6 枚・痛みにうつむく
