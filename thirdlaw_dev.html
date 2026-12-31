@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 1032）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 1033）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -131,7 +131,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 1032 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 1033 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div><div id="gauge"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <canvas id="done" width="1024" height="896"></canvas>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
@@ -4025,14 +4025,15 @@ function stepShots(w, fr, dt) {
     if (itemOn(it) && !(it.vy > 0) && Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す時は終わりの行に（同時に直しても重ならないように分けてある）
+// ほかのファイルに渡す物の一覧はここだけ。Node でもブラウザでも、どのファイルも同じこの SIM を使う
+const SIM = {   // 1 行 8 つ。足す時は終わりの行に（同時に直しても重ならないように分けてある）
   onBody, inSea, splash, wetStep, isThru, clashMe, meetMe, reboundMe, footAt, e7d3, packPush, packHelp,
   PACK, packAt, onFeet, waiting, bothWait, vGunAt, spotOf, aimDir, a256, dir32, offFloor, ballStep, BOUNCE, shotOut, splitPush, turn8, aim8, sees8, sway8, tlist,
   VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad,
   SHED, chaseTau, humsOf, rolls, jetsOn, lull, lullAt, quake, quaking, swayAt, needHp, hpOf, mkOf, hpText, aimedAt,
   note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,
   wreckOf, velOf, chipOf, fleck, trail, shotAng, TRAIL, scatter, flyLand,
-  itemOn, nextArm, armList, a256, walled, blockedAhead, landF, jumpBeat, VJUMP, turnTo, upRate, suitPilot, chasePilot,
+  itemOn, nextArm, armList, walled, blockedAhead, landF, jumpBeat, VJUMP, turnTo, upRate, suitPilot, chasePilot,
   vOff, looseStep, vKind, foeShot, l2RoundEnergy, VLAND, landStop, harmEn, contactMe, suitContact,
   pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike,
   felled, crashed, blastAdd, dropCount, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
@@ -4047,9 +4048,10 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   groundAt, groundRect, shelfAt, slopeOf, topOf, botOf, solidAt, getG: () => G, roofAt, newWorld, step, frame, clamp, rnd, dice, onLeg, planted,
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
-  CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, mkOf, PDEF, VK_WALK,
+  CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, PDEF, VK_WALK,
   suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, GHPLATE, GHVERN, ghWpn, ghArms, ghGear, ghEquip, ghHp, lureOf, firm, callFrom, callShot, casing, hurl, footPuff, clearField, dieStep, trunkM, subSlots, subTurns, subNext, origY,
 };
+if (typeof module !== 'undefined') module.exports = SIM;
 
 </script>
 <script>
@@ -28742,7 +28744,7 @@ const TALK = (function () {
 //  原作の文は assets/original/text/valken_notes.json（番地 → 文。romtools/valken_notes.py）から引く。無い版と試験では、こちらで書いた文 t を出す。
 const NOTE = (function () {
   const node = typeof module !== 'undefined' && module.exports;
-  const A = node ? require('./sim.js') : { GAME_U, hpN, note, clockOf, hurting };
+  const A = node ? require('./sim.js') : SIM;
   // 行の欄：
   //  key 原作の文の番地。t こちらで書いた文。bad 警告（赤で出す）
   //  n 出ている f。無ければ、窓 WIN 字の中を右から左へ送る文（下の life）
@@ -28832,7 +28834,7 @@ const CAM = (function () {
 //  ground：地形も持つ面。s.terrain(四角)・s.layout(並べ方)・s.patch(書きかえ…) が地図の地形 s.stat を作り、s.put(箱…)・s.drop(箱…) が動く当たり s.dyn（壊すと消える物・動く床）を足し引きする。どれも、その場で物理へ渡す
 //  start：自機を始めの位置に置く
 const FLD = (function () {
-  const A = typeof module !== 'undefined' ? require('./sim.js') : { origY, mapRects, setSolids, solidAt, groundAt, getG: () => G, clamp };
+  const A = typeof module !== 'undefined' ? require('./sim.js') : SIM;
   const frame = (s, W, H, px, X0 = 0) => Object.assign(s, { W, H, X0, X: x => (x - X0) * px, Y: y => (H - y) * px, mx: x => x / px + X0, my: y => H - y / px });
   // 四角の並びから、地図の四角 [x0, y0, x1, y1] を抜いた残り（坂の当たりは 1 ますずつなので、重なる坂はまるごと落とす。ますにそろえて抜けば、そのますの坂だけが落ちる）
   const cut = (rects, [x0, y0, x1, y1]) => rects.flatMap(r => { if (r[2] <= x0 || r[0] >= x1 || r[3] <= y0 || r[1] >= y1) return [r]; if (r.length > 5) return [];
@@ -28910,7 +28912,7 @@ const FLD = (function () {
 //  降りた機体：考えを持たない物（欄 hull）として、降りた所に残る。立つ・押される・撃たれるのは、ほかの機体と同じ物理。人が触れると乗る（原作と同じ）。乗っている人は、機体の体の欄 rider に居る。
 const RIDE = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { PSETS, newWorld, suitWorld, placeBody, ghArms, ghWpn, gameUnits, bodyBox, inAir, firm, footAt, groundAt, haltX, kindOf, getG: () => G };
+  const A = node ? require('./sim.js') : SIM;
   const CAST = (node ? require('./data.js') : DATA).GHBRAIN.cast, { px: PX } = A.gameUnits('g');
   // 人の表：name 名前、pset 値の組、hp 耐久（作品の単位。原作の値）、arms 武器の一式を作る、pic 絵（コマの並びは fr。無ければ FR）、cells コマごとに別の絵の人の、絵の並び、foot 紙のまん中から足の裏まで px
   const CREW = {
@@ -28997,7 +28999,7 @@ const RIDE = (function () {
 //  どこに居るか、だれを、いつ撃つかは、それぞれの操縦者が決める。長さは、書いてない限り m。
 const PILOTS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { solidAt, haltX, walled, inAir, footAt, getG: () => G, foeShot, gameUnits, chaseWay, planted, thinAt, brakeAcc };
+  const A = node ? require('./sim.js') : SIM;
   const SEE = 0.56;   // 間の地形を見る細かさ（ヴァルケンの地図の 4 px）
   const bodyOf = e => (e.w ? e.w.m : e);   // 物の体。体の無い物（車など）は、その物の所
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -29049,7 +29051,7 @@ const PILOTS = (function () {
 //  体は自機と同じ機体・武器・物理（src/ride.js の、考えの側に体を渡す仕組み）。ここが持つのは、だれが乗るか（WHO）、役割（ROLE）、考え（pilot）の 3 つ。長さは m、時間は秒。
 const WING = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { solidAt, groundAt, haltX, isThru, planted, footAt, valkenArms, ghArms, callFrom, callShot }, RD = node ? require('./ride.js') : RIDE, PL = node ? require('./pilot.js') : PILOTS, TK = node ? require('./talk.js') : TALK;
+  const A = node ? require('./sim.js') : SIM, RD = node ? require('./ride.js') : RIDE, PL = node ? require('./pilot.js') : PILOTS, TK = node ? require('./talk.js') : TALK;
   // 役割：lead 戦う時に自機より敵の側へ出る長さ（負なら、いつも自機より後ろに居る）、gap 前に出ても、相手とこれだけは間を空ける、back 自機の後ろに居てよい長さ（敵がいない間は、後ろ back から前 lead までの中なら動かない）、half 残りの耐久がこの割合を切ると、戦う時も自機の後ろへ下がる、near 立ち止まる幅、far ここまで離れたら、撃ちながら追いつくのが先、sight 撃つ相手を探す広さ、rounds 持って出る弾の数、low 残りの耐久がこの割合を切ると引く（ガンハザードの原作の決まり）
   //  lead は使い捨ての試しで効き目が一番あった値、rounds は原作の並の僚機（段 1）の値。どちらも遊んで直す【案】
   //  name：選ぶ欄に出す呼び名。unit：弾の代わりに使う物の呼び名（画面の文）。mend：直す役（撃たない。sight 0）。docs/GUNHAZARD.md の「修理」。自機の耐久が at 以下になると寄り、reach まで来て、2 機とも止まっていれば、しゃがんで time 秒、1 秒に rate（耐久の単位）ずつ直す。離れている間は直らない。その後 rest 秒休む。rounds は直せる量の合計。値は原作（間・量・割合は読・測）、reach と lead・back（いつも自機の 2〜2.8 m 後ろ）は原作の 18 ± 2 px と 20〜25 px に近い値【案】
@@ -29234,7 +29236,7 @@ const VMOVE = (function () {
 //  絵と甲板の場所は場面 5 の中身の欄 ship（tools/make_valken_scenes.py）。原作の無い版では、場面 5 の値に近い簡単な板
 const VSHIP = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { pxBoxes, gameUnits };
+  const A = node ? require('./sim.js') : SIM;
   const { px: PX, fps: FPS } = A.gameUnits('v'), V = (node ? require('./data.js') : DATA).VSCENES;
   const D = V ? V[5].ship.deck : [168, 240, 24, 16], ART = -16;   // D：甲板の [左, 幅, 上, 厚さ]（艦の位置からの px）。ART：艦の絵の左上（同）
   // 艦を出す（w.enemies に入れる。傷は受けない）。置くまでは当たりも無い
@@ -29258,7 +29260,7 @@ const stage1Ground = (s, PX) => (typeof module !== 'undefined' ? require('./fiel
 // 敵と物：原作の配置表（objs の [種類, x, y, 副番号]）のうち、下の表の種類を置く。dy：置く高さ（足もとからの px）。耐久力は原作。
 //  砲台の絵は地図に描かれていて、壊れるとますが書きかわる（中身の欄 brk。検証 407.2。足場の上の 9 台（副番号 4）は、足場にも 48 px の穴が空く）。原作の種類 0A 固定砲台・1A 盾持ちの歩く敵・10 敵メカ（vgun：原作の武器。試作 191。sim.js の VARM）・18 円盤・0E 箱（sub：中身の副番号）
 function stage1Enemies(PX) {
-  const VO = typeof module !== 'undefined' ? require('./sim.js').vOff : vOff, KS = typeof module !== 'undefined' ? require('./sim.js').KINDS : KINDS, HP = typeof module !== 'undefined' ? require('./sim.js').needHp : needHp, VK = typeof module !== 'undefined' ? require('./sim.js').vKind : vKind;   // 物の種類の表（sim.js）。砲台の耐久力は KINDS._.hp（原作 72）
+  const { vOff: VO, KINDS: KS, needHp: HP, vKind: VK } = typeof module !== 'undefined' ? require('./sim.js') : SIM;   // 物の種類の表（sim.js）。砲台の耐久力は KINDS._.hp（原作 72）
   const K = { 0x0A: { type: 'turret', dy: 0, hp: HP('v', KS._.hp), sub: 1 }, 0x1A: { type: 'walker', dy: 24, hp: KS.walker.hp }, 0x10: { type: 'suit', dy: 24, hp: KS.suit.hp, vgun: '93D1' }, 0x18: { type: 'saucer', dy: 0, hp: 1 }, 0x0E: { type: 'box', dy: 9, hp: 1, sub: 1 } };
   return S1DATA.objs.map((o, i) => { if (!K[o[0]]) return null; const k = K[o[0]], e = { type: k.type, x: (o[1] - S1MAP.at[0]) * PX, y: (S1DATA.py0 - (o[2] + k.dy)) * PX, hp: k.hp, ...VK(o[0]) };
     if (k.vgun) Object.assign(e, { vgun: k.vgun, off: VO(i) }); if (k.sub) e.sub = o[3]; const b = S1DATA.brk && S1DATA.brk[i]; if (b) e.brk = [{ rows: b }]; return e; }).filter(e => e);
@@ -29275,7 +29277,7 @@ if (typeof module !== 'undefined') module.exports = { STAGE1: S1DATA, S1MAP, sta
 // 前半はマップの左 2048 px を 3 周し（x 0〜6143）、4 周目（x 6144〜）でそのまま先へ進む。マップ上の x は「x − 6144」。
 const S2 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origY, aim8, dice, clearField, blastAdd, scatter, crashed, VBL, e7d3, trail, vGunAt, vShot, vTo, needHp, hpOf, mkOf, seOut, foeShot, pxBoxes, vKind, rnd, bumpMe, touchEn, felled, perFrame, gameUnits, solidAt, clamp, setGame, hurt, chasePad };
+  const A = node ? require('./sim.js') : SIM;
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -29555,7 +29557,7 @@ const S2 = (function () {
 // 座標：マップの px（左上原点、y は下向き）を m に直す：X = x × 0.15、Y = (H − y) × 0.15（H はマップの高さ）。
 const S3 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origY, aim8, dice, planted, clearField, origG, crashed, VBL, trail, scatter, e7d3, felled, VARM, vArm, vFire, vShot, quake, KINDS, needHp, hpOf, mkOf, seOut, flyLand, VLAND, inAir, VJUMP, turnTo, upRate, suitPilot, vOff, foeShot, boxAt, knockMe, awayMe, pxBoxes, vKind, rnd, airK, touchMe, touchEn, perFrame, heldPerFrame, gameUnits, G0, solidAt, groundAt, clamp, setGravity, getG: () => G, setGame, hurt, loseJ };
+  const A = node ? require('./sim.js') : SIM;
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -29907,7 +29909,7 @@ const S3 = (function () {
 // 座標はステージ1 の試作と同じ：世界の原点は始めの位置（src/stage1.js の S1MAP.at）。
 const S1B = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origY, offFloor, turn8, aim8, dice, planted, clearField, blastAdd, scatter, trail, TRAIL, needHp, hpOf, seOut, vGunAt, foeShot, pxBoxes, vKind, rnd, perFrame, gameUnits, airK, solidAt, thinAt, chaseWay, wreckOf, setGravity, clamp };
+  const A = node ? require('./sim.js') : SIM;
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
   const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
@@ -30053,7 +30055,7 @@ const S1B = (function () {
 // 座標：地図の px（左上原点、y は下向き）を m に直す：X = x × 0.19、Y = (H − y) × 0.19。レイノスの絵は 1 px ＝ 19 cm（ユーザーの決定 2026-11-30）。
 const L1 = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origY, dice, haltX, needHp, hpOf, hpText, seOut, wreckOf, foeShot, groundAt, pxBoxes, inAir, landF, walled, landStop, enBox, felled, touchPt, hitEn, crashed, blastAdd, trail, regen, rnd, perFrame, solidAt, clamp, airK, origG, GAME_U, awayGone, gameUnits, setGame, leynosArms, LWPN, getG: () => G };
+  const A = node ? require('./sim.js') : SIM;
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const { LEYNOS1: D, LEYNOS: ALL } = node ? require('./data.js') : DATA, D1 = ALL && ALL['1'];   // D1：絵の置き方（奥の背景など。全部の面で同じ形）
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('l');   // 換算は作品の単位の表から（sim.js の gameUnits）。1 px/フレーム ＝ 11.4 m/s
@@ -30349,7 +30351,7 @@ const L1 = (function () {
 // 敵と物の欄の名前（全部の場面で同じ。stage3.js・leynos.js も同じ）：ph＝段（原作の処理が替える状態・台本の何番目）、t＝フレームの数え（上へ数えるか、待ちを下へ数える）、age＝出てからのフレーム数（物理の機体は t を stepSuit が秒で使うので、こちらを使う。弾の age と同じ）、cd＝次に撃つまでの待ち。
 const VS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { roofAt, chasePilot, wayTo, carHaltX, valkenArms, turnTo, walled, origY, BOUNCE, shotOut, splitPush, ballStep, turn8, aim8, sees8, sway8, dice, planted, dieStep, clearField, casing, haltX, leapReady, pathHits, origG, atOrig, bareM, crashed, VBL, TRAIL, inTerr, clashMe, awayMe, note, packPush, chipOf, fleck, trail, scatter, packAt, footAt, bothWait, waiting, vGunAt, spotOf, aimDir, a256, dir32, tlist, VARM, vTo, vMuz, vFire, vArm, quake, quaking, needHp, hpOf, mkOf, hpText, SCOBRA, cobraNew, cobraStep, sideFaces, seOut, wreckOf, velOf, flyLand, blastAdd, dropCount, landF, jumpBeat, flyPad, chaseTau, suitPilot, vOff, looseStep, foeShot, l2RoundEnergy, VLAND, awayGone, touchEn, touchPt, pxBoxes, vKind, VCAR, carStep, vFoot, felled, regen, kitOf, pullPlan, bodyAt, rnd, armOf, shotDmg, L2MSL_KG, launcher, frame, impulse, bumpMe, contactMe, knockMe, pushMe, struck, touchMe, guardMul, perFrame, heldPerFrame, G0, setGravity, groundAt, groundRect, slopeOf, topOf, botOf, solidAt, clamp, gameUnits, setGame, hurt, harmAlly, vShot, hpN, vAim, hitEn, l2Arms, GAME_U, inAir, chasePad, pacePad, paceTau, paceB, closeV, closeD, chaseWay, fieldY, getG: () => G, enBox, boxAt, placeEn, airK, PSETS };
+  const A = node ? require('./sim.js') : SIM;
   const T = node ? require('./talk.js') : TALK;   // 会話の係（src/talk.js）
   const VM = node ? require('./vmove.js') : VMOVE;   // 原作の共通の動き（src/vmove.js：towAxis・seekAxis・flyCap）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -33299,7 +33301,7 @@ const VS = (function () {
 //  荷には何本でも掛けられる（ties の 1 つが 1 本：a 引く機体、len 長さ、out いま出ている長さ、T 張力）。引く機体が倒れるか、離すと、その 1 本が外れる。引く機体の体には印 tow を付け、床の上では背中の噴射を使わせない（sim.js。噴射が後ろの荷に当たる）。宙と無重力では、噴射で引く
 const TOW = (function () {
   const node = typeof module !== 'undefined' && module.exports;
-  const A = node ? require('./sim.js') : { shove, carStep };
+  const A = node ? require('./sim.js') : SIM;
   //  len 綱のふだんの長さ [m]（掛ける時に、任務ごとの長さも渡せる）、reach 綱の長さに足して、綱を掛けられる近さ [m]、w・z 綱の固有の速さ [rad/s] と減衰の比（重さから硬さを決めるので、軽い物でも重い物でも同じ張り方）、max 巻胴が滑って綱が出ていく張力 [N]、reel 出た綱を巻き戻す速さ [m/s]（張力が半分より小さい間だけ）
   const LINE = { len: 5, reach: 2, w: 10, z: 0.7, max: 60e3, reel: 1 };
   const mass = b => b.w ? b.w.m.P.M : b.car.M, body = b => b.w ? b.w.m : b;
@@ -33742,7 +33744,7 @@ if (typeof module !== 'undefined') module.exports = ORBIT;
 // 座標：地図の px（左上原点、y は下向き）→ m：X = x × 0.19、Y = (H − y) × 0.19（レイノスの絵は 1 px ＝ 19 cm。ユーザーの決定）。
 const LS = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origY, planted, dice, dieStep, LY_WALK, haltX, bareM, trail, airK, origG, atOrig, felled, crashed, needHp, hpOf, hpText, seOut, wreckOf, foeShot, boxAt, inAir, landStop, touchEn, touchPt, isThru, pxBoxes, blastAdd, regen, perFrame, knockMe, pushMe, touchMe, enBox, awayGone, setGravity, getG: () => G, groundAt, solidAt, clamp, gameUnits, hitEn, setGame, hurt, fleck, TRAIL, scatter, leynosArms, chasePad, chaseWay, inTerr, pullPlan, bodyAt, inSea, splash, footAt, wetStep };
+  const A = node ? require('./sim.js') : SIM;
   const D = (node ? require('./data.js') : DATA).LEYNOS;
   const FL = node ? require('./field.js') : FLD;   // 面の地図（src/field.js）
   const CV = node ? require('./cam.js') : CAM;   // 画面の送り（src/cam.js）
@@ -34600,7 +34602,7 @@ if (typeof module !== 'undefined') module.exports = BRAIN;
 // 敵も自機と同じ物理の機体で、係は「どこへ、どの速さで行きたいか」だけを渡す。
 const GH = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { quake, lull, subSlots, GAME_U, paceB, paceTau, pacePad, closeV, closeD, setGame, ghWpn, ghArms, ghEquip, ghHp, GHSHIELD, GHPLATE, GHBODY, ghRise, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, blockedAhead, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carHaltX, wrap, carStep, VCAR, pxBoxes, felled, seOut, shove, hurl, footAt, lureOf, isThru, trunkM, dice, hurt, solidAt, touchMe, shieldMeets, meetMe, reboundMe, blastAdd, BOUNCE, fleck, airK, GHWPN, groundRect, shelfAt, thinAt, wetStep, getG: () => G };
+  const A = node ? require('./sim.js') : SIM;
   const { GUNHAZARD: D } = node ? require('./data.js') : DATA, T = node ? require('./talk.js') : TALK, CV = node ? require('./cam.js') : CAM, FL = node ? require('./field.js') : FLD, RD = node ? require('./ride.js') : RIDE, BR = node ? require('./brain.js') : BRAIN, PL = node ? require('./pilot.js') : PILOTS;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('g');
   const say = (s, id, t, sec = 5) => T.say(s, 'g', t, sec, [].concat(id).map(q => s.name + ':' + q));   // 原作の文。無い版では、こちらで書いた短い文 t
@@ -37180,7 +37182,7 @@ const GH = (function () {
 // 画面で選ぶ値（重力の倍率・噴射の強さ・機体・敵の武器・レイノス2 の武器）は、引数 opt で受け取る（このファイルは画面の部品を見ない）。
 const GM = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { origY, clockOf, lullAt, footPuff, trail, TRAIL, hpN, haltX, setLoad, LARMOR, leynosFit, note, fleck, scatter, packPush, packHelp, PACK, packAt, sideFaces, sideGap, seOut, DMGJ, getG: () => G, PXM, KINDS, G0, newCarry, PSETS, GAME_U, L2BODY, L2PLATES, L2DEVS, L2DEVK, L2SHIELD, L2AT, L2MOBILE, l2Start, l2Fit, tuneTo, LWPN, L2WPN, GHBODY, GHWPN, GHSHIELD, GHPLATE, GHVERN, ghArms, ghGear, gameUnits, perFrame, setWorld, setGravity, aside, setEnemies, setSolids, newWorld, groundAt, solidAt, shiftV, airK, pxBoxes, chasePad, setGame, fullHp, valkenArms, leynosArms, l2Arms, step };
+  const A = node ? require('./sim.js') : SIM;
   const ST1 = node ? require('./stage1.js') : { stage1Enemies, stage1Marks };
   const M = node ? { S1B: require('./stage1boss.js'), S2: require('./stage2.js'), S3: require('./stage3.js'), L1: require('./leynos1.js'), LS: require('./leynos.js'), VS: require('./vscene.js'), GH: require('./gunhazard.js') } : { S1B, S2, S3, L1, LS, VS, GH };   // 面の進行の係
   const AR = (node ? require('./data.js') : DATA).L2ARMOR;   // レイノス2 の装甲の表（l2scene.js の頭の注。盾の行は表 L2SHIELD の番号。守り p の行は [1000 − 6p, 400p]）
