@@ -1145,9 +1145,12 @@ function needHp(game, n, at0 = GAME_U[game].at0) { return n + (at0 ? 1 : 0); }
 function hpOf(game, n, at0) { const hp = needHp(game, n, at0); return { hp, hp0: hp }; }
 // 物を作る（作品 game の、種類の名前 type・原作の耐久 hp・撃たれる箱 box px・ほかの欄）。体の形で当たる機体（値の組 pset を持つ物）の箱は書かない（[]）
 const mkOf = game => (type, hp, box, { at0, ...o } = {}) => Object.assign({ ext: 1, type, ...hpOf(game, hp, at0), hb: pxBoxes(box, GAME_U[game].px), vx: 0, vy: 0, t: 0 }, o);
-// 場面の出来事で画面がゆれる（ヴァルケンだけ。検証 398.4。プ＋実。試作 457）：残りの f のあいだ、画面の絵だけが 1 f ごとに縦 ±1 px 動く（$19A6、表 $83:86EF）。機体も地形も動かない（演出）
+// 場面の出来事で画面がゆれる：残りの f のあいだ、画面の絵だけが形 SWAY の順に 1 f ずつ動く（右と下が ＋の px）。機体も地形も動かない。止める時は n に 0
+//  tick：ヴァルケン（$19A6、表 $83:86EF。検証 398.4。プ＋実）。ほかはガンハザードの $C3:154A（読・測）：tremor 崩れる所（表 $C2:FF5C）、deck 走る陸上戦艦（$C2:A394）、jolt 1 度きりの衝撃（$C2:FB94）
+const SWAY = { tick: [[0, -1], [0, 1]], tremor: [[-1, -1], [1, 1]], deck: [[0, 1], [0, -1], [0, 0]], jolt: [[1, -1], [1, 2], [-1, -3], [-1, 4], [0, -2]] };
+const quake = (w, n = 48, way = 'tick') => { w.quake = clockOf(w) + n; w.sway = way; };
 const quaking = w => w.quake > clockOf(w);
-const quake = (w, n = 48) => { w.quake = clockOf(w) + n; };
+const swayAt = w => { if (!quaking(w)) return [0, 0]; const L = SWAY[w.sway]; return L[Math.floor(clockOf(w)) % L.length]; };
 const hpText = e => Math.ceil(e.hp) + '/' + e.hp0;   // 画面の「耐久」の表示
 function hitMark(w, t, d) { for (const q of t.glow || [t]) { q.hitF = clockOf(w); q.hitN = d; } }
 function harmEn(w, en, d, center) {
@@ -3775,7 +3778,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   onBody, inSea, splash, wetStep, isThru, clashMe, meetMe, reboundMe, footAt, e7d3, packPush, packHelp,
   PACK, packAt, onFeet, waiting, bothWait, vGunAt, spotOf, aimDir, a256, dir32, offFloor, ballStep, BOUNCE, shotOut, splitPush, turn8, aim8, sees8, sway8, tlist,
   VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad,
-  SHED, chaseTau, humsOf, rolls, jetsOn, quake, quaking, needHp, hpOf, mkOf, hpText, aimedAt,
+  SHED, chaseTau, humsOf, rolls, jetsOn, quake, quaking, swayAt, needHp, hpOf, mkOf, hpText, aimedAt,
   note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,
   wreckOf, velOf, chipOf, fleck, trail, shotAng, TRAIL, scatter, flyLand,
   itemOn, nextArm, armList, a256, walled, landF, jumpBeat, suitPilot,
