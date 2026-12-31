@@ -2,7 +2,7 @@
 //  絵と甲板の場所は場面 5 の中身の欄 ship（tools/make_valken_scenes.py）。原作の無い版では、場面 5 の値に近い簡単な板
 const VSHIP = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { pxBoxes, gameUnits };
+  const A = node ? require('./sim.js') : SIM;
   const { px: PX, fps: FPS } = A.gameUnits('v'), V = (node ? require('./data.js') : DATA).VSCENES;
   const D = V ? V[5].ship.deck : [168, 240, 24, 16], ART = -16;   // D：甲板の [左, 幅, 上, 厚さ]（艦の位置からの px）。ART：艦の絵の左上（同）
   // 艦を出す（w.enemies に入れる。傷は受けない）。置くまでは当たりも無い

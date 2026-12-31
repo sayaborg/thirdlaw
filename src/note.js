@@ -5,7 +5,7 @@
 //  原作の文は assets/original/text/valken_notes.json（番地 → 文。romtools/valken_notes.py）から引く。無い版と試験では、こちらで書いた文 t を出す。
 const NOTE = (function () {
   const node = typeof module !== 'undefined' && module.exports;
-  const A = node ? require('./sim.js') : { GAME_U, hpN, note, clockOf, hurting };
+  const A = node ? require('./sim.js') : SIM;
   // 行の欄：
   //  key 原作の文の番地。t こちらで書いた文。bad 警告（赤で出す）
   //  n 出ている f。無ければ、窓 WIN 字の中を右から左へ送る文（下の life）

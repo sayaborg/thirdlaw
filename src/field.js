@@ -3,7 +3,7 @@
 //  ground：地形も持つ面。s.terrain(四角)・s.layout(並べ方)・s.patch(書きかえ…) が地図の地形 s.stat を作り、s.put(箱…)・s.drop(箱…) が動く当たり s.dyn（壊すと消える物・動く床）を足し引きする。どれも、その場で物理へ渡す
 //  start：自機を始めの位置に置く
 const FLD = (function () {
-  const A = typeof module !== 'undefined' ? require('./sim.js') : { origY, mapRects, setSolids, solidAt, groundAt, getG: () => G, clamp };
+  const A = typeof module !== 'undefined' ? require('./sim.js') : SIM;
   const frame = (s, W, H, px, X0 = 0) => Object.assign(s, { W, H, X0, X: x => (x - X0) * px, Y: y => (H - y) * px, mx: x => x / px + X0, my: y => H - y / px });
   // 四角の並びから、地図の四角 [x0, y0, x1, y1] を抜いた残り（坂の当たりは 1 ますずつなので、重なる坂はまるごと落とす。ますにそろえて抜けば、そのますの坂だけが落ちる）
   const cut = (rects, [x0, y0, x1, y1]) => rects.flatMap(r => { if (r[2] <= x0 || r[0] >= x1 || r[3] <= y0 || r[1] >= y1) return [r]; if (r.length > 5) return [];

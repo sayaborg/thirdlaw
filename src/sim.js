@@ -3807,14 +3807,15 @@ function stepShots(w, fr, dt) {
     if (itemOn(it) && !(it.vy > 0) && Math.abs(m.x - it.x) < 2.4 && it.y > footY - 1.5 && it.y < m.y + 2) { armsPick(w, it.kind); m.ev.push(['pickup', it.x, it.y]); w.items.splice(i, 1); }
     else if (it.t > ITEM.life / 60) w.items.splice(i, 1); }
 }
-if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す時は終わりの行に（同時に直しても重ならないように分けてある）
+// ほかのファイルに渡す物の一覧はここだけ。Node でもブラウザでも、どのファイルも同じこの SIM を使う
+const SIM = {   // 1 行 8 つ。足す時は終わりの行に（同時に直しても重ならないように分けてある）
   onBody, inSea, splash, wetStep, isThru, clashMe, meetMe, reboundMe, footAt, e7d3, packPush, packHelp,
   PACK, packAt, onFeet, waiting, bothWait, vGunAt, spotOf, aimDir, a256, dir32, offFloor, ballStep, BOUNCE, shotOut, splitPush, turn8, aim8, sees8, sway8, tlist,
   VARM, vTo, vMuz, vShot, vFire, vArm, L2_JUMP, flyPad,
   SHED, chaseTau, humsOf, rolls, jetsOn, lull, lullAt, quake, quaking, swayAt, needHp, hpOf, mkOf, hpText, aimedAt,
   note, awayMe, SCOBRA, cobraNew, cobraStep, sideFaces, sideGap, seOut,
   wreckOf, velOf, chipOf, fleck, trail, shotAng, TRAIL, scatter, flyLand,
-  itemOn, nextArm, armList, a256, walled, blockedAhead, landF, jumpBeat, VJUMP, turnTo, upRate, suitPilot, chasePilot,
+  itemOn, nextArm, armList, walled, blockedAhead, landF, jumpBeat, VJUMP, turnTo, upRate, suitPilot, chasePilot,
   vOff, looseStep, vKind, foeShot, l2RoundEnergy, VLAND, landStop, harmEn, contactMe, suitContact,
   pxBoxes, enBoxes, boxAt, touchEn, touchPt, bodyHit, legHit, strike,
   felled, crashed, blastAdd, dropCount, shotBurst, BLAST, mapRect, perDue, legPose, viewOf,
@@ -3829,6 +3830,7 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   groundAt, groundRect, shelfAt, slopeOf, topOf, botOf, solidAt, getG: () => G, roofAt, newWorld, step, frame, clamp, rnd, dice, onLeg, planted,
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
-  CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, mkOf, PDEF, VK_WALK,
+  CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, PDEF, VK_WALK,
   suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, GHPLATE, GHVERN, ghWpn, ghArms, ghGear, ghEquip, ghHp, lureOf, firm, callFrom, callShot, casing, hurl, footPuff, clearField, dieStep, trunkM, subSlots, subTurns, subNext, origY,
 };
+if (typeof module !== 'undefined') module.exports = SIM;

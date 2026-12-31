@@ -4,7 +4,7 @@
 //  降りた機体：考えを持たない物（欄 hull）として、降りた所に残る。立つ・押される・撃たれるのは、ほかの機体と同じ物理。人が触れると乗る（原作と同じ）。乗っている人は、機体の体の欄 rider に居る。
 const RIDE = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { PSETS, newWorld, suitWorld, placeBody, ghArms, ghWpn, gameUnits, bodyBox, inAir, firm, footAt, groundAt, haltX, kindOf, getG: () => G };
+  const A = node ? require('./sim.js') : SIM;
   const CAST = (node ? require('./data.js') : DATA).GHBRAIN.cast, { px: PX } = A.gameUnits('g');
   // 人の表：name 名前、pset 値の組、hp 耐久（作品の単位。原作の値）、arms 武器の一式を作る、pic 絵（コマの並びは fr。無ければ FR）、cells コマごとに別の絵の人の、絵の並び、foot 紙のまん中から足の裏まで px
   const CREW = {
