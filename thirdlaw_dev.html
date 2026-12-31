@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 959）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 960）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -131,7 +131,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 959 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 960 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div><div id="gauge"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <canvas id="done" width="1024" height="896"></canvas>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
@@ -33072,7 +33072,7 @@ const GH = (function () {
   // 飛ぶ体の下から、行く先（計画の点、止まる所、体の幅の分）までの床を坂に沿ってたどり、いちばん高い所。急に高くなる壁は数えない（壁には当たる）
   const ridge = (m, x) => { const d = Math.sign(x - m.x) || 1, h = Math.abs(A.haltX(m) - m.x), end = Math.max(Math.abs(x - m.x), h) + m.P.box[2]; let g = A.groundAt(m.x, A.footAt(m)), top = g; for (let l = 0; l <= end; l += RAMP.step * PX) { g = A.groundAt(m.x + d * l, g + RAMP.up * PX); top = Math.max(top, g); } return top; };
   function hold(w, s, e, b, m) { const V = BR.foes[e.def], top = (b.fast ? V.dash : V.walk)[0] / 256, dir = b.go ? b.dir : 0, q = e.path || (e.path = { x: e.x, y: A.footAt(m), vx: m.vx / VPF, cam: s.camL }), pan = s.camL - q.cam, hip = m.P.hStand - m.P.hip[1];
-    q.vx = dir ? A.clamp(q.vx + dir * V.acc / 65536, -top, top) : 0; q.vy = (s.my(q.y) - e.cy / PX - s.camT - b.level) / LIFT.ease; q.cam = s.camL; q.x += (q.vx + pan) * PX; q.y += q.vy * PX; const low = ridge(m, q.x) + HOLD.clear * PX; e.graze = q.y < low; q.y = Math.max(q.y, low); e.bump = A.pullPlan(q, e, m, VPF, 1, false);   // bump：壁に阻まれて、体が計画に付いて行けなかった
+    q.vx = dir ? A.clamp(q.vx + dir * V.acc / 65536, -top, top) : 0; q.vy = (s.my(q.y) - e.cy / PX - s.camT - b.level) / LIFT.ease; q.cam = s.camL; q.x += (q.vx + pan) * PX; q.y += q.vy * PX; const low = ridge(m, q.x) + HOLD.clear * PX; e.graze = q.y < low; q.y = Math.max(q.y, low); e.bump = A.pullPlan(q, e, m, VPF, 1, false) && beside(e, A.footAt(m), dir);   // bump：行く向きの壁に阻まれて、体が計画に付いて行けなかった（切り返しで遅れただけの時は数えない）
    
     return { ...A.chaseWay(m, [(q.vx + pan) * VPF, q.vy * VPF], [q.x, q.y + hip], A.fieldY(s)), ax: b.look ? mark(w, e).x : e.x + (dir || 1) }; }
   // 姿の表：絵の表のコマ。始めの方は romtools/gunhazard_stage.py の PICK の並び、後ろの歩きの輪は romtools/gunhazard_arms.py の GAIT
