@@ -731,7 +731,7 @@ const GH = (function () {
       out(w, s) { waves(w, s); if (s.mx(w.m.x) > PASS.out && quiet(s)) s.clear = true; } } };
   // 面 2-2（アルペンヌ）：雨の森。墜ちた輸送機の所で化学兵器のポッドを 2 つ見つけ、奪いに来るゲリラから守る
   //  stop：画面の左端が止まる所。lead px 手前で止まってポッドに気づき、寄りきると中身が分かる（読 $C4:5C31・5C4B）。pods：[横, 縦]。view：画面の左端が動ける幅。out：運び屋がここまで運ぶと、ポッドは奪われる。talk：敵が出始めてから会話まで f
-  //  2 つとも奪われたら失敗【案】（原作では 1 つしか奪われていない）
+  //  奪われた数で、終わりの会話だけが替わる（読 $C4:5C69 からの段に失敗は無い）
   const ALPS = { view: [515, 5629], stop: 1728, lead: 160, pods: [[1784, 383], [1864, 383]], out: 5745, talk: 600, over: 50 };
   // ポッド：half 底まで px。背に載せて運ぶ間は by の機体に付き、機体が壊れると、その勢いのまま落ちて、滑って止まる（grip 床との摩擦の割合。ぬかるんだ土に食いこむとみて 1【案】。原作は重力が強く描かれていて、約 45 px で止まる。ここは 1 G なので、もっと滑る）
   const POD = { half: 17, reach: 14, load: 40, back: [16, 16], grip: 1 };
@@ -750,8 +750,8 @@ const GH = (function () {
       find(w, s) { if (!pan(s, ALPS.stop, ALPS.lead)) return; say(s, 'pod', 'アルベルト：これは、化学兵器のポッドだ！'); s.ph = 'pod'; },
       pod(w, s) { if (!quiet(s)) return; sight(s, ALPS.view); s.told = ALPS.talk; s.ph = 'raid'; },
       raid(w, s) { if (!--s.told) { s.song = { no: '09' }; say(s, 'raid', 'ブレンダ：敵はポッドをねらっているわ！　持っていかれないように注意して！', 6); } const over = raided(w, s);
-        if (s.gone === s.pods.length) s.lost = 'ポッドを 2 つとも奪われた'; if (!over || !quiet(s)) return; s.wave = ALPS.over; s.ph = 'won'; },
-      won(w, s) { if (s.wave-- > 0) return; s.song = { no: '25' }; say(s, s.gone ? 'one' : 'end', s.gone ? 'アルベルト：ポッドを 1 つ奪われてしまった' : 'アルベルト：なんとか、ポッドを奪われずにすんだな'); s.ph = 'end'; },
+        if (!over || !quiet(s)) return; s.wave = ALPS.over; s.ph = 'won'; },
+      won(w, s) { if (s.wave-- > 0) return; s.song = { no: '25' }; say(s, ...[['end', 'アルベルト：なんとか、ポッドを奪われずにすんだな'], ['one', 'アルベルト：ポッドを 1 つ奪われてしまった'], ['all', 'アルベルト：すべてのポッドを奪われてしまった！！']][s.gone]); s.ph = 'end'; },
       end(w, s) { if (quiet(s)) s.clear = true; } } };
   // 面 2-8（ルボンの森）：森を右へ抜ける。道の途中に浮く車両が 4 台。見回りの歩兵と機体が、左右から来る
   const LUBON = { left: 515, end: 4349, out: 4560, ahead: 242, posts: [['bike', 1336, 264], ['bike', 2584, 248], ['bike', 3496, 216], ['bike', 3704, 200]] };
@@ -1093,8 +1093,8 @@ const GH = (function () {
     cask: { at: [-30, 16], n: 7, up: 1, g: 0.148 }, dart: { at: -49, sink: 0.31, wait: 60, push: 3 / 16, slope: 1 / 2, hp: 192, hb: [-14, 28, -8, 16] } };
   function caskDrop(w, e) { const Q = CLIFF.cask, f = e.face || -1, n = e.salvo = (e.salvo || 0) + 1, x = e.x + f * Q.at[0] * PX, y = e.y + e.cy + Q.at[1] * PX, h = (y - A.groundAt(x, y)) / PX, t = (Q.up + Math.sqrt(Q.up ** 2 + 2 * Q.g * h)) / Q.g;
     foeOut(w, x, y, f * n, A.getG() * t / FPS / 2 / VPF - h / t, harm('burst', e.rank), { ...BURST, se: '2a', art: 'ghcask', by: e, lit: null, grav: 1, life: 8, kg: 40 }); if (n === Q.n) { e.salvo = 0; e.br.auto[1] = 0; } }
-  // 自分で飛ぶロケット弾の終わり：自機か固い所に当たると破裂し、画面から離れすぎると消える
-  function warhead(w, s, e, hb, dmg = harm('burst', 1)) { const hit = touched(w, e, hb); if (hit) A.hurt(w, dmg); if (hit || A.solidAt(e.x, e.y)) { e.hp = 0; A.blastAdd(w, 'ghend', e.x, e.y); } else if (strayed(s.mx(e.x) - s.camL, s.my(e.y) - s.camT)) { e.hp = 0; e.fled = 1; } }
+  // 自分で飛ぶロケット弾の終わり：自機か固い所に当たるか、landed（床に落ちた）なら破裂し、画面から離れすぎると消える
+  function warhead(w, s, e, hb, dmg = harm('burst', 1), landed = false) { const hit = touched(w, e, hb); if (hit) A.hurt(w, dmg); if (hit || landed || A.solidAt(e.x, e.y)) { e.hp = 0; A.blastAdd(w, 'ghend', e.x, e.y); } else if (strayed(s.mx(e.x) - s.camL, s.my(e.y) - s.camT)) { e.hp = 0; e.fled = 1; } }
   function dartStep(w, s, e) { const Q = CLIFF.dart; if (e.t > Q.wait) { if (e.t === Q.wait + 1) A.seOut(w.m, '2a'); e.vx += e.face * Q.push * VPF; e.vy -= Q.push * Q.slope * VPF; } e.x += e.vx / FPS; e.y += e.vy / FPS;
     warhead(w, s, e, Q.hb); }
   // 荷台を引く機体（面 9-8 の B26A。測：romtools/scratch/verify/ghtug.py）：しゃがむと荷台のふたが開き、真上へミサイルを 2 発、every f おきに撃つ。ミサイルは画面の上へ抜けて弧の頂を回り、撃ってから over f 後に、その時の自機の真上から落ちてくる
@@ -2129,7 +2129,7 @@ const GH = (function () {
   const BAHIAD = { ...FALLING, map: '9-6b', gates: { 34: PASSAGE.room }, first(w, s) { aflame(s); FALLING.first(w, s); }, tick(w, s) { crumble(w, s); } };
   //  管理室：hall 画面の左端が止まる所、desk 端末の横、bren ブレンダが立つ横、pace 走る速さ、gen ジェノスの出る横（画面の左端から）、off ここより左で機体を降りる、link 線をつないでから話すまでの f
   //   ジェノスは原作の脚本 CB14（現れて話し、戦う）・CB46（退いて、左の端末へ走る）のまま、段 s.phase を合図に動く
-  const VAULT96 = { hall: 15, far: 256, floor: 150, desk: 106, bren: 67, pace: 2, gen: VW + 24, hp: 1200, off: 128, by: 16, link: 127, door: { 34: [496, 136] }, step: { come: 20, duel: 21, won: 24, back: 25, calm: 26, ride: 35 },
+  const VAULT96 = { hall: 15, far: 256, floor: 150, desk: 106, bren: 67, pace: 2, gen: VW + 24, hp: 1024, off: 128, by: 16, link: 127, door: { 34: [496, 136] }, step: { come: 20, duel: 21, won: 24, back: 25, calm: 26, ride: 35 },
     lines: { 0xC93E: ['genos', 'ジェノス：（通信）きさまの目的も、やはりここだったようだな', 40], 0xCBB7: ['beat', 'ジェノス：（通信）くそ……きさま、腕を上げたな', 20], 0xD0F1: ['stay', 'アルベルト：ジェノス！　もうここは危険だ！', 10] } };
   const BAHIAC = { ph: 'in', van: null, gates: VAULT96.door, lines: VAULT96.lines, step: VAULT96.step,
     first(w, s) { sight(s, [0, VAULT96.far]); s.phase = 0; },
@@ -2223,10 +2223,10 @@ const GH = (function () {
       end(w, s) { if (quiet(s)) s.clear = true; } } };
   // 面 9-2（空中艦の爆撃）：街を東へ進むと、空中艦が頭の上に来て爆弾を落とし、ジェノスが降りてくる。その後は画面が勝手に進み、爆弾とジェノスから逃げる。段取りは表 $C7:6CDA（読・測。romtools/scratch/verify/ghstage.py）
   //  view：画面の左端の下の限り、stop：空中艦を待つ所、loop：逃げる間にくり返す街 [左, 右]（原作は、画面を 1024 px ずつ巻き戻す）、laps：その回数【案。走る長さが、原作の 3600 f に近くなる数】、part：右の端まであと何 px で、ジェノスと艦が去るか
-  //  ship：[絵のまん中の横, 縦, 入ってくる横]（横は画面の左端から、縦は世界の px）、glide：入る速さの限りと、寄る割合の逆数、climb：去る速さ px/f。bomb：every 落とす間 f、wide 落とす横の幅、lead 走る間に右へずらす px、turn 1 コマの f、hp・hb。shell：爆撃が続いてから、次の通信までの f、land：通信からジェノスまでの f、merc：ジェノスの出る [画面の横, 縦]
-  const AIRRAID = { view: 515, stop: 2688, loop: [1536, 2560], laps: 4, part: 900, ship: [156, 156, -143], glide: [6, 6], climb: 4, bomb: { every: 32, wide: 256, lead: 80, from: 8, turn: 8, hp: 16, hb: [-7, 14, -15, 30] }, shell: 300, land: 30, merc: [32, -48], step: { genos: 21, met: 22, gone: 25 } };
+  //  ship：[絵のまん中の横, 縦, 入ってくる横]（横は画面の左端から、縦は世界の px）、glide：入る速さの限りと、寄る割合の逆数、climb：去る速さ px/f。bomb：every 落とす間 f、wide 落とす横の幅、lead 走る間に右へずらす px、turn 1 コマの f、foot 床に触れる下の端、hp・hb。shell：爆撃が続いてから、次の通信までの f、land：通信からジェノスまでの f、merc：ジェノスの出る [画面の横, 縦]
+  const AIRRAID = { view: 515, stop: 2688, loop: [1536, 2560], laps: 4, part: 900, ship: [156, 156, -143], glide: [6, 6], climb: 4, bomb: { every: 32, wide: 256, lead: 80, from: 8, turn: 8, foot: 20, hp: 16, hb: [-7, 14, -15, 30] }, shell: 300, land: 30, merc: [32, -48], step: { genos: 21, met: 22, gone: 25 } };
   function raiderStep(w, s, e) { const Q = AIRRAID, B = Q.bomb; if (s.phase >= Q.step.gone) { e.y += Q.climb * PX; if (s.my(e.y) < -Q.ship[1]) { e.hp = 0; return; } } else { e.at += A.clamp((Q.ship[0] - e.at) / Q.glide[1], -Q.glide[0], Q.glide[0]); if (e.t % B.every === 0) w.enemies.push(thing(s, 'ghcanis', s.camL + A.dice(w, B.wide) + (s.auto ? B.lead : 0), B.from, { step: canisStep, vx: s.scroll || 0, hb: A.pxBoxes(B.hb, PX), ...A.hpOf('g', B.hp) })); } e.x = s.X(s.camL + e.at); }
-  function canisStep(w, s, e) { e.vy -= A.getG() / FPS; e.x += e.vx / FPS; e.y += e.vy / FPS; e.fr = Math.min(2, Math.floor(e.t / AIRRAID.bomb.turn)); warhead(w, s, e, AIRRAID.bomb.hb); }   // 空中艦と同じ速さで進みながら、1 G で落ちる
+  function canisStep(w, s, e) { const B = AIRRAID.bomb, foot = e.y - B.foot * PX; e.vy -= A.getG() / FPS; e.x += e.vx / FPS; e.y += e.vy / FPS; e.fr = Math.min(2, Math.floor(e.t / B.turn)); warhead(w, s, e, B.hb, undefined, e.y - B.foot * PX <= A.groundAt(e.x, foot)); }   // 空中艦と同じ速さで進みながら、1 G で落ちる。下から抜けられる高架にも、上からは当たる
   const AIRRAIDS = { ph: 'near', van: null, step: AIRRAID.step, lines: { 0xC24C: ['genos', 'ジェノス：手をひけ', 40] },
     segs: D && laps(AIRRAID.loop, AIRRAID.laps, D['9-2'].W),
     tick(w, s) { RUN.autoScroll(s, (s.ph === 'run' || s.ph === 'out') && s.camL < s.W - VW - 1, w.m); },
