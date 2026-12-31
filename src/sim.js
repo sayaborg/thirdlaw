@@ -123,14 +123,15 @@ const GHSKILL = (p => ({ pow: v => Math.floor(v / 2) + Math.floor(v * p / 256), 
 //  com 立ち姿の重心の高さ（足の裏から px。全高の 2/3【案】）、at 足の裏のまん中から見た股関節の横（px）
 //  leg 脚の絵の関節 [股関節, 膝, 足首, 足の上の端の行, 足の裏の行, かかとの横, つま先の横]、arm 腕の絵の [肩, 肘, 銃口, 肘から先の始まる横]（どれも絵の px。立ち絵を見て決めた【案】）、put 部品の左上 [体, 腕]（足の裏のまん中から [右, 下] px。実：romtools/gunhazard_art.py）
 //  絵の切り分け（tools/add_gunhazard_art.py）と画面の置き方（page.html の MECH_ART）も、この表から引く
+//  subs：特殊武器の枠の数（読。機体の記録（表 $C2:E69B）の ＋54）
 //  plate：構えた盾の箱（読 $C2:E9E2。原作の体の中心から前へ [始め, 終わり]、床から [短い盾の下端, 上端] px）。長い盾は床まで届く。guardF：押してから盾の箱が出るまでの f [ふつうの盾, 速い盾] と、離してから消えるまでの f（実。ghshield.py）
 //  swing：殴る動き（読。機体の記録が指す $C4 の表と、絵の頭の命令 08。romtools/scratch/verify/ghknuckle.py）。1 行 [続く f, 絵の番号（無ければ立ち姿）, 拳の横, 縦（plate と同じ測り方 px）]。拳の置き場のある行だけ、当たりがある
 const GHBODY = {
-  1: { name: 'ハービーG', hp: GHSKILL.pow(500), kg: 3600, tall: 36, jump: [3.5, [8.5, 0.054]], com: 24, at: -2, leg: [[6, 1], [12.5, 6], [7, 12], 13, 16, 1, 14], arm: [[6, 4], [6, 12], [21, 11.5], 10], put: [[-20, -46], [-10, -32]], plate: [10, 27, 12, 42], guardF: [9, 5, 10], swing: [[1], [1, 0], [1, 1, 28, 20], [5, 2, 36, 20], [1, 2], [2, 1], [3, 3], [4, 0]] },
-  2: { name: 'スティンガー', hp: GHSKILL.pow(1000), kg: 5500, tall: 39, jump: [3.6875, [8.9, 0.194]], com: 26, at: 0.5, leg: [[6.5, 5], [12.5, 12], [6.5, 19.5], 18, 24, 1, 16], arm: [[9.5, 5], [8.5, 12.5], [27, 10], 12], put: [[-16, -45], [-6, -33]], plate: [15, 31, 16, 49], guardF: [9, 5, 12], swing: [[1], [1, 0, 39, 24], [5, 1, 49, 26], [1, 1], [3, 2], [3, 0], [3, 3], [1]] },
-  3: { name: 'シルヴァファング', hp: GHSKILL.pow(2000), kg: 6400, tall: 43, jump: [3.8125, [8.9, 0.302]], com: 29, at: -2.5, leg: [[7.5, 5], [13, 13], [6, 22], 21, 27, 0, 14], arm: [[6.5, 5], [6.5, 12.5], [26, 9.5], 11], put: [[-22, -48], [-12, -38]], plate: [13, 32, 16, 51], guardF: [10, 6, 15], swing: [[1], [1, 0, 31, 30], [5, 1, 46, 30], [1, 1], [3, 2], [3, 0], [3, 3], [1]] },
-  4: { name: 'ナイトマスター', hp: GHSKILL.pow(4000), kg: 6700, tall: 47, jump: [4, [8.4, 0.218]], com: 31.5, at: 1.5, leg: [[8, 2], [14, 9.5], [6, 20.5], 20, 25, 0, 15.5], arm: [[7.5, 5], [7, 13], [26, 10.5], 11], put: [[-18, -52], [-6, -38]], plate: [17, 34, 19, 55], guardF: [10, 6, 14], swing: [[1], [1, 0], [1, 1, 40, 32], [5, 2, 55, 33], [1, 2], [2, 3], [2, 1], [2, 4], [2, 0], [1]] },
-  5: { name: 'ドラグーン', hp: GHSKILL.pow(8000), kg: 8000, tall: 51, jump: [4.125, [9.5, 0.334]], com: 34, at: -1, leg: [[8, 3], [13.5, 12], [6, 22], 21, 27, 0, 15.5], arm: [[6.5, 5], [7, 13], [27, 9.5], 11], put: [[-20, -52], [-12, -43]], plate: [6, 23, 12, 55], guardF: [9, 6, 15], swing: [[1], [1, 0], [1, 1, 31, 28], [1, 2, 43, 31], [5, 3, 56, 32], [1, 3], [3, 2], [2, 4], [2, 1], [2, 5], [2, 0], [1]] } };
+  1: { name: 'ハービーG', hp: GHSKILL.pow(500), subs: 1, kg: 3600, tall: 36, jump: [3.5, [8.5, 0.054]], com: 24, at: -2, leg: [[6, 1], [12.5, 6], [7, 12], 13, 16, 1, 14], arm: [[6, 4], [6, 12], [21, 11.5], 10], put: [[-20, -46], [-10, -32]], plate: [10, 27, 12, 42], guardF: [9, 5, 10], swing: [[1], [1, 0], [1, 1, 28, 20], [5, 2, 36, 20], [1, 2], [2, 1], [3, 3], [4, 0]] },
+  2: { name: 'スティンガー', hp: GHSKILL.pow(1000), subs: 2, kg: 5500, tall: 39, jump: [3.6875, [8.9, 0.194]], com: 26, at: 0.5, leg: [[6.5, 5], [12.5, 12], [6.5, 19.5], 18, 24, 1, 16], arm: [[9.5, 5], [8.5, 12.5], [27, 10], 12], put: [[-16, -45], [-6, -33]], plate: [15, 31, 16, 49], guardF: [9, 5, 12], swing: [[1], [1, 0, 39, 24], [5, 1, 49, 26], [1, 1], [3, 2], [3, 0], [3, 3], [1]] },
+  3: { name: 'シルヴァファング', hp: GHSKILL.pow(2000), subs: 3, kg: 6400, tall: 43, jump: [3.8125, [8.9, 0.302]], com: 29, at: -2.5, leg: [[7.5, 5], [13, 13], [6, 22], 21, 27, 0, 14], arm: [[6.5, 5], [6.5, 12.5], [26, 9.5], 11], put: [[-22, -48], [-12, -38]], plate: [13, 32, 16, 51], guardF: [10, 6, 15], swing: [[1], [1, 0, 31, 30], [5, 1, 46, 30], [1, 1], [3, 2], [3, 0], [3, 3], [1]] },
+  4: { name: 'ナイトマスター', hp: GHSKILL.pow(4000), subs: 4, kg: 6700, tall: 47, jump: [4, [8.4, 0.218]], com: 31.5, at: 1.5, leg: [[8, 2], [14, 9.5], [6, 20.5], 20, 25, 0, 15.5], arm: [[7.5, 5], [7, 13], [26, 10.5], 11], put: [[-18, -52], [-6, -38]], plate: [17, 34, 19, 55], guardF: [10, 6, 14], swing: [[1], [1, 0], [1, 1, 40, 32], [5, 2, 55, 33], [1, 2], [2, 3], [2, 1], [2, 4], [2, 0], [1]] },
+  5: { name: 'ドラグーン', hp: GHSKILL.pow(8000), subs: 6, kg: 8000, tall: 51, jump: [4.125, [9.5, 0.334]], com: 34, at: -1, leg: [[8, 3], [13.5, 12], [6, 22], 21, 27, 0, 15.5], arm: [[6.5, 5], [7, 13], [27, 9.5], 11], put: [[-20, -52], [-12, -43]], plate: [6, 23, 12, 55], guardF: [9, 6, 15], swing: [[1], [1, 0], [1, 1, 31, 28], [1, 2, 43, 31], [5, 3, 56, 32], [1, 3], [3, 2], [2, 4], [2, 1], [2, 5], [2, 0], [1]] } };
 //  原作の跳ぶ高さ [短く押す, 押し続ける]（px）：重さ 0x2600/65536 px／f²、押している間の上りは半分（実）。どちらも 1 フレームずつ足した和
 const ghRise = v => [1, 0.5].map(k => v * v / (2 * k * 0x2600 / 65536) + v / 2);
 // 寸法は立ち姿の絵から。腰の高さの類は立つ高さの比、伸ばした脚の長さの類は脚の長さの比、胴の箱・噴射口・歩幅は全高の比でヴァルケンの値から直す。重さは文献の値、回りの半径は全高の比
@@ -2156,9 +2157,12 @@ const l2Rel = (a, q) => a.fit.quick < 4 && q.rel ? q.cd + 1 + (q.rel - q.cd - 1 
 //  手に持つ武器と持たない武器（行の欄 sub。検証 625.1。実）：手に持つ武器どうしは持ちかえ（cur・use）、撃つ入力 fire で撃つ。持たない武器（誘導弾・S-COBRA）は、手の武器を撃ちながらでも盾を構えていても、
 //   入力 subs（押している枠の番号の並び）で撃つ。手に持つ武器が 1 つも無ければ、始めの枠を選んだままにする（fire で撃つ）
 //   原作は、ほかの枠の武器を持ちかえるのも同じボタン（枠ごとに 1 つ）。2 つを同じ f に押すと両方出ない決まりは、読み取りの都合と見て入れない【案】
-//   ガンハザードの主武器と特殊武器も、原作で別のボタンなので、同じ仕組みで撃つ
+//   ガンハザードの主武器と特殊武器も、原作で別のボタンなので、同じ仕組みで撃つ。引き金は 1 つで、撃つ枠 sub を選んでおく（原作は X で次へ。弾の尽きた枠は飛ばす。読 $C4:2AB1）
 const SUBOF = { l2: id => L2WPN[id].sub, g: id => ghWpn(id)[0].sub };
-const subSlots = a => a && SUBOF[a.kit] ? a.slots.map((_, i) => i).filter(i => i !== a.use && SUBOF[a.kit](a.slots[i])) : [];
+const subAll = a => a && SUBOF[a.kit] ? a.slots.map((_, i) => i).filter(i => i !== a.use && SUBOF[a.kit](a.slots[i])) : [];
+const subSlots = a => { const all = subAll(a); return a && a.kit === 'g' ? all.includes(a.sub) ? [a.sub] : all.slice(0, 1) : all; };   // 今、引き金のある枠
+const subTurns = a => a && a.kit === 'g' ? subAll(a).filter(i => a.ws[i].n > 0) : [];   // 選べる枠
+function subNext(a) { const L = subTurns(a), [now] = subSlots(a); if (L.length) a.sub = L.find(i => i > now) ?? L[0]; }
 // 枠 i の引き金 on と、押した瞬間 press。前の拍の押し具合 pf は、手の武器どうしで 1 つ（押したまま持ちかえても、押した瞬間にはならない）、持たない武器は枠ごと
 const subName = (a, i) => a.kit === 'g' ? ghName(a.slots[i]) : a.slots[i];
 function pulls(a, inp) { const hand = a.use, subs = subSlots(a), on = i => i === hand ? !!inp.fire : subs.includes(i) && !!inp.subs && inp.subs.includes(i), was = a.pf, press = i => on(i) && !was[i === hand ? 'hand' : i]; a.pf = Object.assign([], { hand: on(hand) }); for (const i of subs) a.pf[i] = on(i); return { hand, subs, on, press }; }
@@ -2294,7 +2298,7 @@ const KITS = {
       for (const d of dirs) { const g = to + d * m.facing * Math.PI / 128; w.shots.push({ x, y, vx: Math.cos(g) * v + m.vx, vy: Math.sin(g) * v + m.vy, life: Q.life ? Q.life * F : Q.lob || Q.ric || Y ? 8 : 3, big: 0, own: 1, art: Q.art, tier: Q.crew ? w.st && w.st.tier : L, wd: pw, lv: L, bl: Q.bl, ...(Q.jolt && { jolt: Q.jolt[L] }), ...(Q.blast && { blast: { r: Q.blast[L], me: Q.pw[0] / 4 } }), ...(Y ? { ...Y, turn, h: g, to, base: [m.vx, m.vy], kg: Q.kg, k: 0, seek: SEEK.g } : { p }), ...(Q.tail && { tail: Q.tail }), ...(Q.salvo && { salvo: 1 }), ...(Q.pass && { pierce: 1, pass: Q.pass[L] }), ...((lob || Q.fall) && { grav: 1 }), ...(Q.ric && { ric: Q.ric[L], ricSe: armSe(m, Q.ricSe), rest: Q.rest }), ...(Q.run && { ball: { r: Q.run.r * px, e: 0, mu: 0 }, om: 0, run: pxf(Q.run.v, px) * Math.sign(Math.cos(g)), landSe: armSe(m, Q.run.se) }), ...(Q.lay && { lay: { ...Q.lay, f: (Q.lay.f || Q.jolt)[L], r: (Q.lay.r || 0) * px } }), ...(Q.flow && { flow: m.facing }) }); }
       if (!Y && !Q.life) muzLit(w, x, y, Q.lit || 'ghmuz', { tier: L }); armOut(m, Q.se); if (!Q.lob && !(Q.sub && Q.kg) && !(a.n % (Q.shell || 1))) casing(w, m, m.x, m.y); },
     first: a => { a.cur = 0; }, next: a => slotNext(a, id => !SUBOF.g(id)), name: a => ghName(a.slots[a.cur]), off: () => 'keep', flat: () => 0, hum: a => a.ws.reduce((h, q, i) => h || q.lit && ghWpn(a.slots[i])[0].hum || '', ''),
-    stock: (m, a) => a.slots.map((id, i) => { const [Q, L] = ghWpn(id), s = a.ws[i]; return { n: ghName(id), on: i === a.cur || !!Q.sub, ...ammoOf({ mag: Q.mag[L] }, { mag: s.n, rel: s.n > 0 ? 0 : s.rel }) }; }), pick: () => {} },
+    stock: (m, a) => a.slots.flatMap((id, i) => { const [Q, L] = ghWpn(id), s = a.ws[i]; return Q.sub && i !== a.cur && !subSlots(a).includes(i) ? [] : { n: ghName(id), on: i === a.cur || !!Q.sub, ...ammoOf({ mag: Q.mag[L] }, { mag: s.n, rel: s.n > 0 ? 0 : s.rel }) }; }), pick: () => {} },
   v: { game: 'v', ev: KITSE.v, shield: { front: 1, down: () => 4 }, iA: () => 1,
     fire: c => { const { w, m, inp, dt, fr, P, fire, mgDir, HALF_F } = c; const a = m.wv, k = a.use, L = Math.max(1, a.lv[k]) - 1, F = 1 / 60, press = inp.fire && !a.pf; a.pf = !!inp.fire; a.cd -= dt; a.rel -= dt;
       const shot = n => { muzLit(w, fr.muz[0], fr.muz[1], VWPN.lit[k]); if (VWPN.shell[k] && n % VWPN.shell[k] === 0) casing(w, m, m.x, m.y); };   // 撃った時の光と薬莢。n：何回目か（0 から）
@@ -3812,5 +3816,5 @@ if (typeof module !== 'undefined') module.exports = {   // 1 行 8 つ。足す�
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
   CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, mkOf, PDEF, VK_WALK,
-  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, GHPLATE, ghWpn, ghArms, ghGear, ghEquip, ghHp, lureOf, firm, callFrom, callShot, casing, hurl, footPuff, clearField, dieStep, trunkM, subSlots, origY,
+  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, GHPLATE, ghWpn, ghArms, ghGear, ghEquip, ghHp, lureOf, firm, callFrom, callShot, casing, hurl, footPuff, clearField, dieStep, trunkM, subSlots, subTurns, subNext, origY,
 };

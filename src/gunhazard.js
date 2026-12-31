@@ -3,7 +3,7 @@
 // 敵も自機と同じ物理の機体で、係は「どこへ、どの速さで行きたいか」だけを渡す。
 const GH = (function () {
   const node = typeof module !== 'undefined';
-  const A = node ? require('./sim.js') : { quake, lull, GAME_U, paceB, paceTau, pacePad, closeV, closeD, setGame, ghWpn, ghArms, ghEquip, ghHp, GHSHIELD, GHPLATE, GHBODY, ghRise, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, blockedAhead, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carHaltX, wrap, carStep, VCAR, pxBoxes, felled, seOut, shove, hurl, footAt, lureOf, isThru, trunkM, dice, hurt, solidAt, touchMe, shieldMeets, meetMe, reboundMe, blastAdd, BOUNCE, fleck, airK, GHWPN, groundRect, shelfAt, thinAt, wetStep, getG: () => G };
+  const A = node ? require('./sim.js') : { quake, lull, subSlots, GAME_U, paceB, paceTau, pacePad, closeV, closeD, setGame, ghWpn, ghArms, ghEquip, ghHp, GHSHIELD, GHPLATE, GHBODY, ghRise, gameUnits, groundAt, origY, perFrame, foeShot, clamp, walled, blockedAhead, awayGone, chaseWay, fieldY, pullPlan, hpOf, hpText, inAir, haltX, carHaltX, wrap, carStep, VCAR, pxBoxes, felled, seOut, shove, hurl, footAt, lureOf, isThru, trunkM, dice, hurt, solidAt, touchMe, shieldMeets, meetMe, reboundMe, blastAdd, BOUNCE, fleck, airK, GHWPN, groundRect, shelfAt, thinAt, wetStep, getG: () => G };
   const { GUNHAZARD: D } = node ? require('./data.js') : DATA, T = node ? require('./talk.js') : TALK, CV = node ? require('./cam.js') : CAM, FL = node ? require('./field.js') : FLD, RD = node ? require('./ride.js') : RIDE, BR = node ? require('./brain.js') : BRAIN, PL = node ? require('./pilot.js') : PILOTS;
   const { px: PX, fps: FPS, vpf: VPF, ow: VW, oh: VH } = A.gameUnits('g');
   const say = (s, id, t, sec = 5) => T.say(s, 'g', t, sec, [].concat(id).map(q => s.name + ':' + q));   // 原作の文。無い版では、こちらで書いた短い文 t
@@ -657,9 +657,11 @@ const GH = (function () {
   function equip(w, m, id) { const name = armName(id); if (A.ghEquip(m, id)) { w.carry.found.push(id); return `${name}を手に入れた`; }
     const k = m.wv.slots.findIndex(q => q.slice(0, 2) === id.slice(0, 2)); if (k < 0) return null; const [Q, L] = A.ghWpn(m.wv.slots[k]); m.wv.ws[k].n = Q.mag[L]; return `${Q.name}の弾を、全部補った`; }
   //  道具（読 $C0:6DDC〜6F38）：修理は 320・640・1280・2560・5120、噴射と弾幕は 720 f、照準は 5400 f。原作の 8 は 12 秒の間、噴射が尽きない。10 は 12 秒の間、受ける傷を半分にする：ここでは名前のとおり、誘導弾が自機を見失う【案】。0・1 は人の手当てで、機体に乗っている時は取れずに残る。CARD 番から後は、下の boxes
+  //  弾を足す枠 [枠, 武器, 段]：選んでいる特殊武器。弾の要らない武器なら取れない（読 $C0:6C28・6F1A）
+  const refill = m => { const [i] = A.subSlots(m.wv), [Q, L] = i === undefined ? [] : A.ghWpn(m.wv.slots[i]); return Q && Q.mag[L] < Infinity ? [i, Q, L] : null; };
   const mend = (hp, name) => (w, m) => { m.hp = Math.min(m.hpMax, m.hp + A.ghHp(w, hp)); return `${name}で、機体を直した`; }, HURT = [200, 800];
   const TOOL = { ...Object.fromEntries([320, 640, 1280, 2560, 5120].map((hp, i) => [2 + i, mend(hp, `修理材 ${i + 1}`)])),
-    7: (w, m) => { const i = m.wv.slots.findIndex(id => A.ghWpn(id)[0].sub && A.ghWpn(id)[0].mag[0] < Infinity); if (i < 0) return null; const [Q, L] = A.ghWpn(m.wv.slots[i]); m.wv.ws[i].n = Q.mag[L]; return `${Q.name}の弾を、全部補った`; },
+    7: (w, m) => { const q = refill(m); if (!q) return null; const [i, Q, L] = q; m.wv.ws[i].n = Q.mag[L]; return `${Q.name}の弾を、全部補った`; },
     8: (w, m) => { m.spare = 12; return '予備の推進剤（12 秒ぶん）'; }, 9: (w, m) => { m.auto = 90; return '照準の補助が入った（90 秒）'; }, 10: (w, m) => { m.chaff = 12; return 'チャフをまいた。12 秒の間、誘導弾が自機を見失う'; } };
   const WORTH = { 0: () => 1, 1: () => 1, 2: () => 1, 3: armOf, 4: n => n >= SHIELDS[0] && n < SHIELDS[0] + SHIELDS[1] };   // 箱から出す品か
   //  種類ごとの働き：取れなければ null、取れたら会話の文（無ければ空）
@@ -669,8 +671,8 @@ const GH = (function () {
     4: (m, n, w) => m.P.man || m.wv.kit !== 'g' ? null : equip(w, m, 'sh' + (n - SHIELDS[0] + 1)),
     0(m, n) { m.hp = some(m.hp, m.hpMax, n); return `修理キットで、耐久の${PRIZE.part[n]}を直した`; },
     2(m, n) { if (m.wv.kit !== 'g') return null;
-      const i = m.wv.slots.findIndex(id => A.ghWpn(id)[0].sub); if (i < 0) return null;
-      const [Q, L] = A.ghWpn(m.wv.slots[i]), a = m.wv.ws[i]; a.n = Math.ceil(some(a.n, Q.mag[L], n)); return `${Q.name}の弾を、${PRIZE.part[n]}補った`;
+      const q = refill(m); if (!q) return null;
+      const [i, Q, L] = q, a = m.wv.ws[i]; a.n = Math.ceil(some(a.n, Q.mag[L], n)); return `${Q.name}の弾を、${PRIZE.part[n]}補った`;
     },
   };
   function prize(w, s, x, y, kind, n) { const e = thing(s, 'ghitem', x, y - PRIZE.up, { ally: 1, thru: 1, fr: kind, vy: PRIZE.pop, kind, n, step: prizeStep }); e.low = e.y; w.enemies.push(e); }
