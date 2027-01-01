@@ -15,6 +15,7 @@ const RIDE = (function () {
     ruven: { name: 'ルヴェン', pset: 'crew', hp: 16, arms: () => null, pic: 'ghruv', foot: 9 },
     anita: { name: 'アニタ', pset: 'crew', hp: 16, arms: () => null, pic: 'ghanita', foot: 9 },
     kurtz: { name: 'カーツ', pset: 'crew', hp: 16, arms: () => null, cells: Array.from({ length: 6 }, (_, n) => ({ pic: 'v14man' + n })), foot: 8, fr: { stand: 0, walk: 0, walks: 6, crouch: 3, up: 4, fall: 4, aim: 0, airAim: 4 } } };   // 絵はヴァルケンの場面 14 の走る人
+  CREW.giuza = { ...CREW.kurtz, name: 'ジウザリー' };   // 絵は、ほかの作品の走る人の物【仮】
   const TREAD = { kick: '', land: 'g:5c', min: 0.1 };   // 人の足まわりの音（機体の表の代わり）：跳ぶ時は無く、着く時だけ（測。原作のガンハザードの人）。人の音の無い作品でも同じ
   const PILOT = { g: 'al' };   // 面の作品 → 自機から降りる人。行の無い作品では降りられない（人の絵がまだ無い）
   // 原作の人の姿の表（gunhazardbrain.js の cast）を持つ絵は、立つ・歩く・構える（人の表の aim。銃を持つ人だけ）の絵をそこから引く。跳ぶ・しゃがむ絵は原作にも無い

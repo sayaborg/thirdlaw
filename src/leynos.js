@@ -232,7 +232,7 @@ const LS = (function () {
   //  宙：自機より下にいる間（種類 4 で去る間は、画面の縦 top より下にいる間も）、上へ up px/f まで噴いて、自機の高さに浮かぶ。地上：歩かず、wait f 待って、高さの差が gap px 以上か、数えの下 7 ビットが 63 の時に跳ぶ
   //  原作は 1 f ごとに噴く・噴かないを替える。試作は共通の操縦 chasePad でしぼって噴き、上下の速さは高さの差に比例させる（gap px で up）【案】
   const HOVER = { up: 0.5625, wait: 8, crouch: 4, gap: 16, top: 64 };
-  function hoverPilot(w, en, em, dt) { const m = w.m, s = w.st, air = A.inAir(em);
+  function hoverPilot(w, en, em, dt) { const m = A.markOf(w, en), s = w.st, air = A.inAir(em);
     A.perFrame(en, dt, FPS, () => { en.leave = K.roam(en, m.x - A.haltX(em)); if (air) { en.wt = HOVER.wait; en.jp = 0; } else if (en.wt > 0) en.wt--; else if (Math.abs(m.y - em.y) >= HOVER.gap * PX || (en.pt & 127) === 63) en.jp = 1; }, 'pacc');
     if (!air) return { mx: 0, jump: !!en.jp };
     const [, to, land] = A.bodyAt(em, em.x, en.leave ? Math.max(m.y, s.Y(s.camT + HOVER.top)) : m.y), rise = land ? -1 : A.clamp((to - em.y) / (HOVER.gap * PX), -1, 1);   // 狙う高さが立った体より低ければ（land）、床に着くまで同じ速さで降りる
@@ -330,7 +330,7 @@ const LS = (function () {
     const e = Object.assign({ type: 'lyzg', move: zgStep, art: 'lyu_zgsuit', ls: 1, ly: 1, ext: true, ...K.lotAt(s, o.lot || 'zg'), ...hpL(w, 'suit'), hb: A.pxBoxes([11, 15], PX), vx: 0, vy: 0, t: 0, vmax: 0x1D000 / 65536, gun: o.ally ? 'ally' : 'suit', beat: 64, col: '#4f9a3a' }, o); if (e.type !== 'lyzg' && !o.art) e.art = e.type; e.hp0 = e.hp; if (!e.ram && !e.flee && !o.kin) Object.assign(e, { phys: 1, cen: 1, pset: e.pset || 'lyzg', pilot: (w2, q) => { const f = q.pf; q.pf = 0; return { mx: q.pmx || 0, my: q.pmy || 0, noBrake: q.pnb, jump: false, fire: f, ax: q.pax, ay: q.pay }; } }); if (e.phys) { e.vx0 = e.vx * VPF; e.vy0 = e.vy * VPF; } if (e.phys && w.enArms && !e.ally && e.gun !== 'none' && e.gun !== 'dir') e.arms = A.leynosArms([1]); w.enemies.push(e); return e; }   /* 試作 179：無重力の機体を、自機と同じ物理（脚と噴射口）で動かす。操縦は下の zgStep が原作の決まりで出す（計画 C） */
   // いっしょに落ちている面（4a）の物の速さは、空の中での速さ sky [横, 下への速さ, 下への加速] px/f で書き、画面へは枠（自機と画面）の落ちる速さ（＝ まわりの空気 w.air が上へ流れる速さ）を引いて出す（検証 498.2・498.3。プ＋実）。返すのは [横, 上への速さ]
   const airUp = w => w.air ? w.air.vy / VPF : 0, inFrame = (w, q) => { q[1] += q[2] || 0; return [q[0], airUp(w) - q[1]]; };
-  function zgStep(w, s, e) { const m = w.m; let tx = m.x, ty = m.y; e.t++; if (e.sky) e.ov = inFrame(w, e.sky);
+  function zgStep(w, s, e) { const m = w.m; let { x: tx, y: ty } = A.markOf(w, e); e.t++; if (e.sky) e.ov = inFrame(w, e.sky);
     if (e.ally) { const q = e.ov && !e.sky ? e.tgt : firstEnemy(w, s); if (q) { tx = q.x; ty = q.y; } else { tx = e.x + 100; ty = e.y; } }
     if (e.ov && !e.sky) guardV(w, s, e);
     if (e.leave) { e.pmx = 1; e.pmy = 0; return; }
@@ -553,13 +553,14 @@ const LS = (function () {
     if (!en.awake) {
       // 動き出すと同時に跳べるよう、歩く高さから腰を落として片足を引いておく。
       const P = em.P, crouch = A.clamp((P.hStand - P.hMove + P.jPrep) / (P.hStand - P.hCrouch), 0, 1);
-      return { mx: 0, jump: false, crouch, readyJump: Math.sign(w.m.x - em.x) * A.airK() };
+      return { mx: 0, jump: false, crouch, readyJump: Math.sign(A.markOf(w, en).x - em.x) * A.airK() };
     }
     A.perFrame(en, dt, FPS, () => {
       if (en.blow != null) { en.pd = 0; en.jnow = 0; return; }
       en.pt++;
-      en.pd = w.m.x > A.haltX(em) ? 1 : -1;
-      const d = Math.abs(w.m.x - em.x) / PX;
+      const { x } = A.markOf(w, en);
+      en.pd = x > A.haltX(em) ? 1 : -1;
+      const d = Math.abs(x - em.x) / PX;
       if (d >= MECH.jump[0] && d < MECH.jump[1]) en.jnow = MECH.press;
       else if (en.jnow > 0) en.jnow--;
     }, 'pacc');

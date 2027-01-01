@@ -96,10 +96,9 @@ const GH = (function () {
   const GUN = { at: [12, 0] }, DIAG = { ...GUN, slant: Math.PI / 4 }, MANGUN = { ...DIAG, lit: null /* 火は撃つ姿の絵にある */, bl: ['ghhit', 'ghflash', 'ghflash'] }, BURST = { se: '2b', bl: 'ghfire' };   // DIAG：面 1-3 の敵（実）。MANGUN：歩兵の銃（$C2:FCA8）。BURST：当たると火の玉になる弾（$C2:FCAC・C5F2）
   // 味方（欄 ally）の弾は、自機の弾と同じく敵にだけ当たる。敵がねらう相手：欄 prey（(w, e) から相手を返す関数）があればその相手、無ければ自機。囮（特殊武器のデコイ）が浮いている間は、囮
   const hero = (w, e) => !e.ally && A.lureOf(w, e) || e.prey && e.prey(w, e) || w.m;
-  // 狙う相手の割りふり（読 $C4:74DB・$C1:EB90。測：面 1-3 で僚機を連れた時）：画面の中にいる自機と味方の機体を並べ、敵は前から順に 1 機ずつ受け持つ（4 機で一巡。その番の味方がいなければ自機）。何番目の敵か（nth）は、画面の端での立つ所もずらす
-  function assign(w, s) { const seen = q => { const x = s.mx(q.x) - s.camL, y = s.my(q.y) - s.camT; return x >= 0 && x < VW && y >= 0 && y < VW; }, side = [w.m, ...w.enemies.filter(e => e.ally && e.w && e.w.m && e.hp > 0 && !A.isThru(e)).map(e => e.w.m)].filter(seen); let n = 0;
-    for (const e of w.enemies) if ((e.br || e.Q) && !e.ally && e.hp > 0) { e.nth = n; e.aimed = side[n++ & 3] || null; } }
-  const mark = (w, e) => !e.ally && !(e.br && e.br.sole) && !A.lureOf(w, e) && !(e.prey && e.prey(w, e)) && e.aimed || hero(w, e);
+  // 狙う相手の割りふり（sim.js の markOf）：何番目の敵か nth は、原作と同じく、毎 f 詰めて数える。画面の端での立つ所もずらす。sole：脚本がいつも自機を見る敵
+  function assign(w) { let n = 0; for (const e of w.enemies) if ((e.br || e.Q) && !e.ally && e.hp > 0) e.nth = n++; }
+  const mark = (w, e) => (e.ally || e.br && e.br.sole || !(e.br || e.Q) ? hero(w, e) : A.lureOf(w, e) || A.markOf(w, e));
   const tilt = (w, e, { slant, at }) => { const q = mark(w, e), dy = q.y - e.y - e.cy - at[1] * PX; return slant && Math.abs(dy) > Math.abs(q.x - e.x) * Math.tan(slant / 2) ? Math.sign(dy) : 0; };   // 斜めに狙う向き（上 1・下 −1・水平 0）
   // 砲の向き：原作の、撃てる角度の表 aim と、砲の回る速さ turn（1 f に 1/256 周の何倍か）を持つ敵（BR.foes）は、砲の向き e.dial（1 周 256。0 が真上、64 が前）を、相手の方へ 1 f に turn ずつ回す（aimStep。原作の C1:E093）。撃つ角と弾の出る所は、その時の向きが入る行。
   //  付け根は、原作の絵の並びにある腕の印（BR.seats。絵のコマごと）。その表に無い敵は、銃の欄 base［前, 上］px か、水平に撃つ時の弾の出る所 at から決まる。銃の欄 def は、敵の定義と別の定義の武器を使う時の番地。表の無い敵と、銃に角 slant・aim を持つ敵は tilt で、一瞬で向ける

@@ -1473,6 +1473,13 @@ KINDS.ghdrone = { form: 'body', step: stepPod, box: pxBox([-8, 16, -8, 16], PXM)
 //  toss 放す速さ［前, 上］px／f。lure（武器の行）浮いていられる f。尽きると噴射が止まって落ちる。fr：1 f ごとの絵（0 本体、1・2 光）
 const DECOY = { toss: [3, 5], fr: [1, 0, 2, 0], se: '30' };
 const lureOf = (w, q) => w.enemies.reduce((a, e) => e.type !== 'ghdecoy' || e.up || !(e.hp > 0) || a && Math.hypot(a.x - q.x, a.y - q.y) <= Math.hypot(e.x - q.x, e.y - q.y) ? a : e, null);
+// 敵がねらう相手の割りふり（4 作品で共通。原作のガンハザードの決まり。読 $C4:74DB・$C1:EB90、測：面 1-3 で僚機を連れた時）：画面の中にいる自機と味方の機体 party を前から 4 つまで並べ、敵は出た順 nth に 1 つずつ受け持つ（4 体で一巡）。その番の味方がいなければ自機。
+//  敵の考え（寄る・向く・ねらう）は、自機 w.m でなく、これが返す体を見る。体当たりなどの当たりと、大型の敵・砲台の一部は、原作のまま自機だけを見る。欄 prey：相手を自分で決める物。欄 nth は、面の係が先に書いてもよい（ガンハザードは毎 f 詰める）
+const SIDES = 4;
+function partyOf(w) { const s = w.st, now = clockOf(w); if (w.party && w.party.now === now && w.party.me === w.m) return w.party.list;
+  const near = q => { if (s.camL == null) return true; const x = s.mx(q.x) - s.camL, y = s.my(q.y) - s.camT; return x >= 0 && x < s.vw && y >= 0 && y < s.vw; };
+  const list = [w.m, ...w.enemies.filter(e => e.ally && e.w && e.w.m && e.hp > 0 && !isThru(e)).map(e => e.w.m)].filter(near); w.party = { now, me: w.m, list }; return list; }
+function markOf(w, e) { const q = e.prey && e.prey(w, e); if (q || e.ally || !w.st) return q || w.m; const s = w.st; e.nth ??= s.foesSeen = (s.foesSeen ?? -1) + 1; return partyOf(w)[e.nth % SIDES] || w.m; }
 function decoyOut(w, m, fr, Q, L) { release(w, m, Q, L, [m.x, m.y], [DECOY.toss[0] * m.facing, DECOY.toss[1]], ghHp(w, Q.pw[L]), { type: 'ghdecoy', pic: 'ghdcy', tier: L, fr: 0 }); }
 function stepDecoy(w, e, dt) { const c = clockOf(w), v = pxf(1, GAME_U.g.px); if (c !== e.c && !e.up) { if (!e.n) armOut(e.mom, DECOY.se); e.n++; e.fr = DECOY.fr[e.n % 4]; if (e.n > e.Q.lure[e.L]) { e.hp = 0; e.fr = 0; wreckOf(w, e, e.vx * v, -e.vy * v); return; } } e.c = c; stepHover(e, dt); }
 KINDS.ghdecoy = { form: 'body', step: stepDecoy, box: pxBox([-8, 16, -8, 16], PXM), barY: 10 };
@@ -3356,8 +3363,8 @@ const VARM = {
 //  撃てる向き（$84:A190 → $82:E8AA）：横・縦の差が r px 未満で、角度が横から 9 段のうち 0〜4 段（表 $83:9610）＝ |dy|×256÷|dx|（切り捨て）が k（50.5°）未満
 const VAIM = { r: 256, k: 0x137 };
 function vAim(dx, dy) { const ax = Math.abs(dx) / PXM, ay = Math.abs(dy) / PXM; return ax < VAIM.r && ay < VAIM.r && ay * 256 < VAIM.k * ax; }   // dx・dy：自機 − 自分（m）。切り捨てた商が k 未満 ⇔ ay×256 ＜ k×ax（横の差 0 は撃たない）
-//  自機への差（m）：機体は胴の中心から、ほかの物はその位置から、自機の胴の中心へ
-const vTo = (w, e) => e.w ? [w.m.x - e.w.m.x, w.m.y - e.w.m.y] : [w.m.x - e.x, w.m.y - e.y];
+//  ねらう相手（markOf）への差（m）：機体は胴の中心から、ほかの物はその位置から、自機の胴の中心へ
+const vTo = (w, e) => { const q = markOf(w, e), b = e.w ? e.w.m : e; return [q.x - b.x, q.y - b.y]; };
 //  銃口の所（m）
 const vFoot = R => R.foot || 24;   // 物の中心の、足もとからの高さ（px。物の ＋10。実）
 const vMuz = (e, R, side) => [e.x + side * (side > 0 && R.atR !== undefined ? R.atR : R.at[0]) * PXM, e.y + (R.at[1] + (e.w && !e.cen ? vFoot(R) : 0)) * PXM];
@@ -3381,18 +3388,18 @@ const jumpBeat = en => { const n = landF(en); return n >= VJUMP.every && n % VJU
 // 歩いて来る機体（$82:A3D8。種類 10・32・52・耐久の減った 12。検証 367.1）：向いている側へ歩きつづける。数えが 256 の倍数なら跳ぶ。ほかの 64 の倍数で、向きを「自機の横 ＋ 物ごとのずれ off（px。vOff）」の側へ選び直す。en.wd：歩く向き
 //  同じ処理を使う所はみなこれを呼ぶ
 //  turnTo：向きを選ぶ決まり（$82:A3F1）。x は選ぶ物の横
-const turnTo = (w, en, x) => w.m.x + (en.off || 0) * PXM < x ? -1 : 1;
+const turnTo = (w, en, x) => markOf(w, en).x + (en.off || 0) * PXM < x ? -1 : 1;
 function suitPilot(w, en, em) { const jump = jumpBeat(en), k = Math.floor(landF(en) / VJUMP.turn);
   if (!en.wd || (!jump && k !== en.wk)) en.wd = turnTo(w, en, haltX(em)); en.wk = k;
   return { mx: en.wd, jump }; }
 //  chasePilot：同じ処理でも、銃の処理が毎 f 自機の方へ向き直す組（$84:A104 を呼ぶ $84:9FD5・A022。種類 32・12）は、いつも自機の方へ歩く。自機に重なると左右が 1 f ごとに入れかわり、その場に立つ
-function chasePilot(w, en, em) { return { mx: Math.sign(w.m.x - haltX(em)), jump: jumpBeat(en) }; }
+function chasePilot(w, en, em) { return { mx: Math.sign(markOf(w, en).x - haltX(em)), jump: jumpBeat(en) }; }
 chasePilot.sleeps = true; chasePilot.land = VLAND;
 suitPilot.sleeps = true; suitPilot.land = VLAND;
 //  ずれ off：＋28 は配置表の番号 × 2（実：種類 10 の 0x9E ＝ 79 番、52 の 0x10 ＝ 8 番、1A の 0xA2 ＝ 81 番）。命令の列 ((＋28 × 16) & 63) − 33 から、偶数番は −33、奇数番は −1（試作 389）
 const vOff = i => i % 2 ? -1 : -33;
 // 盾持ち（種類 1A。$82:A420）：自機から離れる向きへ歩き、数えが 256 の倍数なら跳ぶ。盾はいつも自機の側。着地の段は種類 10 と同じ（組 $83:94F2 の 2 つ目が $9EFE。プ）
-function walkerPilot(w, en, em) { return { mx: w.m.x - em.x > 0 ? -1 : 1, jump: jumpBeat(en) }; }
+function walkerPilot(w, en, em) { return { mx: markOf(w, en).x - em.x > 0 ? -1 : 1, jump: jumpBeat(en) }; }
 walkerPilot.sleeps = true; walkerPilot.land = VLAND;
 function stepItemBox(w, en) { if (!en.init) { en.init = 1; const g0 = groundAt(en.x, en.y + 1); if (g0 > -1e8) en.y = g0; } }   // アイテムの箱：地面に置かれて動かない
 // ヴァルケンの砲（砲台 0A と円盤 18 が共に使う。原作 $84:9F35）：角は原作の数え方（0＝上、時計回り、256 で 1 周）。
@@ -3493,7 +3500,7 @@ function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
     en.w = sw; en.tLand = 0; en.dir = 0;
   }
   en.w.sea = w.sea;   // 水は面の物。どの機体の体にも、自機と同じ浮力と抵抗が掛かる
-  const em = en.w.m, EP = em.P, dx = pm.x - em.x;
+  const em = en.w.m, EP = em.P, mark = markOf(w, en), dx = mark.x - em.x;
   if (en.hang && hangOn(en, em, EP)) return;
   if (pilot.sleeps && (Math.abs(dx) > NEAR.x || Math.abs(pm.y - em.y) > NEAR.y * 1.5)) return;   // sleeps：自機から離れているあいだ止まる操縦者（種類の表の既定の操縦者）
   en.tLand += dt;   // 物の数え t は面の係だけが足す（出てからのフレーム）
@@ -3502,7 +3509,7 @@ function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
     perFrame(en, dt, 60, () => { if (!en.arms) vArm(w, en, R); else if (tlist(en, R.beat) && vSight(w, en, R)) { kf = true; kax = pm.x; kay = pm.y; } }, 'gAcc'); }
   // 一式の武器を持つ機体は、撃たないあいだも腕を自機へ向けておく（試作 191。腕の回る速さには限りがあるので、撃つフレームにだけ向けると向ききる前に撃っていた）
   if (en.arms && !em.wv) em.wv = en.arms;   // 敵の武器を自機と同じ一式から（計画 C の残り。試作 185）
-  step(en.w, { mx: en.dir, my: en.my || 0, flight: o.flight, dash: !!o.dash, crouch: o.crouch, readyJump: o.readyJump, jump: wantJump, throttle: leg ? 0 : o.throttle, lean: o.lean, jumpPressed: leg && !em.jump, rise: o.rise, aimX: kax != null ? kax : pm.x, aimY: kay != null ? kay : en.arms ? pm.y : em.y, fire: !!(em.wv && kf) && (en.ally || shotRoom(w, false)), cannon: false }, dt);   // leg：脚で跳ぶ指図。しぼり throttle の付いた跳ぶは噴射だけで、脚の跳ぶを押したことにしない（設計の見直し 52）。脚で跳ぶ指図が続く間は、跳んでいなければ毎拍押す（原作も毎 f の入力を見る）
+  step(en.w, { mx: en.dir, my: en.my || 0, flight: o.flight, dash: !!o.dash, crouch: o.crouch, readyJump: o.readyJump, jump: wantJump, throttle: leg ? 0 : o.throttle, lean: o.lean, jumpPressed: leg && !em.jump, rise: o.rise, aimX: kax != null ? kax : mark.x, aimY: kay != null ? kay : en.arms ? mark.y : em.y, fire: !!(em.wv && kf) && (en.ally || shotRoom(w, false)), cannon: false }, dt);   // leg：脚で跳ぶ指図。しぼり throttle の付いた跳ぶは噴射だけで、脚の跳ぶを押したことにしない（設計の見直し 52）。脚で跳ぶ指図が続く間は、跳んでいなければ毎拍押す（原作も毎 f の入力を見る）
   if (em.wv) { const eJ = kitJ(em); en.spent = (en.spent || 0) + en.w.shots.length;   // spent：出してから撃った弾の数
     for (const s of en.w.shots) { s.own = en.ally ? 1 : 0; s.eJ = eJ; s.bank = null; s.out = 1; w.shots.push(s); } en.w.shots.length = 0; w.loose.push(...en.w.loose.splice(0)); for (const q of em.ev) if (q[0] === 'se') w.m.ev.push(q); }   // 撃った弾は本の世界へ移して敵の弾にする。eJ：威力 1 あたりのエネルギー（J）。レイノス2 の表の値は 25 でバルカン 1 発（18）   // my：無重力での上下（自機と同じ噴射口で動く）   // bank：機体の撃った弾は、自機の弾の置き場を使わない（原作は 128〜159 番）
   gaitSe(w, en, em, !!o.dash, dt);
@@ -3843,6 +3850,6 @@ const SIM = {   // 1 行 8 つ。足す時は終わりの行に（同時に直�
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
   CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, PDEF, VK_WALK,
-  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, GHPLATE, GHVERN, ghWpn, ghArms, ghGear, ghEquip, ghHp, lureOf, firm, callFrom, callShot, casing, hurl, footPuff, clearField, dieStep, trunkM, subSlots, subTurns, subNext, origY,
+  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, GHPLATE, GHVERN, ghWpn, ghArms, ghGear, ghEquip, ghHp, lureOf, markOf, firm, callFrom, callShot, casing, hurl, footPuff, clearField, dieStep, trunkM, subSlots, subTurns, subNext, origY,
 };
 if (typeof module !== 'undefined') module.exports = SIM;
