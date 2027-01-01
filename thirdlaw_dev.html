@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 1036）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 1037）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -131,7 +131,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 1036 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 1037 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div><div id="gauge"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <canvas id="done" width="1024" height="896"></canvas>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
@@ -1691,13 +1691,19 @@ KINDS.ghdrone = { form: 'body', step: stepPod, box: pxBox([-8, 16, -8, 16], PXM)
 //  toss 放す速さ［前, 上］px／f。lure（武器の行）浮いていられる f。尽きると噴射が止まって落ちる。fr：1 f ごとの絵（0 本体、1・2 光）
 const DECOY = { toss: [3, 5], fr: [1, 0, 2, 0], se: '30' };
 const lureOf = (w, q) => w.enemies.reduce((a, e) => e.type !== 'ghdecoy' || e.up || !(e.hp > 0) || a && Math.hypot(a.x - q.x, a.y - q.y) <= Math.hypot(e.x - q.x, e.y - q.y) ? a : e, null);
-// 敵がねらう相手の割りふり（4 作品で共通。原作のガンハザードの決まり。読 $C4:74DB・$C1:EB90、測：面 1-3 で僚機を連れた時）：画面の中にいる自機と味方の機体 party を前から 4 つまで並べ、敵は出た順 nth に 1 つずつ受け持つ（4 体で一巡）。その番の味方がいなければ自機。
+// 敵がねらう相手の割りふり（4 作品で共通。原作のガンハザードの決まり。読 $C4:74DB・$C1:EB90、測：面 1-3 で僚機を連れた時）：画面の中にいる自機と味方の機体を前から 4 つまで並べ、敵は出た順 nth に 1 つずつ受け持つ（4 体で一巡）。その番の味方がいなければ先頭（自機）。
 //  敵の考え（寄る・向く・ねらう）は、自機 w.m でなく、これが返す体を見る。体当たりなどの当たりと、大型の敵・砲台の一部は、原作のまま自機だけを見る。欄 prey：相手を自分で決める物。欄 nth は、面の係が先に書いてもよい（ガンハザードは毎 f 詰める）
-const SIDES = 4;
-function partyOf(w) { const s = w.st, now = clockOf(w); if (w.party && w.party.now === now && w.party.me === w.m) return w.party.list;
+//  死角【案】：画面の中の、ねらう敵（nth のある敵）のどれか 1 機からでも見えていれば、敵はみな居場所を知る（味方どうしは見えた物を知らせ合う。自機の側の見え方 src/sight.js と同じ）。どの敵からも地形の陰なら見失い、最後に見えた所の影 ghosts をねらい続ける。見えている相手がほかにいれば、そちらを受け持つ。画面に目になる敵がいない間は、見失わせない
+const SIDES = 4, LOOK = 0.5;   // LOOK：見通しを調べる刻み m
+const eyeOf = m => [m.x, m.y + m.P.head * 0.8];   // 頭のカメラ
+// 2 点の間が地形にさえぎられていないか。目が壁に埋まる砲台は、外へ出た所から見る
+function lineOpen([x, y], [X, Y]) { const n = Math.ceil(Math.hypot(X - x, Y - y) / LOOK); let out = false; for (let i = 0; i <= n; i++) { const wall = solidAt(x + (X - x) * i / (n || 1), y + (Y - y) * i / (n || 1)); if (!wall) out = true; else if (out) return false; } return out; }
+function partyOf(w) { const s = w.st, now = clockOf(w), P = w.party; if (P && P.now === now && P.me === w.m) return P.list;
   const near = q => { if (s.camL == null) return true; const x = s.mx(q.x) - s.camL, y = s.my(q.y) - s.camT; return x >= 0 && x < s.vw && y >= 0 && y < s.vw; };
-  const list = [w.m, ...w.enemies.filter(e => e.ally && e.w && e.w.m && e.hp > 0 && !isThru(e)).map(e => e.w.m)].filter(near); w.party = { now, me: w.m, list }; return list; }
-function markOf(w, e) { const q = e.prey && e.prey(w, e); if (q || e.ally || !w.st) return q || w.m; const s = w.st; e.nth ??= s.foesSeen = (s.foesSeen ?? -1) + 1; return partyOf(w)[e.nth % SIDES] || w.m; }
+  const bodies = [w.m, ...w.enemies.filter(e => e.ally && e.w && e.w.m && e.hp > 0 && !isThru(e)).map(e => e.w.m)].filter(near), eyes = w.enemies.filter(e => !e.ally && e.nth != null && e.hp > 0 && near(e)).map(e => e.w ? eyeOf(e.w.m) : [e.x, e.y + (e.cy || 0)]), old = P && P.me === w.m ? P.ghosts : new Map(), ghosts = new Map();
+  for (const m of bodies) if (eyes.length && !eyes.some(q => lineOpen(q, eyeOf(m)) || lineOpen(q, [m.x, m.y]))) ghosts.set(m, old.get(m) || Object.assign(Object.create(m), { x: m.x, y: m.y, feet: m.feet.map(f => ({ ...f })) }));
+  const open = bodies.filter(m => !ghosts.has(m)), list = open.length ? open : bodies.map(m => ghosts.get(m)); w.party = { now, me: w.m, list, ghosts }; return list; }
+function markOf(w, e) { const q = e.prey && e.prey(w, e); if (q || e.ally || !w.st) return q || w.m; const s = w.st; e.nth ??= s.foesSeen = (s.foesSeen ?? -1) + 1; const list = partyOf(w); return list[e.nth % SIDES] || list[0] || w.m; }
 function decoyOut(w, m, fr, Q, L) { release(w, m, Q, L, [m.x, m.y], [DECOY.toss[0] * m.facing, DECOY.toss[1]], ghHp(w, Q.pw[L]), { type: 'ghdecoy', pic: 'ghdcy', tier: L, fr: 0 }); }
 function stepDecoy(w, e, dt) { const c = clockOf(w), v = pxf(1, GAME_U.g.px); if (c !== e.c && !e.up) { if (!e.n) armOut(e.mom, DECOY.se); e.n++; e.fr = DECOY.fr[e.n % 4]; if (e.n > e.Q.lure[e.L]) { e.hp = 0; e.fr = 0; wreckOf(w, e, e.vx * v, -e.vy * v); return; } } e.c = c; stepHover(e, dt); }
 KINDS.ghdecoy = { form: 'body', step: stepDecoy, box: pxBox([-8, 16, -8, 16], PXM), barY: 10 };
@@ -4068,7 +4074,7 @@ const SIM = {   // 1 行 8 つ。足す時は終わりの行に（同時に直�
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
   CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, PDEF, VK_WALK,
-  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, GHPLATE, GHVERN, ghWpn, ghArms, ghGear, ghEquip, ghHp, lureOf, markOf, firm, callFrom, callShot, casing, hurl, footPuff, clearField, dieStep, trunkM, subSlots, subTurns, subNext, origY,
+  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, GHPLATE, GHVERN, ghWpn, ghArms, ghGear, ghEquip, ghHp, lureOf, markOf, eyeOf, firm, callFrom, callShot, casing, hurl, footPuff, clearField, dieStep, trunkM, subSlots, subTurns, subNext, origY,
 };
 if (typeof module !== 'undefined') module.exports = SIM;
 
@@ -29218,13 +29224,13 @@ const WING = (function () {
 })();
 
 // 見えている所（4 作品で共通）：自機と味方の機体の頭のカメラから、地形にさえぎられずに見える所を、見える窓（src/cam.js の look）の升ごとの 0〜1 で返す。どの向きも見え、さえぎるのは地形だけ。
-// 今は画面（page.html の blindPut）だけが使う。敵の考えと当たりは、これを見ない
+// この升の表は、画面（page.html の blindPut）が使う。敵の側の見通しは、同じ地形と同じ目の高さで、sim.js の partyOf が 1 本ずつ調べる
 const SIGHT = (function () {
   const node = typeof module !== 'undefined';
   const A = node ? require('./sim.js') : SIM;
   //  cell 升の大きさ（地図の px）。deep：壁と床の表面から、この升の数だけ中まで見える（表面の絵が見える厚み）。ease：見え方が変わる時、1 f に残りの何割を寄せるか。scan：地形の升を、この f で一巡して読み直す（壊れる壁と扉）
   const K = { cell: 8, deep: 3, ease: 0.25, scan: 16 };
-  const eyesOf = w => [w.m, ...w.enemies.filter(e => e.ally && e.w && e.hp > 0).map(e => e.w.m)].filter(m => m.hp > 0 || m === w.m).map(m => [m.x, m.y + m.P.head * 0.8]);
+  const eyesOf = w => [w.m, ...w.enemies.filter(e => e.ally && e.w && e.hp > 0).map(e => e.w.m)].filter(m => m.hp > 0 || m === w.m).map(A.eyeOf);
   let F = null;
   // 今の窓 [左, 上, 広さ, 高さ] の見え方 { x, y 左上の升, nx, ny, v 升ごとの見え方 }
   function field(w, [L, T, W, H]) { const s = w.st, C = K.cell, x = Math.floor(L / C) - 1, y = Math.floor(T / C) - 1, nx = Math.ceil(W / C) + 3, ny = Math.ceil(H / C) + 3, old = F && F.s === s ? F : null, now = A.clockOf(w); if (old && old.now === now && old.x === x && old.y === y && old.nx === nx && old.ny === ny) return old;
@@ -39072,6 +39078,7 @@ const ART = {"e10thighn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAA
     const ally = ALLY, mesh = ([l, a, t, b], x, y, f, col) => { const x0 = Math.round((x + (f < 0 ? -l - a : l) - cx) / R.px + W / 2), y0 = Math.round((y + t - cy) / R.px + H / 2); for (let j = 0; j < Math.round(b / R.px); j++) for (let i = 0; i < Math.round(a / R.px); i++) if ((x0 + i + y0 + j) & 1) box(x0 + i, y0 + j, 1, 1, col); };   // 網目：1 点おき
     if (s.hull) mesh(s.hull, 0, 0, 1, ally);
     for (const e of w.enemies) { const k = radarOf(e); if (!k || !(e.hp > 0)) continue; const b = e.w ? e.w.m : e, col = e.alert ? '#f8f800' : e.ally ? ally : '#f80000'; if (k === 1) at(b.x, b.y, e.alert ? 1 : R.dot, col); else for (const q of k) mesh(q, s.mx(b.x), s.my(b.y), e.face, col); }
+    if (w.party) for (const q of w.party.ghosts.values()) frame(X(s.mx(q.x)) - 2, Y(s.my(q.y)) - 2, 5, 5, '#f8a000');   // 敵が見失った味方の、最後に見られた所（橙の枠）
     if (w.m.hp > 0) at(w.m.x, w.m.y, R.dot, ally); frame(0, 0, W, H, '#38b000'); g.restore(); }
   function draw(dtR) {
     const m = w.m, fr = frame(m), D = m.dbg, f = m.facing;
