@@ -5,18 +5,18 @@
 (function () {
   const node = typeof module !== 'undefined' && module.exports, V = node ? require('./vscene.js') : VS, S = node ? require('./sortie.js') : SORTIE, PL = node ? require('./pilot.js') : PILOTS;
   if (!V.has()) return;   // 地図の無い版
-  const { A, T, CV, D } = V.kit, { PX, live, seen, far, tell, add, win, end } = S.of('v'), mk = A.mkOf('v');
+  const { A, T, CV, D } = V.kit, { PX, live, seen, far, tell, suit, add, win, end } = S.of('v'), mk = A.mkOf('v');
   const TANK = { k: 0, hp: 280, box: [-28, 56, -12, 72], fell: 'v32x4', near: 62, next: 100, hurt: 24, late: 18 };   // 耐久・箱・爆発は原作の樽（src/vscene.js の場面 7）。near：燃えた時に傷む近さ、next 隣のタンクの傷、hurt 機体の傷、late 燃えてから隣へ移るまで f
   const AREA = [3800, 4900], KEEP = 7, PIT = 700;   // AREA：数に入れるタンクの横の範囲、KEEP：残す数、PIT：ここより下へ落ちると助からない
-  // 守りの敵：種類（原作の場面 7 の 36、場面 12 の 68）→ 耐久と銃の組。sight 気づく近さ、level 気づく高さの差、stand 追う時に相手から離れて立つ長さ
-  const KIND = { 0x36: { hp: 240, gun: 'A093' }, 0x68: { hp: 600, gun: 'C3B2' } }, FOE = { sight: 210, level: 110, stand: 80, near: 10 };
+  // 守りの敵：sight 気づく近さ、level 気づく高さの差、stand 追う時に相手から離れて立つ長さ
+  const FOE = { sight: 210, level: 110, stand: 80, near: 10 };
   // 持ち場：[種類, 横, その床より上の縦, 動ける左の端, 右の端]。端は足場の切れ目とタンク
   const POSTS = [[0x36, 3630, 150, 3330, 3840], [0x36, 3825, 200, 3400, 3845], [0x68, 4290, 150, 4130, 4350], [0x36, 4345, 150, 4130, 4350], [0x36, 4725, 150, 4680, 4745], [0x36, 4480, 400, 4450, 4710], [0x68, 4650, 400, 4450, 4710]];
   const foes = w => live(w.enemies).filter(e => e.foe), tanks = s => live(s.tanks);
   // 守りの考え：気づくまでは持ち場に立つ。気づくと、足場の端まで追う。相手が離れると持ち場へ戻る
   function guard(w, e, em) { const q = A.markOf(w, e), on = e.woke = far(q, em) < FOE.sight * (e.woke ? 1.4 : 1) && Math.abs(q.y - em.y) < FOE.level * PX, s = w.st, side = Math.sign(em.x - q.x) || 1;
     const to = on ? q.x + side * FOE.stand * PX : e.home; return PL.walk(em, A.clamp(to, s.X(e.range[0]), s.X(e.range[1])), { near: FOE.near * PX, foe: on ? q : null }); }
-  const post = (s, w, [k, x, y, l, r]) => { const at = s.X(x), K = KIND[k]; w.enemies.push({ type: 'suit', pset: 'v' + k, x: at, y: A.groundAt(at, s.Y(y)), ...A.hpOf('v', K.hp), ...A.vKind(k), k7: k, sub: 0, off: A.vOff(w.enemies.length), age: 0, foe: 1, blip: 1, home: at, range: [l, r], gun: A.VARM[K.gun], pilot: guard }); };
+  const post = (s, w, [k, x, y, l, r]) => suit(s, w, k, x, y, { home: s.X(x), range: [l, r], pilot: guard });
   // タンクが燃えた：近くの機体はすぐ、隣のタンクは少し遅れて傷む
   function burn(w, s, e) { e.out = s.f; s.lostN++; if (s.lostN === 1) tell(s, ['e4', '隊長、燃料が！　タンクから離れた所で撃ってください']); const hit = q => far(PL.bodyOf(q), e) < TANK.near;
     if (hit(w.m)) A.hurt(w, TANK.hurt); for (const q of live(w.enemies)) if (!q.spare && hit(q)) q.ally ? A.harmAlly(w, q, TANK.hurt) : A.harmEn(w, q, TANK.hurt); }
