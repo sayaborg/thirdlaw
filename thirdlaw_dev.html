@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 1059）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 1060）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -131,7 +131,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 1059 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 1060 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div><div id="gauge"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <canvas id="done" width="1024" height="896"></canvas>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
@@ -31587,7 +31587,7 @@ const VS = (function () {
   const decided = s => !!s && (s.next != null || !!s.ending || !!s.result && !(SCN[s.n] && SCN[s.n].walkOut));
   const saved = s => SCN[s.n] && SCN[s.n].saved ? SCN[s.n].saved(s) : null;   // 連れ帰った人数 [人, 乗っていた人]。人を連れて帰る任務だけ（場面の表の saved）
   const api = { saved, film: s => SCN[s.n].game + '_' + s.ending, init, decided, view: w => cam(w, 0), step, cam, hud, input, kit, mechs, scenes: () => Object.keys(SCN).map(k => [+k, SCN[k].id, SCN[k].game]), id: n => SCN[n].id, goal: (n, carry) => GOALS.includes(n) || SCN[n].goal ? !!carry.won[n] : null, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };
-  if (node) { module.exports = api; require('./l2scene.js'); require('./vnight.js'); require('./l2fall.js'); require('./ldrift.js'); require('./veye.js'); require('./lquiet.js'); require('./l2fire.js'); require('./lguns.js'); require('./vfuel.js'); require('./vrear.js'); require('./vbreak.js'); require('./vlamp.js'); require('./vmoon.js'); require('./lsupply.js'); require('./lexodus.js'); require('./llamp.js'); require('./lbear.js'); require('./l2plate.js'); require('./vdrift.js'); require('./lreply.js'); require('./l2snipe.js'); require('./l2haul.js'); require('./l2back.js'); }   // node：レイノス2 の任務を場面の表に入れる（画面の版は tools/build.py が並べる）
+  if (node) { module.exports = api; require('./l2scene.js'); require('./vnight.js'); require('./l2fall.js'); require('./ldrift.js'); require('./veye.js'); require('./lquiet.js'); require('./l2fire.js'); require('./lguns.js'); require('./vfuel.js'); require('./vrear.js'); require('./vbreak.js'); require('./vlamp.js'); require('./vmoon.js'); require('./lsupply.js'); require('./lexodus.js'); require('./llamp.js'); require('./lbear.js'); require('./l2plate.js'); require('./vdrift.js'); require('./lreply.js'); require('./l2call.js'); require('./l2snipe.js'); require('./l2haul.js'); require('./l2back.js'); }   // node：レイノス2 の任務を場面の表に入れる（画面の版は tools/build.py が並べる）
   return api;
 })();
 
@@ -34488,6 +34488,71 @@ const SORTIE = (function () {
         goal(s, w) { const n = '戻った味方 ' + s.home + '/' + FRIENDS + '　', L = live(s.units), b = PL.nearest(L.filter(e => e.bare), w.m), q = PL.nearest(L, { x: s.X(GATE), y: w.m.y }); return b ? { text: n + '正体を現した敵を撃つ', to: b.w.m } : q ? { text: n + (q.sig ? '返事を見る　緑2回か、片膝なら味方' : 'しゃがんで、灯で合図する'), to: q.w.m } : { text: n + '次の機体を待つ' }; } },
       tell: { step(s) { if (!T.talking(s)) end(s); } } },
     status: s => (s.shotN ? '　撃った味方 ' + s.shotN : '') + (s.spies ? '　入った敵 ' + s.spies : '') });
+})();
+
+'use strict';
+// 「三人に頼む」（場面 53。面 l2:call）：原作に無い、こちらで作った任務。設定と理由は docs/STORY.md。
+//  レイノス2 任務 1 の日の夕方。丘の上のカイル機は、脚も銃も壊れて動けない。丘の両側に、負傷者の車と通信の車が残っている。戦車隊が戻るまで、仲間 3 機を、要る所へ送って守る。
+//  自機のする事は、見て、頼むだけ：ねらった向きの敵（居なければ、その側の車）を撃つボタンで示すと、選んでいる仲間がそこへ行く。下を押すと、選ぶ仲間が替わる。
+//  仲間は得意が違う：ドルフは重い砲で遅い、マリアは遠くと空へ届く、エディーは速いが弾が軽い。画面は、丘の全部が見える広さに引いたまま。長さは、書いてない限り地図の px。
+(function () {
+  const node = typeof module !== 'undefined' && module.exports, V = node ? require('./vscene.js') : VS, S = node ? require('./sortie.js') : SORTIE, PL = node ? require('./pilot.js') : PILOTS;
+  const { A, T, CV, SCN } = V.kit;
+  if (!SCN[21]) return;   // 地図の無い版
+  const { PX, FPS, live, far, ground, tell, add, win, end } = S.of('l2'), mk = A.mkOf('l2'), MAN = [-8, 16, -39, 38], { bodyOf } = PL;
+  const LIM = [4224, 5056], ZOOM = 98, TOP = 4640, FLOOR = 825, HOLD = 130;   // FLOOR：画面の下の端（地面より下を広く取り、計器と地図が戦う所に重ならないようにする）、ZOOM：画面の倍率（256 が等倍）、TOP：丘の上、HOLD：守る秒
+  const POSTS = [{ tag: '負傷者の車', x: 4380, side: -1, art: 'l2_carLead' }, { tag: '通信の車', x: 4900, side: 1, art: 'l2_carRear' }], CAR = { hp: 2000, box: [-28, 56, -20, 34], up: 27 };
+  // 仲間：[名前, 顔の番号, 線の色, 銃 { dmg 傷, gap 間 f, v 弾の速さ, reach 届く長さ }, run これより遠ければ走る, 返事]
+  const MATES = [
+    { tag: 'ドルフ', no: 1, col: '#ffb040', gun: { dmg: 120, gap: 50, v: 9, muz: 14, reach: 150 }, run: Infinity, yes: ['了解。時間はかかるぞ', '重いやつは任せろ'] },
+    { tag: 'マリア', no: 2, col: '#60e0ff', gun: { dmg: 130, gap: 84, v: 14, muz: 14, reach: 330 }, run: 120, yes: ['見えてる。撃つよ', 'そこだね'] },
+    { tag: 'エディー', no: 3, col: '#70ff80', gun: { dmg: 30, gap: 16, v: 9, muz: 14, reach: 150 }, run: 20, yes: ['すぐ行く！', '一番乗り！'] }];
+  const BY = [-70, 50, 90];   // 頼まれていない時に立つ所（丘の上から）
+  const EARTH = '#10180c';   // 地図の下の端より下の土
+  const MATE = { hp: 800, near: 10, guard: 40, self: 170, low: 0.25, back: 0.7, mend: 9 };   // guard 車の外側のこれだけ先に立つ、self 頼まれた敵のほかに、これより近い敵は自分で撃つ、mend 丘の上で直る秒（low より減ると下がり、back まで直る）
+  const CONE = 32;   // ねらった向きから、この角度（度）の中の敵を示す
+  // 敵：stand 車からの間合い。fly は high の高さで車の上へ来る
+  const FOE = { suit: { hp: 300, stand: 70, gun: { dmg: 24, muz: 14, v: 4, gap: 76, reach: 240 } }, tank: { hp: 1900, stand: 110, v: 0.35, box: [-58, 116, -17, 38], up: 17, gun: { dmg: 60, muz: 30, v: 5, gap: 100, reach: 260 } }, fly: { hp: 620, stand: 0, v: 0.6, high: 210, box: [-40, 80, -16, 32], gun: { dmg: 40, muz: 18, v: 4, gap: 70, reach: 300 } } };
+  // 来る順：[秒, 側（-1 西・1 東）, 種類…]
+  const COME = [[6, -1, 'suit', 'suit'], [18, 1, 'suit', 'suit'], [32, 1, 'tank'], [38, -1, 'suit', 'suit', 'suit'], [54, -1, 'fly'], [60, 1, 'suit', 'suit'], [74, -1, 'tank'], [80, 1, 'fly'], [90, 1, 'suit', 'suit', 'suit'], [100, -1, 'suit', 'suit'], [106, 1, 'tank'], [112, -1, 'fly']];
+  const TALK = (s, ...L) => tell(s, ...L.map(([who, text]) => ['7_' + who, text]));   // 顔は任務 7 の番号：0 カイル、1 ドルフ、2 マリア、3 エディー
+  const foes = w => live(w.enemies).filter(e => e.foe), chosen = s => s.mates[s.pick], cars = s => live(s.cars);
+  const post = (s, e) => { const L = cars(s), own = L.find(c => c.side === e.side); return own || L[0] || e; };   // その敵がねらう車：来た側の車、無ければ残った方
+  // 仲間：示された敵へ、届く所まで寄る。示された車では、その外側に立つ。壊れかけたら丘の上へ下がって直す
+  function mate(w, e, em) { const s = w.st, G = e.Q.gun, o = e.order, R = G.reach * PX, L = e.mending ? [] : foes(w).filter(q => PL.dist(bodyOf(q), em) < (q === o.foe ? G.reach : Math.min(G.reach, MATE.self)) * PX), f = e.aim2 = L.includes(o.foe) ? o.foe : PL.nearest(L, em);
+    const q = o.foe && bodyOf(o.foe), to = e.mending ? w.m.x + BY[e.k] * PX * 0.6 : q ? q.x - Math.sign(q.x - em.x) * Math.max(0, Math.sqrt(Math.max(0, R * R - (q.y - em.y) ** 2)) * 0.85) : o.car ? o.car.x + o.car.side * MATE.guard * PX + 14 * PX * (e.k - 1) : s.X(TOP + BY[e.k]);
+    return PL.walk(em, q && PL.dist(q, em) < R * 0.9 ? em.x : to, { near: MATE.near * PX, run: e.Q.run * PX, foe: f && bodyOf(f), look: o.car ? o.car.side : 1 }); }
+  function foePilot(w, e, em) { const q = post(w.st, e); return PL.walk(em, q.x + e.side * (FOE.suit.stand + 22 * (e.k % 3)) * PX, { near: 10 * PX, foe: q }); }
+  function foeIn(w, s, side, kind, i) { const K = FOE[kind], x = s.X(side < 0 ? LIM[0] - 20 - 34 * i : LIM[1] + 20 + 34 * i), y = ground(s, s.mx(x)), o = { kind, side, ly: 1, foe: 1, blip: 1, stay: 1, k: s.born++, face: -side, x, cd: 60 + 19 * i };
+    w.enemies.push(kind === 'suit' ? mk('l2foe', K.hp, MAN, { ...o, vart: 'l2_1_r1', pset: 'l2r1', mirB: 1, ar: 2, pts: 5, y, pilot: foePilot, col: '#8a7a4a' }) : kind === 'tank' ? mk('l2tank', K.hp, K.box, { ...o, vart: 'l2_1_r5', mirB: 1, ar: 1, pts: 15, y: y + K.up * PX, col: '#5a6a4a' }) : mk('l2tank', K.hp, K.box, { ...o, vart: 'l2_1_r3', mirB: 1, ar: 1, pts: 20, y: s.Y(ground2(s) - K.high), col: '#8a8a7a' })); }
+  const ground2 = s => s.my(ground(s, TOP));   // 丘の上の縦
+  // 戦車と飛ぶ艇の進み
+  function roll(s, e) { const K = FOE[e.kind]; if (!K.v) return; const q = post(s, e), d = q.x + e.side * K.stand * PX - e.x; if (Math.abs(d) > PX) e.x += Math.sign(d) * Math.min(Math.abs(d), K.v * PX); e.face = Math.sign(q.x - e.x) || e.face; if (e.kind === 'tank') e.y = ground(s, s.mx(e.x)) + K.up * PX; else e.y = s.Y(ground2(s) - K.high - 6 * Math.sin(s.f / 40)); }
+  // ねらった向きにある敵。居なければ、その側の車
+  function spot(w, s, inp) { const m = w.m, ax = inp.aimX ?? m.x + m.facing * 10, ay = inp.aimY ?? m.y, th = Math.atan2(ay - m.y, ax - m.x), off = b => { const d = Math.abs(Math.atan2(b.y - m.y, b.x - m.x) - th) % (2 * Math.PI); return Math.min(d, 2 * Math.PI - d) * 180 / Math.PI; }, near = Math.hypot(ax - m.x, ay - m.y);
+    let best = null, v = CONE; for (const e of foes(w)) { const b = bodyOf(e), x = s.mx(b.x); if (x < LIM[0] || x > LIM[1]) continue; const u = off(b) + Math.abs(PL.dist(b, m) - near) / PX / 40; if (u < v) { v = u; best = e; } }
+    return best ? { foe: best } : { car: cars(s).find(c => c.side === (ax < m.x ? -1 : 1)) || cars(s)[0] }; }
+  const ring = (s, p, r, col, wide) => { const N = 8, at = k => [p.x + Math.cos(k * 2 * Math.PI / N) * r * PX, p.y + Math.sin(k * 2 * Math.PI / N) * r * PX]; for (let k = 0; k < N; k++) s.lines.push([...at(k), ...at(k + 1), col, wide]); };
+  add({ n: 53, id: 'l2:call', name: '三人に頼む', map: 21, land: L => ({ ...L[21], l2: undefined }), start: [TOP, 480], lim: LIM, eye: CV.EYE.l2,
+    begin(s, w) { s.grow = [s.vw, s.vh]; s.zMark = 1; s.z = s.zt = ZOOM; CV.grow(s); s.lim[3] = FLOOR; s.lim[2] = FLOOR - s.vh; Object.assign(s, { lines: [], born: 0, met: 0, pick: 0, down: false, held: false, mark: null });
+      s.cars = POSTS.map(q => mk('l2conv', CAR.hp, CAR.box, { vart: q.art, tag: q.tag, side: q.side, ly: 1, ar: 2, pts: 0, ally: 1, blip: 1, stay: 1, face: q.side, x: s.X(q.x), y: ground(s, q.x) + CAR.up * PX, col: '#7a7a6a' }));
+      s.mates = MATES.map((Q, k) => mk('l2ally', MATE.hp, MAN, { vart: 'l2_1_r26', pset: 'l2hum', mirB: 1, ly: 1, ally: 1, blip: 1, ar: 4, tag: Q.tag, Q, k, order: {}, cd: 0, stay: 1, x: s.X(TOP + BY[k]), y: ground(s, TOP), pilot: mate })); w.enemies.push(...s.cars, ...s.mates);
+      TALK(s, [0, '脚も銃も動かない。……ここから見える。俺が目になる、三人で守ってくれ'], [1, '西に負傷者の車、東に通信の車か。どっちへ行けばいい'], [0, '俺がねらって示す。下を押したら、頼む相手を替える'], [2, '空と遠くは私。重いのはドルフ。数が多い所は、エディーだね']); },
+    input(s, w, inp) { const down = !!inp.crouch && w.m.hp > 0, hit = !!inp.fire, on = s.ph === 'hold'; if (down && !s.down && on) s.pick = (s.pick + 1) % s.mates.length; s.down = down; s.mark = on ? spot(w, s, inp) : null;
+      if (hit && !s.held && s.mark) { const e = chosen(s); e.order = s.mark; if (!T.talking(s)) TALK(s, [e.Q.no, e.mending ? '直ったら行く。少し待って' : e.Q.yes[s.born % 2]]); } s.held = hit; return { ...inp, mx: 0, my: 0, jump: false, dash: false, crouch: false, fire: false, cannon: false }; },
+    tick(s, w) { s.lines = [[s.X(LIM[0] - 40), s.Y(s.H + 96), s.X(LIM[1] + 40), s.Y(s.H + 96), EARTH, 196]]; for (const e of s.mates) { if (e.order.foe && e.order.foe.hp <= 0) e.order = { car: cars(s).find(c => c.side === e.order.foe.side) }; if (e.order.car && e.order.car.hp <= 0) e.order = {};
+        if (e.hp < e.hp0 * MATE.low && !e.mending) { e.mending = 1; e.thru = 1; e.hp = Math.max(e.hp, 1); TALK(s, [e.Q.no, '機体がもたない。丘の上へ下がる']); }
+        if (e.mending && far(bodyOf(e), w.m) < 60) { e.hp += e.hp0 * MATE.back / MATE.mend / FPS; if (e.hp >= e.hp0 * MATE.back) { e.mending = 0; e.thru = 0; } }
+        PL.gun(w, e, e.aim2 && e.aim2.hp > 0 ? e.aim2 : null, e.Q.gun); const b = bodyOf(e), t = e.order.foe ? bodyOf(e.order.foe) : e.order.car; if (e === chosen(s)) ring(s, b, 26, e.Q.col, 2); if (t) s.lines.push([b.x, b.y, t.x, t.y, e.Q.col, 1]); }
+      if (s.mark) { const t = s.mark.foe ? bodyOf(s.mark.foe) : s.mark.car; if (t) ring(s, t, s.mark.foe ? 34 : 44, chosen(s).Q.col, 2); }
+      for (const e of foes(w)) { roll(s, e); const q = post(s, e), near = PL.nearest(s.mates.filter(a => !a.mending && far(bodyOf(a), bodyOf(e)) < 90), bodyOf(e)), t = near && e.kind === 'suit' ? near : q; PL.gun(w, e, far(bodyOf(t), bodyOf(e)) < FOE[e.kind].gun.reach ? t : null, FOE[e.kind].gun); }
+      for (const c of s.cars) if (c.hp <= 0 && !c.out) { c.out = 1; TALK(s, [1, c.tag + 'がやられた！　もう一台は守るぞ']); } if (!cars(s).length && !s.lost) s.lost = '車を 2 台とも失った'; },
+    phases: {
+      hold: { step(s, w) { const q = COME[s.met], t = s.f / FPS; if (q && t > q[0]) { s.met++; q.slice(2).forEach((k, i) => foeIn(w, s, q[1], k, i)); if (q[2] === 'fly' && !s.sky) { s.sky = 1; TALK(s, [0, '空から来る。マリア、頼む']); } if (q[2] === 'tank' && !s.heavy) { s.heavy = 1; TALK(s, [0, '戦車だ。ドルフが要る']); } }
+          if (t < HOLD || s.lost) return; A.clearField(w, true); win(s); for (const e of s.mates) e.order = {}; TALK(s, [1, '戦車隊の砲撃だ。……間に合ったな'], [0, '三人とも、助かった。俺は一発も撃ってない'], [3, '隊長が一番働いてたぜ。声が枯れてる'], [2, '明日は歩ける機体を借りてきなよ']); s.ph = 'tell'; },
+        goal(s) { const e = chosen(s), t = Math.max(0, Math.ceil(HOLD - s.f / FPS)); return { text: 'あと ' + t + ' 秒　' + e.tag + 'を' + (s.mark && s.mark.foe ? '、その敵へ' : s.mark && s.mark.car ? s.mark.car.tag + 'へ' : '') + '送る（撃つ）　下で替える' }; } },
+      tell: { step(s) { if (!T.talking(s)) end(s); } } },
+    status: s => '　' + s.cars.map(c => c.tag + ' ' + Math.max(0, Math.ceil(100 * c.hp / c.hp0)) + '%').join('・') + '　' + s.mates.map(e => e.tag + ' ' + (e.mending ? '修理' : Math.ceil(100 * e.hp / e.hp0) + '%')).join('・') });
 })();
 
 'use strict';
@@ -38459,7 +38524,7 @@ const GM = (function () {
   // 曲は原作の曲の番号で持つ（検証 583.5。プ＋実）。場面 → 番号の表はここだけ。戦いの途中で替わる曲は、替わる所が面の状態の欄 song に { no 番号 } を書く（検証 401.4）。ファイルは「作品_song番号」
   //  （頭から録ってある。romtools/valken_song.py・leynos_song.py、くり返しの切れ目は song_loop.py）。空は曲が無い（ヴァルケンの場面 15 は、曲 0 ＝ 無音を頼む）。レイノス2 の番号はディスクの曲、m の付く物は本体の音源で鳴る任務の曲。ガンハザードも原作の番号（romtools/gunhazard_song.py）
   const SONG = { v: { 0: '0A', 1: '0C', 2: '0E', 3: '0F', 4: '10', 5: '0D', 6: '0E', 7: '0A', 8: '08', 9: '0C', 10: '10', 11: '08', 12: '12', 13: '12', 14: '08', 15: '', 16: '0C', 17: '10', night: '', eye: '0C', fuel: '0C', rear: '0D', break: '0C', push: '', lamp: '', moon: '' },
-    l: { 1: '0', 2: '1', 3: '0', '4a': '1', '4b': '1', '4c': '2', 5: '0', '6a': '1', '6b': '1', '6c': '1', '7a': '0', '7b': '0', '8a': '7', '8b': '7', '8c': '7', drift: '', quiet: '', guns: '1', exodus: '0', lamp: '1', bear: '0', reply: '1' }, l2: { 1: '08', 2: 'm2', 3: '', 4: 'm4', 5: 'm5', 6: 'm6', 7: '09', fall: '', fire: '', snipe: '', haul: 'm4', back: 'm4', plate: 'm4' }, g: { '1-1': '1B', '1-2': '06', '1-3': '06', '1-4': '20', '1-5a': '25', '1-5b': '0B', '1-5c': '0B', '2-1': '1E', '2-4': '1E', '2-7': '0E', '2-2': '2E', '2-8': '0E', '2-3a': '06', '2-3b': '15', '2-6a': '06', '2-6b': '15', '2-5a': '06', '2-5b': '3A', '2-5c': '3A', '3-1': '3B', '3-2': '06', '3-3': '3B', '3-5': '10', '3-6': '01', '3-7': '0E', '4-2': '09', '4-3a': '03', '4-3b': '3C', '4-3c': '44', '4-3d': '4B', '4-3f': '44', '4-3e': '03', '4-4': '4B', '4-5a': '0E', '4-5b': '44', '4-5c': '0B', '4-6': '06', '4-8': '06', '5-6': '06', '5-7': '06', '5-8': '06', '5-9': '06', '5-4': '0E', '5-5a': '06', '5-5b': '1F', '6-1': '3D', '6-2': '0E', '6-3a': '2E', '6-3b': '0D', '6-3c': '0D', '6-4': '3D', '6-5': '3D', '6-6': '11', '6-7': '25', '7-1': '1B', '7-2': '4B', '7-3': '06', '7-4': '15', '7-5': '06', '7-6': '27', '7-7': '15', '7-8': '0D', '7-9a': '24', '7-9b': '24', '7-9c': '24', '7-9d': '24', '7-11': '06', '7-12': '17', '8-1': '24', '8-2': '06', '8-3': '0D', '8-4': '20', '8-1b': '06', '8-1c': '1F', '8-1d': '44', '8-1e': '1F', '8-6': '06', '8-5': '16', '9-1': '28', '9-2': '28', '9-9': '06', '9-8': '06', '9-3': '0D', '9-4': '0E', '9-4b': '0E', '9-4c': '0E', '9-4d': '0E', '9-4e': '0E', '9-5': '16', '9-6': '16', '9-6b': '16', '9-6c': '2B', '9-6d': '48', '9-6e': '48', '10-1': '16', '10-2': '21', '10-3a': '39', '10-3b': '41', '10-3c': '', '11-1': '16', '11-2': '02', '11-3': '02', '11-4': '02', '11-4b': '3F', '11-4c': '3F', '11-4d': '3C', '11-4e': '3C', cut: '3A', base: '16', radar: '09', gate: '15', foot: '20' } };
+    l: { 1: '0', 2: '1', 3: '0', '4a': '1', '4b': '1', '4c': '2', 5: '0', '6a': '1', '6b': '1', '6c': '1', '7a': '0', '7b': '0', '8a': '7', '8b': '7', '8c': '7', drift: '', quiet: '', guns: '1', exodus: '0', lamp: '1', bear: '0', reply: '1' }, l2: { 1: '08', 2: 'm2', 3: '', 4: 'm4', 5: 'm5', 6: 'm6', 7: '09', fall: '', fire: '', snipe: '', haul: 'm4', back: 'm4', plate: 'm4', call: '' }, g: { '1-1': '1B', '1-2': '06', '1-3': '06', '1-4': '20', '1-5a': '25', '1-5b': '0B', '1-5c': '0B', '2-1': '1E', '2-4': '1E', '2-7': '0E', '2-2': '2E', '2-8': '0E', '2-3a': '06', '2-3b': '15', '2-6a': '06', '2-6b': '15', '2-5a': '06', '2-5b': '3A', '2-5c': '3A', '3-1': '3B', '3-2': '06', '3-3': '3B', '3-5': '10', '3-6': '01', '3-7': '0E', '4-2': '09', '4-3a': '03', '4-3b': '3C', '4-3c': '44', '4-3d': '4B', '4-3f': '44', '4-3e': '03', '4-4': '4B', '4-5a': '0E', '4-5b': '44', '4-5c': '0B', '4-6': '06', '4-8': '06', '5-6': '06', '5-7': '06', '5-8': '06', '5-9': '06', '5-4': '0E', '5-5a': '06', '5-5b': '1F', '6-1': '3D', '6-2': '0E', '6-3a': '2E', '6-3b': '0D', '6-3c': '0D', '6-4': '3D', '6-5': '3D', '6-6': '11', '6-7': '25', '7-1': '1B', '7-2': '4B', '7-3': '06', '7-4': '15', '7-5': '06', '7-6': '27', '7-7': '15', '7-8': '0D', '7-9a': '24', '7-9b': '24', '7-9c': '24', '7-9d': '24', '7-11': '06', '7-12': '17', '8-1': '24', '8-2': '06', '8-3': '0D', '8-4': '20', '8-1b': '06', '8-1c': '1F', '8-1d': '44', '8-1e': '1F', '8-6': '06', '8-5': '16', '9-1': '28', '9-2': '28', '9-9': '06', '9-8': '06', '9-3': '0D', '9-4': '0E', '9-4b': '0E', '9-4c': '0E', '9-4d': '0E', '9-4e': '0E', '9-5': '16', '9-6': '16', '9-6b': '16', '9-6c': '2B', '9-6d': '48', '9-6e': '48', '10-1': '16', '10-2': '21', '10-3a': '39', '10-3b': '41', '10-3c': '', '11-1': '16', '11-2': '02', '11-3': '02', '11-4': '02', '11-4b': '3F', '11-4c': '3F', '11-4d': '3C', '11-4e': '3C', cut: '3A', base: '16', radar: '09', gate: '15', foot: '20' } };
   // 今鳴らす曲：key ファイルの名前（空は無音）・by 頼んだ物。同じ番号でも、by が替われば頭から鳴らし直す（原作の頼み直し）。null は、頼んでいない（同じ曲なら鳴り続ける）
   //  面の始めに頼むのは、読みこみの単位ごと：ヴァルケンは場面、レイノス・レイノス2 は面・任務の始め（4a → 4b などでは頼まない。プ）
   const songKey = (gm, no) => (no ? gm + '_song' + no : '');
@@ -38621,7 +38686,7 @@ const GM = (function () {
     ['V5', '5　黄昏の追撃', ['v:7', 'v:8'], ['基地', 'シャトルを追う']], ['VF', '撃てない燃料庫（試作）', ['v:fuel']], ['VR', 'しんがり（試作）', ['v:rear']], ['VL', '一つの灯（試作）', ['v:lamp']], ['VB', '同時に断つ（試作）', ['v:break']], ['V6', '6　銃火山脈', ['v:9', 'v:10', 'v:11']], ['V7', '7　兵士達の終幕', ['v:12', 'v:13', 'v:14', 'v:15', 'v:16', 'v:17']], ['V8', '8　停戦の夜（試作）', ['v:night']], ['VM', '月の査察（試作）', ['v:moon']],
     ['LS', '最後の補給船（試作）', ['l:supply']], ['LQ', '黙った観測所（試作）', ['l:quiet']], ['L1', '1　ガニメデ基地', ['l:1']], ['LE', '基地を出る人たち（試作）', ['l:exodus']], ['L2', '2　丘を下って着陸地点へ', ['l:2']], ['L3', '3　宇宙', ['l:3']], ['L4', '4　落ちる・森・縦の通路', ['l:4a', 'l:4b', 'l:4c'], ['落ちる', '森と水辺', '縦の通路']],
     ['LL', '灯を守る（試作）', ['l:lamp']], ['LW', '二本の線（試作）', ['l:bear']], ['L5', '5　水の上の基地', ['l:5']], ['LG', '砲の目（試作）', ['l:guns']], ['L6', '6　崖・丘・建物', ['l:6a', 'l:6b', 'l:6c'], ['崖を下る', '丘を登る', '建物の中']], ['LR', '答えない機体（試作）', ['l:reply']], ['L7', '7　居住区・宇宙の艦', ['l:7a', 'l:7b'], ['居住区', '宇宙の艦']], ['L8', '8　最後の戦い', ['l:8a', 'l:8b', 'l:8c'], ['宇宙', '一騎打ち', '建物の中']], ['L9', '9　漂う人たち（試作）', ['l:drift']],
-    ['R1', '任務 1　森林地帯', ['l2:1']], ['RS', '見えない狙撃手（試作）', ['l2:snipe']], ['R2', '任務 2　山岳地帯と前線基地', ['l2:2']], ['RF', '二つの火（試作）', ['l2:fire']], ['R3', '任務 3　トーナメント', ['l2:3']], ['RT', '動けない1機（試作）', ['l2:haul']], ['R4', '任務 4　補給部隊の護衛', ['l2:4']],
+    ['R1', '任務 1　森林地帯', ['l2:1']], ['RC', '三人に頼む（試作）', ['l2:call']], ['RS', '見えない狙撃手（試作）', ['l2:snipe']], ['R2', '任務 2　山岳地帯と前線基地', ['l2:2']], ['RF', '二つの火（試作）', ['l2:fire']], ['R3', '任務 3　トーナメント', ['l2:3']], ['RT', '動けない1機（試作）', ['l2:haul']], ['R4', '任務 4　補給部隊の護衛', ['l2:4']],
     ['RB', '正面の硬い敵（試作）', ['l2:back']], ['R5', '任務 5　攻略ポイント', ['l2:5']], ['R6', '任務 6　宇宙要塞', ['l2:6']], ['RW', '盾の後ろ（試作）', ['l2:plate']], ['R7', '任務 7　機動兵器 QZ', ['l2:7']], ['R8', '任務 8　落ちる 1 機（試作）', ['l2:fall']],
     ['G1', '1-1　港の護衛', ['g:1-1']], ['G2', '1-2　市街を抜ける', ['g:1-2']], ['G3', '1-3　岩山を越える', ['g:1-3']], ['G4', '1-4・1-5　基地の罠と脱出', ['g:1-4', 'g:1-5a', 'g:1-5b', 'g:1-5c'], ['基地に着く', '監房', '基地の通路', '基地の外壁']], ['G5', '2-1　サンクトリヒの政府軍本部', ['g:2-1']], ['G6', '2-4　オステン村', ['g:2-4']], ['G7', '2-7　エレヌの丘', ['g:2-7']], ['G8', '2-2　アルペンヌ', ['g:2-2']], ['G9', '2-8　ルボンの森', ['g:2-8']], ['G10', '2-3　ホルン師団施設', ['g:2-3a', 'g:2-3b'], ['基地の外', '基地の中']], ['G11', '2-6　デュア師団施設', ['g:2-6a', 'g:2-6b'], ['基地の外', '基地の中']], ['G12', '2-5　ヴェント司令部', ['g:2-5a', 'g:2-5b', 'g:2-5c'], ['基地の外', '基地の中', '化学兵器の工場']], ['G13', '3-1　レーダーサイト', ['g:3-1']], ['G14', '3-2　バルトフ山のヘリ', ['g:3-2']], ['G15', '3-3　エミルと会う橋', ['g:3-3']], ['G16', '3-5　廃墟の市街', ['g:3-5']], ['G17', '3-6　地雷原の洞穴', ['g:3-6']], ['G18', '3-7　大型兵器ツェルネンコ', ['g:3-7']], ['GT', '三つの入口（試作）', ['g:radar']], ['G19', '4-2　串刺しの砂漠', ['g:4-2']], ['G20', '4-3　陸上戦艦ガレオン', ['g:4-3a', 'g:4-3b', 'g:4-3c', 'g:4-3d', 'g:4-3f', 'g:4-3e'], ['艦に追いつく', '艦の中', '監房の並び', 'ルヴェンの監房', '格納庫への案内', '甲板']], ['G21', '4-4　ナヴァル要塞の崖', ['g:4-4']], ['G22', '4-5　荷電粒子砲', ['g:4-5a', 'g:4-5b', 'g:4-5c'], ['崖の上の台地', '要塞の中', '出口']], ['G67', '4-6　盾の兵', ['g:4-6']], ['G23', '4-8　盾の博士', ['g:4-8']], ['G24', '5-6　故郷の街', ['g:5-6']], ['GM', '機体の無い一人（試作）', ['g:foot']], ['G25', '5-7　首相官邸', ['g:5-7']], ['G26', '5-8　雨の街のアーク', ['g:5-8']], ['G27', '5-9　抜け道のルーク', ['g:5-9']], ['G28', '5-4　ビーグ陸軍基地', ['g:5-4']], ['G29', '5-5　司令部', ['g:5-5a', 'g:5-5b'], ['司令部の外壁', '司令部の中']], ['G30', '6-1　密林の不時着機', ['g:6-1']], ['G31', '6-2　密林の追跡', ['g:6-2']], ['G32', '6-3　野営地', ['g:6-3a', 'g:6-3b', 'g:6-3c'], ['野営地', '地下の基地', '地下の基地の奥']], ['G33', '6-4　ジャンガ村', ['g:6-4']], ['G34', '6-5　洞窟への道', ['g:6-5']], ['G35', '6-6　洞窟の首相', ['g:6-6']], ['G36', '6-7　和平会議場', ['g:6-7']], ['G37', '7-1　油田プラント', ['g:7-1']], ['G38', '7-2　鉄橋のトラック隊', ['g:7-2']], ['G39', '7-3　カラ海の艦隊', ['g:7-3']], ['G40', '7-4　地下の爆薬庫', ['g:7-4']], ['G41', '7-5　海岸の揚陸艇', ['g:7-5']], ['G42', '7-6　無人の揚陸艇', ['g:7-6']], ['G43', '7-7　基地の地下トンネル', ['g:7-7']], ['G44', '7-8　海底の出入口', ['g:7-8']], ['G68', '7-11　水中の隊長機', ['g:7-11']], ['G45', '7-9　“赤ザメ”の要塞', ['g:7-9a', 'g:7-9b', 'g:7-9c', 'g:7-9d'], ['雪原', '要塞の迷路', '奥の通路', 'サカタの盾']], ['G46', '7-12　守備隊の空母', ['g:7-12']], ['GD', '二人で開ける扉（試作）', ['g:gate']], ['G47', '8-1　市長の館', ['g:8-1']], ['G48', '8-2　クスコ村', ['g:8-2']], ['G49', '8-3　遺跡の基地', ['g:8-3']], ['G50', '8-4　ふもとの兵器工場', ['g:8-4']], ['G69', '8-6　殴る機体の2機', ['g:8-6']], ['G51', '8-1　市長の館、地下', ['g:8-1b', 'g:8-1c', 'g:8-1d', 'g:8-1e']], ['G52', '8-5　逃げる輸送機の追跡', ['g:8-5']], ['G53', '9-1　サントスの合流点', ['g:9-1']], ['G54', '9-2　空中艦の爆撃', ['g:9-2']], ['G66', '9-9　三人組の機体', ['g:9-9']], ['G70', '9-8　荷台を引く機体', ['g:9-8']], ['G55', '9-4　情報管理室', ['g:9-4', 'g:9-4b', 'g:9-4c', 'g:9-4d', 'g:9-4e']], ['G56', '9-3　妨害電波の基地', ['g:9-3']], ['G57', '9-5　空中戦艦', ['g:9-5']], ['G58', '9-6　バイアブランカ基地', ['g:9-6', 'g:9-6b', 'g:9-6c', 'g:9-6d', 'g:9-6e']], ['G59', '10-1　センチネルの護衛艦隊', ['g:10-1']], ['G60', '10-2　センチネルのエンジン', ['g:10-2']], ['G61', '10-3　センチネルの機内', ['g:10-3a', 'g:10-3b', 'g:10-3c']], ['G62', '11-1　アトラスの外壁', ['g:11-1']], ['GS', '土台の砲火（試作）', ['g:base']], ['G63', '11-2　アトラスの中', ['g:11-2']], ['G64', '11-3　アトラスの上の階', ['g:11-3']], ['G65', '11-4　アトラスの中枢へ', ['g:11-4', 'g:11-4b', 'g:11-4c', 'g:11-4d', 'g:11-4e'], ['昇降機を乗り継ぐ', '中枢の階', 'コアの部屋', '脱出', '脱出ポッドの部屋']], ['GA', 'アトラスが切れる日（試作）', ['g:cut']]].map(([id, name, st, sub]) => ({ id, name, st, sub, game: STAGES[st[0]].game, brief: BRIEF[id] || null }));
   //  parts：武器でない枠（枠の番号 → 名前と、入る品の一覧。レイノス2 の装甲・段・装置）
@@ -38868,6 +38933,7 @@ const STORY = (function () {
     L9: { told: '残敵の掃討を終えた。生存者はいなかった。', kept: '射撃は無い。2機が脱出艇を引き、探査艦隊の生き残りを母艦へ連れて帰っている。収容した者の名簿に、クライバーという姓がある。',
       miss: { told: '残敵の掃討を終えた。生存者はいなかった。', kept: '2機が脱出艇を引いて、母艦へ戻っている。全員は連れて帰れなかった。それでも、収容した者の名簿は残っている。' } },
     R1: { told: '森林地帯の残敵を掃討した。抵抗は軽かった。', kept: '軽い抵抗の中に、重戦車がいた。情報は、確かめられないまま渡されている。4機で囲んで止めた。' },
+    RC: { told: '丘の車を守り切り、負傷者を後ろへ送った。', kept: 'カイル機の射撃の記録は、0発のまま。代わりに、声の記録が残っている。だれを、いつ、どこへ送ったか。' },
     RS: { told: 'アルタイ山脈で、夜間の訓練を行った。', kept: '狙撃機が3機いた。4機は陰を伝い、仲間が跳んで先に撃たせ、その光で場所を見つけている。撃たれた回数は、3人とも自分から増やした物だ。' },
     R2: { told: 'アルタイ山脈の敵陣地を突破した。', kept: '山頂のレーザーが、空も車も通さなかった。登り切ったのは、一緒に出た車両ではなく、4機のアサルトスーツだった。' },
     R3: { told: '記載なし。', kept: '戦闘ではない。中立の町ビシュケクの大会で、弾は自腹だった。対戦表の4人目、ワイッケンは偽名だ。本名は、要塞の記録に出てくる。' },
@@ -38972,7 +39038,7 @@ const ORDER = (function () {
     LL: ['2112-01-18T13:10', 'inland', 'night', 3, '救護艇が降下を始める時刻'],
     LW: ['2112-03-12T12:30', 'coast', 'night', 3, '2機が外の通路に出る時刻'],
     L5: ['2112-03-22T01:00', 'coast', 'day', null, null], LG: ['2112-04-20T02:00', 'inland', 'day', 5, '2機が丘のふもとを出る時刻'], L6: ['2112-05-14T01:30', 'inland', 'day', 720, '先頭の機体が降下を始める時刻'], LR: ['2112-05-15T08:20', 'inland', 'day', 4, '着陸艇が扉を開ける時刻'], L7: ['2112-07-02T09:00', 'col2', null, 900, '先頭の機体がコロニーに入る時刻'], L8: ['2112-07-25T17:00', 'fleet', null, 360, 'アサルトスーツ隊が射出される時刻'], L9: ['2112-07-26T06:20', 'fleet', null, 12, '2 機が艦を離れる時刻'],
-    R1: ['2124-08-29T06:00', 'woods', 'day', 900, 'カイル機が着地する時刻'], RS: ['2124-08-29T16:00', 'altai', 'night', 5, '4機が登り口を出る時刻'], R2: ['2124-08-30T14:00', 'altai', 'night', 330, '4 機が登り始める時刻'], RF: ['2124-09-02T05:00', 'altai', 'day', 30, '4機が二手に分かれる時刻'], R3: ['2124-09-05T12:00', 'bishkek', null, null, null], RT: ['2124-09-07T13:30', 'baikonur', 'dusk', 5, '4機が野営地へ引き返す時刻'], R4: ['2124-09-08T13:40', 'baikonur', 'dusk', 8, 'カイル機が発進する時刻'],
+    R1: ['2124-08-29T06:00', 'woods', 'day', 900, 'カイル機が着地する時刻'], RC: ['2124-08-29T11:30', 'woods', 'day', 6, '敵の一隊が丘に着く時刻'], RS: ['2124-08-29T16:00', 'altai', 'night', 5, '4機が登り口を出る時刻'], R2: ['2124-08-30T14:00', 'altai', 'night', 330, '4 機が登り始める時刻'], RF: ['2124-09-02T05:00', 'altai', 'day', 30, '4機が二手に分かれる時刻'], R3: ['2124-09-05T12:00', 'bishkek', null, null, null], RT: ['2124-09-07T13:30', 'baikonur', 'dusk', 5, '4機が野営地へ引き返す時刻'], R4: ['2124-09-08T13:40', 'baikonur', 'dusk', 8, 'カイル機が発進する時刻'],
     RB: ['2124-09-09T13:20', 'baikonur', 'dusk', 5, '4機が打ち上げ台の前へ出る時刻'],
     R5: ['2124-09-12T21:00', 'hardia', null, 540, 'カイル機が艦を離れる時刻'], R6: ['2124-09-13T03:30', 'hardia', null, 150, 'カイル機が艦を離れる時刻'], RW: ['2124-09-13T09:00', 'hardia', null, 5, '2機が閉じた区画へ入る時刻'], R7: ['2124-09-15T18:10', 'fall', null, 4, 'カイル機が QZ に追いつく時刻'], R8: ['2124-09-15T18:28', 'fall', null, 9, '3 機がカイル機を目で捉える時刻'],
   };
@@ -39499,6 +39565,11 @@ const ORDER = (function () {
       task: '12特機は森を東へ進み、敵の部隊を退ける。',
       plan: ['H時　カイル機が着地する', 'H＋1分　4機がそろい、戦車隊と並んで進む', 'H＋6分　森の東へ出る', '中止　戦車隊が進めなくなったら、4機だけで先へ進む'],
       keep: '補給の車は、森の西で待つ。', lead: '現場はカイル少尉。戦車隊の指揮は、セキ。' },
+    RC: { kind: 'order', from: 'カザフスタン軍　東部方面司令部', fig: { map: 'l2:call', marks: [[4380, 540, '負傷者の車'], [4640, 528, 'カイル機'], [4900, 540, '通信の車']] },
+      state: '掃討の終わった森の丘で、残った敵が引き返して来た。丘のカイル機は、脚と銃が壊れて動けない。両側の車も、まだ出られない。',
+      task: '12特機は、戦車隊が戻るまで2台の車を守る。',
+      plan: ['H時　敵の一隊が丘に着く', 'カイル機が丘の上から見て、3機に行き先を示す', 'H＋2分　戦車隊が戻り、砲撃で敵を退ける', '中止　車を2台とも失えば、徒歩で森へ退く'],
+      keep: 'ドルフ機は重い砲で遅い。マリア機は遠くと空へ届く。エディー機は速いが、弾が軽い。', lead: '現場はカイル少尉。カイル機は撃てない。' },
     RS: { kind: 'order', from: 'カザフスタン軍　東部方面司令部', fig: { map: 'l2:snipe', marks: [[80, 2951, '登り口'], [2000, 2180, '崖の下']] },
       state: '明日登る山で、偵察の車が3台、続けて撃たれた。撃った者の姿は、だれも見ていない。',
       task: '12特機は崖の上までの道を登り、狙撃機3機を倒す。',
