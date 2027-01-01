@@ -3022,7 +3022,8 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     else if (gM === 0 || w.fly) {   // w.fly：重さのある所を、無重力と同じ 3 基の噴射で飛ぶ（面の係が立てる。場面 17）。噴射で出せる強さのうち、重さを支える分 hold を先に取り、残りで動く。背負う噴射器（m.pack）があれば、重さはそれが支える（力は重心を通る。表 PACK）
       // ── 無重力：押したい向き（入力）か、止めにいく向き（入力なし）へ、3 基の噴射で押す。姿勢も噴射だけで戻す ──
       if (m.pack) { fy += P.M * gM; m.packF[1] += gM; }
-      const plan = nextJets();
+      if (m.cold) tq += clamp(P.I * (P.zgKp * wrap(-m.th) - P.zgKd * m.om), -P.I * P.rcs, P.I * P.rcs);   // 火を入れない間は動けず、姿勢だけを、火の要らないバーニアで保つ
+      const plan = !m.cold && nextJets();
       if (plan) {
         const hold = holdOf(m);
         const A = P.zgA - hold, br = inp.noBrake ? 0 : 1;
@@ -3048,7 +3049,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
         const tauW = P.I * (P.zgKp * wrap(-m.th) * rate * rate - P.zgKd * m.om * rate);
         plan(axW, ayW, tauW, gain);
       }
-      pushJets();
+      if (!m.cold) pushJets();
       if (zgHeat) {
         // gbr+176/178。加速をやめた次の 1 フレームは熱を保つ。方向だけなら空中、無入力なら地上と同じ速さで冷える。
         m.zgBoost = boost;
@@ -3517,7 +3518,7 @@ function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
     perFrame(en, dt, 60, () => { if (!en.arms) vArm(w, en, R); else if (tlist(en, R.beat) && vSight(w, en, R)) { kf = true; kax = pm.x; kay = pm.y; } }, 'gAcc'); }
   // 一式の武器を持つ機体は、撃たないあいだも腕を自機へ向けておく（試作 191。腕の回る速さには限りがあるので、撃つフレームにだけ向けると向ききる前に撃っていた）
   if (en.arms && !em.wv) em.wv = en.arms;   // 敵の武器を自機と同じ一式から（計画 C の残り。試作 185）
-  step(en.w, { mx: en.dir, my: en.my || 0, flight: o.flight, dash: !!o.dash, crouch: o.crouch, readyJump: o.readyJump, jump: wantJump, throttle: leg ? 0 : o.throttle, lean: o.lean, jumpPressed: leg && !em.jump, rise: o.rise, aimX: kax != null ? kax : mark.x, aimY: kay != null ? kay : en.arms ? mark.y : em.y, fire: !!(em.wv && kf) && (en.ally || shotRoom(w, false)), cannon: false }, dt);   // leg：脚で跳ぶ指図。しぼり throttle の付いた跳ぶは噴射だけで、脚の跳ぶを押したことにしない（設計の見直し 52）。脚で跳ぶ指図が続く間は、跳んでいなければ毎拍押す（原作も毎 f の入力を見る）
+  step(en.w, { mx: en.dir, my: en.my || 0, flight: o.flight, noBrake: o.noBrake, dash: !!o.dash, crouch: o.crouch, readyJump: o.readyJump, jump: wantJump, throttle: leg ? 0 : o.throttle, lean: o.lean, jumpPressed: leg && !em.jump, rise: o.rise, aimX: kax != null ? kax : mark.x, aimY: kay != null ? kay : en.arms ? mark.y : em.y, fire: !!(em.wv && kf) && (en.ally || shotRoom(w, false)), cannon: false }, dt);   // leg：脚で跳ぶ指図。しぼり throttle の付いた跳ぶは噴射だけで、脚の跳ぶを押したことにしない（設計の見直し 52）。脚で跳ぶ指図が続く間は、跳んでいなければ毎拍押す（原作も毎 f の入力を見る）
   if (em.wv) { const eJ = kitJ(em); en.spent = (en.spent || 0) + en.w.shots.length;   // spent：出してから撃った弾の数
     for (const s of en.w.shots) { s.own = en.ally ? 1 : 0; s.eJ = eJ; s.bank = null; s.out = 1; w.shots.push(s); } en.w.shots.length = 0; w.loose.push(...en.w.loose.splice(0)); for (const q of em.ev) if (q[0] === 'se') w.m.ev.push(q); }   // 撃った弾は本の世界へ移して敵の弾にする。eJ：威力 1 あたりのエネルギー（J）。レイノス2 の表の値は 25 でバルカン 1 発（18）   // my：無重力での上下（自機と同じ噴射口で動く）   // bank：機体の撃った弾は、自機の弾の置き場を使わない（原作は 128〜159 番）
   gaitSe(w, en, em, !!o.dash, dt);
