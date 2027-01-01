@@ -18,7 +18,7 @@
   const GUNS = [[0, 1, 800], [1, 0, 820], [2, 1, 960], [3, 0, 680], [3, 1, 720], [4, 0, 920], [5, 1, 860], [5, 0, 760]], GUN = { hp: 5, box: [-12, 24, -10, 20], muz: 14, v: 2.4, dmg: 1, gap: 130, warm: 90 };
   const MATE = { hp: 40, sight: 420 }, COL = { steel: '#8a94a2', dark: '#3a4250', floor: '#5a6472', edge: '#c0a030', pod: '#d8dce4', band: '#e07030', rope: '#c8c0a0', jet: ['#ffe8a0', '#ff9040'] };
   const sides = [0, 1], sgn = k => (k ? 1 : -1), loaded = s => s.pods.filter(p => p.on), weight = (s, k) => CAGE.mass + loaded(s).filter(p => p.k === k).length * POD.mass, floorY = (s, k) => MID - sgn(k) * s.off, man = (w, s, k) => (k ? s.mate.w.m : w.m);   // off：まん中から、自機の籠が下がっている長さ
-  const box = (s, k) => { const x = s.X(CAGE.at[k]), y = s.Y(floorY(s, k)); return [x - CAGE.half * PX, x + CAGE.half * PX, y - CAGE.thick * PX, y, 3]; };
+  const box = (s, k) => { const x = s.X(CAGE.at[k]), y = s.Y(floorY(s, k)); return [x - CAGE.half * PX, x + CAGE.half * PX, y, y - CAGE.thick * PX, 3]; };
   // 籠を 1 f 動かす。s.v：自機の籠の上向きの速さ m/s
   function swing(w, s) { const G = A.getG(), m = sides.map(k => weight(s, k) + man(w, s, k).P.M / TON), jet = sides.map(k => (s.burn[k] ? JET * man(w, s, k).P.M / TON * G : 0)), all = m[0] + m[1], F = (m[1] - m[0]) * G + jet[0] - jet[1];
     if (Math.abs(s.v) < 0.03 && Math.abs(F) < ROPE.rest) s.v = 0; else s.v += (F / all - s.v / ROPE.slow) / FPS;

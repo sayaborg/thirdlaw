@@ -36,7 +36,7 @@
   add({ n: 60, id: 'v:echo', name: 'さっきの自分', map: 12, land: L => L[12], start: [MID, 150], lim: [MID - WIDE, MID + WIDE], eye: CV.EYE.turn,
     begin(s, w) { s.grow = [s.vw, s.vh]; s.zMark = 1; s.z = s.zt = VIEW.z; CV.grow(s); s.lim[0] = MID - s.vw / 2; s.lim[1] = MID + s.vw / 2; s.lim[3] = s.H + VIEW.low; s.lim[2] = s.lim[3] - s.vh;
       Object.assign(s, { lines: [], clip: [], echo: [], no: 1, born: 0, hit: 0, miss: 0, pause: 0, best: 0 });
-      s.walls = WALL.at.map(d => { const x = MID + d, y = s.my(ground(s, x)); s.put([s.X(x - WALL.half), s.X(x + WALL.half), s.Y(s.H), s.Y(y - WALL.high), 0]); return { x, y }; }); for (const d of [-1, 1]) s.put([s.X(MID + d * (WIDE + 6) - 6), s.X(MID + d * (WIDE + 6) + 6), s.Y(s.H), s.Y(-200), 0]);
+      s.walls = WALL.at.map(d => { const x = MID + d, y = s.my(ground(s, x)); s.put([s.X(x - WALL.half), s.X(x + WALL.half), s.Y(y - WALL.high), s.Y(s.H), 0]); return { x, y }; }); for (const d of [-1, 1]) s.put([s.X(MID + d * (WIDE + 6) - 6), s.X(MID + d * (WIDE + 6) + 6), s.Y(-200), s.Y(s.H), 0]);
       tell(s, ['e4', '隊長の射撃の記録を、機械が取っているそうです。これは、その記録を使った模擬戦です'], ['', '技師：24秒を、くり返してもらう。標的は9つ。一人では、必ず間に合わない数だ'], ['', '技師：2回目からは、さっきまでのあなたが、同じ動きで一緒に戦う。それを当てにして動いてくれ'], ['ed', '自分と組むのか。……気味が悪いな']); },
     input(s, w, inp) { s.pad = inp; return s.ph === 'run' ? inp : { ...inp, mx: 0, jump: false, dash: false, fire: false, crouch: false }; },
     tick(s, w) { s.lines = []; draw(s, w); for (const e of w.enemies) if (e.target && e.hp <= 0 && !e.fled && !e.got) { e.got = 1; s.hit++; } },
