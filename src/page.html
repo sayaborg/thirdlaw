@@ -1262,12 +1262,12 @@ const PICS = pictures(/*ART*/);   // 絵（src/pics.js）
     { const t = '照準：' + (w.m.aimLock ? '前に固定' : '自由'); if ($('bLock').textContent !== t) $('bLock').textContent = t; }
     $('mCannon').style.width = ((1 - Math.max(0, m.cdCN) / CANNON.cd) * 100) + '%'; $('mLoad').style.width = (clamp(D.Fy / (m.P.M * G0 * m.P.fLeg2), 0, 1) * 100) + '%'; $('hSlip').textContent = D.slip ? 'SLIP' : '';
   }
-  // 計器：行 { n 名前, q 棒の割合, t 文, c 棒の色, on（false なら薄く） }。武器の行は一式の欄 stock（src/sim.js）、最後の行は知らせ（src/note.js）
+  // 計器：行 { n 名前, q 棒の割合, t 文, c 棒の色, on（false なら薄く） }。武器の行は一式の欄 stock（src/sim.js）。任務が自前の武器を使う時は、面の欄 stock、最後の行は知らせ（src/note.js）
   //  耐久の棒は、少ない間だけ赤（原作の 4 f ごとの点滅は目にきついので、色を替えるだけ【案】）。噴射の赤は過熱（満タンに戻るまで噴けない。レイノス2）
   const TOOLS = { spare: '予備の推進剤', auto: '照準の補助', chaff: 'チャフ' };   // 拾った道具：機体の欄（残り秒）→ 名前
   function gaugePut() { const m = w.m, U = GAME_U[w.game], K = lookOf().gauge, n = K && w.hurtF != null ? clockOf(w) - w.hurtF : -1, q = NOTE.shown(w), red = '#ff6a5a';
     const L = [{ n: '耐久', q: m.hp / m.hpMax, c: n >= 0 && n < K.n ? K.col : m.hp <= m.hpMax * U.warn ? red : '' }, { n: '噴射', q: m.fuel, c: m.hot ? red : '#6fd0f0' },
-      ...(weapon ? [{ n: '主砲（120mm 滑腔砲）' }] : kitOf(m).stock(m, m.wv, w).map(r => ({ c: '#ffe07a', ...r, t: [r.lv, r.t].filter(Boolean).join(' ') }))),
+      ...(weapon ? [{ n: '主砲（120mm 滑腔砲）' }] : (w.st && w.st.stock ? w.st.stock(w) : kitOf(m).stock(m, m.wv, w)).map(r => ({ c: '#ffe07a', ...r, t: [r.lv, r.t].filter(Boolean).join(' ') }))),
       ...(WING.status(w) ? [{ n: WING.status(w).trim(), w: ALLY }] : []), ...Object.keys(TOOLS).flatMap(k => m[k] > 0 ? [{ n: TOOLS[k], t: Math.ceil(m[k]) + ' 秒' }] : []), ...(U.score ? [{ n: '得点', t: '' + U.score * GM.carry.score[w.game] }] : []), ...(q ? [{ n: q.t, w: q.bad ? red : '#ffe07a' }] : [])], G = $('gauge');
     while (G.children.length < L.length) { const d = document.createElement('div'); d.append(document.createElement('span'), document.createElement('i'), document.createElement('span')); G.append(d); }
     while (G.children.length > L.length) G.lastChild.remove();
