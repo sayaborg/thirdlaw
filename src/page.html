@@ -853,9 +853,9 @@ const PICS = pictures(/*ART*/);   // 絵（src/pics.js）
   function wingPut() { const q = WING.mark(w), im = q && skinOf('vx_shot_ghsight'); if (im && im.width) g.drawImage(im, Math.round(ax(q[0]) - im.width / 2) * Z, Math.round(ay(q[1]) - im.height / 2) * Z, im.width * Z, im.height * Z);
     const e = WING.shown(w); if (!e) return; const em = e.w.m, u = cv.width / OW, x = ax(em.x), y = ay(em.y) - 26, X = clamp(x, 6, VW - 6), Y = clamp(y, 10, VH - 10); if (x > 4 && x < VW - 4) return; const d = x < 0 ? [[2, -4], [2, 4], [-4, 0]] : [[-2, -4], [-2, 4], [4, 0]];
     g.save(); g.setTransform(Z, 0, 0, Z, 0, 0); g.fillStyle = ALLY; g.strokeStyle = '#003040'; g.lineWidth = 1; g.beginPath(); d.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](X + a, Y + b)); g.closePath(); g.fill(); g.stroke(); g.restore(); }
-  // 夜（面の状態の欄 night ＝ { a 暗さ 0〜1, lights [[横, 縦（m）, 照らす半径（地図の px）], …] }）：画面を夜の色でおおい、灯のまわりだけ丸く抜く
-  let nightCv = null; function nightPut() { const q = w.st && w.st.night; if (!q) return; const c = (nightCv = paper(nightCv, Math.ceil(VW), Math.ceil(VH))).getContext('2d'); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, VW, VH); c.fillStyle = `rgba(4,8,30,${q.a})`; c.fillRect(0, 0, Math.ceil(VW), Math.ceil(VH)); c.globalCompositeOperation = 'destination-out';
-    for (const [x, y, r] of q.lights) { const X = ax(x), Y = ay(y), G = c.createRadialGradient(X, Y, r * 0.2, X, Y, r); G.addColorStop(0, 'rgba(0,0,0,1)'); G.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = G; c.fillRect(X - r, Y - r, 2 * r, 2 * r); }
+  // 夜（面の状態の欄 night ＝ { a 暗さ 0〜1, lights [[横, 縦（m）, 照らす半径（地図の px）], …] }）：画面を夜の色でおおい、灯のまわりだけ丸く抜く。弾は自分で光るので、そのまわりも抜く（SHINE px）
+  const SHINE = 9; let nightCv = null; function nightPut() { const q = w.st && w.st.night; if (!q) return; const c = (nightCv = paper(nightCv, Math.ceil(VW), Math.ceil(VH))).getContext('2d'); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, VW, VH); c.fillStyle = `rgba(4,8,30,${q.a})`; c.fillRect(0, 0, Math.ceil(VW), Math.ceil(VH)); c.globalCompositeOperation = 'destination-out';
+    for (const [x, y, r] of [...q.lights, ...w.shots.map(s => [s.x, s.y, SHINE])]) { const X = ax(x), Y = ay(y), G = c.createRadialGradient(X, Y, r * 0.2, X, Y, r); G.addColorStop(0, 'rgba(0,0,0,1)'); G.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = G; c.fillRect(X - r, Y - r, 2 * r, 2 * r); }
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(nightCv, 0, 0, cv.width, cv.height); g.restore(); }
   // 死角（src/sight.js）：自機と味方の機体のカメラから見えない所。blur ぼかす幅（地図の px。0 はぼかさない）、dark 暗くする割合、hide 1 なら敵を描かない（レーダーには出る）
   let BLIND = { blur: 5, dark: 0.35, hide: 1 };
@@ -1179,7 +1179,7 @@ const PICS = pictures(/*ART*/);   // 絵（src/pics.js）
     for (const it of w.items) if (itemOn(it)) { const p = shotPic({ art: 'vit' + (it.kind === 'H' ? 'H' : typeof it.kind === 'number' ? 'W' : 'P') }); if (p) shotPut(p, ax(it.x), ay(it.y + ITEM.foot), w.t * 60); else spr(IMG.itemP, it.x, it.y, 0, 8, 16, false); }   // 箱の中身：H（耐久力）・P・W（武器）。消える前は点滅（itemOn）
     if (light) light();
     if (!(w.enter && w.enter.ride && w.enter.E.ride.inside) && !w.m.gone) drawOwn();   // inside：シャトルの中にいる間は描かない
-    thingsPut(1); turnPut(); shinePut(); seaPut(); nightPut();
+    thingsPut(1); turnPut(); shinePut(); seaPut();
     if (w.beams) for (const [c, W] of [['#2a5cff', 7], ['#c8f4ff', 4]]) for (const b of w.beams) PL(ax(b[0]), ay(b[1]), ax(b[2]), ay(b[3]), c, W); // 光線（ヴァルケン場面 16 の種類 7E）：青い縁 7 px と白い芯 4 px（太さは実機の画面で測った。試作 411。絵ではなく線で描く）
     for (const s of w.shots) { // 弾：原作の絵。自機の主砲は線のまま（原作に同じ武器がない）
       // 通常弾は銃口に登録した時点では描かない。実際に飛び始めた更新から描く。
@@ -1201,7 +1201,7 @@ const PICS = pictures(/*ART*/);   // 絵（src/pics.js）
     }
     gasPut(); beamsPut(); frontPut(); rainPut(); domePut();   /* 画面の全部に足す光は、手前の地形にも重なる */ thingsPut(2); trailPut(true); puffsPut(true); motesPut(); grainsPut(2); if (w.st && w.st.d) plane('front', w.st.camL, w.st.camT);
     if (burn[1]) redPut(burn[1]);
-    blindPut();
+    nightPut(); blindPut();
     w.enemies.forEach(tagPut); wingPut();   // 手前の木などに隠れないよう、面の絵を描き終えてから出す
     radarPut(RADAR);
     { const n = missionMsg ? 0 : Math.round(GM.dimOf(w)); if (n > 0) dimPut(n, GM.white(w)); }   // ミッションを終えて止まっている間は消さない
