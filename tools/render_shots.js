@@ -18,7 +18,7 @@ const mkCanvas = () => { const c = createCanvas(1, 1); c.style = {}; return c; }
 let raf = null;
 const ctx = { document: { getElementById: id => (els[id] = els[id] || mkEl(id)), createElement: () => mkCanvas(), body: { classList: { _s: new Set(), add(c) { this._s.add(c); }, contains(c) { return this._s.has(c); } } } },
   window: { devicePixelRatio: 1, innerHeight: 900 }, devicePixelRatio: 1, innerHeight: 900,
-  addEventListener: (t, f) => { (listeners[t] = listeners[t] || []).push(f); }, requestAnimationFrame: f => { raf = f; }, setTimeout: f => f(), console, Math, JSON, Image };
+  addEventListener: (t, f) => { (listeners[t] = listeners[t] || []).push(f); }, requestAnimationFrame: f => { raf = f; }, setTimeout: f => f(), console, Math, JSON, ...require('../tests/pics_sync.js')(file, Image) };
 ctx.window.addEventListener = ctx.addEventListener; vm.createContext(ctx);
 for (const s of scripts) vm.runInContext(s, ctx, { filename: path.basename(file) });
 let t = 0; const frames = n => { for (let i = 0; i < n; i++) { t += 1000 / 60; raf(t); } };

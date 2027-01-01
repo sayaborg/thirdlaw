@@ -222,7 +222,7 @@
 /*STAGE*/
 </script>
 <script>
-const ART = /*ART*/;
+const PICS = pictures(/*ART*/);   // 絵（src/pics.js）
 </script>
 <script>
 'use strict';
@@ -234,7 +234,7 @@ const ART = /*ART*/;
   let Z = 3, stage = 'v:0', brake = true, god = false;
   const HAS2 = !!DATA.STAGE2, HAS3 = !!DATA.STAGE3;
   const AM = typeof ARTMETA !== 'undefined' ? ARTMETA : {};
-  const IMG = {}; for (const [k, v] of Object.entries(ART)) { IMG[k] = new Image(); IMG[k].src = v; }
+  const IMG = PICS.img;
   // 色の組が替わる場面の絵：面の状態の欄 skin（始めは場面の表の欄 skin。ヴァルケン 4・5・17、16 の終わり近く）の組の絵 skin_<組>_<もとの名前>。自機の弾（own）は、_me の付いた絵が先。替えた絵が無い物は、もとの絵
   //  組が替わっていく途中（面の状態の欄 skinTo ＝ { to 行き先, per 何 f で 1 段か, f 数え }）は、もとの絵から行き先の絵へ n 段寄せた絵 shift
   const skinIn = (n, k, own) => (n && (own && IMG['skin_' + n + '_' + k + '_me'] || IMG['skin_' + n + '_' + k])) || IMG[k], skinStep = () => { const q = w.st && w.st.skinTo; return q ? Math.min(32, Math.floor(q.f / q.per)) : 0; };
@@ -296,7 +296,7 @@ const ART = /*ART*/;
   const activeGear = () => pick.original ? { ...pick.gear, l2: l2Original(MECHS[pick.mech]?.body) } : pick.gear;
   function applyMech() { GM.applyMech(w, stage, worldOpt()); }   // 機体を入れる（決まりは src/game.js）
   $('selEnArms').addEventListener('change', () => reset());
-  function reset(again) { const ly = STAGES[stage].ly; if (GM.carry.clock <= 0) GM.carry.clock = -GM.lead(stage, worldOpt(again)); ({ ow: OW, oh: OH, px: PX } = gameUnits(STAGES[stage].view)); VW = OW; VH = OH; fit(); w = makeWorld(again); applyMech(); rest = null; setP($('bPause'), false); $('wrap').className = ''; parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = ''; msgPut('', null); }
+  function reset(again) { PICS.turn(); const ly = STAGES[stage].ly; if (GM.carry.clock <= 0) GM.carry.clock = -GM.lead(stage, worldOpt(again)); ({ ow: OW, oh: OH, px: PX } = gameUnits(STAGES[stage].view)); VW = OW; VH = OH; fit(); w = makeWorld(again); applyMech(); rest = null; setP($('bPause'), false); $('wrap').className = ''; parts.length = 0; camX = 0; camY = w.m.y - 4; $('zgBar').style.display = ''; msgPut('', null); }
   w = makeWorld();
   // 面の進行：ステージ1 → 2 → 3（外）→ 3（中）。次の面へ移る時は src/game.js の after
   const MISSIONS = GM.MISSIONS;   // ミッションの表（src/game.js）
@@ -369,7 +369,7 @@ const ART = /*ART*/;
       g.fillStyle = '#3f8a5c'; g.save(); g.beginPath(); g.rect(X(0), 0, end * k, H); g.clip(); for (const [a, t, b, d, , l, r] of cur) { g.beginPath(); g.moveTo(X(a), Y(l ?? t)); g.lineTo(X(b), Y(r ?? t)); g.lineTo(X(b), Y(d)); g.lineTo(X(a), Y(d)); g.fill(); } g.restore();
       g.font = '600 22px sans-serif'; g.textBaseline = 'middle'; for (const [mx, my, name] of F.marks) { const x = X(mx), y = Math.min(H - 18, Math.max(18, Y(my))); g.fillStyle = '#ef6a5b'; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); const w = g.measureText(name).width, left = x + 16 + w > W ? x - 16 - w : x + 16; g.fillStyle = '#0d1a12'; g.fillRect(left - 4, y - 15, w + 8, 30); g.fillStyle = '#fff'; g.fillText(name, left, y); }
       if (F.seen) { const t = 'この先は未確認'; g.fillStyle = '#8aa394'; g.fillText(t, (X(end) + X(wide) - g.measureText(t).width) / 2, 40); } return; }
-    base(); const im = new Image(); im.onload = () => { const k = H * 0.86 / im.height, t = document.createElement('canvas'); t.width = im.width; t.height = im.height; const q = t.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = 0.55; q.fillStyle = '#ef6a5b'; q.fillRect(0, 0, im.width, im.height); g.imageSmoothingEnabled = false; g.drawImage(t, (W - im.width * k) / 2, H * 0.07, im.width * k, im.height * k); g.fillStyle = '#fff'; g.font = '600 22px sans-serif'; g.fillText(F.name, 24, 40); }; im.src = ART[F.target]; }
+    base(); PICS.when(F.target, im => { const k = H * 0.86 / im.height, t = document.createElement('canvas'); t.width = im.width; t.height = im.height; const q = t.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = 0.55; q.fillStyle = '#ef6a5b'; q.fillRect(0, 0, im.width, im.height); g.imageSmoothingEnabled = false; g.drawImage(t, (W - im.width * k) / 2, H * 0.07, im.width * k, im.height * k); g.fillStyle = '#fff'; g.font = '600 22px sans-serif'; g.fillText(F.name, 24, 40); }); }
   const chTitle = ch => ch.y + '年　' + ch.t;
   // 段を終えたと書き、次の段を選んで画面を開く。次が文だけの段なら、続けて読む（始めから終わりまで、任務の間に選び直しが要らない）
   function stepEnd(s) { storyDone.add(s.id); save('story', [...storyDone]); if (s.kind !== 'play') missionMsg = tallyMsg = ''; const n = STEPS_ON.slice(STEPS_ON.indexOf(s) + 1).find(q => !q.side); openMenu(); if (n) stepPick(n); if (n && n.kind !== 'play') stepGo(n); }
@@ -428,13 +428,15 @@ const ART = /*ART*/;
         box.lab[i].style.display = on(i) && !(se.disabled && v === '') ? '' : 'none';
         const image = box.pic[i];
         if (image) {
-          const k = gear.pic(v, mech), src = ART[k];
-          image.hidden = !src;
-          if (src && image.src !== src) {
+          const k = image.alt = gear.pic(v, mech) || '';
+          image.hidden = true;
+          PICS.when(k, im => {
+            if (image.alt !== k) return;   // 読む間に、別の武器が選ばれた
+            image.hidden = false;
             // 誘導弾の絵は回転用の上下の余白が大きい。
             image.style.objectFit = k.startsWith('vx_shot_') ? 'cover' : 'contain';
-            image.src = src;
-          }
+            if (image.src !== im.src) image.src = im.src;
+          });
         }
         box.say[i].textContent = part?.hint ? part.hint(fit) : gear.spec(v);
       });
@@ -1269,7 +1271,7 @@ const ART = /*ART*/;
   let faceNow = null; function msgPut(t, who) { $('msgText').textContent = t; $('msg').hidden = !t; const im = who && IMG['face_' + who], c = $('msgFace'), n = im && im.width ? who : null; if (n === faceNow) return; faceNow = n; c.hidden = !n; if (n) { c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); } }
   // 音楽（原作の音を録った物。tools/build.py が dist/sound/ に置き、BGMLIST に名前を入れる。仮の絵の版では鳴らない）。曲の番号ごと（表 SONG。romtools/valken_song.py・leynos_song.py）
   // 全体の大きさは VOL 1 つ：効果音・曲・動画の大きさの比は原作のまま（曲ごとの倍は GM.songVol）
-  const VOL = 0.7; let bgmEl = null, bgmKey = null, bgmBy = null /* 曲を頼んだ物（GM.songReq） */, bgmCtx = null, bgmSrc = null, bgmGain = null; const bgmBuf = {};
+  const VOL = 0.7; let bgmEl = null, bgmKey = null, bgmBy = null /* 曲を頼んだ物（GM.songReq） */, bgmCtx = null, bgmSrc = null, bgmGain = null, bgmBuf = null /* 今の曲の中身。広げると 1 曲で数十 MB になるので、1 曲だけ持つ */;
   function bgmStop() { if (bgmEl) { bgmEl.pause(); bgmEl = null; } if (bgmSrc) { try { bgmSrc.stop(); } catch (e) {} bgmSrc = null; } }
   function bgmTick() { if (typeof BGMLIST === 'undefined' || !BGMLIST || typeof Audio === 'undefined') return;
     const { key, by } = menuOn || ending ? GM.menuSong(doneOf || menuSel.game, doneOf) : GM.songReq(stage, w), v = VOL * GM.songVol(key) * (menuOn || ending ? 1 : GM.loud(w) * hush);   // 今鳴らす曲は、ミッション選択の間は作品の表（成績が出てから画面に触れるまでは成績の曲、あとは選んでいる作品の、面の前の曲）、ほかは面の表と面の状態から
@@ -1279,7 +1281,7 @@ const ART = /*ART*/;
     if (lp && AC) {   // くり返しの切れ目が分かっている曲は、Web Audio で切れ目どおりに繰り返す（解析 60）
       audio();
       const go = buf => { if (bgmKey !== key || bgmBy !== by) return; const s = bgmCtx.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = lp[0]; s.loopEnd = Math.min(lp[1], buf.duration); s.connect(bgmGain); s.start(); bgmSrc = s; };
-      if (bgmBuf[key]) go(bgmBuf[key]); else fetch('sound/' + key + '.mp3').then(r => r.arrayBuffer()).then(b => bgmCtx.decodeAudioData(b)).then(buf => { bgmBuf[key] = buf; go(buf); }).catch(() => { bgmKey = null; });
+      if (bgmBuf && bgmBuf.key === key) go(bgmBuf.buf); else { bgmBuf = null; fetch('sound/' + key + '.mp3').then(r => r.arrayBuffer()).then(b => bgmCtx.decodeAudioData(b)).then(buf => { if (bgmKey === key) bgmBuf = { key, buf }; go(buf); }).catch(() => { bgmKey = null; }); }
       return; }
     bgmEl = new Audio('sound/' + key + '.mp3'); bgmEl.loop = lp !== 0;   /* 0：くり返さずに終わる曲（song_loop.py の once） */ bgmEl.volume = v; bgmEl.play().catch(() => { bgmKey = null; }); }
   // 効果音：原作の音を、音楽を止めた状態で 1 つずつ録った物（romtools/valken_se.py・leynos_se.py・leynos2_se.py → se_cut.py）。ファイルの名前は「作品_se＋原作の音の番号」。
@@ -1316,6 +1318,7 @@ const ART = /*ART*/;
     const C = rest.chart; if (C) { const [a, b] = C.n, x0 = CHART_AT[0] - a, y0 = CHART_AT[1]; frame(x0 - 5, y0 - 5, a + 10, b + 10, '#fff'); for (const [x, y] of C.dots) box(x0 + x, y0 + y, 1, 1, '#fff');
       g.beginPath(); g.rect(x0 * u, y0 * u, a * u, b * u); g.clip(); frame(x0 + C.view[0], y0 + C.view[1], Math.round(VW / 16), Math.round(VH / 16), '#c0c0c0'); if (C.mark) { const [x, y] = [x0 + C.mark[0], y0 + C.mark[1]]; box(x - CROSS, y, 2 * CROSS + 1, 1, '#ffd23c'); box(x, y - CROSS, 1, 2 * CROSS + 1, '#ffd23c'); } }
     g.restore(); }
+  const waitPut = () => { const u = cv.width / OW; g0.save(); g0.setTransform(1, 0, 0, 1, 0, 0); g0.fillStyle = '#000'; g0.fillRect(0, 0, cv.width, cv.height); g0.fillStyle = '#fff'; g0.font = `600 ${Math.round(12 * u)}px sans-serif`; g0.textAlign = 'center'; g0.textBaseline = 'middle'; g0.fillText('読み込み中', cv.width / 2, cv.height / 2); g0.restore(); };
   const DT = GM.DT;   // 物理の 1 拍（src/game.js の tick）
   function tick(t) {
     requestAnimationFrame(tick);
@@ -1326,7 +1329,7 @@ const ART = /*ART*/;
     if (ending) donePut(dtR * 60);
     if ((menuOn || ending) && bgmCtx && !filmDone) bgmTick();   // 音の口は、始めに押した時に開く（ブラウザの決まり）
     if (!menuOn && !ending && !filmDone) { const R = REST[w.game] || REST.l, k = R.fade ? dtR * 60 / R.fade * (1 - R.to) : 1; hush = rest ? Math.max(R.to, hush - k) : Math.min(1, hush + k); bgmTick(); if (rest) rest.t += dtR * 60; }
-    if (!menuOn && !ending && !filmDone && !rest) {
+    if (!menuOn && !ending && !filmDone && !rest && !PICS.busy()) {
       acc += dtR * (slow ? 0.25 : 1) * GM.pace(w); let n = 0;
       // 無敵（試験用）：傷を受けない。弾と敵は当たらない。ステージ2 では地形と岩もすり抜け、画面の外へ出たら中へ戻す
       while (acc >= DT && n < 16) { w.ghost = god; GM.tick(w, input()); edge.jump = edge.hit = edge.cannon = edge.lock = edge.ride = edge.talk = false; events(); acc -= DT; n++; }
@@ -1337,7 +1340,8 @@ const ART = /*ART*/;
       if (to && !missionMsg) { if (to.retry) { restart(); return; } advance(to.to); }   // ミッションをクリアしたあとは、次の面へ進めない（次のミッションを選ぶのを待つ）
       const m = w.m; if (!isFinite(m.x) || !isFinite(m.th)) reset();   // 数が壊れたら、やり直し
     }
-    draw(rest ? 0 : dtR); if (rest) restPut();
+    if (!PICS.busy()) draw(rest ? 0 : dtR);   // 描いて始めて頼んだ絵があれば、読み終わるまで世界を止めて待つ（src/pics.js）
+    if (PICS.busy()) waitPut(); else if (rest) restPut();
   }
   openMenu();
   requestAnimationFrame(tick);

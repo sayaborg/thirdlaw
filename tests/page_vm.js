@@ -1,6 +1,6 @@
 // 組み立てた HTML を、ブラウザなしで node の中で動かす共通の道具（draw_hash.js と own_art.js が使う）。乱数は面ごとに決まった列から始める。
 //  openPage(HTML の文, 描く命令を受ける関数 draw(名前, 引数の並び), 画面へ足す名前 more) → { els, sts 面の名前の並び, go(面), frames(進める f), key(キー, 押すか), run(画面の中で評価する文) }
-const vm = require('vm'), { rnd } = require('../src/sim.js');
+const vm = require('vm'), path = require('path'), picsSync = require('./pics_sync.js'), { rnd } = require('../src/sim.js');
 // 値を返す命令の答え：文字の幅は 1 字 6 px、画面の点は全部透明
 const BACK = { measureText: text => ({ width: 6 * text.length }), getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(4 * w * h) }) };
 function openPage(html, draw, more = {}) {
@@ -13,7 +13,7 @@ const M = Object.create(Math); M.random = () => rnd(luck);
 const els = {}, listeners = {}; let raf = null;
 const ctx = { document: { getElementById: id => (els[id] = els[id] || mkEl(id)), createElement: () => mkEl('canvas'), body: { classList: { _s: new Set(), add(c) { this._s.add(c); }, contains(c) { return this._s.has(c); } } } },
   window: { devicePixelRatio: 1, innerHeight: 900 }, devicePixelRatio: 1, innerHeight: 900, addEventListener: (t, f) => { (listeners[t] = listeners[t] || []).push(f); },
-  requestAnimationFrame: f => { raf = f; }, setTimeout: f => f(), console, Math: M, JSON, Image: function () { this.width = 64; this.height = 64; }, ...more };
+  requestAnimationFrame: f => { raf = f; }, setTimeout: f => f(), console, Math: M, JSON, ...picsSync(path.join(__dirname, '..', 'dist', 'thirdlaw_dev.html')), ...more };
 ctx.window.addEventListener = ctx.addEventListener; vm.createContext(ctx);
 for (const s of scripts) vm.runInContext(s, ctx);
 let t = 0; const frames = k => { for (let i = 0; i < k; i++) { t += 1000 / 60; raf(t); } };
