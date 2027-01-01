@@ -48,6 +48,6 @@ const PILOTS = (function () {
     if (q.y < em.y - STEP / 2 && A.planted(em) && em.feet.every(f => f.st === 'AIR' || A.thinAt(f.x, f.y, 1))) return { mx: 0, crouch: true, jump: true, ax: em.x + em.facing * 10, ay: em.y };   // 道が下へ続く：すり抜ける足場から降りる
     const u = k < n ? v / d : 0; return { ...A.chaseWay(em, [(q.x - em.x) * u, (q.y - em.y) * u], [q.x, q.y]), ax: em.x + (Math.sign(q.x - em.x) || em.facing) * 10, ay: em.y };
   }
-  const api = { bodyOf, dist, nearest, open, risky, walk, fly, mark, trace, gun };
+  const api = { bodyOf, dist, nearest, open, risky, rise, walk, fly, mark, trace, gun };
   if (node) module.exports = api; return api;
 })();
