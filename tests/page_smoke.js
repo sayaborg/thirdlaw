@@ -16,7 +16,7 @@ const ctx = {
   window: { devicePixelRatio: 1, innerHeight: 900 }, devicePixelRatio: 1, innerHeight: 900,
   addEventListener: (t, f) => { (listeners[t] = listeners[t] || []).push(f); },
   requestAnimationFrame: f => { raf = f; }, setTimeout: (f) => { f(); }, console, Math, JSON,
-  Image: function () { this.width = 64; this.height = 64; },
+  ...require('./pics_sync.js')(file),
 };
 ctx.window.addEventListener = ctx.addEventListener; vm.createContext(ctx);
 for (const s of scripts) vm.runInContext(s, ctx, { filename: path.basename(file) });

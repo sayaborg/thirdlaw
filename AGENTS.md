@@ -43,7 +43,7 @@ python3 -m playwright install chromium
 python3 tools/check_pages.py 'http://127.0.0.1:8124/?dev=1'
 ```
 
-配信時は `dist/` の `index.html`、`thirdlaw_dev.html`、`sound/`、`movie/` を `gh-pages` のルートに同期し、`.nojekyll` を残す。`index.html` は開くたびに、置いてある `thirdlaw_dev.html` の印（ETag）を尋ねて番地に付けるので、版ごとに直す所は無い。通常 URL は公開準備中の案内を維持する。Pages のデプロイ成功後に[開発版](https://sayaborg.github.io/thirdlaw/?dev=1)の試作番号と実際の操作を確認する。
+配信時は `dist/` の `index.html`、`thirdlaw_dev.html`、`art/`、`sound/`、`movie/` を `gh-pages` のルートに同期し、`.nojekyll` を残す。`index.html` は開くたびに、置いてある `thirdlaw_dev.html` の印（ETag）を尋ねて番地に付けるので、版ごとに直す所は無い。通常 URL は公開準備中の案内を維持する。Pages のデプロイ成功後に[開発版](https://sayaborg.github.io/thirdlaw/?dev=1)の試作番号と実際の操作を確認する。
 
 ```sh
 python3 tools/check_pages.py

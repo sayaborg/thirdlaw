@@ -19,7 +19,7 @@
 | 素材とビルド | `assets/original/` の絵・面・音声・動画を `tools/build.py` が組み立てる。仮素材は `assets/placeholder/` と `--placeholder` |
 | 検証 | `tests/world.js` の `play` で世界を作り、`frame` で 1 フレーム進める。測定用データは `tests/fixtures/` |
 
-スプライトは `assets/original/` の `cells/`（部品）、`frames/`（コマ）、`sprites/`（画像）、`bg/`（背景）を参照する。表示の基準点は `artmeta.js`、画像本体は `art.json` にある。関節位置の確認には `python3 tools/tuner/build_tuner.py` を使う。
+スプライトは `assets/original/` の `cells/`（部品）、`frames/`（コマ）、`sprites/`（画像）、`bg/`（背景）を参照する。表示の基準点は `artmeta.js`、画像本体は `art.json` にある。ビルドはこれを景色ごとの束と共通の束に分けて `dist/art/` に置き、画面は要る束だけを読む（`src/pics.js`）。全作品の絵を一度に持つと、スマホのブラウザがメモリ不足で画面を閉じる。関節位置の確認には `python3 tools/tuner/build_tuner.py` を使う。
 
 ## 共通の規則
 

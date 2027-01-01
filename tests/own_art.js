@@ -3,8 +3,8 @@
 const fs = require('fs'), path = require('path'), { openPage } = require('./page_vm.js'), cases = require('./cases.js');
 let html = fs.readFileSync(path.join(__dirname, '..', 'dist', 'thirdlaw_dev.html'), 'utf8'), im = {}, se = {}, box = {};
 const sub = (a, b) => { if (html.split(a).length !== 2) throw new Error('見つからない：' + a); html = html.replace(a, () => b); };
-sub('IMG[k].src = v; }', 'IMG[k].src = v; IMG[k].__n = k; }'); sub('const boxPut = en => {', 'const boxPut = en => { noPic(en.vart || en.type);'); sub('function seGet(id) {', "function seGet(id) { if (id) { const k = GM.seOf(w.game, id).join('_se'); seAsk(k, typeof BGMLIST !== 'undefined' && !!BGMLIST && BGMLIST.includes(k)); }");
-const open = () => openPage(html, (name, a) => { const k = name === 'drawImage' && a[0] && a[0].__n; if (k) im[k] = (im[k] || 0) + 1; }, { noPic: k => { box[k] = (box[k] || 0) + 1; }, seAsk: (k, has) => { if (!has) se[k] = (se[k] || 0) + 1; } });
+sub('const boxPut = en => {', 'const boxPut = en => { noPic(en.vart || en.type);'); sub('function seGet(id) {', "function seGet(id) { if (id) { const k = GM.seOf(w.game, id).join('_se'); seAsk(k, typeof BGMLIST !== 'undefined' && !!BGMLIST && BGMLIST.includes(k)); }");
+const open = () => openPage(html, (name, a) => { const k = name === 'drawImage' && a[0] && a[0].alt; if (k) im[k] = (im[k] || 0) + 1; }, { noPic: k => { box[k] = (box[k] || 0) + 1; }, seAsk: (k, has) => { if (!has) se[k] = (se[k] || 0) + 1; } });
 // 別の作品の絵か：名前から、置き場の頭（vx_・vx_shot_・far_・pri_ など）を除いた頭で見る。レイノス l・ly、レイノス2 l2、ガンハザード gh（顔は g_）。ヴァルケンの共通の場面の道具で描く地図 vs21〜vs27 は、レイノス2 の面の地図
 const bare = k => k.replace(/^(vx_shot_|vx_|far_|pri_|face_|skin_)+/, ''), OWN = { v: k => !/^l(\d|y|2)/.test(bare(k)), l: k => /^(l(?!2)|\d)/.test(bare(k)), l2: k => /^(l2|vs2[1-7])/.test(bare(k)), g: k => /^g(h|_)/.test(bare(k)) };
 let bad = 0; const want = process.argv.slice(2).filter(a => !a.startsWith('--')), N = 1500, tp = '(x, y) => { const w = TL_TEST.w(), s = w.st, m = w.m; const dx = s.X(x) - m.x, dy = s.Y(y) - m.y; m.x += dx; m.y += dy; for (const f of m.feet) { f.x += dx; f.y += dy; } }';

@@ -170,7 +170,7 @@ def check_r25(page):
             w.ghost = 1;
             try {
                 canvas.drawImage = function(img, ...args) {
-                    if (img.src && img.src === ART.vx_l2_r25arm) {
+                    if (img === PICS.img.vx_l2_r25arm) {
                         const t = this.getTransform(), z = Math.hypot(t.a, t.b);
                         rows.push([t.e/z, t.f/z, t.a/z, t.b/z]);
                     }
@@ -233,7 +233,7 @@ def check_gun(page):
             const w = TL_TEST.w(), m = w.m, {px} = gameUnits('l2');
             const gun = L2WPN['MG-100'], back = gun.back;
             const canvas = CanvasRenderingContext2D.prototype, draw = canvas.drawImage;
-            const sprites = new Set(Object.entries(ART).filter(([k]) => k.startsWith('vx_shot_l2w02')).map(([,v]) => v));
+            const sprites = new Set(Object.keys(PICS.img).filter(k => k.startsWith('vx_shot_l2w02')).map(k => PICS.img[k]));
             const tick = fire => {
                 for (let k = 0; k < 4; k++) GM.tick(w, {fire, aimX:m.x + 20, aimY:frame(m).muz[1]});
             };
@@ -535,7 +535,7 @@ def check_missions(browser, touch):
     frame.evaluate('() => TL_TEST.fire(true)')
     frame.wait_for_function('''() => {
         const w = TL_TEST.w(), pose = KITS.l2.sonic(w.m.wv, clockOf(w));
-        return pose?.light && ART.l2sonic0 && ART['l2sonic' + pose.light];
+        return pose?.light && PICS.img.l2sonic0 && PICS.img['l2sonic' + pose.light];
     }''')
     frame.evaluate('() => TL_TEST.fire(false)')
     frame.wait_for_function('''() => {
