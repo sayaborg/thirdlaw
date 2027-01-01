@@ -38,7 +38,7 @@
   function draw(s) { const life = s.f > STEP.storm ? STEP.short : STEP.fade; for (const p of s.prints) { const k = 1 - (s.f - p.t) / life; if (k <= 0 || p.t < 0) continue; const x = s.X(p.x), w = STEP.wide * PX, y = p.y + 0.5 * PX; s.lines.push([x - w, y, x + w, y, `rgba(28,44,84,${Math.min(1, k * 1.4).toFixed(2)})`, 4]); } }
   GHS.STAGE.trace = { map: '3-3', cast: 1, tier: 2, ph: 'go', van: null, d: { start: START },
     first(w, s) { sight(s, [0, GOAL + 120]); s.rain = { pic: 'ghsnow', step: [8, -4], pace: [1, 1] }; s.shine = 'ghmist'; Object.assign(s, { lines: [], prints: [], past: 0, hop: 0, up: 0, trod: 0, boom: 0, came: 0 }); const x = START[0] + 60;
-      s.mate = RD.mech(w, 'g', WHO.body, WHO.arms(), s.X(x), ground(s, x, START[1] - 40), { ...WHO.look, tag: 'エミル', blip: 1, stay: 1, ally: 1, pilot: guide, after: { quiet: 1, go: () => { s.lost = 'エミルの機体を失った。地雷の所を知る者は、もう居ない'; } }, ...A.hpOf('g', EMIL.hp) }); w.enemies.push(s.mate);
+      s.mate = RD.mech(w, 'g', WHO.body, WHO.arms(), s.X(x), ground(s, x, START[1] - 40), { ...WHO.look, tag: 'エミル', blip: 1, stay: 1, ally: 1, pilot: guide, after: { quiet: 1, go: () => { s.lost = 'エミルの機体を失った。地雷の所を知る者は、もう居ない'; } }, ...A.hpOf('g', EMIL.hp) });
       tell(s, 'エミル：この谷の雪の下は、ぼくらが地雷で埋めました。印は付けていません。覚えているのは、ぼくだけです', 'アルベルト：撃って片づけられないのか', 'エミル：一つ爆ぜると、次々に続いて、雪崩になります。……ぼくの足跡の上だけを歩いてください。足跡が切れたら、そこは跳んで', 'ブレンダ：（通信）吹雪が強くなるわ。足跡は長くもたない。離れないで'); },
     tick(w, s) { s.lines = []; tread(w, s); draw(s); if (s.f === STEP.storm) tell(s, 'エミル：風が強くなった。足跡が早く消えます。急いで');
       const q = COME[s.came]; if (q && s.ph === 'go' && at(s, w.m) > q[0]) { s.came++; w.enemies.push(unit(s, q[1], Math.max(s.camL - 24, START[0] - 40), { face: 1 })); } },
