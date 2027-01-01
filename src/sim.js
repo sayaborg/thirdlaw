@@ -3661,7 +3661,7 @@ function pushTarget(w, s, { en, point, guard }) {
   if (!speed) return;
   const J = s.punch ? VWPN.puImp : shotP(w, s, speed);
   const jx = J * s.vx / speed, jy = J * s.vy / speed;
-  if (guard) impulse(en.w.m, point[0], point[1], jx, jy);
+  if (guard && en.w) impulse(en.w.m, point[0], point[1], jx, jy);
   else shove(en, point[0], point[1], jx, jy);
   if (s.per) s.p = 0;
 }
