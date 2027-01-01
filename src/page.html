@@ -1203,6 +1203,7 @@ const PICS = pictures(/*ART*/);   // 絵（src/pics.js）
     gasPut(); beamsPut(); frontPut(); rainPut(); domePut();   /* 画面の全部に足す光は、手前の地形にも重なる */ thingsPut(2); trailPut(true); puffsPut(true); motesPut(); grainsPut(2); if (w.st && w.st.d) plane('front', w.st.camL, w.st.camT);
     if (burn[1]) redPut(burn[1]);
     nightPut(); blindPut();
+    linesPut(w.st && w.st.dial);   // 面の計器の線：夜の暗さと死角のぼかしの手前に描く
     w.enemies.forEach(tagPut); wingPut();   // 手前の木などに隠れないよう、面の絵を描き終えてから出す
     radarPut(RADAR);
     { const n = missionMsg ? 0 : Math.round(GM.dimOf(w)); if (n > 0) dimPut(n, GM.white(w)); }   // ミッションを終えて止まっている間は消さない
