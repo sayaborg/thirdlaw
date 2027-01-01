@@ -1173,7 +1173,8 @@ const PICS = pictures(/*ART*/);   // 絵（src/pics.js）
     // 味方の名札（物の欄 tag：名前。空の文字なら印だけ）：頭の上に、レーダーの味方と同じ色で出す。自機と似た絵の味方がいる任務で、だれが味方かを画面だけで分かるようにする
     const tagPut = en => { if (en.tag === undefined || !(en.hp > 0)) return; const m = en.w && en.w.m, x = Math.round(ax(m ? m.x : en.x)) * Z, y = Math.round(ay(m ? m.y + m.P.head : en.y + enBox(en)[3]) - 3) * Z; g.save(); g.textAlign = 'center'; g.textBaseline = 'bottom'; g.lineJoin = 'round'; g.lineWidth = 2 * Z; g.strokeStyle = '#000'; g.fillStyle = ALLY;
       g.beginPath(); g.moveTo(x - 3 * Z, y - 3 * Z); g.lineTo(x + 3 * Z, y - 3 * Z); g.lineTo(x, y); g.closePath(); g.stroke(); g.fill(); if (en.tag) { g.font = '600 ' + 8 * Z + 'px sans-serif'; const h = g.measureText(en.tag).width / 2 + Z, at = x > 0 && x < cv.width ? Math.min(Math.max(x, h), cv.width - h) : x; g.strokeText(en.tag, at, y - 4 * Z); g.fillText(en.tag, at, y - 4 * Z); } g.restore(); };
-    thingsPut(0); for (const [x0, y0, x1, y1, col = '#c8c0a0', wide = 1] of (w.st && w.st.lines) || []) PL(ax(x0), ay(y0), ax(x1), ay(y1), col, wide);   // 引き綱と、見張りのレーザー（面の状態の欄 lines：1 本ごとの両端 m と、綱でなければ色と太さ）
+    const linesPut = L => { for (const [x0, y0, x1, y1, col = '#c8c0a0', wide = 1] of L || []) PL(ax(x0), ay(y0), ax(x1), ay(y1), col, wide); };   // 面の状態の欄 back（物と機体の奥。こちらで描く景色）と lines（機体の手前。引き綱や、見張りのレーザー）：1 本ごとの両端 m と、綱でなければ色と太さ
+    linesPut(w.st && w.st.back); thingsPut(0); linesPut(w.st && w.st.lines);
     if (s3 && s3.fx) for (const q of s3.fx) dirPut(q.art, q.x, q.y, q.ang); // 追うミサイルの尾（向きの絵）
     for (const o of w.loose) if (!o.puff) loose(o);   // 自機から離れた部品。煙・尾・火の粉（trail が置く物。欄 puff）は、爆発と同じく弾のあとに描く
     for (const it of w.items) if (itemOn(it)) { const p = shotPic({ art: 'vit' + (it.kind === 'H' ? 'H' : typeof it.kind === 'number' ? 'W' : 'P') }); if (p) shotPut(p, ax(it.x), ay(it.y + ITEM.foot), w.t * 60); else spr(IMG.itemP, it.x, it.y, 0, 8, 16, false); }   // 箱の中身：H（耐久力）・P・W（武器）。消える前は点滅（itemOn）
