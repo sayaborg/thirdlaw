@@ -875,7 +875,7 @@ const PICS = pictures(/*ART*/);   // 絵（src/pics.js）
     frame(X(SL), Y(ST), Math.round(VW / R.px), Math.round(VH / R.px), '#900000');
     const ally = ALLY, mesh = ([l, a, t, b], x, y, f, col) => { const x0 = Math.round((x + (f < 0 ? -l - a : l) - cx) / R.px + W / 2), y0 = Math.round((y + t - cy) / R.px + H / 2); for (let j = 0; j < Math.round(b / R.px); j++) for (let i = 0; i < Math.round(a / R.px); i++) if ((x0 + i + y0 + j) & 1) box(x0 + i, y0 + j, 1, 1, col); };   // 網目：1 点おき
     if (s.hull) mesh(s.hull, 0, 0, 1, ally);
-    for (const e of w.enemies) { const k = radarOf(e); if (!k || !(e.hp > 0)) continue; const b = e.w ? e.w.m : e, col = e.alert ? '#f8f800' : e.ally ? ally : '#f80000'; if (k === 1) at(b.x, b.y, e.alert ? 1 : R.dot, col); else for (const q of k) mesh(q, s.mx(b.x), s.my(b.y), e.face, col); }
+    for (const e of w.enemies) { const k = radarOf(e); if (!k || !(e.hp > 0)) continue; const b = e.w ? e.w.m : e, col = e.alert || e.want ? '#f8f800' : e.ally ? ally : '#f80000'; if (k === 1) at(b.x, b.y, e.alert ? 1 : R.dot, col); else for (const q of k) mesh(q, s.mx(b.x), s.my(b.y), e.face, col); }
     if (w.party) for (const q of w.party.ghosts.values()) frame(X(s.mx(q.x)) - 2, Y(s.my(q.y)) - 2, 5, 5, '#f8a000');   // 敵が見失った味方の、最後に見られた所（橙の枠）
     if (w.m.hp > 0) at(w.m.x, w.m.y, R.dot, ally); frame(0, 0, W, H, '#38b000'); g.restore(); }
   function draw(dtR) {

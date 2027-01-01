@@ -35,7 +35,7 @@
       if (TW.tied(p, e) && !s.cmd && v > STILL && b[0] * c[0] + b[1] * c[1] > WING.cone) return pad(em, [0, 0], PULL.F); }
     else to = [m.x - WING.back * m.facing, m.y + 4];
     const d = [to[0] - em.x, to[1] - em.y], q = Math.min(WING.max, Math.hypot(...d) * WING.k), n = unit(...d); return pad(em, [v0[0] + n[0] * q, v0[1] + n[1] * q]); }
-  function podIn(w, s, Q, i) { const p = mk('lypod', POD.hp, POD.box, { art: 'lyu_two', tag: (i + 1) + '番の艇', ls: 1, ly: 1, ally: 1, pts: 0, blip: 1, alert: 1, car: { M: POD.M, free: 1 }, x: s.home.x + Q.at[0], y: s.home.y + Q.at[1], vx: Q.v[0], vy: Q.v[1], air: Q.air, Q, no: i + 1 }); s.pods.push(p); w.enemies.push(p);
+  function podIn(w, s, Q, i) { const p = mk('lypod', POD.hp, POD.box, { art: 'lyu_two', tag: (i + 1) + '番の艇', ls: 1, ly: 1, ally: 1, pts: 0, blip: 1, want: 1, car: { M: POD.M, free: 1 }, x: s.home.x + Q.at[0], y: s.home.y + Q.at[1], vx: Q.v[0], vy: Q.v[1], air: Q.air, Q, no: i + 1 }); s.pods.push(p); w.enemies.push(p);
     if (Q.guard) { p.guard = mk('lyguard', GUARD.hp, [-8, 16, -12, 24], { art: 'lyu_zgsuit', ls: 1, ly: 1, pts: 0, x: p.x + GUARD.side[0], y: p.y + GUARD.side[1], burst: 0, cd: 0 }); w.enemies.push(p.guard); } }
   // 銃を向けた機体：艇と一緒に流れる。速く寄るか、撃つと、撃ってくる。綱が掛かると銃を下ろす
   function guardStep(w, s, p) { const g = p.guard, m = w.m; if (!g) return; if (g.hp <= 0) { if (!s.killed) { s.killed = 1; say(s, ['', 'リーナ：……どうして、撃ったんですか']); } p.guard = null; return; }
