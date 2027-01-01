@@ -33,7 +33,7 @@
   // 床の傾き：重さの、床に沿う分を、機体の胴に入れる
   function roll(w, s) { const t = s.rolling++ / FPS, a = ROLL.tilt * Math.PI / 180 * Math.sin(2 * Math.PI * t / ROLL.beat) * Math.exp(-t / ROLL.fade), g = A.getG() * Math.sin(a) / FPS;
     for (const b of [{ w: { m: w.m } }, ...w.enemies]) if (b.w && b.w.m) { const m = b.w.m; A.shove(b, m.x, m.y, A.trunkM(m) * g, 0); } }
-  GHS.STAGE.cut = { map: '11-4C', tier: 4 /* 同じ所の原作の面 11-4 と同じ段 */, ph: 'enter', van: null,
+  GHS.STAGE.cut = { map: '11-4C', cast: 1, tier: 4 /* 同じ所の原作の面 11-4 と同じ段 */, ph: 'enter', van: null,
     first(w, s) { sight(s, [0, 1300 - 256]); s.savedN = 0; s.crew = CREW.at.map(x => Object.assign(stroll(s, 'ghvil', x, FLOOR - MAN.h, { step: crewStep, tag: '', thru: 0, hb: A.pxBoxes([-4, 8, -8, 16], PX), face: x < ROOT.at[0] ? 1 : -1 }), A.hpOf('g', CREW.hp))); w.enemies.push(...s.crew);
       s.root = thing(s, 'ghroot', ...ROOT.at, { ally: 1, thru: 1, hb: [], back: 1 }); w.enemies.push(s.root); s.patch({ cells: ROOT.cells });   // 球は地図から外し、動かせる物にする
       s.mate = RD.mech(w, MATE.mech, MECH, A.ghArms(['vg1']), s.X(MATE.range[0]), s.Y(FLOOR), { tag: '警備隊', pilot: leadPilot, lead: MATE.lead, range: MATE.range, ...A.hpOf('g', MECH.hp) });
