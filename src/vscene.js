@@ -54,7 +54,7 @@ const VS = (function () {
   // 種類 0E：アイテムの箱（ひな形 $83:CDBE、処理 $82:E0BE。ステージ1 と同じ。解析 43）。壊すと中身が出る（中身は配置の副番号のとおり。$82:E15F の表。解析 73：0 は H、2 は P）。場面 7・10・16 が使う（場面 7 は試作 223。解析 82 の 5.1）
   const ITEM = 0x0E, itemBox = (s, w, o) => { w.enemies.push({ type: 'box', ...A.vKind(ITEM), x: s.X(o.x), y: s.Y(o.y + 9), hp: 1, hp0: 1, init: 1, sub: o.sub }); o.done = 1; };
   // 物の向き face（1 右、−1 左）：画面は、物が face を持てば絵を返し、持たなければ描いたまま（向きが固定の物。検証 395）。faceMe は、毎 f 自機の側を見る物が動きの中で呼ぶ（同じ横の位置なら右。$82:FFC5）
-  const faceMe = (w, e) => { e.face = w.m.x >= e.x ? 1 : -1; };
+  const faceMe = (w, e) => { e.face = A.markOf(w, e).x >= e.x ? 1 : -1; };
   const mk = A.mkOf('v');   // 物を作る（sim.js の mkOf）
   const brkOf = (s, i) => ({ brk: [{ rows: s.d.brk[i] }] });   // 配置表の i 番目の物が壊れると書きかわるます（tools/breaks.py。書くのは field.js の breakMap・mapStep）
   const SCN = {};
@@ -322,17 +322,17 @@ const VS = (function () {
     0x32: (w, e, em) => A.chasePilot(w, e, em),   // 種類 10 と同じ処理（$82:A3D8）で、銃が毎 f 自機の方へ向き直す
     // 場面 10 の種類 12（考える処理 $82:A3BB。検証 12.2。プ＋実）：毎 f、自機より 40 px 以上低いと跳ぶ。撃たれて点滅している間（＋14、blink14）は、数え（＋12）の下 6 ビットが 0 でない f に跳ぶ（数えは e.age。＋12 は $82:A4FB が毎 f 1 足す数え。検証 17.1）。
     //  耐久力が出た時の半分以上なら立つだけ。半分より下になると種類 10 と同じ歩き方（$82:A3D8。試作は P7[0x32]）で歩く
-    0x12: (w, e, em) => { const low = (w.m.y - em.y) / PX >= V12.low, jump = low || (e.b14 > 0 && (A.landF(e) & V12.hold) !== 0);
+    0x12: (w, e, em) => { const low = (A.markOf(w, e).y - em.y) / PX >= V12.low, jump = low || (e.b14 > 0 && (A.landF(e) & V12.hold) !== 0);
       if (e.hp >= e.hp0 * V12.half) return { mx: 0, jump }; const o = P7[0x32](w, e, em); return { mx: o.mx, jump: jump || o.jump }; },
     // 種類 36（考える処理 $82:A418。検証 13.2。プ＋実）：撃たれて耐久が ＋36 より下の間（e.flee。下の flee36 を場面 7・9 の流れが毎 f 呼ぶ）だけ動く。
     //  数え ＋12 の下 8 ビットが 0 の f は跳ぶだけ、ほかの f は自機から離れる向き（自分が自機より右か同じなら右）。数えは e.age。＋12 は $82:A4FB が毎 f 1 足す数え。検証 17.1
-    0x36: (w, e, em) => (!e.flee ? { mx: 0, jump: false } : A.jumpBeat(e) ? { mx: 0, jump: true } : { mx: em.x >= w.m.x ? 1 : -1, jump: false }),
+    0x36: (w, e, em) => (!e.flee ? { mx: 0, jump: false } : A.jumpBeat(e) ? { mx: 0, jump: true } : { mx: em.x >= A.markOf(w, e).x ? 1 : -1, jump: false }),
     // 種類 66（$82:A43E。プ＋実）：目標＝自機の横 ∓（48＋（置き場の ＋28×2）の下 5 ビット）の、自機の背中の側。目標が自分より左なら左、ほかは右を押す（止まらず目標のまわりを行き来する）。
     //  ＋28 は置き場の 4 つ目の値（o.sub。場面 12 は全部 0 なので 48 px）。撃たれた点滅 ＋14 が 1 の f（撃たれて 9 f あと）に 1 回跳ぶ（検証 16.1）
-    0x66: (w, e, em) => { const m = w.m, t = m.x - m.facing * (VAI.back + ((e.sub * 2) & VAI.f5)) * PX; return { mx: t < A.haltX(em) ? -1 : 1, jump: e.b14 === 1 }; },
+    0x66: (w, e, em) => { const m = A.markOf(w, e), t = m.x - m.facing * (VAI.back + ((e.sub * 2) & VAI.f5)) * PX; return { mx: t < A.haltX(em) ? -1 : 1, jump: e.b14 === 1 }; },
     // 種類 68（$82:A46E。プ）：自機との縦の差が 32 px 以上なら跳ぶ。自分の画面の横が 80〜175 の間は、自機から離れる向きを押す（自分が自機より右か同じなら右）。その外では何も押さない（跳ぶの間は跳ぶだけ）。
     //  縦の差が 32 px 以上の間は、数え ＋12 の下 5 ビットが 0 の f だけ向きを押さずに跳ぶ（ほかの f は画面の中ほどなら向きで跳ぶを上書きする）。（向きの印 0x0100 は右）
-    0x68: (w, e, em) => { const s = w.st, m = w.m, sx = s.mx(A.haltX(em)) - s.camL, hi = Math.abs(m.y - em.y) >= VAI.dy * PX, mid = sx >= VAI.mid[0] && sx < VAI.mid[1];
+    0x68: (w, e, em) => { const s = w.st, m = A.markOf(w, e), sx = s.mx(A.haltX(em)) - s.camL, hi = Math.abs(m.y - em.y) >= VAI.dy * PX, mid = sx >= VAI.mid[0] && sx < VAI.mid[1];
       if (hi && (!mid || (A.landF(e) & VAI.f5) === 0)) return { mx: 0, jump: true }; return { mx: mid ? (em.x >= m.x ? 1 : -1) : 0, jump: false }; },
     // 種類 6C（$82:D7F6。検証 13.7。プ＋実）：出るとき（$84:C5F0）横の速さ −2 px／f（e.vx0）と、止まる所 ＋36＝画面の横 96＋乱数の下 7 ビット（e.stopX）を持つ。
     //  左へ動いている間だけ止まる所の方を押す。速さが 0 以上になったら押すのをやめ、そのあとはずっと立ったまま（e.halt）。原作はここで速さも 0 にするが、試作は車輪のブレーキで止まる。車なので em は物そのもの（下の drive）
