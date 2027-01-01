@@ -1584,11 +1584,12 @@ function foeShot(w, x, y, vx, vy, dmg, o) { const V = gameUnits(w.game).vpf; ret
 //  away：物（敵・味方）が居られる範囲。形は keep と同じ。この外で消えるのは、原作でこの範囲を見る処理を呼ぶ物だけ（下の awayGone を呼ぶ物）。3 作品とも原作の決まり（プ＋実。レイノスの縦はプ。検証 125・315・353 章）：
 //   ヴァルケン 箱 $83:9660・$83:9670（横 −48〜303・縦 −32〜271）、レイノス $BBBC（横 −48〜367・縦 −288〜463。32 の処理が呼ぶ）、レイノス2 $06032D00（中心から 1000・500）
 // 見えている範囲 [左, 右, 下, 上]（世界の m）。面の進行の係の画面（w.st の camL・camT：地図の px で縦は上から、H：世界の高さ 0 の地図の縦、X0：世界の横 0 の地図の横、vw・vh：倍率で広さが変わる時の広さ）から。画面を持たない世界は null
-//  見えている範囲は、拡大縮小をした窓 s.see（cam.js の look）。原作の画面は枠 frameOf。spill：窓が枠からはみ出した分 [左, 右, 上, 下]（px。0 以上）：弾と物の居られる範囲は、この分だけ広がる
+//  見えている範囲は、拡大縮小をした窓 s.see（cam.js の look）。面が広さを決めた画面は枠 frameOf。spill：窓が、枠のまん中に置いた原作の広さ coreOf からはみ出した分 [左, 右, 上, 下]（px。0 以上）：弾と物の居られる範囲は、この分だけ広がる
 function frameOf(w) { const s = w.st, u = GAME_U[w.game]; if (!s || !u || s.camL == null) return null;
   const L = (s.camL - s.X0) * u.px, T = (s.H - s.camT) * u.px; return [L, L + (s.vw || u.ow) * u.px, T - (s.vh || u.oh) * u.px, T]; }
 function viewOf(w) { const s = w.st, q = s && s.see; if (!q || s.camL == null) return frameOf(w); const { px } = GAME_U[w.game], L = (q[0] - s.X0) * px, T = (s.H - q[1]) * px; return [L, L + q[2] * px, T - q[3] * px, T]; }
-const spill = s => { const q = s && s.see; return q ? [s.camL - q[0], q[0] + q[2] - s.camL - s.vw, s.camT - q[1], q[1] + q[3] - s.camT - s.vh].map(d => Math.max(0, d)) : [0, 0, 0, 0]; };
+const coreOf = w => { const v = frameOf(w); if (!v) return null; const { ow, oh, px } = GAME_U[w.game], x = (v[0] + v[1]) / 2, y = (v[2] + v[3]) / 2, a = ow / 2 * px, b = oh / 2 * px; return [x - a, x + a, y - b, y + b]; };   // 枠のまん中に置いた、原作の広さの画面
+const spill = (s, { ow, oh }) => { const q = s && s.see; if (!q) return [0, 0, 0, 0]; const l = s.camL + ((s.vw || ow) - ow) / 2, t = s.camT + ((s.vh || oh) - oh) / 2; return [l - q[0], q[0] + q[2] - l - ow, t - q[1], q[1] + q[3] - t - oh].map(d => Math.max(0, d)); };
 // 弾の枠。敵の側（own 偽）は slots、自機の側（own 真。レイノスの味方の弾と光も同じ枠）は mine：ヴァルケン 6（$112A〜$1285。$84:8197）、レイノス 10（$ACC0〜$AE77。検証 321.1）。埋まっている間は撃てず、弾も力も減らない（プ）。
 //  レイノス2 の自機の弾は、武器の行の置き場 bank ごと（下の L2BANK）。free：原作で別の枠に居る物（数えない）。画面の無い試験場は、弾が画面の外で消えない（shotGone）ので枠も無い。shotFree：空きの数。shotRoom：空きがあるか（敵の機体は、空きが無い間は引き金を引かない。反動だけが残らないように）
 //  shotLoad：弾の並びがふさぐ枠の数。重力で落ちる弾は、本物の重力では原作の 1/airK 倍の間飛ぶ。同じ間で出しても枠が原作より先に埋まらないように、1 つを airK 枠と数える（出せる数の割合が原作と同じになる。試作 645）
@@ -1766,8 +1767,8 @@ function dieStep(w, e, D) { const s = w.st, r = () => dice(s.luck || s, 256), at
   for (const b of D.boom || []) if (b.every ? t % b.every === 0 : !(r() & b.odds)) blastAdd(w, b.b, c.x + at(b.x), c.y + (c.cy || 0) - at(b.y));
   if (t < D.len) return true; e.dieDone = 1; return false; }
 function wreckOf(w, e, vx, vy, q = {}) { const o = { ...bodyAs(e, vx, vy), art: e.art || e.type, burst: 'one', ...q, ...(e.vart && { vart: e.vart }), ...(e.pic && { type: e.type, hb: e.hb, pic: e.pic, fr: e.fr }) }; w.loose.push(o); return o; }   // 物 e が残骸になって落ちる：倒された時の速さ（m/s）のまま、重力で落ちる。語の絵 pic で描く物は、その絵とコマのまま。物理の機体は、位置が胴の中心、下の端が足もと。q：残骸の欄（lo 物の位置から、地面に着いたと見る点まで [m]。省くと箱の下の端。burst・life・heavy は上の w.loose の説明）
-function awayGone(w, e) { const v = frameOf(w), q = e.plan || e, u = GAME_U[w.game]; return !!v && offBox(v, u.px, u.away, q.x, q.y, spill(w.st)); }
-function shotGone(w, q) { if (q.box === null) return false; const v = frameOf(w); if (!v) return false; const { px, keep: K } = GAME_U[w.game], D = spill(w.st);
+function awayGone(w, e) { const v = coreOf(w), q = e.plan || e, u = GAME_U[w.game]; return !!v && offBox(v, u.px, u.away, q.x, q.y, spill(w.st, u)); }
+function shotGone(w, q) { if (q.box === null) return false; const v = coreOf(w); if (!v) return false; const { px, keep: K } = GAME_U[w.game], D = spill(w.st, GAME_U[w.game]);
   if (q.rim != null && w.st.shotVisible) return !w.st.shotVisible(q);
   if (q.rim != null) { const d = q.rim * px, v = viewOf(w); return q.x < v[0] - d || q.x > v[1] + d || q.y < v[2] - d || q.y > v[3] + d; }
   if (q.box) { const b = q.box, x = (q.x - v[0]) / px, y = (v[3] - q.y) / px; return x < b[0] - D[0] || x >= b[1] + D[1] || y < b[2] - D[2] || y >= b[3] + D[3]; }

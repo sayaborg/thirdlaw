@@ -51,7 +51,7 @@ const FLD = (function () {
     const g = A.groundAt(x, y), air = !A.getG() || g < -1e8, dx = x - m.x, dy = air ? y - A.origY(m) : g;
     m.x += dx; m.y += dy; for (const f of m.feet) { f.x += dx; f.y += dy; if (air) { f.st = 'AIR'; f.mass = false; } } }
   // 原作の出す決まり（ヴァルケンの全部の場面。解析 56 の 6 章）：配置表の物 o（地図の px）は、画面のまわりの幅 32 px の帯に入った時に出る。画面の中にいきなりは出ない
-  const band = (s, o) => { const [l, r, t, b] = A.spill(s), x = o.x - s.camL, y = o.y - s.camT, inside = d => x >= -d - l && x < 256 + d + r && y >= -d - t && y < 224 + d + b; return inside(48) && !inside(16); };   // 画面を広げている間は、広げた窓のまわり
+  const band = (s, o) => { const [l, r, t, b] = A.spill(s, { ow: 256, oh: 224 }), x = o.x - s.camL, y = o.y - s.camT, inside = d => x >= -d - l && x < 256 + d + r && y >= -d - t && y < 224 + d + b; return inside(48) && !inside(16); };   // 画面を広げている間は、広げた窓のまわり
   //  sendBack：画面の外へ去って消えた物 e（出した行を欄 o に持つ）を、去った所で配置表へ戻す。近づけば、始めの形でまた出る（$82:A2BE → $82:E29B。検証 315.3）
   const sendBack = (s, e) => { Object.assign(e.o, { x: s.mx(e.x), y: s.my(e.y), done: 0 }); e.hp = -1; };
   // 上がっていく縦穴（面の状態の欄 lift ＝ { e 上がった px, loop くり返す段 [上, 下] }。場面 17）：見える縦 Y0〜Y1 に置く絵の段の並び [絵の縦, 置く縦, 高さ]。絵は e だけ下へずれ、loop の下の端より上は loop の間をくり返す。lift が無ければ地図のまま
