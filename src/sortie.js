@@ -1,0 +1,32 @@
+'use strict';
+// こちらで作る任務（原作に無い面）の共通の部品：場面の表の行を作る・会話・だれがどこに居るか・その作品の原作の敵を出す。
+//  任務のファイルが書くのは、段（phases）・出る物・言葉だけ。長さは、書いてない限り地図の px。
+//  段：名前 → { step(s, w) 1 f ごとの仕事。次の段へ進む時は s.ph を書きかえる, goal(s, w) 次にする事（画面の左上。{ text, to } か null） }。始めは 1 つ目の段
+//  終わり：win(s) で達成、end(s) で面を終える（会話が終わってから呼ぶ）
+const SORTIE = (function () {
+  const node = typeof module !== 'undefined', V = node ? require('./vscene.js') : VS, PL = node ? require('./pilot.js') : PILOTS, L = node ? require('./leynos1.js') : L1;
+  const { A, T, SCN } = V.kit, K = L.kit;
+  // 作品ごとの、原作の敵の動かし方：ready 面の始めに、敵の処理が読む欄を入れる（mission：原作の何番目の面の強さか）、step 1 f 分。レイノスの欄の意味は src/leynos.js の init
+  const FOES = { l: { ready: (s, w, mission) => Object.assign(s, { luck: w.carry, rate: 0, bonus: 0, nd: 1, beat: K.GRADE[w.grade].beat[K.BEAT[mission]] }), step: (s, w) => K.units(w, s) } };
+  function of(game) {
+    const { px: PX, fps: FPS } = A.gameUnits(game), F = FOES[game];
+    const live = E => E.filter(e => e.hp > 0), foes = w => live(w.enemies).filter(e => !e.ally && !A.isThru(e));
+    const ground = (s, x) => A.groundAt(s.X(x), s.Y(0));                                             // 地図の横 x の、地面の高さ m
+    const far = (a, b) => PL.dist(a, b) / PX, seen = (s, p, r = 10) => { const x = s.mx(p.x) - s.camL, y = s.my(p.y) - s.camT; return x > -r && x < s.vw + r && y > -r && y < s.vh + r; };
+    const say = (s, ...Q) => T.tell(s, game, Q.map(text => ({ text })));                              // こちらで書いた会話（顔の絵は無い。文の頭に呼び名を書く）
+    // レイノスの敵を、画面の外の側 side（1 右・−1 左）の地面に出す。飛ぶ物は地面から上 up へ
+    const come = (w, s, kind, side, up) => { const x = A.clamp(s.camL + (side > 0 ? s.vw + 24 : -24), s.lim[0] + 20, s.lim[1] + 200), y = ground(s, x); return K.spawn(w, s, kind, { x: s.X(x), y: y + (up || 2) * PX }); };
+    // 場面の表の行を作る。Q：n 場面の番号, id 面の名前, name, map 地図の中身, start [横, 縦], like 敵の強さを借りる原作の面, lim [左, 右] 画面の限り, eye, phases, begin(s, w), tick(s, w), input, status
+    function add(Q) {
+      const first = Object.keys(Q.phases)[0];
+      SCN[Q.n] = { game, id: Q.id, eye: Q.eye, goal: 1, input: Q.input, status: Q.status,
+        data: () => ({ ...Q.map, name: Q.name, start: Q.start, pic: Q.pic, segs: [[0, Q.map.W, 0]], placed: [], dlg: [] }),
+        start(s, w) { if (Q.lim) [s.lim[0], s.lim[1]] = Q.lim; s.ph = first; if (F) F.ready(s, w, Q.like); Q.begin(s, w); },
+        tick(s, w) { if (F) F.step(s, w); if (Q.tick) Q.tick(s, w); Q.phases[s.ph].step(s, w); w.enemies = w.enemies.filter(e => e.hp > 0 || e.keep); },
+        aim: (s, w) => { const g = Q.phases[s.ph].goal; return g ? g(s, w) : null; } };
+    }
+    return { PX, FPS, live, foes, ground, far, seen, say, come, add, win: s => { s.result = 'win'; }, end: s => { s.ending = SCN[s.n].id.split(':')[1]; } };
+  }
+  const api = { of };
+  if (node) module.exports = api; return api;
+})();
