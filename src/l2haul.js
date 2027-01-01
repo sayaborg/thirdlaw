@@ -37,7 +37,7 @@
       s.mates = [mate('エディー', 3, FROM - 120, eddie), mate('マリア', 2, FROM + 60, maria)]; w.enemies.push(s.load, ...s.mates); TW.hook(s.load, s.me);   // 始めは自機が引いている
       const x = s.X(TANK.at); s.tank = mk('l2tank', TANK.hp, TANK.box, { vart: 'l2_1_r5', ly: 1, ar: 1, pts: 15, foe: 1, blip: 1, face: 1, cd: 60, k: 1, x, y: at(TANK.at) + TANK.up * PX, col: '#5a6a4a' }); w.enemies.push(s.tank);
       TALK(s, [1, '脚が両方だめだ。腕は動く。……機体を置いて、俺だけ乗せていけ'], [0, '機体も要る。明日は四機で守る。引いて帰るぞ'], [3, '引いてると、走れねえ。前に敵が出たら、しゃがんで合図しろ。俺が代わる'], [2, '後ろは私と、ドルフの銃で見るよ']); },
-    input(s, w, inp) { const down = !!inp.crouch; if (down && !s.down && s.ph === 'haul') { const had = mine(s); if (!TW.hook(s.load, s.me) && had && !s.told) { s.told = 1; TALK(s, [3, '綱、もらった！　前を頼む！']); } } s.down = down; return inp; },   // 下を押した時に、綱を掛ける・離す
+    input(s, w, inp) { const down = !!inp.crouch; if (down && !s.down && s.ph === 'haul') { const had = mine(s); if (!TW.hook(s.load, s.me) && had && !s.roped) { s.roped = 1; TALK(s, [3, '綱、もらった！　前を頼む！']); } } s.down = down; return inp; },   // 下を押した時に、綱を掛ける・離す
     tick(s, w) { const L = s.load; s.me.w.m = w.m; s.chest.x = L.x; s.chest.y = L.y + L.cy;
       for (const e of s.mates) { if (weak(e)) { e.thru = 1; e.hp = Math.max(e.hp, 1); if (!e.told) { e.told = 1; TALK(s, [e.no, e.no === 3 ? '銃がいかれた。引くのは、まだ出来るぜ' : '撃てなくなった。ごめん、後ろが薄くなるよ']); } } PL.gun(w, e, e.foe2 && e.foe2.hp > 0 ? e.foe2 : null, MATE); }
       for (const e of foes(w)) if (seen(s, bodyOf(e))) PL.gun(w, e, prey(w, e), e === s.tank ? TANK : FOE);
