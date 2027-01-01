@@ -29,7 +29,7 @@
   function foeStep(w, s, e) { const em = e.w && e.w.m; e.age++; if (!em) return; const q = target(s), x = s.mx(em.x) - s.camL, dir = Math.sign(q.x - em.x) || 1; e.face = dir; e.top.face = dir;
     if (x < 0 || x > s.vw || e.age % FOE.gap !== (40 + 37 * e.k) % FOE.gap) return; const d = Math.hypot(q.x - em.x, q.y - em.y) || 1; A.foeShot(w, em.x + dir * 12 * PX, em.y, (q.x - em.x) / d * FOE.v, (q.y - em.y) / d * FOE.v, FOE.dmg, { by: e }); }
   // 記録装置を持つ・持ちかえる（下を押した時）
-  function take(w, s) { const m = me(s), em = s.mate.w.m; if (!s.by) { if (far(m, s.box) < BOX.near && m.y > s.box.y - 4 * PX) { s.by = 'me'; if (!s.told) { s.told = 1; say(s, 'ジウザリー：持ってる方は両手がふさがって、撃てない。もう片方が守る。重くなったら、そばでしゃがんでくれ。代わる'); } } return; }
+  function take(w, s) { const m = me(s), em = s.mate.w.m; if (!s.by) { if (far(m, s.box) < BOX.near && m.y > s.box.y - 4 * PX) { s.by = 'me'; if (!s.taught) { s.taught = 1; say(s, 'ジウザリー：持ってる方は両手がふさがって、撃てない。もう片方が守る。重くなったら、そばでしゃがんでくれ。代わる'); } } return; }
     if (weak(s) || far(m, em) > BOX.swap) return; s.by = s.by === 'me' ? 'mate' : 'me'; if (!s.swap) { s.swap = 1; say(s, 'ジウザリー：受け取った。撃つのは任せる'); } }
   function boxStep(w, s) { const b = s.box; if (s.by === 'mate' && weak(s)) { s.by = null; b.y = A.groundAt(b.x, b.y) + 10 * PX; }   // 持てなくなると、その場に置く
     if (s.by) { const m = bodyOf(s, s.by); b.x = m.x + m.facing * BOX.back * PX; b.y = m.y + BOX.up * PX; }

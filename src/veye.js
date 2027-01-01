@@ -34,7 +34,7 @@
     if (out(s)) { e.hp = Math.max(e.hp, 1); if (!s.hurt) { s.hurt = 1; s.show = 0; e.thru = 1; say(s, ['e6', 'すまん、もう装甲がもたない。ここから撃つのが精いっぱいだ'], ['ed', '十分だ。そこで隠れていろ']); } return; }
     s.held = (s.held || 0) + 1; const at = Q(s)[s.show ? 'show' : 'hide'], there = Math.hypot(s.mx(em.x) - at[0], s.my(em.y) - at[1]) < 24;
     if (s.show) { if (eye.to === em && eye.t > EYE.lock) s.burn++; if (s.burn > MATE.burn || s.held > MATE.stay) { s.show = 0; s.held = 0; } }
-    else if (!there) s.held = 0; else if (s.held > MATE.wait && s.near) { s.show = 1; s.held = s.burn = 0; if (!s.told) { s.told = 1; say(s, ['e6', '出るぞ！　今のうちだ']); } } }
+    else if (!there) s.held = 0; else if (s.held > MATE.wait && s.near) { s.show = 1; s.held = s.burn = 0; if (!s.urged) { s.urged = 1; say(s, ['e6', '出るぞ！　今のうちだ']); } } }
   function eyeStep(w, s, e) { const m = w.m, em = mate(s), at = { x: e.x, y: e.y };
     const see = [em, m].filter(b => b.hp > 0 && !(b === em && out(s)) && dist(b, at) < EYE.sight * PX && open(at, b));
     if (!see.includes(e.to)) { if (e.to && ++e.lost < EYE.lose) return; e.to = see[0] || null; e.t = e.lost = 0; } else e.lost = 0;
@@ -48,7 +48,7 @@
   // 段：eyes 衛星を順に壊す → back 帰る → end
   const STEP = {
     eyes(s, w) { const q = Q(s), x = s.mx(w.m.x); if (!s.near && x > q.from) { s.near = 1; s.held = 0; say(s, ...q.near); for (let k = 0; k < (q.guard || 0); k++) foeIn(w, s, k); }
-      if (s.eyes[s.i].hp > 0) return; say(s, ...q.out); const n = Math.min(q.foes, FOE.max - foes(w).length); for (let k = 0; k < n; k++) foeIn(w, s, k); s.near = s.show = s.told = 0; if (++s.i === EYES.length) s.ph = 'back'; },
+      if (s.eyes[s.i].hp > 0) return; say(s, ...q.out); const n = Math.min(q.foes, FOE.max - foes(w).length); for (let k = 0; k < n; k++) foeIn(w, s, k); s.near = s.show = s.urged = 0; if (++s.i === EYES.length) s.ph = 'back'; },
     back(s, w) { if (T.talking(s) || foes(w).length) return; say(s, ...(s.hurt ? [['ed', 'ハーマン、動けるか'], ['e6', '動けるさ。帰りはあんたの後ろに付くぜ']] : [['e6', 'なあ、隊長。二人だと、こんなに楽なんだな'], ['ed', '次も頼む'], ['e6', 'まかせとけ']]), ['d5', '二機とも、帰還してください。艦は待っています']); s.ph = 'end'; if (!s.hurt) s.result = 'win'; },
     end(s) { if (!T.talking(s)) s.ending = 'eye'; } };
   SCN[N] = { game: 'v', id: 'v:eye', grains: { pic: 'v2star', at: 1 }, eye: CV.EYE.turn, goal: 1, map: 's2',
