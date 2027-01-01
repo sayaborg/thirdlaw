@@ -1,11 +1,11 @@
 // 見えている所（4 作品で共通）：自機と味方の機体の頭のカメラから、地形にさえぎられずに見える所を、見える窓（src/cam.js の look）の升ごとの 0〜1 で返す。どの向きも見え、さえぎるのは地形だけ。
-// 今は画面（page.html の blindPut）だけが使う。敵の考えと当たりは、これを見ない
+// この升の表は、画面（page.html の blindPut）が使う。敵の側の見通しは、同じ地形と同じ目の高さで、sim.js の partyOf が 1 本ずつ調べる
 const SIGHT = (function () {
   const node = typeof module !== 'undefined';
   const A = node ? require('./sim.js') : SIM;
   //  cell 升の大きさ（地図の px）。deep：壁と床の表面から、この升の数だけ中まで見える（表面の絵が見える厚み）。ease：見え方が変わる時、1 f に残りの何割を寄せるか。scan：地形の升を、この f で一巡して読み直す（壊れる壁と扉）
   const K = { cell: 8, deep: 3, ease: 0.25, scan: 16 };
-  const eyesOf = w => [w.m, ...w.enemies.filter(e => e.ally && e.w && e.hp > 0).map(e => e.w.m)].filter(m => m.hp > 0 || m === w.m).map(m => [m.x, m.y + m.P.head * 0.8]);
+  const eyesOf = w => [w.m, ...w.enemies.filter(e => e.ally && e.w && e.hp > 0).map(e => e.w.m)].filter(m => m.hp > 0 || m === w.m).map(A.eyeOf);
   let F = null;
   // 今の窓 [左, 上, 広さ, 高さ] の見え方 { x, y 左上の升, nx, ny, v 升ごとの見え方 }
   function field(w, [L, T, W, H]) { const s = w.st, C = K.cell, x = Math.floor(L / C) - 1, y = Math.floor(T / C) - 1, nx = Math.ceil(W / C) + 3, ny = Math.ceil(H / C) + 3, old = F && F.s === s ? F : null, now = A.clockOf(w); if (old && old.now === now && old.x === x && old.y === y && old.nx === nx && old.ny === ny) return old;
