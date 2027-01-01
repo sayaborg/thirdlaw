@@ -1,0 +1,54 @@
+'use strict';
+// 「潮が満ちる前に」（面 g:tide）：原作に無い、こちらで作った任務。設定と理由は docs/STORY.md。
+//  ムルマンスクの廃墟で爆薬が見つかった日の夕方。避難するバスが、道をふさがれて、潮の引いた干潟へ逃げた。やわらかい泥では、車輪が沈んで進めない。機体 2 つが、5 枚の敷き板を、後ろから前へ運び続けて、バスを岸まで通す。
+//  バスは、次の板（か、固い砂の州）が前にある時だけ進む。通り過ぎた板は、しゃがんで持ち上げ、前の空いた所でしゃがんで敷く。クラークも、同じ事をする。
+//  潮は、始めはゆっくり、中ごろは速く満ちる（本当の潮と同じ、正弦の形）。水がバスの機関まで来ると、止まる。泥は機体の足も引く。長さは、書いてない限り地図の px、時間は f（1/60 秒）。
+(function () {
+  const node = typeof module !== 'undefined' && module.exports, GHS = node ? require('./gunhazard.js') : GH, CV = node ? require('./cam.js') : CAM;
+  const MAP = ((node ? require('./data.js') : DATA).GUNHAZARD || {})['7-6']; if (!MAP) return;   // 地図の無い版
+  const { A, T, RD, PL, PX, FPS, unit, thing, quiet } = GHS.kit, { bodyOf } = PL;
+  const tell = (s, ...L) => T.tell(s, 'g', L.map(text => ({ text })));   // こちらで書いた会話（顔の絵は無い。文の頭に呼び名を書く）
+  const WIDE = 2200, FOOT = 420, START = [215, FOOT - 10], VIEW = { z: 150, low: 560 };
+  const BOARD = { len: 46, n: 5, mass: 0.7, near: 20 }, MUD = [[300, 13], [1000, 12], [1660, 9]].map(([x, n]) => ({ x, n, end: x + n * BOARD.len })), SHORE = MUD[2].end + 60;   // MUD：泥の始まりと、渡るのに要る板の数。間は固い砂の州
+  const BUS = { half: 29, v: 0.27, hp: 900, up: 17, floor: 15, box: [-27, 54, -12, 24], folk: 30 };   // floor：水がこの高さまで来ると、機関が止まる
+  const TIDE = { from: 35, full: 240, high: 26 };   // from：満ち始める秒、full：満ちきる秒、high：満ちた時の深さ
+  const DRAG = 0.55, CLARK = { hp: 620, near: 5, run: 50, sight: 170 }, PICK = 24;   // DRAG：泥の上で、足を引かれる強さ（1/秒）
+  const COME = [[26, 1, ['foe']], [52, -1, ['foe', 'foe']], [78, 1, ['raid', 'foe']], [104, -1, ['foe', 'foe']], [130, 1, ['foe', 'raid']]];   // 来る敵：［秒, 側, 種類］
+  const at = (s, m) => s.mx(m.x), zoneAt = x => MUD.find(z => x >= z.x && x < z.end), spotX = (z, k) => z.x + (k + 0.5) * BOARD.len, rear = s => s.bus.px - BUS.half, front = s => s.bus.px + BUS.half;
+  const laid = (s, z, k) => s.boards.some(b => b.z === z && b.k === k), deep = s => { const u = A.clamp((s.f / FPS - TIDE.from) / (TIDE.full - TIDE.from), 0, 1); return TIDE.high * Math.sin(u * Math.PI / 2) ** 2; };
+  // 次に敷く所：バスより前で、いちばん近い空き
+  function next(s) { for (const z of MUD) { if (z.end < front(s)) continue; for (let k = Math.max(0, Math.floor((front(s) - z.x) / BOARD.len)); k < z.n; k++) if (!laid(s, z, k)) return { z, k, x: spotX(z, k) }; } return null; }
+  const idle = (s, b) => !b.by && (b.z ? b.x + BOARD.len / 2 < rear(s) - 2 : true), clear = (s, x) => x + BUS.half < 0 || true;
+  function take(w, s, who, m) { const b = s.boards.filter(q => idle(s, q) && Math.abs(q.x - at(s, m)) < PICK).sort((a, c) => a.x - c.x)[0]; if (!b) return false; b.by = who; b.z = null; A.seOut(w.m, '76'); return true; }
+  function lay(w, s, who, m) { const b = s.boards.find(q => q.by === who), n = next(s); if (!b) return false; if (!n || Math.abs(n.x - at(s, m)) > BOARD.near) return false; b.by = null; b.z = n.z; b.k = n.k; b.x = n.x; s.count++; A.seOut(w.m, '62'); return true; }
+  const held = (s, who) => s.boards.find(q => q.by === who);
+  function act(w, s) { const m = w.m; if (A.inAir(m)) return; const b = held(s, 'me'); if (!b) { take(w, s, 'me', m); return; } if (lay(w, s, 'me', m)) return; b.by = null; b.z = null; b.x = at(s, m); A.seOut(w.m, '4e'); }   // 敷けない所では、足もとに置く
+  // クラーク：いちばん後ろの板を取り、次の空きへ敷く。自機が取りに行っている板は避ける
+  function clark(w, e, em) { const s = w.st, f = PL.nearest(w.enemies.filter(q => !q.ally && q.hp > 0 && !A.isThru(q) && PL.dist(bodyOf(q), em) < CLARK.sight * PX && PL.open(em, bodyOf(q))), em), go = x => ({ ...PL.walk(em, s.X(x), { near: CLARK.near * PX, run: CLARK.run * PX, foe: f && bodyOf(f) }), fire: !!f }); if (e.rest > 0) e.rest--; const x = at(s, em), n = next(s);
+    if (held(s, 'mate')) { if (!n) return go(front(s) + 30); if (Math.abs(x - n.x) < 9 && !e.rest && lay(w, s, 'mate', em)) e.rest = 24; return go(n.x); }
+    const L = s.boards.filter(q => idle(s, q)).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x)), b = L.find(q => held(s, 'me') || L.length === 1 || Math.abs(q.x - at(s, w.m)) > 30) || null; if (!b || !n) return go(rear(s) - 16); if (Math.abs(b.x - x) < 9 && !e.rest && take(w, s, 'mate', em)) e.rest = 24; return go(b.x); }
+  // バス：前の端の下が、固いか、板があれば進む
+  function drive(w, s) { const b = s.bus, x = front(s) + 3, z = zoneAt(x), ok = !z || laid(s, z, Math.floor((x - z.x) / BOARD.len)), stop = s.ph !== 'cross' || !ok || s.f < 60; b.v += A.clamp((stop ? 0 : BUS.v) - b.v, -0.02, 0.006); if (stop && z && !ok) b.v = 0; b.px += b.v; b.roll += b.v; b.held = stop ? b.held + 1 : 0; b.x = s.X(b.px); b.y = s.Y(FOOT - BUS.up); if (b.held === 420 && !s.said1) { s.said1 = 1; tell(s, 'バスの運転手：（無線）板が無いと進めない！　車輪が沈む！'); } }
+  function mire(w, s) { for (const [m, who] of [[w.m, 'me'], [s.clark.w.m, 'mate']]) { const x = at(s, m); if (held(s, who)) A.shove({ w: { m } }, m.x, m.y, 0, -BOARD.mass * 1000 * A.getG() / FPS); const z = zoneAt(x); if (A.inAir(m) || !z || s.boards.some(b => b.z && Math.abs(b.x - x) < BOARD.len / 2)) continue; A.shove({ w: { m } }, m.x, m.y, -m.P.M * m.vx * DRAG / FPS, 0); } }
+  const COL = { mud: '#4a4438', mud2: '#383428', wet: '#6c7468', sand: '#8a7c5c', sand2: '#6c6048', board: '#a07848', dark: '#4c3820', bus: '#c8a838', trim: '#f0e8d0', glass: '#90c8e0', black: '#141618', sea: '#3c687c90', foam: '#b8d8e0' };
+  function draw(w, s) { const ln = (x0, y0, x1, y1, col, wide) => s.lines.push([s.X(x0), s.Y(y0), s.X(x1), s.Y(y1), col, wide]), l = s.camL - 20, r = s.camL + s.vw + 20, slab = (a, b, y, h, col) => { a = Math.max(a, l); b = Math.min(b, r); if (b - a > h) ln(a + h / 2, y + h / 2, b - h / 2, y + h / 2, col, h); };
+    slab(l, r, FOOT, 170, COL.mud2); let x0 = 0; for (const z of [...MUD, { x: WIDE, end: WIDE }]) { slab(x0, z.x, FOOT, 16, COL.sand); slab(x0, z.x, FOOT + 16, 10, COL.sand2); if (z.n) { slab(z.x, z.end, FOOT + 1, 22, COL.mud); for (let x = z.x + 8; x < z.end - 12; x += 23) if (x > l && x < r) ln(x, FOOT + 4 + x % 3, x + 11, FOOT + 4 + x % 3, COL.wet, 1.5); } x0 = z.end; }
+    const plank = (x, y) => { ln(x - BOARD.len / 2 + 2, y, x + BOARD.len / 2 - 2, y, COL.board, 4); for (const d of [-14, 0, 14]) ln(x + d, y - 1.5, x + d, y + 1.5, COL.dark, 1.5); }; for (const b of s.boards) { if (b.by) { const m = b.by === 'me' ? w.m : s.clark.w.m; plank(at(s, m) + m.facing * 3, s.my(m.y) - 21); } else plank(b.x, FOOT - (b.z ? 0 : 1)); }
+    { const b = s.bus, x = b.px, g = FOOT, h = BUS.half; ln(x - h + 9, g - 18, x + h - 9, g - 18, COL.bus, 18); ln(x - h + 2, g - 12, x + h - 2, g - 12, COL.bus, 6); ln(x - h + 1, g - 9, x + h - 1, g - 9, COL.trim, 2); for (let k = 0; k < 5; k++) ln(x - h + 7 + k * 10.5, g - 21, x - h + 12 + k * 10.5, g - 21, COL.glass, 6); ln(x + h - 2, g - 20, x + h - 2, g - 20, COL.glass, 5); for (const d of [-17, 17]) { const a = b.roll / 5; ln(x + d, g - 5, x + d, g - 5, COL.black, 10); ln(x + d - 2.5 * Math.cos(a), g - 5 - 2.5 * Math.sin(a), x + d + 2.5 * Math.cos(a), g - 5 + 2.5 * Math.sin(a), COL.trim, 1.5); } ln(x - h, g - 34, x - h + 2 * h * b.hp / b.hp0, g - 34, '#70e080', 2); }
+    const n = s.ph === 'cross' ? next(s) : null; if (n) { const c = held(s, 'me') ? '#80ff90' : '#80ff9070'; ln(n.x - 21, FOOT - 2, n.x + 21, FOOT - 2, c, 2); for (const d of [-21, 21]) ln(n.x + d, FOOT - 2, n.x + d, FOOT - 9, c, 2); }
+    const d = deep(s); if (d > 0.5) { const y = FOOT - d, a = Math.max(l, 0), b = Math.min(r, SHORE); for (let x = a; x < b; x += d) ln(Math.min(x + d / 2, b), y + d / 2, Math.min(x + d / 2, b), y + d / 2, COL.sea, d); for (let x = a - a % 18; x < b; x += 18) ln(x, y + Math.sin(s.f / 16 + x) * 1.2, Math.min(b, x + 18), y + Math.sin(s.f / 16 + x + 18) * 1.2, COL.foam, 1.5); } }
+  const rects = [[0, FOOT, WIDE, 700, 0]];
+  GHS.STAGE.tide = { map: '7-6', cast: 1, tier: 3, ph: 'cross', van: null, d: { start: START, W: WIDE, H: 620, pic: 'none', rects },
+    first(w, s) { s.grow = [s.vw, s.vh]; s.zMark = 1; s.z = s.zt = VIEW.z; CV.grow(s); s.lim[0] = s.bound[0] = 0; s.lim[1] = s.bound[1] = WIDE; s.lim[3] = VIEW.low; s.lim[2] = VIEW.low - s.vh;
+      Object.assign(s, { lines: [], met: 0, was: 0, count: 0, boards: Array.from({ length: BOARD.n }, (_, i) => ({ x: 292 - i * 22, z: null, k: 0, by: null })) });
+      s.bus = thing(s, 'ghradar', 120, 0, { ...A.hpOf('g', BUS.hp), hide: 1, blip: 1, ally: 1, stay: 1, tag: 'バス', v: 0, px: 120, roll: 0, held: 0, y: s.Y(FOOT - BUS.up), hb: A.pxBoxes(BUS.box, PX), after: { quiet: 1, go: () => { s.lost = 'バスが壊された'; } } }); w.enemies.push(s.bus);
+      s.clark = RD.mech(w, 'g', { pset: 'gh1', hp: A.GHBODY[1].hp }, A.ghArms(['cn2']), s.X(START[0] - 40), s.Y(FOOT), { tag: 'クラーク', blip: 1, stay: 1, rest: 0, pilot: clark, after: { quiet: 1, go: () => { s.lost = 'クラークの機体を失い、板を運ぶ手が足りなくなった'; } }, ...A.hpOf('g', CLARK.hp) }); s.clark.w.m.skin = 'ghclark';
+      tell(s, 'ブレンダ：（通信）避難のバスが、橋をふさがれて干潟へ下りたわ。三十人乗ってる。じきに潮が満ちる', 'クラーク：泥では、車輪が沈みます。工事の敷き板が五枚。後ろの板を前へ、前へと送れば、渡れます', 'アルベルト：ヴァンツァーで道路工事か。……俺たちが道になるんだな', 'クラーク：しゃがんで持ち上げ、光っている所でしゃがんで敷いてください。自分も、同じ事をします'); },
+    tick(w, s) { s.lines = []; if (!s.clark.w) return; if (s.low && !s.was && s.ph === 'cross' && w.m.hp > 0) act(w, s); s.was = s.low; if (s.ph === 'cross') drive(w, s); mire(w, s); const d = deep(s); if (d > 0.5) w.sea = { y: s.Y(FOOT - d), at: [[s.X(0), s.X(SHORE)]], lift: 0.5, drag: 0.02 };
+      if (d > 1 && !s.said2) { s.said2 = 1; tell(s, 'ブレンダ：（通信）潮が来た。始めは遅いけど、途中から速くなる。バスの機関は、' + Math.round(BUS.floor * PX * 10) / 10 + 'メートルまでよ'); } if (d > BUS.floor * 0.65 && !s.said3) { s.said3 = 1; tell(s, 'バスの運転手：（無線）床の下まで水が来た！'); } if (d > BUS.floor && s.ph === 'cross') s.lost ||= '潮がバスの機関に届き、動けなくなった';
+      const q = COME[s.met]; if (q && s.f / FPS > q[0] && s.ph === 'cross') { s.met++; q[2].forEach((k, i) => w.enemies.push(unit(s, k, A.clamp(s.camL + (q[1] > 0 ? s.vw + 20 + 40 * i : -20 - 40 * i), 20, WIDE - 20), { face: -q[1], prey: (w2, e) => PL.nearest([w2.m, s.bus, ...(s.clark.hp > 0 ? [s.clark.w.m] : [])], bodyOf(e)) }))); if (s.met === 1) tell(s, 'クラーク：“赤ザメ”の残りです。バスを撃つ気です！'); } draw(w, s); },
+    goal: { cross: [(w, s) => { const d = deep(s), t = '岸まで ' + Math.max(0, Math.round((SHORE - front(s)) * PX)) + ' m　水 ' + (d * PX).toFixed(1) + '/' + (BUS.floor * PX).toFixed(1) + ' m　'; if (!next(s)) return t + 'もう板は要らない。バスを守る'; return t + (held(s, 'me') ? '光っている所へ運び、しゃがんで敷く' : s.boards.some(b => idle(s, b)) ? '後ろの板を、しゃがんで持ち上げる' : 'バスが板を通り過ぎるのを待つ'); }, (w, s) => { const n = next(s), y = s.Y(FOOT - 20); if (!n) return { x: s.bus.x, y }; if (held(s, 'me')) return { x: s.X(n.x), y }; const b = PL.nearest(s.boards.filter(q => idle(s, q)).map(q => ({ x: s.X(q.x), y })), w.m); return b || null; }], end: null },
+    steps: {
+      cross(w, s) { if (front(s) < SHORE + 40 || s.lost) return; for (const e of w.enemies) if (!e.ally && e.hp > 0) { e.hp = 0; e.after = null; } tell(s, 'バスの運転手：（無線）固い地面だ！　全員、乗ってる！', 'クラーク：敷いた板は、のべ' + s.count + '枚です', 'アルベルト：腰に来るな。……機体のじゃない、俺のだ', 'ブレンダ：（通信）振り返ってみて。さっきまでの道が、もう海よ'); s.ph = 'end'; },
+      end(w, s) { if (quiet(s)) s.clear = true; } } };
+})();
