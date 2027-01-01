@@ -20,7 +20,7 @@ const SORTIE = (function () {
     const say = (s, ...Q) => T.tell(s, game, Q.map(text => ({ text })));                              // こちらで書いた会話（顔の絵は無い。文の頭に呼び名を書く）
     const tell = (s, ...Q) => T.tell(s, game, Q.map(([who, text]) => ({ who: game + '_' + who, text })));   // 顔の絵のある会話。who：原作の顔の番号（ヴァルケン：ed ジェイク、e4 カーツ、e6 ハーマン、d5 クレア）
     // レイノスの敵を、画面の外の側 side（1 右・−1 左）の地面に出す。飛ぶ物は地面から上 up へ
-    const come = (w, s, kind, side, up) => { const x = A.clamp(s.camL + (side > 0 ? s.vw + 24 : -24), s.lim[0] + 20, s.lim[1] + 200), y = ground(s, x); return K.spawn(w, s, kind, { x: s.X(x), y: y + (up || 2) * PX }); };
+    const come = (w, s, kind, side, up) => { const x = A.clamp(s.camL + (side > 0 ? s.vw + 24 : -24), 20, s.W - 20), y = ground(s, x); return K.spawn(w, s, kind, { x: s.X(x), y: y + (up || 2) * PX }); };
     // ヴァルケンの敵の機体を、横 x の、縦 y から見下ろした床に置く。o：考え pilot と、任務が使う欄
     const suit = (s, w, k, x, y, o) => { const at = s.X(x), K = VSUIT[k], e = { type: 'suit', pset: 'v' + k, x: at, y: A.groundAt(at, s.Y(y)), ...A.hpOf('v', K.hp), ...A.vKind(k), k7: k, sub: 0, off: A.vOff(w.enemies.length), age: 0, foe: 1, blip: 1, gun: A.VARM[K.gun], ...o }; w.enemies.push(e); return e; };
     // 場面の表の行を作る。Q：n 場面の番号, id 面の名前, name, map 地図の番号（src/data.js の場面の番号。レイノスは無し）, land(D) 地図の中身, start [横, 縦], like 敵の強さを借りる原作の面, lim [左, 右] 画面の限り, eye, phases, begin(s, w), tick(s, w), input, status。配置と会話は、原作の物を使わない
