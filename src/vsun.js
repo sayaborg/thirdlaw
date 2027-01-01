@@ -13,7 +13,7 @@
   const SUN = { from: 52, turn: 4, half: 15, reach: 620, show: 250 }, DARK = 95;   // DARK：影の中の機体が見つかる近さ
   const ROCKS = [[330, 400, 74, 46], [640, 190, 92, 52], [900, 470, 110, 50], [1210, 250, 80, 58]];   // 岩：まん中と、広さの半分
   const STEPS = [[1, 0.5], [0.8, 0.8], [0.5, 1]];   // 岩の形：広さの半分に掛ける割合の箱を重ねる
-  const rects = ROCKS.flatMap(([x, y, a, b]) => STEPS.map(([u, v]) => [x - a * u, x + a * u, y - b * v, y + b * v]));
+  const rects = ROCKS.flatMap(([x, y, a, b]) => STEPS.map(([u, v]) => [x - a * u, y - b * v, x + a * u, y + b * v, 0]));
   // 見張り：組ごとの居る所。see 見える長さ、lock 見てから撃つまで f、gap 撃つ間、n 続けて撃つ数、rest 休む f、dodge よける幅、roam 見回る幅、lost 見失ってから忘れるまで f
   const POSTS = [[[520, 330], [560, 400]], [[790, 330], [830, 110]], [[1020, 330], [1060, 560], [1000, 150]], [[1330, 400], [1380, 160], [1290, 530]]], FOE = { hp: 110, see: 330, lock: 50, gap: 14, n: 3, rest: 95, v: 3, dmg: 9, dodge: 42, roam: 16, lost: 90 };
   const MATE = { hp: 620, low: 0.2, sight: 300, side: 150, bait: 165 };

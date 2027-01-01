@@ -46,7 +46,7 @@
   function foePilot(w, e, em) { const s = w.st, q = A.markOf(w, e); return { ...move(s, em, [0, 0], [A.clamp(q.x + e.side * (FOE.side[0] + 22 * e.k) * PX, s.X(WALL + 20), s.X(W - WALL - 20)), q.y + FOE.side[1] * PX * Math.sin(e.age / 50 + 2 * e.k)]), ax: q.x, ay: q.y }; }
   function foeStep(w, s, e) { const em = bodyOf(e), q = A.markOf(w, e); if (++e.age % FOE.gap !== 60 + 40 * e.k || !seen(s, em)) return; A.vShot(w, em.x, em.y, q.x - em.x, q.y - em.y, FOE.v, FOE.dmg, { by: e, art: 'v1aim' }); }
   function foeIn(w, s, side, k) { w.enemies.push(mk('e22', FOE.hp, [], { pset: 'v34', cen: 1, foe: 1, side, k, x: s.X(side < 0 ? WALL + 24 : W - WALL - 24), y: s.Y(150 + 260 * k), vx0: 0, vy0: 0, fell: 'v1', pts: 200, age: 0, pilot: foePilot })); }
-  const rects = [[0, W, 0, WALL], [0, W, H - WALL, H], [0, WALL, 0, H], [W - WALL, W, 0, H]];
+  const rects = [[0, 0, W, WALL, 0], [0, H - WALL, W, H, 0], [0, 0, WALL, H, 0], [W - WALL, 0, W, H, 0]];
   add({ n: 72, id: 'v:spin', name: '回る船を止める', grains: { pic: 'v2star', at: 1 }, land: () => ({ W, H, zeroG: true, rects, segs: [[0, W, 0]], pic: 'none', far: { main: {} } }), start: [150, 300], eye: CV.EYE.turn,
     begin(s, w) { w.aMag = 0; s.grow = [s.vw, s.vh]; s.zMark = 1; s.z = s.zt = ZOOM; CV.grow(s); Object.assign(s, { lines: [], met: 0, hold: 0, off: 0, pair: false, broke: false, air: SHIP.air, hit: 0, own: 0, ship: { x: s.X(MID[0]), y: s.Y(MID[1]), a: 0.5, w: SHIP.w0, vx: SHIP.v0[0], vy: SHIP.v0[1], hp: SHIP.hp } });
       look(s, w.m); s.mate = RD.mech(w, 'v', { pset: 'valken', hp: MATE.hp }, A.valkenArms({ cur: 0, lv: [1, 0, 0, 1, 0], p: [4, 3, 4, 5, 5] }), w.m.x - 10 * PX, w.m.y + 50 * PX, { tag: 'ハーマン', pilot: mate, hold: 0, ...A.hpOf('v', MATE.hp) });
