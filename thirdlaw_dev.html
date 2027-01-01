@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 1035）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 1036）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -131,7 +131,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 1035 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 1036 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div><div id="gauge"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <canvas id="done" width="1024" height="896"></canvas>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
@@ -1691,6 +1691,13 @@ KINDS.ghdrone = { form: 'body', step: stepPod, box: pxBox([-8, 16, -8, 16], PXM)
 //  toss 放す速さ［前, 上］px／f。lure（武器の行）浮いていられる f。尽きると噴射が止まって落ちる。fr：1 f ごとの絵（0 本体、1・2 光）
 const DECOY = { toss: [3, 5], fr: [1, 0, 2, 0], se: '30' };
 const lureOf = (w, q) => w.enemies.reduce((a, e) => e.type !== 'ghdecoy' || e.up || !(e.hp > 0) || a && Math.hypot(a.x - q.x, a.y - q.y) <= Math.hypot(e.x - q.x, e.y - q.y) ? a : e, null);
+// 敵がねらう相手の割りふり（4 作品で共通。原作のガンハザードの決まり。読 $C4:74DB・$C1:EB90、測：面 1-3 で僚機を連れた時）：画面の中にいる自機と味方の機体 party を前から 4 つまで並べ、敵は出た順 nth に 1 つずつ受け持つ（4 体で一巡）。その番の味方がいなければ自機。
+//  敵の考え（寄る・向く・ねらう）は、自機 w.m でなく、これが返す体を見る。体当たりなどの当たりと、大型の敵・砲台の一部は、原作のまま自機だけを見る。欄 prey：相手を自分で決める物。欄 nth は、面の係が先に書いてもよい（ガンハザードは毎 f 詰める）
+const SIDES = 4;
+function partyOf(w) { const s = w.st, now = clockOf(w); if (w.party && w.party.now === now && w.party.me === w.m) return w.party.list;
+  const near = q => { if (s.camL == null) return true; const x = s.mx(q.x) - s.camL, y = s.my(q.y) - s.camT; return x >= 0 && x < s.vw && y >= 0 && y < s.vw; };
+  const list = [w.m, ...w.enemies.filter(e => e.ally && e.w && e.w.m && e.hp > 0 && !isThru(e)).map(e => e.w.m)].filter(near); w.party = { now, me: w.m, list }; return list; }
+function markOf(w, e) { const q = e.prey && e.prey(w, e); if (q || e.ally || !w.st) return q || w.m; const s = w.st; e.nth ??= s.foesSeen = (s.foesSeen ?? -1) + 1; return partyOf(w)[e.nth % SIDES] || w.m; }
 function decoyOut(w, m, fr, Q, L) { release(w, m, Q, L, [m.x, m.y], [DECOY.toss[0] * m.facing, DECOY.toss[1]], ghHp(w, Q.pw[L]), { type: 'ghdecoy', pic: 'ghdcy', tier: L, fr: 0 }); }
 function stepDecoy(w, e, dt) { const c = clockOf(w), v = pxf(1, GAME_U.g.px); if (c !== e.c && !e.up) { if (!e.n) armOut(e.mom, DECOY.se); e.n++; e.fr = DECOY.fr[e.n % 4]; if (e.n > e.Q.lure[e.L]) { e.hp = 0; e.fr = 0; wreckOf(w, e, e.vx * v, -e.vy * v); return; } } e.c = c; stepHover(e, dt); }
 KINDS.ghdecoy = { form: 'body', step: stepDecoy, box: pxBox([-8, 16, -8, 16], PXM), barY: 10 };
@@ -3574,8 +3581,8 @@ const VARM = {
 //  撃てる向き（$84:A190 → $82:E8AA）：横・縦の差が r px 未満で、角度が横から 9 段のうち 0〜4 段（表 $83:9610）＝ |dy|×256÷|dx|（切り捨て）が k（50.5°）未満
 const VAIM = { r: 256, k: 0x137 };
 function vAim(dx, dy) { const ax = Math.abs(dx) / PXM, ay = Math.abs(dy) / PXM; return ax < VAIM.r && ay < VAIM.r && ay * 256 < VAIM.k * ax; }   // dx・dy：自機 − 自分（m）。切り捨てた商が k 未満 ⇔ ay×256 ＜ k×ax（横の差 0 は撃たない）
-//  自機への差（m）：機体は胴の中心から、ほかの物はその位置から、自機の胴の中心へ
-const vTo = (w, e) => e.w ? [w.m.x - e.w.m.x, w.m.y - e.w.m.y] : [w.m.x - e.x, w.m.y - e.y];
+//  ねらう相手（markOf）への差（m）：機体は胴の中心から、ほかの物はその位置から、自機の胴の中心へ
+const vTo = (w, e) => { const q = markOf(w, e), b = e.w ? e.w.m : e; return [q.x - b.x, q.y - b.y]; };
 //  銃口の所（m）
 const vFoot = R => R.foot || 24;   // 物の中心の、足もとからの高さ（px。物の ＋10。実）
 const vMuz = (e, R, side) => [e.x + side * (side > 0 && R.atR !== undefined ? R.atR : R.at[0]) * PXM, e.y + (R.at[1] + (e.w && !e.cen ? vFoot(R) : 0)) * PXM];
@@ -3599,18 +3606,18 @@ const jumpBeat = en => { const n = landF(en); return n >= VJUMP.every && n % VJU
 // 歩いて来る機体（$82:A3D8。種類 10・32・52・耐久の減った 12。検証 367.1）：向いている側へ歩きつづける。数えが 256 の倍数なら跳ぶ。ほかの 64 の倍数で、向きを「自機の横 ＋ 物ごとのずれ off（px。vOff）」の側へ選び直す。en.wd：歩く向き
 //  同じ処理を使う所はみなこれを呼ぶ
 //  turnTo：向きを選ぶ決まり（$82:A3F1）。x は選ぶ物の横
-const turnTo = (w, en, x) => w.m.x + (en.off || 0) * PXM < x ? -1 : 1;
+const turnTo = (w, en, x) => markOf(w, en).x + (en.off || 0) * PXM < x ? -1 : 1;
 function suitPilot(w, en, em) { const jump = jumpBeat(en), k = Math.floor(landF(en) / VJUMP.turn);
   if (!en.wd || (!jump && k !== en.wk)) en.wd = turnTo(w, en, haltX(em)); en.wk = k;
   return { mx: en.wd, jump }; }
 //  chasePilot：同じ処理でも、銃の処理が毎 f 自機の方へ向き直す組（$84:A104 を呼ぶ $84:9FD5・A022。種類 32・12）は、いつも自機の方へ歩く。自機に重なると左右が 1 f ごとに入れかわり、その場に立つ
-function chasePilot(w, en, em) { return { mx: Math.sign(w.m.x - haltX(em)), jump: jumpBeat(en) }; }
+function chasePilot(w, en, em) { return { mx: Math.sign(markOf(w, en).x - haltX(em)), jump: jumpBeat(en) }; }
 chasePilot.sleeps = true; chasePilot.land = VLAND;
 suitPilot.sleeps = true; suitPilot.land = VLAND;
 //  ずれ off：＋28 は配置表の番号 × 2（実：種類 10 の 0x9E ＝ 79 番、52 の 0x10 ＝ 8 番、1A の 0xA2 ＝ 81 番）。命令の列 ((＋28 × 16) & 63) − 33 から、偶数番は −33、奇数番は −1（試作 389）
 const vOff = i => i % 2 ? -1 : -33;
 // 盾持ち（種類 1A。$82:A420）：自機から離れる向きへ歩き、数えが 256 の倍数なら跳ぶ。盾はいつも自機の側。着地の段は種類 10 と同じ（組 $83:94F2 の 2 つ目が $9EFE。プ）
-function walkerPilot(w, en, em) { return { mx: w.m.x - em.x > 0 ? -1 : 1, jump: jumpBeat(en) }; }
+function walkerPilot(w, en, em) { return { mx: markOf(w, en).x - em.x > 0 ? -1 : 1, jump: jumpBeat(en) }; }
 walkerPilot.sleeps = true; walkerPilot.land = VLAND;
 function stepItemBox(w, en) { if (!en.init) { en.init = 1; const g0 = groundAt(en.x, en.y + 1); if (g0 > -1e8) en.y = g0; } }   // アイテムの箱：地面に置かれて動かない
 // ヴァルケンの砲（砲台 0A と円盤 18 が共に使う。原作 $84:9F35）：角は原作の数え方（0＝上、時計回り、256 で 1 周）。
@@ -3711,7 +3718,7 @@ function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
     en.w = sw; en.tLand = 0; en.dir = 0;
   }
   en.w.sea = w.sea;   // 水は面の物。どの機体の体にも、自機と同じ浮力と抵抗が掛かる
-  const em = en.w.m, EP = em.P, dx = pm.x - em.x;
+  const em = en.w.m, EP = em.P, mark = markOf(w, en), dx = mark.x - em.x;
   if (en.hang && hangOn(en, em, EP)) return;
   if (pilot.sleeps && (Math.abs(dx) > NEAR.x || Math.abs(pm.y - em.y) > NEAR.y * 1.5)) return;   // sleeps：自機から離れているあいだ止まる操縦者（種類の表の既定の操縦者）
   en.tLand += dt;   // 物の数え t は面の係だけが足す（出てからのフレーム）
@@ -3720,7 +3727,7 @@ function suitStep(w, en, pilot, dt) {   // 敵の機体は自分の値の組 em.
     perFrame(en, dt, 60, () => { if (!en.arms) vArm(w, en, R); else if (tlist(en, R.beat) && vSight(w, en, R)) { kf = true; kax = pm.x; kay = pm.y; } }, 'gAcc'); }
   // 一式の武器を持つ機体は、撃たないあいだも腕を自機へ向けておく（試作 191。腕の回る速さには限りがあるので、撃つフレームにだけ向けると向ききる前に撃っていた）
   if (en.arms && !em.wv) em.wv = en.arms;   // 敵の武器を自機と同じ一式から（計画 C の残り。試作 185）
-  step(en.w, { mx: en.dir, my: en.my || 0, flight: o.flight, dash: !!o.dash, crouch: o.crouch, readyJump: o.readyJump, jump: wantJump, throttle: leg ? 0 : o.throttle, lean: o.lean, jumpPressed: leg && !em.jump, rise: o.rise, aimX: kax != null ? kax : pm.x, aimY: kay != null ? kay : en.arms ? pm.y : em.y, fire: !!(em.wv && kf) && (en.ally || shotRoom(w, false)), cannon: false }, dt);   // leg：脚で跳ぶ指図。しぼり throttle の付いた跳ぶは噴射だけで、脚の跳ぶを押したことにしない（設計の見直し 52）。脚で跳ぶ指図が続く間は、跳んでいなければ毎拍押す（原作も毎 f の入力を見る）
+  step(en.w, { mx: en.dir, my: en.my || 0, flight: o.flight, dash: !!o.dash, crouch: o.crouch, readyJump: o.readyJump, jump: wantJump, throttle: leg ? 0 : o.throttle, lean: o.lean, jumpPressed: leg && !em.jump, rise: o.rise, aimX: kax != null ? kax : mark.x, aimY: kay != null ? kay : en.arms ? mark.y : em.y, fire: !!(em.wv && kf) && (en.ally || shotRoom(w, false)), cannon: false }, dt);   // leg：脚で跳ぶ指図。しぼり throttle の付いた跳ぶは噴射だけで、脚の跳ぶを押したことにしない（設計の見直し 52）。脚で跳ぶ指図が続く間は、跳んでいなければ毎拍押す（原作も毎 f の入力を見る）
   if (em.wv) { const eJ = kitJ(em); en.spent = (en.spent || 0) + en.w.shots.length;   // spent：出してから撃った弾の数
     for (const s of en.w.shots) { s.own = en.ally ? 1 : 0; s.eJ = eJ; s.bank = null; s.out = 1; w.shots.push(s); } en.w.shots.length = 0; w.loose.push(...en.w.loose.splice(0)); for (const q of em.ev) if (q[0] === 'se') w.m.ev.push(q); }   // 撃った弾は本の世界へ移して敵の弾にする。eJ：威力 1 あたりのエネルギー（J）。レイノス2 の表の値は 25 でバルカン 1 発（18）   // my：無重力での上下（自機と同じ噴射口で動く）   // bank：機体の撃った弾は、自機の弾の置き場を使わない（原作は 128〜159 番）
   gaitSe(w, en, em, !!o.dash, dt);
@@ -4061,7 +4068,7 @@ const SIM = {   // 1 行 8 つ。足す時は終わりの行に（同時に直�
   perFrame, heldPerFrame, chasePad, pacePad, paceTau, paceB, closeV, closeD, newCarry, hitEn, vAim, enBox, bodyBox,
   setGame, fullHp, hurt, loseJ, hpN, GAME_U, KINDS, MG,
   CANNON, DMGJ, setLoad, bareM, LARMOR, leynosFit, PDEF, VK_WALK,
-  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, GHPLATE, GHVERN, ghWpn, ghArms, ghGear, ghEquip, ghHp, lureOf, firm, callFrom, callShot, casing, hurl, footPuff, clearField, dieStep, trunkM, subSlots, subTurns, subNext, origY,
+  suitWorld, placeBody, LY_WALK, L2HEAT, GHBODY, ghSwing, ghRise, GHWPN, GHSHIELD, GHPLATE, GHVERN, ghWpn, ghArms, ghGear, ghEquip, ghHp, lureOf, markOf, firm, callFrom, callShot, casing, hurl, footPuff, clearField, dieStep, trunkM, subSlots, subTurns, subNext, origY,
 };
 if (typeof module !== 'undefined') module.exports = SIM;
 
@@ -28944,6 +28951,7 @@ const RIDE = (function () {
     ruven: { name: 'ルヴェン', pset: 'crew', hp: 16, arms: () => null, pic: 'ghruv', foot: 9 },
     anita: { name: 'アニタ', pset: 'crew', hp: 16, arms: () => null, pic: 'ghanita', foot: 9 },
     kurtz: { name: 'カーツ', pset: 'crew', hp: 16, arms: () => null, cells: Array.from({ length: 6 }, (_, n) => ({ pic: 'v14man' + n })), foot: 8, fr: { stand: 0, walk: 0, walks: 6, crouch: 3, up: 4, fall: 4, aim: 0, airAim: 4 } } };   // 絵はヴァルケンの場面 14 の走る人
+  CREW.giuza = { ...CREW.kurtz, name: 'ジウザリー' };   // 絵は、ほかの作品の走る人の物【仮】
   const TREAD = { kick: '', land: 'g:5c', min: 0.1 };   // 人の足まわりの音（機体の表の代わり）：跳ぶ時は無く、着く時だけ（測。原作のガンハザードの人）。人の音の無い作品でも同じ
   const PILOT = { g: 'al' };   // 面の作品 → 自機から降りる人。行の無い作品では降りられない（人の絵がまだ無い）
   // 原作の人の姿の表（gunhazardbrain.js の cast）を持つ絵は、立つ・歩く・構える（人の表の aim。銃を持つ人だけ）の絵をそこから引く。跳ぶ・しゃがむ絵は原作にも無い
@@ -29097,6 +29105,8 @@ const WING = (function () {
     clark: { name: 'クラーク', from: 'g:3-1', mech: 'g', arms: LV => A.ghArms(['cn' + LV]), role: 'line', crew: 'mate', skin: 'ghclark', game: 'g', face: 'g_0c', lines: { join: '自分が、進路を切り開きましょう', rest: '機体の修理が、まだ終わりません。今回は艦に残ります', hurt: '機体にかなりのダメージを受けてしまいました。撤退します', empty: '弾薬がつきたようです。撤退します', lost: 'これ以上は、機体がもちません。脱出します！', saved: '助かりました。後ろに乗せてもらいます' } } };
   // エミル：補給機。自機の機体の表には無いので、体と絵をここに持つ（body：game.js の MECHS と同じ形、pic・cy：1 枚の絵の機体の絵と、足もとから絵のまん中まで px。絵のコマは gunhazard.js の POSE）
   WHO.emil = { name: 'エミル', from: 'g:3-7', body: { pset: 'ghmend', hp: 300 }, look: { type: 'ghmend', pic: 'ghmend', cy: 23 * 0.14 }, arms: () => null, role: 'mend', crew: 'emil', game: 'g', face: 'g_0d', lines: { join: 'あぶなくなったら、ぼくが回復させます', rest: '機体の修理が、まだ終わりません。今回は艦に残ります', hurt: 'このままでは危ない……。す……すみません、先に戻ります', empty: 'リペアエネルギーが、底をつきました……', lost: 'コ、コクピットに火が！　脱出しますっ！', saved: 'ありがとうございます。後ろに乗せてください' } };
+  // ジウザリー：レイノスの隊の仲間。任務 3 の終わりで別れる（原作）ので、その前の任務 1・2 に出る。原作の言葉は別れの時だけなので、ここの文はこちらで書いた物【案】。絵は原作の撃つ味方の機体
+  WHO.giuza = { name: 'ジウザリー', body: { pset: 'leynos', hp: 16 }, look: { type: 'lyallyd', art: 'lyallyd', cy: 16 * 0.125, stay: 1 }, arms: () => A.leynosArms([1]), role: 'line', crew: 'giuza', game: 'l', lines: { join: '前に出る。後ろは頼むぞ', rest: '機体がまだ直らない。今回は基地に残る', hurt: 'もう機体がもたない。先に戻る', empty: '弾が尽きた。先に戻る', lost: '機体を捨てた。おれは無事だ。拾えなければ、先へ行け', saved: '助かった。後ろに乗せてもらう' } };
   const RIDE_ON = '助かった。後ろに乗せてもらう';
   WHO.ruven = { name: 'ルヴェン', from: 'g:4-4', away: ['g:7-7'], body: { pset: 'ghrvn', hp: 375 }, look: { type: 'ghrvn', pic: 'ghrvn', cy: 20 * 0.14 }, arms: LV => A.ghArms(['cb' + LV]), role: 'blast', crew: 'ruven', game: 'g', face: 'g_12', lines: { join: 'きさまらの機体など、一発でスクラップだ！', rest: 'おれの機体は、まだ修理中だ。今回は艦に残る', hurt: 'ちっ！　おれとしたことが……。すまん、先にもどるぜ', empty: 'くそっ！　爆雷がつきたぜ', lost: 'くそっ！　ダメージが大きすぎる。脱出するぜ！', saved: RIDE_ON } };
   WHO.axel = { name: 'アクセル', from: 'g:6-7', body: { pset: 'ghaxm', hp: 375 }, look: { type: 'ghaxm', pic: 'ghaxm', cy: 20 * 0.14 }, arms: LV => A.ghArms(['cm' + LV]), role: 'scout', crew: 'mate', game: 'g', face: 'g_1a', lines: { join: 'よっしゃあ！　いっちょ、やるかあ！', rest: 'おいらの機体、まだ直らねえんだ。今回は艦に残るよ', hurt: 'もう、もどらなきゃならねえなんて……ちきしょう！', empty: 'おいらとした事が……弾切れだ！！', lost: '爆発しちまうっ！　だ、脱出っ！', saved: '助かったあ！　後ろに乗せてくれ' } };
@@ -30193,7 +30203,7 @@ const L1 = (function () {
   // 毎 f 的の側へ進む操縦（種類 3）：原作は的を通り過ぎた f に向きを変えるので、止まりきるまで行き過ぎ、的の前後を歩いて行き来する（脚で歩く敵 $544E は加速 0x700/65536 で ±12 px・約 130 f。別の型 $33F0 は 0x300/65536 で ±43 px。プ＋実）。
   //  2 本の脚は 8 px ほどで止まれるので、同じ幅を行き来するように、行の欄 past px だけ的を過ぎてから向きを変える（止まれる位置 haltX で決めると、的の上に立ち止まってしまう）
   const chase = (en, d) => { if (!en.pd || en.pd * d <= -en.past) en.pd = d >= 0 ? 1 : -1; };
-  function pilot(w, en, em, dt) { const pm = w.m; const dy = () => Math.abs(pm.y - em.y);
+  function pilot(w, en, em, dt) { const pm = A.markOf(w, en); const dy = () => Math.abs(pm.y - em.y);
     A.perFrame(en, dt, FPS, () => { en.pt++; const k = en.ptype, beat = (en.pt & w.st.beat) === 0;
       if (en.pto && en.pt >= en.pto[0] && k !== en.pto[1]) { en.ptype = en.pto[1]; return; }   // 物体の処理の側で操縦を切り替えるもの（味方：332 フレームで種類 5）
       if (k === 11) { en.pd = 0; return; }   // 種類 11（$D4C8）：何もしない（立ったまま）
@@ -30233,8 +30243,8 @@ const L1 = (function () {
     two: { at: [[14, 9, 1], [14, 7], [14, -7], [14, -9, -1]], v: 2, dmg: 1 },     // 前へ 4 発（$D2A8）
     ally: { at: [[12, 0]], v: 2, dmg: 1 },                                        // 味方の機体（$B30E）
     guard: { at: [[16, 6]], v: A.LWPN.v[E_AS], dmg: A.LWPN.pw[E_AS], o: { light: 1, pierce: 1, per: A.LWPN.prPer, art: A.LWPN.art[E_AS], seH: A.LWPN.seH[E_AS], se: '09' } } };   // 護衛の味方：自機の E-AS と同じ光（$29CC → $AA7A → $E5EA。プ）
-  // 機体が撃つ：操縦の「撃つ」e.fire の f に（aim は自分の拍子で）、行 G のとおりに出す。q：ねらう相手（省くと自機）
-  function suitFire(w, s, e, G, q = w.m) { if (G.aim ? e.t % 32 : !e.fire) return; const f = e.face || (e.ally ? 1 : -1), y = e.y + (e.cy || 0), o = { by: e, own: e.ally ? 1 : 0, ...(G.o && { mir: [f < 0, 0], ...G.o }) }; let vx = f * G.v, vy = 0;
+  // 機体が撃つ：操縦の「撃つ」e.fire の f に（aim は自分の拍子で）、行 G のとおりに出す。q：ねらう相手（省くと、敵は sim.js の markOf、味方は自機）
+  function suitFire(w, s, e, G, q = A.markOf(w, e)) { if (G.aim ? e.t % 32 : !e.fire) return; const f = e.face || (e.ally ? 1 : -1), y = e.y + (e.cy || 0), o = { by: e, own: e.ally ? 1 : 0, ...(G.o && { mir: [f < 0, 0], ...G.o }) }; let vx = f * G.v, vy = 0;
     if (G.aim) { const a = dir16(q.x - e.x, y - q.y) * Math.PI / 8; if (Math.sin(a) * f < Math.cos(Math.PI / 8) - 1e-6) return; vx = Math.sin(a) * G.v; vy = -Math.cos(a) * G.v; }
     for (const [fr, up, u = 0] of G.at) A.foeShot(w, e.x + f * fr * PX, y + up * PX, vx, vy + u - (G.rnd ? VYS[A.dice(s.luck, 8)] : 0), G.dmg || s.nd, o); }
   const suitGun = G => (w, s, e) => suitFire(w, s, e, G);   // 機体の種類の表の欄 shoot に入れる形
@@ -30265,7 +30275,7 @@ const L1 = (function () {
   function walkShot(w, s, e) {   // 脚で歩く敵（原作 $55F4）：前 54 px の所から砲弾（威力 3、毎フレーム 2 px でまっすぐ）。別の種類（原作 $33F0。e.w2）は前 22 px・6 px 下から
     if (e.fire) { if (s.onWalk) { s.onWalk(); s.onWalk = null; } const f = e.face || -1, o = { by: e, se: null, lit: 'lmuzw', art: 'lshell', mir: [f < 0, 0], bl: 'ly1' }; if (e.w2) shot(w, e.x + f * 22 * PX, e.y + 10 * PX, f * 2, 0, 3, o); else shot(w, e.x + f * 54 * PX, e.y + 16 * PX, f * 2, 0, 3, o); }
     // 上の砲（砲の表 $5758。試作 54）：16 あけて 2 発・48 休む拍子で、自機を 8 方位でねらう、速さ 4。画面の中にいるときだけ。別の種類は砲の表 $35DC（32 フレームごと、速さ 2.5、前から上までの 3 方位）
-    const m = w.m; if (s.mx(e.x) > s.camL && s.mx(e.x) < s.camL + VW) { if (e.w2) gun(w, s, e.x, e.y + 16 * PX, GT.walk2, m.x, m.y, 0, 1, e.face || -1, s.f, e); else gun(w, s, e.x, e.y + 16 * PX, GT.top, m.x, m.y, 0, 1, 0, s.f, e); } }
+    const m = A.markOf(w, e); if (s.mx(e.x) > s.camL && s.mx(e.x) < s.camL + VW) { if (e.w2) gun(w, s, e.x, e.y + 16 * PX, GT.walk2, m.x, m.y, 0, 1, e.face || -1, s.f, e); else gun(w, s, e.x, e.y + 16 * PX, GT.top, m.x, m.y, 0, 1, 0, s.f, e); } }
   // 敵を出す（面に共通。src/leynos.js からも使う）。原作の敵の枠は 10 個。o は上書きする値。機体は表 LOT_AT の高さから落ちてくる（原作と同じ）
   const nEn = E => E.filter(e => e.hp > 0 && e.ly && !e.ally && !e.fix).length;   // fix：地図に固定の物（枠の数に入れない）
   const foeRoom = w => nEn(w.enemies) < 10;   // 敵の枠 10 個（原作 $BB66）に空きがあるか。敵を出す所は全部これを見る
@@ -30449,7 +30459,7 @@ const VS = (function () {
   // 種類 0E：アイテムの箱（ひな形 $83:CDBE、処理 $82:E0BE。ステージ1 と同じ。解析 43）。壊すと中身が出る（中身は配置の副番号のとおり。$82:E15F の表。解析 73：0 は H、2 は P）。場面 7・10・16 が使う（場面 7 は試作 223。解析 82 の 5.1）
   const ITEM = 0x0E, itemBox = (s, w, o) => { w.enemies.push({ type: 'box', ...A.vKind(ITEM), x: s.X(o.x), y: s.Y(o.y + 9), hp: 1, hp0: 1, init: 1, sub: o.sub }); o.done = 1; };
   // 物の向き face（1 右、−1 左）：画面は、物が face を持てば絵を返し、持たなければ描いたまま（向きが固定の物。検証 395）。faceMe は、毎 f 自機の側を見る物が動きの中で呼ぶ（同じ横の位置なら右。$82:FFC5）
-  const faceMe = (w, e) => { e.face = w.m.x >= e.x ? 1 : -1; };
+  const faceMe = (w, e) => { e.face = A.markOf(w, e).x >= e.x ? 1 : -1; };
   const mk = A.mkOf('v');   // 物を作る（sim.js の mkOf）
   const brkOf = (s, i) => ({ brk: [{ rows: s.d.brk[i] }] });   // 配置表の i 番目の物が壊れると書きかわるます（tools/breaks.py。書くのは field.js の breakMap・mapStep）
   const SCN = {};
@@ -30717,17 +30727,17 @@ const VS = (function () {
     0x32: (w, e, em) => A.chasePilot(w, e, em),   // 種類 10 と同じ処理（$82:A3D8）で、銃が毎 f 自機の方へ向き直す
     // 場面 10 の種類 12（考える処理 $82:A3BB。検証 12.2。プ＋実）：毎 f、自機より 40 px 以上低いと跳ぶ。撃たれて点滅している間（＋14、blink14）は、数え（＋12）の下 6 ビットが 0 でない f に跳ぶ（数えは e.age。＋12 は $82:A4FB が毎 f 1 足す数え。検証 17.1）。
     //  耐久力が出た時の半分以上なら立つだけ。半分より下になると種類 10 と同じ歩き方（$82:A3D8。試作は P7[0x32]）で歩く
-    0x12: (w, e, em) => { const low = (w.m.y - em.y) / PX >= V12.low, jump = low || (e.b14 > 0 && (A.landF(e) & V12.hold) !== 0);
+    0x12: (w, e, em) => { const low = (A.markOf(w, e).y - em.y) / PX >= V12.low, jump = low || (e.b14 > 0 && (A.landF(e) & V12.hold) !== 0);
       if (e.hp >= e.hp0 * V12.half) return { mx: 0, jump }; const o = P7[0x32](w, e, em); return { mx: o.mx, jump: jump || o.jump }; },
     // 種類 36（考える処理 $82:A418。検証 13.2。プ＋実）：撃たれて耐久が ＋36 より下の間（e.flee。下の flee36 を場面 7・9 の流れが毎 f 呼ぶ）だけ動く。
     //  数え ＋12 の下 8 ビットが 0 の f は跳ぶだけ、ほかの f は自機から離れる向き（自分が自機より右か同じなら右）。数えは e.age。＋12 は $82:A4FB が毎 f 1 足す数え。検証 17.1
-    0x36: (w, e, em) => (!e.flee ? { mx: 0, jump: false } : A.jumpBeat(e) ? { mx: 0, jump: true } : { mx: em.x >= w.m.x ? 1 : -1, jump: false }),
+    0x36: (w, e, em) => (!e.flee ? { mx: 0, jump: false } : A.jumpBeat(e) ? { mx: 0, jump: true } : { mx: em.x >= A.markOf(w, e).x ? 1 : -1, jump: false }),
     // 種類 66（$82:A43E。プ＋実）：目標＝自機の横 ∓（48＋（置き場の ＋28×2）の下 5 ビット）の、自機の背中の側。目標が自分より左なら左、ほかは右を押す（止まらず目標のまわりを行き来する）。
     //  ＋28 は置き場の 4 つ目の値（o.sub。場面 12 は全部 0 なので 48 px）。撃たれた点滅 ＋14 が 1 の f（撃たれて 9 f あと）に 1 回跳ぶ（検証 16.1）
-    0x66: (w, e, em) => { const m = w.m, t = m.x - m.facing * (VAI.back + ((e.sub * 2) & VAI.f5)) * PX; return { mx: t < A.haltX(em) ? -1 : 1, jump: e.b14 === 1 }; },
+    0x66: (w, e, em) => { const m = A.markOf(w, e), t = m.x - m.facing * (VAI.back + ((e.sub * 2) & VAI.f5)) * PX; return { mx: t < A.haltX(em) ? -1 : 1, jump: e.b14 === 1 }; },
     // 種類 68（$82:A46E。プ）：自機との縦の差が 32 px 以上なら跳ぶ。自分の画面の横が 80〜175 の間は、自機から離れる向きを押す（自分が自機より右か同じなら右）。その外では何も押さない（跳ぶの間は跳ぶだけ）。
     //  縦の差が 32 px 以上の間は、数え ＋12 の下 5 ビットが 0 の f だけ向きを押さずに跳ぶ（ほかの f は画面の中ほどなら向きで跳ぶを上書きする）。（向きの印 0x0100 は右）
-    0x68: (w, e, em) => { const s = w.st, m = w.m, sx = s.mx(A.haltX(em)) - s.camL, hi = Math.abs(m.y - em.y) >= VAI.dy * PX, mid = sx >= VAI.mid[0] && sx < VAI.mid[1];
+    0x68: (w, e, em) => { const s = w.st, m = A.markOf(w, e), sx = s.mx(A.haltX(em)) - s.camL, hi = Math.abs(m.y - em.y) >= VAI.dy * PX, mid = sx >= VAI.mid[0] && sx < VAI.mid[1];
       if (hi && (!mid || (A.landF(e) & VAI.f5) === 0)) return { mx: 0, jump: true }; return { mx: mid ? (em.x >= m.x ? 1 : -1) : 0, jump: false }; },
     // 種類 6C（$82:D7F6。検証 13.7。プ＋実）：出るとき（$84:C5F0）横の速さ −2 px／f（e.vx0）と、止まる所 ＋36＝画面の横 96＋乱数の下 7 ビット（e.stopX）を持つ。
     //  左へ動いている間だけ止まる所の方を押す。速さが 0 以上になったら押すのをやめ、そのあとはずっと立ったまま（e.halt）。原作はここで速さも 0 にするが、試作は車輪のブレーキで止まる。車なので em は物そのもの（下の drive）
@@ -31680,7 +31690,7 @@ const VS = (function () {
     // レイノス2 の歩く機体（種類 $060A1D50。解析 31・検証 143）：歩く／走るを交互に選び、終えるたびに撃つ。足の段（歩く・走る・跳ぶ・走りながら跳ぶ）は下の L2LEG、撃つ長さは GLT.r1.shoot。始めは歩く。
     //  撃つ間（解析 31・検証 36.1。プ＋実）：ねらう始めに、自機の足もとの 16 px 上への向きを、機体の前からの向き ±168/1024 周（±59°）に収めて目標にする。腕は 1 f に turn/1024 周ずつ目標へ寄り、数えが wAim（難しさの表）に届くと 1 発（記録 $06039114、4 px／f）。撃ったあと R1G.after（3）f おいて（検証 379.2。難しさの表にある「間」は原作で働いていない）、またねらう始めへ。弾の出る所は、点 (6, 8) px（前・下）を腕の向きで回して足もとから 27 px 上（撃つ姿の絵の縦のずれ）に足した所。値は難しさ 3 のもの（表 $06039BAE）
     //   走ったあとの減速（$060A21A4。1/16 ずつ 40 拍）は物理の減速が受け持つ（撃つ間は入力 0）
-    l2w: (w, e, em, dt) => { const s = w.st, m = w.m; return A.heldPerFrame(e, dt, FPS, () => {   // 機体の物理は 1 フレームに何回か呼ばれるので、1 フレームに 1 回だけ進める
+    l2w: (w, e, em, dt) => { const s = w.st, m = A.markOf(w, e); return A.heldPerFrame(e, dt, FPS, () => {   // 機体の物理は 1 フレームに何回か呼ばれるので、1 フレームに 1 回だけ進める
       if (e.ph !== 'shoot') { const o = legs(s, e, em, m, 'walk', () => { e.ph = 'shoot'; e.pt = GLT.r1.shoot[glOf(w, e)]; e.aim = 0; }); if (e.ph !== 'shoot') return o; }
       else if (--e.pt <= 0) { legPick(s, e, em, m); return legs(s, e, em, m, 'walk'); }
       if (e.ph === 'shoot') { const g = glOf(w, e), side = m.x > em.x ? 1 : -1, Q = R1G;
@@ -31698,7 +31708,7 @@ const VS = (function () {
     //   止まる 41 f は走りの 2.5 px／f から 1/16 ずつ落ちる長さと読める（物理の減速が受け持つ）
     //  誘導弾（$060A2D94・$060A2DD8。検証 37.2）：待つ（表の待つ f）→ 自機が前にいれば、8 f おきに表の発数だけ撃つ → 待つ。出る所は前へ 8 px、縦は姿の絵の縦のずれ − 7 px（姿ごとに違う）。検証 81・372.2（実）：歩く姿 $060A2F18 は 34 px 上、速い移動 $060A2FDC と走りながら跳ぶ姿 $060A3230 は 25 px 上、立って跳ぶ間 jup・fall は 36 px 上。試作は操縦者の段 ph から表 R1B.mslY で引く（着地 land は絵のこまで変わるので歩く姿と同じにしてある。速い移動の始めの 1 こまだけ 22 px 上なのは入れていない）。威力は MSLPW.big（当たり 528・爆発 42、爆発の点 ±8）。
     //   表 $06039BDE（難しさ 0〜5）：発数・待つ f・曲がる間
-    l2w4: (w, e, em, dt) => { const s = w.st, m = w.m, B = R1B, g = glOf(w, e) + 1; return A.heldPerFrame(e, dt, FPS, () => {
+    l2w4: (w, e, em, dt) => { const s = w.st, m = A.markOf(w, e), B = R1B, g = glOf(w, e) + 1; return A.heldPerFrame(e, dt, FPS, () => {
       const to = m.x > em.x ? 1 : -1, o = legs(s, e, em, m, 'run', () => legPick(s, e, em, m), L2LEG.w4);
       if (e.mc == null) e.mc = B.tab[1][g]; if (e.mf) { if (--e.mf % B.every === 0) l2msl(s, w, em.x + (e.d7 || to) * B.fwd * PX, em.y + B.mslY[e.ph] * PX, e.d7 || to, B.tab[2][g], MSLPW.big); if (e.mf <= 0) e.mc = B.tab[1][g]; }
       else if (--e.mc <= 0 && (m.x - em.x) * (e.d7 || to) > 0) e.mf = B.tab[0][g] * B.every;
@@ -31708,7 +31718,7 @@ const VS = (function () {
     // レイノス2 任務 4 の強い機体（種類 $060A4A84。解析 36・検証 144）：歩く／走るの交互（R1 と同じ足の段 legs。始めは歩く）で、どちらも終わると GLT.r2.shoot f 撃ちつづける（ほぼ 1 f に 1 発。弾は 32 px／f、10 f で消える。記録 $06039218）。
     //  腕の回る量は GLT.r2.turn（表 $06039D32）。歩く間の跳ぶは 1/128 と撃たれた反応（L2LEG.hv）
     //   弾の出る所の毎回のばらつき（表 $060A5280：横 −12＋(乱数 & 31)、縦 10＋((乱数 & 112) − 48)/16 を腕の向きで回す。検証 144.3）は下の HVG
-    l2hv: (w, e, em, dt) => { const s = w.st, m = w.m, g = glOf(w, e); return A.heldPerFrame(e, dt, FPS, () => {
+    l2hv: (w, e, em, dt) => { const s = w.st, m = A.markOf(w, e), g = glOf(w, e); return A.heldPerFrame(e, dt, FPS, () => {
       if (e.ph !== 'fire') { const o = legs(s, e, em, m, 'walk', () => { e.ph = 'fire'; e.pt = GLT.r2.shoot[g]; }, L2LEG.hv, e.r4 > 0); if (e.ph !== 'fire') { e.arm = armTo(e.arm || 0, 0, GLT.r2.turn[g]); return o; } }   // 撃たない間は同じ量で前へ戻す（$060A541E〜）
       else if (--e.pt <= 0) { legPick(s, e, em, m); return legs(s, e, em, m, 'walk', null, L2LEG.hv); }
       const side = m.x > em.x ? 1 : -1; e.arm = armTo(e.arm || 0, sight(l2me(m), em.x, l2foot(em) + BOXUP * PX, side, L2LIM.duel2), GLT.r2.turn[g]); const a = -e.arm * U1024;   // ねらいの幅は前を 0 として上へ 90°・下へ 69°（試合の 2 人目と同じ範囲。プ）。腕は 1 f に決まった量ずつ寄せる
@@ -32206,7 +32216,7 @@ const VS = (function () {
     if (q.line) l2mslAt(s, w, ...pivot, e.arm, f, q.at, q.line[g], q.pw, eject);
     else l2fire(w, q.rec, ...pivot, e.arm, f, q.burst ? l2spot(s, q.burst) : q.at, undefined, eject);
   };
-  const suitGun = (s, w, e, q) => { const m = w.m, P = e.plan, g = glOf(w, e), f = P ? P.face : e.face || 1, burst = !!P && P.ph === 'burst';
+  const suitGun = (s, w, e, q) => { const m = A.markOf(w, e), P = e.plan, g = glOf(w, e), f = P ? P.face : e.face || 1, burst = !!P && P.ph === 'burst';
     if (q.hov) hovStep(s, w, e, q.hov[g]);
     if (e.hp <= 0 || P && P.ph === 'wreck') return;   // 倒れて残る 5 人目は撃たない（$060A7AF8 が毎 f 銃を始めに戻す。検証 224.1）。逃げる 4 人目は消えるまで撃つ
     if (e.toss) { tossStep(s, w, e, f); return; } const prev = e.arm || 0, me = l2me(m), want = q.burst && !burst ? 0 : sight(me, e.x, l2eye(e), f, q.lim); e.arm = armTo(prev, want, q.turn[g]);   // 撃つ組を持つ相手（2 人目）は、組の外では腕を前へ戻す（強い機体と同じ）
@@ -33027,7 +33037,7 @@ const VS = (function () {
     HUMHOLD = { mx: 0, my: 0, jump: false }, humPilot = (w2, q) => q.pad || HUMHOLD;
   const humMk = (e, H) => Object.assign(e, { hum: H, seDash: H.seDash, hb: A.pxBoxes(L2MAN, PX), mirB: 1, pset: H.pset, pilot: humPilot });   // 物理の機体で出す（位置は足もと。検証 444）。味方の部隊 L2MK と試合の相手が使う
   const humH = H => A.PSETS[H.pset].hStand - A.PSETS[H.pset].hip[1];   // 立った機体の胴の中心の、足もとからの高さ（m）。物も計画も位置は足もと（検証 167・444）
-  const humStep = (s, w, e) => { const H = e.hum, m = w.m, B = () => A.dice(s, 256), h0 = humH(H), tw = e.rel ? -1 : 1, k = A.airK(),   // k：空の時間の速さ κ（sim.js の airK。重さで落ちる段の速さ・数えは κ 倍で進める。歩き・速く・噴射は原作の速さ）
+  const humStep = (s, w, e) => { const H = e.hum, m = A.markOf(w, e), B = () => A.dice(s, 256), h0 = humH(H), tw = e.rel ? -1 : 1, k = A.airK(),   // k：空の時間の速さ κ（sim.js の airK。重さで落ちる段の速さ・数えは κ 倍で進める。歩き・速く・噴射は原作の速さ）
       burn = t => { q.ph = 'thrust'; q.t = t; q.vx *= k; q.vy *= k; };   // burn：噴射の段へ。跳んだ勢いを、原作の時間の速さに直して引きつぐ
     const q = e.plan || (e.plan = { x: e.x, y: e.y, vx: 0, vy: 0, face: 1, wd: 1, ph: H.order[e.par >> 8] != null ? 'order' : H.wake ? 'wait' : H.fly && l2zg(s) ? 'hover' : 'pick', t: 0, ax: 0, ay: 0, gun: 0, tg: null });
     const at = (dx, up) => A.solidAt(q.x + dx * PX, q.y + up * PX), edge = r => { const x = q.x + q.vx * r * PX; return !!(e.w && e.w.sides) && (q.vx < 0 ? x < s.X(0) : x > s.X(s.W)); },   // 体が止まる地図の端（mapSides）
@@ -33038,7 +33048,7 @@ const VS = (function () {
     const turnIn = ph => { if (H.look.on && H.look.on.includes(ph)) side(); },   // 段に入る f に 1 回だけ顔を向ける（look.on）
       after = () => { q.ph = H.after; turnIn(q.ph); q.t = H[H.after][glOf(w, e)]; q.back = null; };   // 歩き・止まり・着地のあとの段（2 人目の撃つ。上の after）
     const jump = () => { const J = { ...H.jump, ...H.jump[q.ph] }; if (J.vx) q.vx = ((B() & J.vx[0]) * J.vx[1] - J.vx[2]) / 16; q.vy = (B() & J.vy[0]) - J.vy[1]; turnIn('jump'); q.ph = 'crouch'; q.t = J.crouch; };
-    const ftY = t => t === m ? l2foot(m) : t.y,   // 的の足もと
+    const ftY = t => t.feet ? l2foot(t) : t.y,   // 的の足もと
       nearTo = b => q.tg && Math.abs(s.mx(q.tg.x) - s.mx(q.x)) < b[0] && Math.abs(s.my(ftY(q.tg)) - s.my(q.y)) < b[1],
       front = () => (q.tg.x - q.x) * q.face * tw >= 0, side = () => { if (q.tg) q.face = (q.tg.x >= q.x ? 1 : -1) * tw; };
     const nearGo = to => { q.ph = 'near'; q.t = H.nearPh.len; q.nk = 0; q.nto = to; if (to === 'pick') q.vx = 0; },   // 近くの打撃の段（打撃は下の nearHit）。to＝終わって戻る段：選ぶから入れば止まって選ぶへ、滑る途中から入れば滑りの速さのまま続け、終わると滑りの続き（減る段）へ（原作 21C4 の r10＋3＝1・2。検証 256）
@@ -33046,7 +33056,7 @@ const VS = (function () {
       nearOk = b => H.nearPh && !(q.cool > 0) && nearTo(b) && front();   // 前にいる時だけ（原作 $06032A74。検証 345.2）。近さを見るのは銃の数え cool が 0 の時だけ（撃ってから 123 拍は見ない。検証 222.3）
     if (q.cool > 0) q.cool--;
     const foot = () => { drop(); if (q.vy >= H.fall) q.ph = 'fall'; };   // 地上の段：足もとへ落とし、縦が fall 以上なら落ちる段
-    if (H.foe === 'me') q.tg = m.hp > 0 ? m : null; else allyPick(s, e, q, H.gun);   // 的：試合の相手は自機、味方は近い敵
+    if (H.foe === 'me') q.tg = m.hp > 0 ? m : null; else allyPick(s, e, q, H.gun);   // 的：敵は自機か味方の機体（sim.js の markOf）、味方は近い敵
     const L = H.look, lk = L[q.ph] ?? L.any; if (lk != null && !(e.age & lk)) side();   // 顔（下の HUM0 の注の look）
     // 自機から離れすぎた味方（上の L2TIE）：立つ・歩く・後ずさりをやめ、自機の側へ速く進み続ける。前が壁か、自機がずっと上なら跳ぶ
     const dX = (m.x - q.x) / PX, dY = (l2foot(m) - q.y) / PX, lost = e.ally && !e.rel && (Math.abs(dX) > L2TIE[0] || Math.abs(dY) > L2TIE[1]); if (lost) { q.face = Math.sign(dX) || q.face; if (q.ph === 'stand' || q.ph === 'walk') q.ph = 'pick'; }
@@ -33114,9 +33124,11 @@ const VS = (function () {
     if (K.pointKg) e.pointKg = K.pointKg;
     if (K.hum) humMk(e, K.hum);   // 人型の味方は物理の機体
     s.mine.push(e); s.mineN++; w.enemies.push(e); return e; };
+  // 仲間の 3 機（R25・R26 系）は、原作では倒れない（毎 f 満ちる）。ここでは、受けた傷が自機の満タン 700 の 3/4 に届くと引く【案】：原作の、放す印 rel で去る動きのまま離れ、遠くで消える。引く間は弾が当たらない。引いた印 mateOut があれば、部隊が全滅した時の会話（c.lost）は出ない。次の任務か区域には、満ちて戻る
+  const MATE = { hp: 700, low: 0.25 }, worn = (s, a) => { if (!a.thru && a.hp0 - a.hp >= MATE.hp * (1 - MATE.low)) { Object.assign(a, { rel: 1, thru: 1 }); s.mateOut = 1; say(s, '味方の機体が、傷ついて引いていく', 4); } };
   const mineStep = (s, w, a) => {
     const K = L2MINE[a.h];
-    if (K.full) a.hp = a.hp0;
+    if (K.full) worn(s, a);
     else if ((a.par & (K.far || L2MINEGO << 8)) && l2far(s, a)) { a.hp = 0; a.gone = 1; return; }
     mapSides(s, a);
     if (a.go) a.go(s, w, a); if (K.gun && !(K.idle && K.idle(a))) { if (!K.gun.level) allyPick(s, a, a, K.gun); allyGun(s, w, a, a, K.gun, a.f || 1); } if (K.spin) a.artAng = -(a.gun || 0) / 512 * Math.PI; a.age++; };
@@ -33239,7 +33251,7 @@ const VS = (function () {
   const l2gate = s => s.todo.some(t => t.o[7] === 'gate' && t.done) && !s.act.some(e => e.h === 'gate');   // 門の敵（任務 2）を出して、壊した
   const l2gl = (s, d) => { const g = A.clamp(s.gl + d, 1, 5); if (g !== s.gl) { s.gl = g; s.glAt = s.f; } };   // 難しさ GL を 1 段動かす。glAt：今の段になった f
   const l2if = (s, w, c, st) => { if (Array.isArray(c)) return c.some(q => l2if(s, w, q, st)); const mid = l2mid(s); return (c.cx == null || mid[0] >= l2ox(s, c.cx, 0)) && (c.cxLt == null || mid[0] < l2ox(s, c.cxLt, 0)) && (c.halt == null || s.mx(A.haltX(w.m)) >= l2ox(s, c.halt, 0)) && (!c.unflag || !w.carry.flag[c.unflag]) && (c.cy == null || mid[1] >= l2ox(s, c.cy, 1)) && (!c.none || !s.act.length) && (!c.big || !!s.cars && s.cars.some(q => q.role === 'big' && q.hp > 0)) && (!c.idle || !s.movers.some(v => c.idle.includes(v.slot)))
-    && (!c.talk || c.talk.includes(s.tk)) && (c.quiet == null || s.f - (s.tkEnd || 0) >= c.quiet) && (!c.calm || !l2talking(s)) && (c.beats == null || s.f - st.f >= c.beats) && (c.clk == null || l2clk(s) >= c.clk) && (!c.gate || l2gate(s)) && (!c.lost || s.mineN && !s.mine.length) && (!c.glFor || s.gl >= c.glFor[0] && s.f - (s.glAt || 0) >= c.glFor[1]) && (c.pts == null || s.ep >= c.pts * (s.gl || 3))
+    && (!c.talk || c.talk.includes(s.tk)) && (c.quiet == null || s.f - (s.tkEnd || 0) >= c.quiet) && (!c.calm || !l2talking(s)) && (c.beats == null || s.f - st.f >= c.beats) && (c.clk == null || l2clk(s) >= c.clk) && (!c.gate || l2gate(s)) && (!c.lost || s.mineN && !s.mine.length && !s.mateOut) && (!c.glFor || s.gl >= c.glFor[0] && s.f - (s.glAt || 0) >= c.glFor[1]) && (c.pts == null || s.ep >= c.pts * (s.gl || 3))
     && (!c.on || c.on.some(k => L2ON[k](s))) && (!c.off || !c.off.some(k => L2ON[k](s))) && (!c.past || c.past.some(k => s.seq[k].i >= L2DEF[s.n].seq[k].length)) && (c.foes == null || s.act.length >= c.foes) && (c.foeHp == null || !!s.foe && s.foe.hp < s.foe.hp0 * c.foeHp) && (c.myHp == null || w.m.hp > 0 && w.m.hp < w.m.hpMax * c.myHp); };
   // 試合の相手を置く（$06038224）：時計を 0 に戻し、2 人目からは演出 2 と会話 2
   // 任務のあとの成績（原作の RESULT の画面。解析 59。プ＋実）：得点 ＝（倒した点 EP − 受けた傷 DP）× 10 ＋ ボーナス − 罰点。技術点 ＝ 得点 ÷ 秒（$060334A8 の 61 f を 1 秒とする）
@@ -33268,7 +33280,7 @@ const VS = (function () {
       s.allies = []; s.departures = [];
       say(s, 'MISSION ' + s.no + '　' + s.d.title, 6); },
     tick(s, w) { const m = w.m, d = L2DEF[n]; airStep(s, w); filmStep(s, w); for (const e of w.enemies) l2react(e);
-      for (const a of s.allies) { if (a.rel && l2far(s, a)) { a.hp = 0; a.gone = 1; continue; } mapSides(s, a); l2gnd(s, a); if (a.hum) humStep(s, w, a); else { allyStep(s, w, a); allyPick(s, a, a, AGUN.r25); allyGun(s, w, a, a, AGUN.r25, a.face); } a.hp = a.hp0; }   // 放す印 rel の味方は遠くで消える（上の l2mark）。   // 足の形（場の印が地面。L2GND）は人型の決まり、飛ぶ形は allyStep。銃は形によらず同じ（任務 6 の $060A9684 は動きの段のあといつも銃の段を呼び、銃の段は任務 5 と同じ処理。検証 270。プ）
+      for (const a of s.allies) { if (a.rel && l2far(s, a)) { a.hp = 0; a.gone = 1; continue; } worn(s, a); mapSides(s, a); l2gnd(s, a); if (a.hum) humStep(s, w, a); else { allyStep(s, w, a); allyPick(s, a, a, AGUN.r25); allyGun(s, w, a, a, AGUN.r25, a.face); } a.hp = a.hp0; }   // 放す印 rel の味方は遠くで消える（上の l2mark）。   // 足の形（場の印が地面。L2GND）は人型の決まり、飛ぶ形は allyStep。銃は形によらず同じ（任務 6 の $060A9684 は動きの段のあといつも銃の段を呼び、銃の段は任務 5 と同じ処理。検証 270。プ）
       for (const a of s.mine) if (a.hp > 0) { if (a.rel && l2far(s, a)) { a.hp = 0; a.gone = 1; } else mineStep(s, w, a); }   // 上の L2MINE。放す印 rel の味方は遠くで消える（上の l2mark）
       // 出る（検証 32・34 章。プ＋実）：画面の中心（横か縦。kax）が置き場の組の鍵を越えた f に、その組の記録のうち中心から横・縦 L2SPAWN px 以内（両端を含む）の物を出す。範囲の外の記録は残り、同じ組をまた越えた時に出る
       //  始めの指す所：横の任務は表の頭（中心より小さい鍵の組を出す）、縦の任務 2 は表の終わりから戻る（中心より大きい鍵の組を出す）。任務 2 の始めの主記憶で、出しずみ（−4）は中心の縦 2960 より大きい鍵 2976 の組だけで、
@@ -34015,7 +34027,7 @@ const LS = (function () {
   //  宙：自機より下にいる間（種類 4 で去る間は、画面の縦 top より下にいる間も）、上へ up px/f まで噴いて、自機の高さに浮かぶ。地上：歩かず、wait f 待って、高さの差が gap px 以上か、数えの下 7 ビットが 63 の時に跳ぶ
   //  原作は 1 f ごとに噴く・噴かないを替える。試作は共通の操縦 chasePad でしぼって噴き、上下の速さは高さの差に比例させる（gap px で up）【案】
   const HOVER = { up: 0.5625, wait: 8, crouch: 4, gap: 16, top: 64 };
-  function hoverPilot(w, en, em, dt) { const m = w.m, s = w.st, air = A.inAir(em);
+  function hoverPilot(w, en, em, dt) { const m = A.markOf(w, en), s = w.st, air = A.inAir(em);
     A.perFrame(en, dt, FPS, () => { en.leave = K.roam(en, m.x - A.haltX(em)); if (air) { en.wt = HOVER.wait; en.jp = 0; } else if (en.wt > 0) en.wt--; else if (Math.abs(m.y - em.y) >= HOVER.gap * PX || (en.pt & 127) === 63) en.jp = 1; }, 'pacc');
     if (!air) return { mx: 0, jump: !!en.jp };
     const [, to, land] = A.bodyAt(em, em.x, en.leave ? Math.max(m.y, s.Y(s.camT + HOVER.top)) : m.y), rise = land ? -1 : A.clamp((to - em.y) / (HOVER.gap * PX), -1, 1);   // 狙う高さが立った体より低ければ（land）、床に着くまで同じ速さで降りる
@@ -34113,7 +34125,7 @@ const LS = (function () {
     const e = Object.assign({ type: 'lyzg', move: zgStep, art: 'lyu_zgsuit', ls: 1, ly: 1, ext: true, ...K.lotAt(s, o.lot || 'zg'), ...hpL(w, 'suit'), hb: A.pxBoxes([11, 15], PX), vx: 0, vy: 0, t: 0, vmax: 0x1D000 / 65536, gun: o.ally ? 'ally' : 'suit', beat: 64, col: '#4f9a3a' }, o); if (e.type !== 'lyzg' && !o.art) e.art = e.type; e.hp0 = e.hp; if (!e.ram && !e.flee && !o.kin) Object.assign(e, { phys: 1, cen: 1, pset: e.pset || 'lyzg', pilot: (w2, q) => { const f = q.pf; q.pf = 0; return { mx: q.pmx || 0, my: q.pmy || 0, noBrake: q.pnb, jump: false, fire: f, ax: q.pax, ay: q.pay }; } }); if (e.phys) { e.vx0 = e.vx * VPF; e.vy0 = e.vy * VPF; } if (e.phys && w.enArms && !e.ally && e.gun !== 'none' && e.gun !== 'dir') e.arms = A.leynosArms([1]); w.enemies.push(e); return e; }   /* 試作 179：無重力の機体を、自機と同じ物理（脚と噴射口）で動かす。操縦は下の zgStep が原作の決まりで出す（計画 C） */
   // いっしょに落ちている面（4a）の物の速さは、空の中での速さ sky [横, 下への速さ, 下への加速] px/f で書き、画面へは枠（自機と画面）の落ちる速さ（＝ まわりの空気 w.air が上へ流れる速さ）を引いて出す（検証 498.2・498.3。プ＋実）。返すのは [横, 上への速さ]
   const airUp = w => w.air ? w.air.vy / VPF : 0, inFrame = (w, q) => { q[1] += q[2] || 0; return [q[0], airUp(w) - q[1]]; };
-  function zgStep(w, s, e) { const m = w.m; let tx = m.x, ty = m.y; e.t++; if (e.sky) e.ov = inFrame(w, e.sky);
+  function zgStep(w, s, e) { const m = w.m; let { x: tx, y: ty } = A.markOf(w, e); e.t++; if (e.sky) e.ov = inFrame(w, e.sky);
     if (e.ally) { const q = e.ov && !e.sky ? e.tgt : firstEnemy(w, s); if (q) { tx = q.x; ty = q.y; } else { tx = e.x + 100; ty = e.y; } }
     if (e.ov && !e.sky) guardV(w, s, e);
     if (e.leave) { e.pmx = 1; e.pmy = 0; return; }
@@ -34336,13 +34348,14 @@ const LS = (function () {
     if (!en.awake) {
       // 動き出すと同時に跳べるよう、歩く高さから腰を落として片足を引いておく。
       const P = em.P, crouch = A.clamp((P.hStand - P.hMove + P.jPrep) / (P.hStand - P.hCrouch), 0, 1);
-      return { mx: 0, jump: false, crouch, readyJump: Math.sign(w.m.x - em.x) * A.airK() };
+      return { mx: 0, jump: false, crouch, readyJump: Math.sign(A.markOf(w, en).x - em.x) * A.airK() };
     }
     A.perFrame(en, dt, FPS, () => {
       if (en.blow != null) { en.pd = 0; en.jnow = 0; return; }
       en.pt++;
-      en.pd = w.m.x > A.haltX(em) ? 1 : -1;
-      const d = Math.abs(w.m.x - em.x) / PX;
+      const { x } = A.markOf(w, en);
+      en.pd = x > A.haltX(em) ? 1 : -1;
+      const d = Math.abs(x - em.x) / PX;
       if (d >= MECH.jump[0] && d < MECH.jump[1]) en.jnow = MECH.press;
       else if (en.jnow > 0) en.jnow--;
     }, 'pacc');
@@ -34739,10 +34752,9 @@ const GH = (function () {
   const GUN = { at: [12, 0] }, DIAG = { ...GUN, slant: Math.PI / 4 }, MANGUN = { ...DIAG, lit: null /* 火は撃つ姿の絵にある */, bl: ['ghhit', 'ghflash', 'ghflash'] }, BURST = { se: '2b', bl: 'ghfire' };   // DIAG：面 1-3 の敵（実）。MANGUN：歩兵の銃（$C2:FCA8）。BURST：当たると火の玉になる弾（$C2:FCAC・C5F2）
   // 味方（欄 ally）の弾は、自機の弾と同じく敵にだけ当たる。敵がねらう相手：欄 prey（(w, e) から相手を返す関数）があればその相手、無ければ自機。囮（特殊武器のデコイ）が浮いている間は、囮
   const hero = (w, e) => !e.ally && A.lureOf(w, e) || e.prey && e.prey(w, e) || w.m;
-  // 狙う相手の割りふり（読 $C4:74DB・$C1:EB90。測：面 1-3 で僚機を連れた時）：画面の中にいる自機と味方の機体を並べ、敵は前から順に 1 機ずつ受け持つ（4 機で一巡。その番の味方がいなければ自機）。何番目の敵か（nth）は、画面の端での立つ所もずらす
-  function assign(w, s) { const seen = q => { const x = s.mx(q.x) - s.camL, y = s.my(q.y) - s.camT; return x >= 0 && x < VW && y >= 0 && y < VW; }, side = [w.m, ...w.enemies.filter(e => e.ally && e.w && e.w.m && e.hp > 0 && !A.isThru(e)).map(e => e.w.m)].filter(seen); let n = 0;
-    for (const e of w.enemies) if ((e.br || e.Q) && !e.ally && e.hp > 0) { e.nth = n; e.aimed = side[n++ & 3] || null; } }
-  const mark = (w, e) => !e.ally && !(e.br && e.br.sole) && !A.lureOf(w, e) && !(e.prey && e.prey(w, e)) && e.aimed || hero(w, e);
+  // 狙う相手の割りふり（sim.js の markOf）：何番目の敵か nth は、原作と同じく、毎 f 詰めて数える。画面の端での立つ所もずらす。sole：脚本がいつも自機を見る敵
+  function assign(w) { let n = 0; for (const e of w.enemies) if ((e.br || e.Q) && !e.ally && e.hp > 0) e.nth = n++; }
+  const mark = (w, e) => (e.ally || e.br && e.br.sole || !(e.br || e.Q) ? hero(w, e) : A.lureOf(w, e) || A.markOf(w, e));
   const tilt = (w, e, { slant, at }) => { const q = mark(w, e), dy = q.y - e.y - e.cy - at[1] * PX; return slant && Math.abs(dy) > Math.abs(q.x - e.x) * Math.tan(slant / 2) ? Math.sign(dy) : 0; };   // 斜めに狙う向き（上 1・下 −1・水平 0）
   // 砲の向き：原作の、撃てる角度の表 aim と、砲の回る速さ turn（1 f に 1/256 周の何倍か）を持つ敵（BR.foes）は、砲の向き e.dial（1 周 256。0 が真上、64 が前）を、相手の方へ 1 f に turn ずつ回す（aimStep。原作の C1:E093）。撃つ角と弾の出る所は、その時の向きが入る行。
   //  付け根は、原作の絵の並びにある腕の印（BR.seats。絵のコマごと）。その表に無い敵は、銃の欄 base［前, 上］px か、水平に撃つ時の弾の出る所 at から決まる。銃の欄 def は、敵の定義と別の定義の武器を使う時の番地。表の無い敵と、銃に角 slant・aim を持つ敵は tilt で、一瞬で向ける
@@ -37279,7 +37291,7 @@ const GM = (function () {
   function opening(w) { const s = w.st, S = STAGES[w.stage], q = S.talk[s && s.opened || 0]; if (!s || !q || !(w.m.hp > 0)) return; A.perFrame(s, DT, A.gameUnits(S.game).fps, () => { s.openF = (s.openF || 0) + 1; }, 'openAcc');
     if (s.openF >= q[0] && !TK.talking(s)) { s.opened = (s.opened || 0) + 1; TK.say(s, S.game, q[2], q[3], q[1]); } }
   const SEIN = { 'v:9': '1b', 'v:12': '1b' };
-  const WINGS = { 'v:0': { who: 'harman', at: 1300, home: '89BA' }, 'v:11': { who: 'kurtz', at: 110 }, 'v:12': { who: 'kurtz', at: 1000 }, 'v:13': { who: 'kurtz', at: 110 }, 'g:2-7': { who: 'clark', at: 560 }, 'g:2-8': { who: 'clark', at: 520 }, 'g:3-3': { who: 'emil', home: '3-3:won', way: 1 }, 'g:7-1': { who: 'bishop', home: '7-1:boss', way: -1 } };   // 面の表の欄 wing：連れて行く僚機（src/wing.js）と、出る所（地図の横 px）。home：原作の会話でその人が艦へ帰される時の、会話の番地。at は、自機が着く所（表 ENTERS）の少し先。会話の筋で、その人が隣に居て、失っても後の会話と食い違わない面にだけ書く（docs/WINGMAN.md）
+  const WINGS = { 'v:0': { who: 'harman', at: 1300, home: '89BA' }, 'v:11': { who: 'kurtz', at: 110 }, 'v:12': { who: 'kurtz', at: 1000 }, 'v:13': { who: 'kurtz', at: 110 }, 'l:1': { who: 'giuza', at: 420 }, 'l:2': { who: 'giuza', at: 300 }, 'g:2-7': { who: 'clark', at: 560 }, 'g:2-8': { who: 'clark', at: 520 }, 'g:3-3': { who: 'emil', home: '3-3:won', way: 1 }, 'g:7-1': { who: 'bishop', home: '7-1:boss', way: -1 } };   // 面の表の欄 wing：連れて行く僚機（src/wing.js）と、出る所（地図の横 px）。home：原作の会話でその人が艦へ帰される時の、会話の番地。at は、自機が着く所（表 ENTERS）の少し先。会話の筋で、その人が隣に居て、失っても後の会話と食い違わない面にだけ書く（docs/WINGMAN.md）
   const WARNED = ['v:13', 'v:14', 'v:15', 'v:16', 'v:17'];   // 面の表の欄 warned：耐久が少ない警告の会話を「もう出した」印を、始めから立てておく面（原作 $80:A020〜A0CB。検証 527.1。プ＋実）
   //  ride（試作 465。ヴァルケン場面 0）：打ち出し機のある艦に乗って入る。艦は way［この f まで, 速さ [横, 下] px／f, その間の加速 [横, 下] px／f²（無ければ 0）］で進み、at − 進む長さ の所から出て、着いた所が push の at になる。far：乗っている間だけの奥の景色（面の表の欄 far の名前）。
   //   放す前の lift［f, px／f］で床の下から持ち上がり、そのあと push。mates：先に同じ打ち出し機から出る味方の、持ち上がり始める f（横の速さは push の v。原作の値）。僚機の出る面（欄 wing）では、その僚機で、休みなら出ない。ram：ぶつかる f at・爆発の絵 art（無ければ音だけ）・音 se、boom：その間の爆発 span［始め, 終わり, 何 f ごと］・広がり spread［横, 縦 px］・音 se。hit：打ち出し機から見た、爆発する所 [横, 下 px]。
