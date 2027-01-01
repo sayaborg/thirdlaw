@@ -7,7 +7,9 @@ const SORTIE = (function () {
   const node = typeof module !== 'undefined', V = node ? require('./vscene.js') : VS, PL = node ? require('./pilot.js') : PILOTS, L = node ? require('./leynos1.js') : L1;
   const { A, T, SCN } = V.kit, K = L.kit;
   // 作品ごとの、原作の敵の動かし方：ready 面の始めに、敵の処理が読む欄を入れる（mission：原作の何番目の面の強さか）、step 1 f 分。レイノスの欄の意味は src/leynos.js の init
-  const FOES = { l: { ready: (s, w, mission) => Object.assign(s, { luck: w.carry, rate: 0, bonus: 0, nd: 1, beat: K.GRADE[w.grade].beat[K.BEAT[mission]] }), step: (s, w) => K.units(w, s) } };
+  const FOES = { l: { ready: (s, w, mission) => Object.assign(s, { luck: w.carry, rate: 0, bonus: 0, nd: 1, beat: K.GRADE[w.grade].beat[K.BEAT[mission]] }), step: (s, w) => K.units(w, s) },
+    l2: { ready: s => { s.gl = 3; }, step: (s, w) => { for (const e of w.enemies) V.kit.l2t.l2react(e); } } };   // レイノス2：撃たれた反応を数える（数え終わるまで、次の傷は入らない）
+  const RULES = ['hurt', 'harm', 'arm', 'grip'];   // 地図を借りる原作の場面から受けつぐ、傷と足もとの決まり（場面の表の欄。レイノス2）
   function of(game) {
     const { px: PX, fps: FPS } = A.gameUnits(game), F = FOES[game];
     const live = E => E.filter(e => e.hp > 0), foes = w => live(w.enemies).filter(e => !e.ally && !A.isThru(e));
@@ -20,7 +22,7 @@ const SORTIE = (function () {
     // 場面の表の行を作る。Q：n 場面の番号, id 面の名前, name, map 地図の番号（src/data.js の場面の番号。レイノスは無し）, land(D) 地図の中身, start [横, 縦], like 敵の強さを借りる原作の面, lim [左, 右] 画面の限り, eye, phases, begin(s, w), tick(s, w), input, status。配置と会話は、原作の物を使わない
     function add(Q) {
       const first = Object.keys(Q.phases)[0];
-      SCN[Q.n] = { game, id: Q.id, ...(Q.map != null && { map: Q.map }), eye: Q.eye, goal: 1, input: Q.input, status: Q.status,
+      SCN[Q.n] = { game, id: Q.id, ...(Q.map != null && { map: Q.map, ...Object.fromEntries(RULES.filter(k => SCN[Q.map] && SCN[Q.map][k]).map(k => [k, SCN[Q.map][k]])) }), eye: Q.eye, goal: 1, input: Q.input, status: Q.status,
         data: D => ({ ...Q.land(D), name: Q.name, start: Q.start, objs: [], placed: [], dlg: [] }),
         start(s, w) { if (Q.lim) [s.lim[0], s.lim[1]] = Q.lim; s.ph = first; if (F) F.ready(s, w, Q.like); Q.begin(s, w); },
         tick(s, w) { if (F) F.step(s, w); if (Q.tick) Q.tick(s, w); Q.phases[s.ph].step(s, w); w.enemies = w.enemies.filter(e => e.hp > 0 || e.keep); },
