@@ -11,6 +11,8 @@ const PILOTS = (function () {
   const nearest = (L, p) => { let best, d = Infinity; for (const e of L) { const v = dist(bodyOf(e), p); if (v < d) { d = v; best = e; } } return best; };
   // a と b の間に、地形が無いか
   const open = (a, b) => { const n = Math.ceil(dist(a, b) / SEE); for (let k = 1; k < n; k++) if (A.solidAt(a.x + (b.x - a.x) * k / n, a.y + (b.y - a.y) * k / n)) return false; return true; };
+  // a から q を撃つと、撃ってはいけない物（欄 spare。燃料のタンクなど）に当たりうるか：q を通り過ぎた先も、地形に当たるまで PAST m 見る。撃ってはいけない物は地形を兼ねることがあるので、先に見る
+  const PAST = 40, risky = (w, a, q) => { const L = w.enemies.filter(e => e.spare && e.hp > 0), d = dist(a, q) || 1, x = (q.x - a.x) / d * SEE, y = (q.y - a.y) / d * SEE; if (L.length) for (let k = 1; k < (d + PAST) / SEE; k++) { const X = a.x + x * k, Y = a.y + y * k; if (L.some(e => A.hitEn(e, X, Y))) return true; if (A.solidAt(X, Y)) return false; } return false; };
   // 段を越える途中で、今の勢いでは上に届かないか：宙に居て、行く先 AHEAD の、足もとから体のまん中までに地形がある。その間は噴く。このまま昇れる高さで足もとが越えるなら、噴かない（低い段で噴くと高く上がり過ぎて遅れる）
   const AHEAD = 1.5, climbing = (em, go) => {
     if (!go || !A.inAir(em)) return false; const y0 = A.footAt(em), x = em.x + go * AHEAD; let top = null; for (let y = y0 + 0.1; y < em.y; y += SEE) if (A.solidAt(x, y)) top = y;
@@ -46,6 +48,6 @@ const PILOTS = (function () {
     if (q.y < em.y - STEP / 2 && A.planted(em) && em.feet.every(f => f.st === 'AIR' || A.thinAt(f.x, f.y, 1))) return { mx: 0, crouch: true, jump: true, ax: em.x + em.facing * 10, ay: em.y };   // 道が下へ続く：すり抜ける足場から降りる
     const u = k < n ? v / d : 0; return { ...A.chaseWay(em, [(q.x - em.x) * u, (q.y - em.y) * u], [q.x, q.y]), ax: em.x + (Math.sign(q.x - em.x) || em.facing) * 10, ay: em.y };
   }
-  const api = { bodyOf, dist, nearest, open, walk, fly, mark, trace, gun };
+  const api = { bodyOf, dist, nearest, open, risky, walk, fly, mark, trace, gun };
   if (node) module.exports = api; return api;
 })();

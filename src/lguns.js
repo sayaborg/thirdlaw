@@ -33,7 +33,7 @@
   const enter = (w, s, kind, side) => come(w, s, kind, side, kind === 'fly' ? WAVE.up : 0);
   function wave(w, s, q) { const P = MASTS[q.i].way, p = P[q.met]; if (p && s.mx(w.m.x) > p[0]) { q.met++; enter(w, s, p[1], p[2]); } if (!q.alarm || q.down || s.f < q.alarm || foes(w).length >= WAVE.max) return; const L = MASTS[q.i].foes, [kind, side] = L[q.born++ % L.length]; enter(w, s, kind, side); q.alarm = s.f + WAVE.gap * FPS; }
   const TOLD = [['隊長：一本目、倒れた。次へ行く'], ['隊長：二本目。敵も気づいたぞ、あと一本だ'], ['（通信）艦長：三本とも沈黙を確認した', '（通信）艦長：中継が切れて、敵の司令部が自分で電波を出し始めた。方位を測る', '隊長：これで、どこに隠れているか分かる', '隊長：よく当て続けた。撃てないのは、撃つよりきつい。戻るぞ']];
-  add({ n: 37, id: 'l:guns', name: '砲の目', map: D['6b'], pic: 'lyfg_6b', start: [300, 1440], like: 6, lim: [120, 3200], eye: { x: 130, y: 150 },
+  add({ n: 37, id: 'l:guns', name: '砲の目', land: () => ({ ...D['6b'], pic: 'lyfg_6b', segs: [[0, D['6b'].W, 0]] }), start: [300, 1440], like: 6, lim: [120, 3200], eye: { x: 130, y: 150 },
     begin(s) { Object.assign(s, { lines: [], eyeOn: false, masts: MASTS.map((q, i) => ({ i, x: s.X(q.at), y: ground(s, q.at) - 2 * PX, eye: 0, call: 0, shot: 0, down: 0, th: 0, w: 0, alarm: 0, born: 0, met: 0 })) });
       s.fell = q => say(s, ...TOLD[s.masts.length - 1 - left(s)]);
       say(s, '隊長：丘の上に、敵の通信塔が三本ある。沖の艦が撃つ。おれたちは、砲の目だ', '隊長：しゃがんで照準器を構え、塔に当て続けろ。その間、おまえは撃てない。敵はおれが引き受ける'); },

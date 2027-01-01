@@ -14,18 +14,19 @@ const SORTIE = (function () {
     const ground = (s, x) => A.groundAt(s.X(x), s.Y(0));                                             // 地図の横 x の、地面の高さ m
     const far = (a, b) => PL.dist(a, b) / PX, seen = (s, p, r = 10) => { const x = s.mx(p.x) - s.camL, y = s.my(p.y) - s.camT; return x > -r && x < s.vw + r && y > -r && y < s.vh + r; };
     const say = (s, ...Q) => T.tell(s, game, Q.map(text => ({ text })));                              // こちらで書いた会話（顔の絵は無い。文の頭に呼び名を書く）
+    const tell = (s, ...Q) => T.tell(s, game, Q.map(([who, text]) => ({ who: game + '_' + who, text })));   // 顔の絵のある会話。who：原作の顔の番号（ヴァルケン：ed ジェイク、e4 カーツ、e6 ハーマン、d5 クレア）
     // レイノスの敵を、画面の外の側 side（1 右・−1 左）の地面に出す。飛ぶ物は地面から上 up へ
     const come = (w, s, kind, side, up) => { const x = A.clamp(s.camL + (side > 0 ? s.vw + 24 : -24), s.lim[0] + 20, s.lim[1] + 200), y = ground(s, x); return K.spawn(w, s, kind, { x: s.X(x), y: y + (up || 2) * PX }); };
-    // 場面の表の行を作る。Q：n 場面の番号, id 面の名前, name, map 地図の中身, start [横, 縦], like 敵の強さを借りる原作の面, lim [左, 右] 画面の限り, eye, phases, begin(s, w), tick(s, w), input, status
+    // 場面の表の行を作る。Q：n 場面の番号, id 面の名前, name, map 地図の番号（src/data.js の場面の番号。レイノスは無し）, land(D) 地図の中身, start [横, 縦], like 敵の強さを借りる原作の面, lim [左, 右] 画面の限り, eye, phases, begin(s, w), tick(s, w), input, status。配置と会話は、原作の物を使わない
     function add(Q) {
       const first = Object.keys(Q.phases)[0];
-      SCN[Q.n] = { game, id: Q.id, eye: Q.eye, goal: 1, input: Q.input, status: Q.status,
-        data: () => ({ ...Q.map, name: Q.name, start: Q.start, pic: Q.pic, segs: [[0, Q.map.W, 0]], placed: [], dlg: [] }),
+      SCN[Q.n] = { game, id: Q.id, ...(Q.map != null && { map: Q.map }), eye: Q.eye, goal: 1, input: Q.input, status: Q.status,
+        data: D => ({ ...Q.land(D), name: Q.name, start: Q.start, objs: [], placed: [], dlg: [] }),
         start(s, w) { if (Q.lim) [s.lim[0], s.lim[1]] = Q.lim; s.ph = first; if (F) F.ready(s, w, Q.like); Q.begin(s, w); },
         tick(s, w) { if (F) F.step(s, w); if (Q.tick) Q.tick(s, w); Q.phases[s.ph].step(s, w); w.enemies = w.enemies.filter(e => e.hp > 0 || e.keep); },
         aim: (s, w) => { const g = Q.phases[s.ph].goal; return g ? g(s, w) : null; } };
     }
-    return { PX, FPS, live, foes, ground, far, seen, say, come, add, win: s => { s.result = 'win'; }, end: s => { s.ending = SCN[s.n].id.split(':')[1]; } };
+    return { PX, FPS, live, foes, ground, far, seen, say, tell, come, add, win: s => { s.result = 'win'; }, end: s => { s.ending = SCN[s.n].id.split(':')[1]; } };
   }
   const api = { of };
   if (node) module.exports = api; return api;
