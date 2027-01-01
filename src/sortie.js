@@ -26,7 +26,7 @@ const SORTIE = (function () {
     // 場面の表の行を作る。Q：n 場面の番号, id 面の名前, name, map 地図の番号（src/data.js の場面の番号。レイノスは無し）, land(D) 地図の中身, start [横, 縦], like 敵の強さを借りる原作の面, lim [左, 右] 画面の限り, eye, phases, begin(s, w), tick(s, w), input, status。配置と会話は、原作の物を使わない
     function add(Q) {
       const first = Object.keys(Q.phases)[0];
-      SCN[Q.n] = { game, id: Q.id, ...(Q.map != null && { map: Q.map, ...Object.fromEntries(RULES.filter(k => SCN[Q.map] && SCN[Q.map][k]).map(k => [k, SCN[Q.map][k]])) }), eye: Q.eye, goal: 1, input: Q.input, status: Q.status,
+      SCN[Q.n] = { game, id: Q.id, ...(Q.map != null && { map: Q.map, ...Object.fromEntries(RULES.filter(k => SCN[Q.map] && SCN[Q.map][k]).map(k => [k, SCN[Q.map][k]])) }), eye: Q.eye, ...(Q.grains && { grains: Q.grains }), goal: 1, input: Q.input, status: Q.status,
         data: D => ({ ...Q.land(D), name: Q.name, start: Q.start, objs: [], placed: [], dlg: [] }),
         start(s, w) { if (Q.lim) [s.lim[0], s.lim[1]] = Q.lim; s.ph = first; if (F) F.ready(s, w, Q.like); Q.begin(s, w); },
         tick(s, w) { if (F) F.step(s, w); if (Q.tick) Q.tick(s, w); Q.phases[s.ph].step(s, w); w.enemies = w.enemies.filter(e => e.hp > 0 || e.keep); },
