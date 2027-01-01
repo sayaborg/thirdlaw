@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 1047）</title>
+<title>重装機兵 THIRD LAW（非公式ファンゲーム・試作 1048）</title>
 <style>
   :root { --bg:#0e1116; --panel:#161b22; --line:#2a323d; --ink:#d7dde5; --dim:#8a96a6; --acc:#f2b84b; --ok:#6fd08c; --cy:#62c8e8; --rd:#ef6a5b; }
   * { box-sizing: border-box; }
@@ -131,7 +131,7 @@
 </head>
 <body>
 <main>
-  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 1047 ― 原作の権利者とは関係ありません</span></h1>
+  <h1>重装機兵 THIRD LAW<span>非公式のファンゲーム・試作 1048 ― 原作の権利者とは関係ありません</span></h1>
   <div id="wrap"><div id="pic"><canvas id="cv"></canvas><div id="msg" hidden><canvas id="msgFace" hidden></canvas><span id="msgText"></span></div><div id="goal"></div><div id="clock"></div><div id="gauge"></div></div><div id="pad"><div id="arms"></div><button id="bMenu">ミッション選択</button><button id="bPause" aria-pressed="false">一時停止</button><button id="bWeapon">武器：バルカン</button><button id="bLock">照準：自由</button><button id="bRide" hidden>機体を降りる</button><div id="subs"></div></div><div class="stick" id="stL"><i></i></div><div class="stick" id="stR"><i></i></div></div>
   <canvas id="done" width="1024" height="896"></canvas>
   <div id="film"><video id="filmV" playsinline></video><button id="filmX">飛ばす</button></div>
@@ -31587,7 +31587,7 @@ const VS = (function () {
   const decided = s => !!s && (s.next != null || !!s.ending || !!s.result && !(SCN[s.n] && SCN[s.n].walkOut));
   const saved = s => SCN[s.n] && SCN[s.n].saved ? SCN[s.n].saved(s) : null;   // 連れ帰った人数 [人, 乗っていた人]。人を連れて帰る任務だけ（場面の表の saved）
   const api = { saved, film: s => SCN[s.n].game + '_' + s.ending, init, decided, view: w => cam(w, 0), step, cam, hud, input, kit, mechs, scenes: () => Object.keys(SCN).map(k => [+k, SCN[k].id, SCN[k].game]), id: n => SCN[n].id, goal: (n, carry) => GOALS.includes(n) || SCN[n].goal ? !!carry.won[n] : null, scripted: n => !!SCN[n], has: () => !!D, list: () => (D ? Object.keys(D).map(k => [parseInt(k, 10), D[k].name]) : []) };
-  if (node) { module.exports = api; require('./l2scene.js'); require('./vnight.js'); require('./l2fall.js'); require('./ldrift.js'); require('./veye.js'); require('./lquiet.js'); require('./l2fire.js'); require('./lguns.js'); require('./vfuel.js'); require('./vrear.js'); require('./vmoon.js'); require('./lexodus.js'); require('./l2snipe.js'); require('./l2haul.js'); }   // node：レイノス2 の任務を場面の表に入れる（画面の版は tools/build.py が並べる）
+  if (node) { module.exports = api; require('./l2scene.js'); require('./vnight.js'); require('./l2fall.js'); require('./ldrift.js'); require('./veye.js'); require('./lquiet.js'); require('./l2fire.js'); require('./lguns.js'); require('./vfuel.js'); require('./vrear.js'); require('./vmoon.js'); require('./lsupply.js'); require('./lexodus.js'); require('./l2snipe.js'); require('./l2haul.js'); }   // node：レイノス2 の任務を場面の表に入れる（画面の版は tools/build.py が並べる）
   return api;
 })();
 
@@ -33537,7 +33537,7 @@ if (typeof module !== 'undefined') module.exports = ORBIT;
   SCN[N] = { game: 'l2', id: 'l2:fall', eye: CV.EYE.l2, map: 27, hurt: L7.hurt, harm: L7.harm, arm: L7.arm, data: D => ({ ...D[27], name: '落ちる 1 機', H: 64000, start: [40000, 32000], l2: undefined, far: undefined, sky: 'limb' }),
     // 地図は何も無い空で、広さだけを使う（どちらへ引いても、端に届く前に推進剤が尽きる）
     start(s, w) { const m = w.m; w.aMag = 0; s.gl = 3; Object.assign(s, { ph: 'chase', lines: [], cmd: null, me: { w: { m }, kg: PULL.tank }, orb: OB.fallTo(OB.retro(FALL.from, FALL.retro), FALL.at), pulled: [0, 0] });
-      s.load = suitIn(w, m.x + AT.start[0], m.y + AT.start[1], { tag: 'カイル', alert: 1 /* レーダーでは黄 */, pilot: () => ({ mx: 0, jump: false }) });
+      s.load = suitIn(w, m.x + AT.start[0], m.y + AT.start[1], { tag: 'カイル', want: 1 /* レーダーでは黄 */, pilot: () => ({ mx: 0, jump: false }) });
       s.mates = AT.mates.map(([x, y], i) => suitIn(w, m.x + x, m.y + y, { tag: NAME[i], pilot: pilotOf(i), kg: PULL.tank, no: i }));
       debrisIn(w, s);
       say(s, [2, 'いた！ カイルの機体、前方１２００メートル！'], [1, 'QZの破片だらけだ。ぶつかるなよ。'], [3, 'あいつは、もう噴けない。このままだと、７分で空気にぶつかって焼ける。']); },
@@ -33600,7 +33600,7 @@ if (typeof module !== 'undefined') module.exports = ORBIT;
       if (TW.tied(p, e) && !s.cmd && v > STILL && b[0] * c[0] + b[1] * c[1] > WING.cone) return pad(em, [0, 0], PULL.F); }
     else to = [m.x - WING.back * m.facing, m.y + 4];
     const d = [to[0] - em.x, to[1] - em.y], q = Math.min(WING.max, Math.hypot(...d) * WING.k), n = unit(...d); return pad(em, [v0[0] + n[0] * q, v0[1] + n[1] * q]); }
-  function podIn(w, s, Q, i) { const p = mk('lypod', POD.hp, POD.box, { art: 'lyu_two', tag: (i + 1) + '番の艇', ls: 1, ly: 1, ally: 1, pts: 0, blip: 1, alert: 1, car: { M: POD.M, free: 1 }, x: s.home.x + Q.at[0], y: s.home.y + Q.at[1], vx: Q.v[0], vy: Q.v[1], air: Q.air, Q, no: i + 1 }); s.pods.push(p); w.enemies.push(p);
+  function podIn(w, s, Q, i) { const p = mk('lypod', POD.hp, POD.box, { art: 'lyu_two', tag: (i + 1) + '番の艇', ls: 1, ly: 1, ally: 1, pts: 0, blip: 1, want: 1, car: { M: POD.M, free: 1 }, x: s.home.x + Q.at[0], y: s.home.y + Q.at[1], vx: Q.v[0], vy: Q.v[1], air: Q.air, Q, no: i + 1 }); s.pods.push(p); w.enemies.push(p);
     if (Q.guard) { p.guard = mk('lyguard', GUARD.hp, [-8, 16, -12, 24], { art: 'lyu_zgsuit', ls: 1, ly: 1, pts: 0, x: p.x + GUARD.side[0], y: p.y + GUARD.side[1], burst: 0, cd: 0 }); w.enemies.push(p.guard); } }
   // 銃を向けた機体：艇と一緒に流れる。速く寄るか、撃つと、撃ってくる。綱が掛かると銃を下ろす
   function guardStep(w, s, p) { const g = p.guard, m = w.m; if (!g) return; if (g.hp <= 0) { if (!s.killed) { s.killed = 1; say(s, ['', 'リーナ：……どうして、撃ったんですか']); } p.guard = null; return; }
@@ -34051,6 +34051,59 @@ const SORTIE = (function () {
         goal(s, w) { const q = PL.nearest(foes(w).filter(e => e.foe), w.m); return q && { text: '無人機を倒す　残り ' + foes(w).filter(e => e.foe).length, to: bodyOf(q) }; } },
       tell: { step(s) { if (!T.talking(s)) end(s); } } },
     status: s => '　リュカは' + (s.side < 0 ? '左' : '右') + (ph(s, 'walk', 'look') ? '　撃てない（査察中）' : '') });
+})();
+
+'use strict';
+// 「最後の補給船」（場面 44。面 l:supply）：原作に無い、こちらで作った任務。設定と理由は docs/STORY.md。
+//  2106 年の海王星圏。地球から届いた最後の補給船が、止まりきれずに荷だけを切り離した。探査艦隊の側から、流れて行く荷に綱を掛け、逆へ噴いて止める。僚機は、5 年後に敵として会うランス。
+//  荷は重く、止めるのに時間がかかる。綱を掛けている間は撃てないので、片方が止め、もう片方が荷に向かって来る氷を撃つか、別の荷へ行く。画面は、母艦と一緒に浮いている見方（母艦は動かない）。長さは、書いてない限り m。
+(function () {
+  const node = typeof module !== 'undefined' && module.exports, V = node ? require('./vscene.js') : VS, S = node ? require('./sortie.js') : SORTIE, PL = node ? require('./pilot.js') : PILOTS, TW = node ? require('./tow.js') : TOW, D = (node ? require('./data.js') : DATA).LEYNOS;
+  if (!V.has() || !D) return;   // 地図の無い版
+  const { A, T } = V.kit, { FPS, tell, add, win, end } = S.of('l'), mk = A.mkOf('l'), { dist } = PL;
+  const SPACE = 24000, MID = SPACE / 2;   // 何も無い空の広さ（px）。母艦は真ん中
+  // 荷：[出る時 s, 母艦から見た縦]。右の FROM から、左へ v で流れ、左の LOST を越えると追えない。M 重さ kg、hits 割れるまでに当たる氷の数、still これより遅ければ止まった、need これだけ止めれば冬を越せる
+  const LOADS = [[3, 14], [22, -30], [30, 38], [60, -12], [66, 44], [72, -52]], LOAD = { from: 190, lost: -230, v: 7, M: 56e3, hits: 3, still: 0.5, need: 4, box: [-16, 32, -16, 32] };
+  // 引く噴射：F 1 機の推力 N（綱が滑って延びても、巻き戻せる強さ。tow.js の LINE）、line 綱の長さ、slow 速さの差がこれより小さければ綱が掛かる、near ここまで寄ると、手を離した時に荷の動きへ合わせる、off 撃って綱を離してから、次に掛かるまで f
+  const PULL = { F: 28e3, line: 9, slow: 4, near: 45, off: 90 };
+  const WING = { hp: 40, back: 12, k: 0.9, max: 16, dead: 0.1, cone: 0.8 };   // ランス機：持ち場から離れた長さ × k（max まで）の速さで寄る。cone：荷の真後ろからのずれ（余弦）がこれより小さければ引く
+  // 氷：流れている荷の前 x から、縦は y までずれて、荷へ v で近づく。every その荷へ次が来るまで s、hp、r 当たる近さ、dmg 自機に当たった時の傷
+  const ICE = { x: 62, y: 34, v: 11, every: 7, hp: 3, r: 3.2, dmg: 2, box: [-12, 24, -9, 18], art: ['l2_rock5', 'l2_rock6', 'l2_rock7'] };
+  const unit = (x, y) => { const d = Math.hypot(x, y) || 1; return [x / d, y / d]; }, slip = (a, b) => Math.hypot(a.vx - b.vx, a.vy - b.vy);
+  const live = s => s.loads.filter(p => !p.done), held = (s, a) => live(s).find(p => TW.tied(p, a));
+  // 目標の速さ v へ噴く指図。lim は推力の上限 N（省けば、いっぱい）
+  const pad = (em, v, lim) => { const k = lim ? Math.min(1, lim / (em.P.M * em.P.zgA)) : 1, a = (to, now) => (Math.abs(to - now) < WING.dead ? 0 : A.clamp((to - now) / 2, -1, 1) * k); return { mx: a(v[0], em.vx), my: a(v[1], em.vy), noBrake: true, ax: em.x - 10, ay: em.y }; };
+  // ランス：自機の掛けていない荷のうち、いちばん先に流れ去る物を受け持つ。無ければ自機の荷を一緒に止める。荷の後ろ（右）へ回り、綱が掛かったら自分が止まろうとして荷を止める
+  function wing(w, e, em) { const s = w.st, m = w.m, L = live(s).sort((a, b) => a.x - b.x), p = e.load = held(s, e) || L.find(q => !TW.tied(q, s.me)) || L[0];
+    const to = p ? [p.x + PULL.line - 1, p.y] : [m.x + WING.back, m.y + 4], v0 = p ? [p.vx, p.vy] : [m.vx, m.vy]; if (p && TW.tied(p, e) && unit(em.x - p.x, em.y - p.y)[0] > WING.cone) return pad(em, [0, 0], PULL.F);
+    const d = [to[0] - em.x, to[1] - em.y], q = Math.min(WING.max, Math.hypot(...d) * WING.k), n = unit(...d); return pad(em, [v0[0] + n[0] * q, v0[1] + n[1] * q]); }
+  function loadIn(w, s, y) { const p = mk('lyload', 1, LOAD.box, { vart: 'shot_ghcrate', tag: '荷 ' + (s.loads.length + 1), ls: 1, ly: 1, ally: 1, thru: 1, stay: 1, left: LOAD.hits, pts: 0, blip: 1, want: 1, car: { M: LOAD.M, free: 1 }, x: s.home.x + LOAD.from, y: s.home.y + y, vx: -LOAD.v, vy: 0, v0: -LOAD.v, acc: 0, next: ICE.every }); s.loads.push(p); w.enemies.push(p); }
+  // 氷の 1 つ：荷が今の遅くなり方のまま進んだ時に当たる所へ、まっすぐ流れる
+  function iceIn(w, s, p) { const x = p.x - ICE.x, y = p.y + (A.rnd(s) * 2 - 1) * ICE.y, t = Math.hypot(ICE.x, y - p.y) / ICE.v, stop = p.acc > 0 ? Math.min(t, -p.vx / p.acc) : t, to = p.x + p.vx * stop + p.acc * stop * stop / 2; s.ices.push(mk('lyice', ICE.hp, ICE.box, { vart: ICE.art[Math.floor(A.rnd(s) * ICE.art.length)], ls: 1, ly: 1, stay: 1, pts: 0, blip: 1, x, y, vx: (to - x) / t, vy: (p.y - y) / t, load: p, age: 0 })); w.enemies.push(s.ices[s.ices.length - 1]); }
+  function iceStep(w, s, e) { if (e.hp <= 0) return; e.x += e.vx / FPS; e.y += e.vy / FPS; if (++e.age > 15 * FPS) { e.hp = 0; return; } const p = live(s).find(q => dist(q, e) < ICE.r); if (p) { e.hp = 0; p.left--; A.seOut(w.m, '0C'); } else if (dist(w.m, e) < ICE.r) { e.hp = 0; A.hurt(w, ICE.dmg); } }
+  function loadStep(w, s, p) { TW.step(p, 1 / FPS); s.lines.push(...TW.lines(p)); p.acc = (p.vx - p.v0) * FPS; p.v0 = p.vx;
+    const out = (text, ok) => { p.done = 1; p.want = 0; TW.free(p); s[ok ? 'saved' : 'gone']++; if (ok) { p.vx = p.vy = 0; p.tag = '止めた'; } else p.hp = 0; if (text) tell(s, ['', text]); };
+    if (p.left <= 0) return out('ランス：荷が割れた！　氷を先に撃ってくれ'); if (p.x < s.home.x + LOAD.lost) return out('ランス：……行ってしまった。もう、だれも追いつけない');
+    if (p.vx > -LOAD.still) return out(s.saved ? '' : 'ランス：一つ止めた。次だ', 1);
+    for (const a of [s.me, s.wing]) { if (TW.tied(p, a) || a === s.me && (s.free > 0 || held(s, a)) || a === s.wing && a.load !== p) continue; const b = PL.bodyOf(a); if (slip(b, p) < PULL.slow && TW.near(a, p, PULL.line)) { TW.hook(p, a, PULL.line); if (a === s.me && !s.taught) { s.taught = 1; tell(s, ['', 'ランス：掛かったな。流れと逆、右へ噴き続けろ。撃てば、綱は外れる']); } } }
+    if ((p.next -= 1 / FPS) <= 0) { p.next = ICE.every; iceIn(w, s, p); } }
+  add({ n: 44, id: 'l:supply', name: '最後の補給船', land: () => ({ ...D['8a'], W: SPACE, H: SPACE, rects: [], water: [], pics: {}, zeroG: true }), start: [MID + 600, MID + 20], like: 3, eye: { x: 160, y: 112 },
+    begin(s, w) { w.aMag = 0; Object.assign(s, { home: { x: s.X(MID), y: s.Y(MID) }, loads: [], ices: [], lines: [], saved: 0, gone: 0, free: 0, clock: 0, me: { w: { m: w.m } } });
+      w.enemies.push(mk('lyfleet', 1, [-78, 156, -20, 40], { art: 'lyship', tag: '母艦', ls: 1, ly: 1, ally: 1, thru: 1, stay: 1, pts: 0, blip: 1, ...s.home }));
+      s.wing = mk('lyzg', WING.hp, [-8, 16, -12, 24], { art: 'lyu_rival', tag: 'ランス', ls: 1, ly: 1, ally: 1, stay: 1, blip: 1, cen: 1, pset: 'lyzgally', x: w.m.x + WING.back, y: w.m.y + 4, pilot: wing }); w.enemies.push(s.wing);
+      tell(s, ['', '母艦：地球からの船が着いた。だが、減速の途中で燃料が尽きている。荷だけを切り離して、行ってしまった'], ['', 'ランス：荷は６つ。通り過ぎたら、二度と戻らない。この船の後は、もう無いんだ'], ['', 'ランス：手分けしよう、クライバー。おれが止める間は、氷を撃ってくれ']); },
+    // 綱を掛けている間は、噴射を PULL.F まで絞る。撃つと綱を離す
+    input(s, w, inp) { const p = held(s, s.me); if (!p) return inp; if (inp.fire && !s.fired) { TW.free(p, s.me); s.free = PULL.off; } s.fired = !!inp.fire; const k = PULL.F / (w.m.P.M * w.m.P.zgA), c = inp.mx || inp.my ? unit(inp.mx || 0, inp.my || 0) : [0, 0]; return { ...inp, mx: c[0] * k, my: c[1] * k, jump: false, fire: false }; },
+    tick(s, w) { s.me.w.m = w.m; s.lines = []; if (s.free > 0) s.free--; s.clock += 1 / FPS; while (s.loads.length < LOADS.length && s.clock >= LOADS[s.loads.length][0]) loadIn(w, s, LOADS[s.loads.length][1]);
+      for (const p of live(s)) loadStep(w, s, p); for (const e of s.ices) iceStep(w, s, e); s.ices = s.ices.filter(e => e.hp > 0);
+      const by = PL.nearest(live(s).filter(p => dist(p, w.m) < PULL.near), w.m); w.refVx = by ? by.vx : 0; w.refVy = by ? by.vy : 0;
+      if (LOADS.length - s.gone < LOAD.need && !s.result && !s.lost) s.lost = '荷が足りず、艦隊は冬を越せない'; },
+    phases: {
+      stop: { step(s) { if (s.loads.length < LOADS.length || live(s).length) return; if (s.saved >= LOAD.need) win(s); tell(s, ['', '母艦：箱を開けた。種と、薬と……手紙だ'], ['', 'ランス：だれからだ。政府か'], ['', '母艦：家族の会、とある。「次の便は、もう出せません。どうか、帰ってきてください」'], ['', 'ランス：……そうか。なら、こっちから帰るしかない']); s.ph = 'letter'; },
+        goal(s, w) { const n = '止めた荷 ' + s.saved + '/' + LOADS.length + '（' + LOAD.need + ' つ要る）　', p = held(s, s.me); if (p) return { text: n + '右へ噴いて止める　秒速 ' + Math.hypot(p.vx, p.vy).toFixed(1) + ' m', to: p }; const L = live(s).sort((a, b) => a.x - b.x), q = L.find(r => !TW.tied(r, s.wing)), e = PL.nearest(s.ices, w.m);
+          return q ? { text: n + (dist(q, w.m) < PULL.near ? '手を離して速さを合わせ、綱を掛ける' : '流れる荷へ'), to: q } : e ? { text: n + 'ランスの荷へ来る氷を撃つ', to: e } : L[0] ? { text: n + 'ランスと一緒に止める', to: L[0] } : { text: n + '次の荷を待つ' }; } },
+      letter: { step(s) { if (!T.talking(s)) end(s); } } },
+    status: s => (s.gone ? '　失った荷 ' + s.gone : '') });
 })();
 
 'use strict';
@@ -38076,7 +38129,7 @@ const GM = (function () {
   const MISSIONS = [
     ['V1', '1　コロニー強襲', ['v:0']], ['V2', '2　軌道の巣窟', ['v:1']], ['VE', '見張りの目（試作）', ['v:eye']], ['V3', '3　アーク・ノバ', ['v:2', 'v:3', 'v:4'], ['外（無重力）', '中', '外壁・エンジン']], ['V4', '4　大気圏突入', ['v:5', 'v:6'], ['前', '後']],
     ['V5', '5　黄昏の追撃', ['v:7', 'v:8'], ['基地', 'シャトルを追う']], ['VF', '撃てない燃料庫（試作）', ['v:fuel']], ['VR', 'しんがり（試作）', ['v:rear']], ['V6', '6　銃火山脈', ['v:9', 'v:10', 'v:11']], ['V7', '7　兵士達の終幕', ['v:12', 'v:13', 'v:14', 'v:15', 'v:16', 'v:17']], ['V8', '8　停戦の夜（試作）', ['v:night']], ['VM', '月の査察（試作）', ['v:moon']],
-    ['LQ', '黙った観測所（試作）', ['l:quiet']], ['L1', '1　ガニメデ基地', ['l:1']], ['LE', '基地を出る人たち（試作）', ['l:exodus']], ['L2', '2　丘を下って着陸地点へ', ['l:2']], ['L3', '3　宇宙', ['l:3']], ['L4', '4　落ちる・森・縦の通路', ['l:4a', 'l:4b', 'l:4c'], ['落ちる', '森と水辺', '縦の通路']],
+    ['LS', '最後の補給船（試作）', ['l:supply']], ['LQ', '黙った観測所（試作）', ['l:quiet']], ['L1', '1　ガニメデ基地', ['l:1']], ['LE', '基地を出る人たち（試作）', ['l:exodus']], ['L2', '2　丘を下って着陸地点へ', ['l:2']], ['L3', '3　宇宙', ['l:3']], ['L4', '4　落ちる・森・縦の通路', ['l:4a', 'l:4b', 'l:4c'], ['落ちる', '森と水辺', '縦の通路']],
     ['L5', '5　水の上の基地', ['l:5']], ['LG', '砲の目（試作）', ['l:guns']], ['L6', '6　崖・丘・建物', ['l:6a', 'l:6b', 'l:6c'], ['崖を下る', '丘を登る', '建物の中']], ['L7', '7　居住区・宇宙の艦', ['l:7a', 'l:7b'], ['居住区', '宇宙の艦']], ['L8', '8　最後の戦い', ['l:8a', 'l:8b', 'l:8c'], ['宇宙', '一騎打ち', '建物の中']], ['L9', '9　漂う人たち（試作）', ['l:drift']],
     ['R1', '任務 1　森林地帯', ['l2:1']], ['RS', '見えない狙撃手（試作）', ['l2:snipe']], ['R2', '任務 2　山岳地帯と前線基地', ['l2:2']], ['RF', '二つの火（試作）', ['l2:fire']], ['R3', '任務 3　トーナメント', ['l2:3']], ['RT', '動けない1機（試作）', ['l2:haul']], ['R4', '任務 4　補給部隊の護衛', ['l2:4']],
     ['R5', '任務 5　攻略ポイント', ['l2:5']], ['R6', '任務 6　宇宙要塞', ['l2:6']], ['R7', '任務 7　機動兵器 QZ', ['l2:7']], ['R8', '任務 8　落ちる 1 機（試作）', ['l2:fall']],
@@ -38301,6 +38354,7 @@ const STORY = (function () {
     V8: { told: '停戦は、定めた時刻に発効した。以後の戦闘は無い。', kept: '停戦の後の射撃がある。撃たれてから、撃ち返している。運んでいたのは、動けない機体が2機。1機は敵の物だ。',
       miss: { told: '停戦は、定めた時刻に発効した。以後の戦闘は無い。', kept: '停戦の後の射撃がある。動けない機体を運ぶ途中で撃たれた。収容の欄の人数が、救難信号の数に足りない。' } },
     VM: { told: '月の砲は、停戦の条件どおり止まっていた。', kept: '炉には火が入っていた。計器を読んだのは、停戦の夜に助けた者と、助けられた者だ。撃たれるまで、2機とも1発も撃っていない。2人の報告から、外惑星条約機構の査察が始まる。' },
+    LS: { told: '探査艦隊への補給は、2101年に終わっている。その後の記録は無い。', kept: '艦隊の側の記録だ。2106年、最後の荷に手紙が入っていた。差出人は、政府ではなく家族の会。「どうか、帰ってきてください」。荷を止めた2人の名は、カルザスとクライバー。' },
     LQ: { told: '北の観測所は、機器の故障で止まっている。後日、修理する。', kept: 'アンテナの線は、刃物で切られていた。撃ってきた機体に、所属の印は無い。1機が記録装置を抱え、もう1機が守った射撃だ。報告は「故障」に書きかえられ、次の朝、基地は襲われた。',
       miss: { told: '北の観測所は、機器の故障で止まっている。後日、修理する。', kept: 'アンテナの線は、刃物で切られていた。ジウザリー機は、守る間に損傷している。それも「故障」の中に入れられた。次の朝、基地は襲われた。' } },
     L1: { told: 'ガニメデ基地で小規模な衝突があった。', kept: '敵の突撃艦を一度は止めた。交代で戻る間に次が来て、基地は落ちた。' },
@@ -38364,7 +38418,7 @@ const ORDER = (function () {
   //  gap：場面の間に過ぎる時間（場面 → 秒。続けて動かない任務だけ）
   const AT = { bergen: ['ベルゲン', 60.4, 5.3, 2], ridge: ['ノルウェー西部の山地', 60.6, 6.5, 2], base: ['ノルウェー軍の基地', 60.5, 7, 2], swiss: ['スイス東部', 47, 9.6, 2], sakha: ['サハ共和国の山地', 58.5, 126, 9], kassala: ['スーダン東部、カッサラの砂漠', 15.5, 36.4, 2], umtar: ['スーダン東部、ウムタール山', 15.3, 36.7, 2], yamal: ['ロシア北部、ヤマル半島沖の北極海', 71.6, 72, 5], murmansk: ['ロシア、ムルマンスク', 69, 33, 3], kola: ['ロシア、コラ半島の北の海岸', 69.3, 34.5, 3], novaya: ['ロシア、ノヴァヤゼムリャの西の海', 72.5, 52, 3], cusco: ['ペルー、クスコ州', -13.2, -72.5, -5], santos: ['ブラジル、サントス', -23.96, -46.33, -3], serra: ['ブラジル、サンパウロ州の海岸の山地', -23.6, -45.9, -3], bahia: ['アルゼンチン、ブエノスアイレス州バイアブランカ', -38.7, -62.3, -3], drake: ['アルゼンチンの南東沖、南大西洋の上空', -50, -50, -3], yungas: ['アルゼンチン、トゥクマン州のアンデス山脈の東のふもと', -27.0, -65.8, -3], galza: ['ブラジル、サンパウロ州の高原', -22.9, -48.4, -3], novayabase: ['ロシア、ノヴァヤゼムリャの西の岸', 72.5, 53, 3], kara: ['北極海、カラ海', 74, 68, 5], yuribey: ['ロシア北部、ヤマル半島のユリベイ川', 68.9, 69.9, 5], mozam: ['モザンビーク北部、タンザニア国境の密林', -11.7, 38.5, 2], pad: ['カザフスタン南部', 43.3, 70, 5], alps: ['アルプス山脈', 46.5, 8, 1], brux: ['ブリュッセル', 50.85, 4.35, 1], atlas: ['アトラスの土台（ブラジル沖の赤道）', 0, -38, -3],
     inland: ['オーストラリア内陸', -26, 133, 9.5], coast: ['オーストラリア東岸', -23, 151, 10], woods: ['アルタイ山脈の西', 49.8, 83.5, 5], altai: ['アルタイ山脈', 49.8, 86.6, 5], bishkek: ['ビシュケク', 42.9, 74.6, 6], baikonur: ['バイコヌール', 45.9, 63.3, 5],
-    colony: ['敵のコロニー'], orbit: ['地球の周回軌道'], nova: ['アーク・ノバ'], fall: ['地球の上空'], ganymede: ['ガニメデ'], col2: ['占領されたコロニー'], fleet: ['敵艦隊の宙域'], moon: ['月の南極'], hardia: ['要塞ハーディアの宙域'] };
+    colony: ['敵のコロニー'], orbit: ['地球の周回軌道'], nova: ['アーク・ノバ'], fall: ['地球の上空'], ganymede: ['ガニメデ'], col2: ['占領されたコロニー'], fleet: ['敵艦隊の宙域'], moon: ['月の南極'], neptune: ['海王星圏'], hardia: ['要塞ハーディアの宙域'] };
   const WHEN = {
     G1: ['2064-10-08T16:40', 'bergen', 'dusk', 10, '港の護衛艦に首相が着く時刻'], G2: ['2064-10-09T09:00', 'bergen', 'day', null, null], G3: ['2064-10-09T14:20', 'ridge', 'day', null, null], G4: ['2064-10-10T18:50', 'base', 'night', null, null],
     G5: ['2065-05-12T08:00', 'swiss', 'day', null, null], G6: ['2065-05-13T07:30', 'swiss', 'day', 720, 'アルベルト機が降りる時刻'], G7: ['2065-05-14T11:00', 'swiss', 'day', 120, 'アルベルト機が降りる時刻'], G8: ['2065-05-15T09:30', 'swiss', 'day', 45, 'アルベルト機が降りる時刻'],
@@ -38413,7 +38467,7 @@ const ORDER = (function () {
     GA: ['2093-03-17T11:40', 'atlas', 'day', 20, 'エミル機が艇を降りる時刻'],
     V1: ['2101-06-14T19:30', 'colony', null, 570, 'ジェイク機が艦を離れる時刻'], V2: ['2101-06-21T08:15', 'orbit', null, 495, 'ジェイク機が艦を離れる時刻'], VE: ['2101-06-28T10:00', 'nova', null, 30, 'ジェイク機が岩の宙域に入る時刻'], V3: ['2101-07-06T02:00', 'nova', null, 720, 'ジェイク機が艦を離れる時刻'], V4: ['2101-07-06T03:05', 'fall', null, null, null],
     V5: ['2101-08-02T14:20', 'pad', 'dusk', 380, 'ジェイク機が艦を離れる時刻'], VF: ['2101-10-12T05:30', 'pad', 'day', 5, '2機が足場へ降りる時刻'], VR: ['2101-10-13T06:10', 'pad', 'day', 3, '車列の最後の1台が基地を出る時刻'], V6: ['2101-11-27T15:30', 'alps', 'dusk', 30, 'ジェイク機が艦を離れる時刻'], V7: ['2101-11-28T04:30', 'brux', 'night', 240, 'ジェイク機が艦を離れる時刻'], V8: ['2101-11-28T18:30', 'brux', 'night', 15, 'カーツ機が集合地点を出る時刻'], VM: ['2103-11-28T09:00', 'moon', null, 5, '2機が丘を下り始める時刻'],
-    LQ: ['2111-02-01T15:00', 'ganymede', null, 5, '2機が輸送艇を降りる時刻'], L1: ['2111-02-02T04:40', 'ganymede', null, 6, 'アサルトスーツ隊が格納庫を出る時刻'], LE: ['2111-02-02T08:30', 'ganymede', null, 5, '運搬艇が採掘所を出る時刻'], L2: ['2111-02-02T11:20', 'ganymede', null, 40, '先頭の機体が基地を出る時刻'], L3: ['2111-12-05T10:00', 'orbit', null, 180, 'アサルトスーツ隊が艦を離れる時刻'], L4: ['2112-01-18T02:00', 'inland', 'day', 600, '先頭の機体が降下を始める時刻'],
+    LS: ['2106-08-09T05:10', 'neptune', null, 3, '最初の荷が母艦の前へ来る時刻'], LQ: ['2111-02-01T15:00', 'ganymede', null, 5, '2機が輸送艇を降りる時刻'], L1: ['2111-02-02T04:40', 'ganymede', null, 6, 'アサルトスーツ隊が格納庫を出る時刻'], LE: ['2111-02-02T08:30', 'ganymede', null, 5, '運搬艇が採掘所を出る時刻'], L2: ['2111-02-02T11:20', 'ganymede', null, 40, '先頭の機体が基地を出る時刻'], L3: ['2111-12-05T10:00', 'orbit', null, 180, 'アサルトスーツ隊が艦を離れる時刻'], L4: ['2112-01-18T02:00', 'inland', 'day', 600, '先頭の機体が降下を始める時刻'],
     L5: ['2112-03-22T01:00', 'coast', 'day', null, null], LG: ['2112-04-20T02:00', 'inland', 'day', 5, '2機が丘のふもとを出る時刻'], L6: ['2112-05-14T01:30', 'inland', 'day', 720, '先頭の機体が降下を始める時刻'], L7: ['2112-07-02T09:00', 'col2', null, 900, '先頭の機体がコロニーに入る時刻'], L8: ['2112-07-25T17:00', 'fleet', null, 360, 'アサルトスーツ隊が射出される時刻'], L9: ['2112-07-26T06:20', 'fleet', null, 12, '2 機が艦を離れる時刻'],
     R1: ['2124-08-29T06:00', 'woods', 'day', 900, 'カイル機が着地する時刻'], RS: ['2124-08-29T16:00', 'altai', 'night', 5, '4機が登り口を出る時刻'], R2: ['2124-08-30T14:00', 'altai', 'night', 330, '4 機が登り始める時刻'], RF: ['2124-09-02T05:00', 'altai', 'day', 30, '4機が二手に分かれる時刻'], R3: ['2124-09-05T12:00', 'bishkek', null, null, null], RT: ['2124-09-07T13:30', 'baikonur', 'dusk', 5, '4機が野営地へ引き返す時刻'], R4: ['2124-09-08T13:40', 'baikonur', 'dusk', 8, 'カイル機が発進する時刻'],
     R5: ['2124-09-12T21:00', 'hardia', null, 540, 'カイル機が艦を離れる時刻'], R6: ['2124-09-13T03:30', 'hardia', null, 150, 'カイル機が艦を離れる時刻'], R7: ['2124-09-15T18:10', 'fall', null, 4, 'カイル機が QZ に追いつく時刻'], R8: ['2124-09-15T18:28', 'fall', null, 9, '3 機がカイル機を目で捉える時刻'],
@@ -38836,6 +38890,11 @@ const ORDER = (function () {
       task: 'カーツ機は制御室まで行き、砲の炉が止まっているかを計器で確かめる。',
       plan: ['H時　2機で丘を下る', 'H＋2分　制御室に着く', '中止　リュカ機が動けなくなったら、その場で救助を待つ'],
       keep: '査察なので撃てない。銃座はリュカ機を撃たない。その陰に入る。しゃがむと、リュカ機が前と後ろを入れ替わる。', lead: '同行は、停戦の夜に助けられた元連合軍の操縦士リュカ。' },
+    LS: { kind: 'frag', from: '外宇宙探査艦隊　補給長', fig: { target: 'lyship', name: '母艦' },
+      state: '地球からの最後の補給船が、減速の途中で燃料を使い切った。切り離された荷が6つ、母艦の前を秒速7mで流れていく。',
+      task: '2機は荷に綱を掛け、流れと逆へ噴いて止める。4つあれば、艦隊は次の収穫まで持つ。',
+      plan: ['H時　1つ目の荷が来る', 'H＋20秒　2つ目と3つ目。手分けして当たる', 'H＋1分　残りの3つが続けて来る', '中止　左へ230m流れた荷は追わない。機体が戻れなくなる'],
+      keep: '綱を掛けている間は撃てない。撃つと、綱が外れる。', lead: '現場はランス・カルザス。氷が荷へ流れて来る。片方が止める間、もう片方が撃つ。' },
     LQ: { kind: 'order', from: 'ガニメデ基地　守備隊長', fig: { map: 'l:quiet', marks: [[2620, 680, '輸送艇'], [4800, 690, '観測所']] },
       state: '北の無人観測所から、昨日の夜から定時の報告が無い。線の凍結と見ている。近くに敵の報告は無い。',
       task: '主人公機とジウザリー機は、観測所を調べ、記録装置を基地へ持ち帰る。',
@@ -39612,7 +39671,7 @@ const PICS = pictures({"dir":"art","packs":{"common":{"v":"42d993e354","pics":["
     frame(X(SL), Y(ST), Math.round(VW / R.px), Math.round(VH / R.px), '#900000');
     const ally = ALLY, mesh = ([l, a, t, b], x, y, f, col) => { const x0 = Math.round((x + (f < 0 ? -l - a : l) - cx) / R.px + W / 2), y0 = Math.round((y + t - cy) / R.px + H / 2); for (let j = 0; j < Math.round(b / R.px); j++) for (let i = 0; i < Math.round(a / R.px); i++) if ((x0 + i + y0 + j) & 1) box(x0 + i, y0 + j, 1, 1, col); };   // 網目：1 点おき
     if (s.hull) mesh(s.hull, 0, 0, 1, ally);
-    for (const e of w.enemies) { const k = radarOf(e); if (!k || !(e.hp > 0)) continue; const b = e.w ? e.w.m : e, col = e.alert ? '#f8f800' : e.ally ? ally : '#f80000'; if (k === 1) at(b.x, b.y, e.alert ? 1 : R.dot, col); else for (const q of k) mesh(q, s.mx(b.x), s.my(b.y), e.face, col); }
+    for (const e of w.enemies) { const k = radarOf(e); if (!k || !(e.hp > 0)) continue; const b = e.w ? e.w.m : e, col = e.alert || e.want ? '#f8f800' : e.ally ? ally : '#f80000'; if (k === 1) at(b.x, b.y, e.alert ? 1 : R.dot, col); else for (const q of k) mesh(q, s.mx(b.x), s.my(b.y), e.face, col); }
     if (w.party) for (const q of w.party.ghosts.values()) frame(X(s.mx(q.x)) - 2, Y(s.my(q.y)) - 2, 5, 5, '#f8a000');   // 敵が見失った味方の、最後に見られた所（橙の枠）
     if (w.m.hp > 0) at(w.m.x, w.m.y, R.dot, ally); frame(0, 0, W, H, '#38b000'); g.restore(); }
   function draw(dtR) {
