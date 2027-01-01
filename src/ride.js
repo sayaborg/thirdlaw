@@ -61,6 +61,8 @@ const RIDE = (function () {
     keepHp(w, host); keepHp(w, e); const man = bodyOf(host), mech = e.w.m; mech.rider = man; mech.ev = [];
     w.enemies.splice(w.enemies.indexOf(e), 1); give(w, host, mech);
   }
+  // 2 つの考えの側で、体を入れかえる（機体の中の人が動くのではなく、どちらを動かすかが替わる）
+  function swap(w, host) { keepHp(w, host); const a = bodyOf(w), b = bodyOf(host); b.ev = []; give(w, host, a); give(w, w, b); sync(host); }
   // 触れているか：胴の箱を足の裏まで延ばした四角で見る（人の頭は、機体の胴に届かない）
   const tall = m => { const [x0, y0, x1, y1] = A.bodyBox(m, m.P); return [x0, Math.min(y0, A.footAt(m)), x1, y1]; };
   const over = (a, b) => { const p = tall(a), q = tall(b); return p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3]; };
@@ -84,6 +86,6 @@ const RIDE = (function () {
     if (m.y - A.footAt(m) < (P.hStand + P.hCrouch) / 2 - P.hip[1]) return F.crouch;
     return aim ? F.aim : F.stand;
   }
-  const api = { gunLv, CREW, PILOT, still, crew, member, mech, hull, alight, afoot, board, canAlight, firm: A.firm, step, hpRate, frameOf };
+  const api = { gunLv, CREW, PILOT, still, crew, member, mech, hull, alight, afoot, board, swap, canAlight, firm: A.firm, step, hpRate, frameOf };
   if (node) module.exports = api; return api;
 })();
