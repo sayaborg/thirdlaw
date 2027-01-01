@@ -13,7 +13,7 @@ use_local = os.path.exists(local_art) and '--placeholder' not in sys.argv
 art_path = local_art if use_local else placeholder
 name = 'thirdlaw_dev.html' if use_local else 'thirdlaw.html'
 page = rd('src/page.html')
-VER = 1104
+VER = 1105
 assert page.count('/*VER*/') == 2; page = page.replace('/*VER*/', str(VER))
 for key in ('/*ART*/', '/*SIM*/', '/*STAGE*/'):
     assert page.count(key) == 1, key
@@ -50,7 +50,7 @@ lpf = os.path.join(root, 'assets', 'original', 'sound', 'loops.json')
 bgmx += 'const BGMLOOP = ' + (open(lpf).read() if bgm and os.path.exists(lpf) else 'null') + ';'   # くり返しの切れ目（秒。始め・終わり）
 mdir = os.path.join(root, 'assets', 'original', 'movie'); films = sorted(f[:-4] for f in os.listdir(mdir) if f.endswith('.mp4')) if use_local and os.path.isdir(mdir) else []
 bgmx += 'const FILMS = ' + json.dumps(films) + ';'   # 結末の動画の名前（romtools/movies.py。dist/movie/ に写す）
-stage = '\n'.join([bgmx, lytx, ghtx, l2tx, vktx, vkdx, vknx, *stage_data(), *(rd('src/' + f + '.js') for f in ('pics', 'data', 'talk', 'note', 'cam', 'field', 'ride', 'pilot', 'wing', 'sight', 'vmove', 'ship', 'stage1', 'stage2', 'stage3', 'stage1boss', 'leynos1', 'vscene', 'l2scene', 'tow', 'orbit', 'vnight', 'l2fall', 'ldrift', 'veye', 'lquiet', 'l2fire', 'sortie', 'lguns', 'vfuel', 'vrear', 'vbreak', 'vlamp', 'vstep', 'vheat', 'vmoon', 'lsupply', 'lexodus', 'llamp', 'lbear', 'l2plate', 'vdrift', 'lreply', 'l2call', 'vmarch', 'lcatch', 'l2bed', 'l2mortar', 'vtoss', 'l2rope', 'lscale', 'vecho', 'l2voice', 'l2smoke', 'lstack', 'lspin', 'llag', 'lshell', 'vsnow', 'l2chute', 'vspin', 'l2mast', 'lrail', 'lvent', 'vswing', 'l2lamp', 'vdecoy', 'lpower', 'vnoise', 'lstrip', 'l2crowd', 'vsun', 'lmine', 'l2last', 'l2snipe', 'l2haul', 'l2back', 'leynos', 'brain', 'gunhazard', 'ghcut', 'ghbase', 'ghradar', 'ghgate', 'ghfoot', 'ghpair', 'ghlevel', 'ghtrace', 'ghfloat', 'ghfire', 'ghcheck', 'ghtide', 'ghice', 'ghlock', 'ghwire', 'ghping', 'ghload', 'game', 'story', 'order')),
+stage = '\n'.join([bgmx, lytx, ghtx, l2tx, vktx, vkdx, vknx, *stage_data(), *(rd('src/' + f + '.js') for f in ('pics', 'data', 'talk', 'note', 'cam', 'field', 'ride', 'pilot', 'wing', 'sight', 'vmove', 'ship', 'stage1', 'stage2', 'stage3', 'stage1boss', 'leynos1', 'vscene', 'l2scene', 'tow', 'orbit', 'vnight', 'l2fall', 'ldrift', 'veye', 'lquiet', 'l2fire', 'sortie', 'lguns', 'vfuel', 'vrear', 'vbreak', 'vlamp', 'vstep', 'vheat', 'vmoon', 'lsupply', 'lexodus', 'llamp', 'lbear', 'l2plate', 'vdrift', 'lreply', 'l2call', 'vmarch', 'lcatch', 'l2bed', 'l2mortar', 'vtoss', 'l2rope', 'lscale', 'vecho', 'l2voice', 'l2smoke', 'lstack', 'lspin', 'llag', 'lshell', 'vsnow', 'l2chute', 'vspin', 'l2mast', 'lrail', 'lvent', 'vswing', 'l2lamp', 'vdecoy', 'lpower', 'vnoise', 'lstrip', 'l2crowd', 'vsun', 'lmine', 'l2last', 'l2snipe', 'l2haul', 'l2back', 'leynos', 'brain', 'gunhazard', 'ghcut', 'ghbase', 'ghradar', 'ghgate', 'ghfoot', 'ghpair', 'ghlevel', 'ghtrace', 'ghfloat', 'ghfire', 'ghcheck', 'ghtide', 'ghice', 'ghlock', 'ghwire', 'ghping', 'ghload', 'ghfuel', 'game', 'story', 'order')),
                    open(meta, encoding='utf-8').read() if os.path.exists(meta) else 'const ARTMETA = {};'])
 # 絵の束（読み口は src/pics.js）：景色の絵は、1 つの景色の仲間（手前の層 pri_・窓 pane_・灯 lamp_・コマ run_・色違い skin_・区域 z・升目 t）ごとに 1 束、ほかは全部 common
 SCENERY = re.compile(r'(?:bg1|s2bg|s3(?:in|out)Bg1|vs\d\d|lyfg_|ghfg_|far_)')
