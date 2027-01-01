@@ -41,7 +41,7 @@
   GHS.STAGE.ice = { map: '3-3', cast: 1, tier: 2, ph: 'cross', van: null, d: { start: START, W: WIDE, H: LOW, pic: 'none', rects },
     first(w, s) { s.grow = [s.vw, s.vh]; s.zMark = 1; s.z = s.zt = VIEW.z; CV.grow(s); s.lim[0] = s.bound[0] = 0; s.lim[1] = s.bound[1] = WIDE; s.lim[3] = VIEW.low; s.lim[2] = VIEW.low - s.vh; s.rain = { pic: 'ghsnow', step: [3, -2], pace: [1, 1] };
       Object.assign(s, { lines: [], chips: [], met: 0, hop: 0, up: 0, sunk: 0, ice: [] }); for (const [a, b] of LAKE) for (let x = a; x < b; x += CELL) { const box = [s.X(x), s.X(x + CELL), s.Y(FOOT), s.Y(FOOT + SLAB)]; s.put(box); s.ice.push({ i: s.ice.length, x, h: thick(x + CELL / 2), box, hurt: 0, load: 0, gone: 0 }); }
-      s.mate = RD.mech(w, 'g', WHO.body, WHO.arms(), s.X(START[0] + 65), s.Y(FOOT), { ...WHO.look, tag: 'エミル', blip: 1, stay: 1, ally: 1, pilot: emil, after: { quiet: 1, go: () => { s.lost = 'エミルの機体が倒れ、患者を運べなくなった'; } }, ...A.hpOf('g', EMIL.hp) }); w.enemies.push(s.mate);
+      s.mate = RD.mech(w, 'g', WHO.body, WHO.arms(), s.X(START[0] + 65), s.Y(FOOT), { ...WHO.look, tag: 'エミル', blip: 1, stay: 1, ally: 1, pilot: emil, after: { quiet: 1, go: () => { s.lost = 'エミルの機体が倒れ、患者を運べなくなった'; } }, ...A.hpOf('g', EMIL.hp) });
       w.sea = { y: s.Y(FOOT + 3), at: LAKE.map(([a, b]) => [s.X(a), s.X(b)]), lift: 0.3, drag: 0.03 };
       tell(s, 'エミル：患者さんは、ぼくの後ろに寝かせました。……湖の氷は、もう春の氷です。冬なら車でも通れるのに', 'アルベルト：二機で乗って、もつのか', 'エミル：離れて歩けば。近づくと、重さが足されます。走ると、氷の下の水に波が立って、よけいにたわみます', 'エミル：色の濃い所は薄い氷です。止まらずに、歩いて通ってください。跳ぶのは、割れた所だけに'); },
     tick(w, s) { s.lines = []; if (!s.mate.w) return; bear(w, s); const q = COME[s.met], x = at(s, w.m);
