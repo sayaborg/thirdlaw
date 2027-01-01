@@ -561,7 +561,8 @@ function wayTo(m, x1, lim = [-Infinity, Infinity], can = () => true) { const P =
 const kickT = (P, gM, v, vE) => Math.max(0.03, (vE - v) / (P.fJump * G0 - gM));
 // 噴いて上がる時の胴の傾き：主噴射の力が重心を通る向き（噴射の口は重心の後ろ下にあるので、少し反る）から、入力の向きへ boostLean
 const boostTh = (m, mx) => -(Math.atan2(m.P.noz[1], m.P.noz[0] * m.facing) + Math.PI / 2) - mx * m.P.boostLean;
-const canBoost = (m, inp) => inp.jump && inp.throttle !== 0 && m.fuel > 0 && !m.hot && (inp.ram || !roofNear(m));   // しぼり 0 は、噴かずに脚だけで跳ぶ（敵）。勢いだけで頭が天井に届く間は噴かない（自機も敵も）。天井を割って進む操縦は、入力の欄 ram を立てる
+// m.cold：噴射に火を入れない間（面が決める。火気の使えない所）。主噴射も、背中と肩の噴射も出ず、脚と車輪と、火の要らないバーニアだけで動く
+const canBoost = (m, inp) => inp.jump && !m.cold && inp.throttle !== 0 && m.fuel > 0 && !m.hot && (inp.ram || !roofNear(m));   // しぼり 0 は、噴かずに脚だけで跳ぶ（敵）。勢いだけで頭が天井に届く間は噴かない（自機も敵も）。天井を割って進む操縦は、入力の欄 ram を立てる
 const legV = (P, d = P.jPrep) => Math.sqrt(2 * Math.max(0, P.fJump * G0 - G) * (P.hLift - P.hStand + d) + 2 * G * d);   // 立ち姿から脚で跳んだ時に足が離れる速さ：重さを引いた脚の力 × 蹴る長さ（しゃがみ jPrep から伸びきり hLift まで）＋溜めで沈んだ速さの分。歩き・車輪から跳ぶ時も、この速さに達したら蹴り終える（原作の跳ぶ速さは機体ごとに 1 つ。設計の見直し 59）
 // 跳ぶ勢い（重さ 1 kg あたりのエネルギー × 2。1 G では、立った高さからの跳ぶ高さ × 2G）：立ち姿から溜めの深さ d で跳んだ時に、脚が伸びきった所で持つ量。蹴りは、今の速さと高さがこの量に達したら終える（歩き・車輪から跳んでも同じ高さになる。設計の見直し 73）
 const legE = (P, d) => legV(P, d) ** 2 + 2 * G * (P.hLift - P.hStand);
@@ -2623,7 +2624,7 @@ function reboundMe(w, q) { const m = w.m; if (!meetMe(w, q)) return false; const
 // 段階 3：この機体がこのステップで感じる重力 gM と磁石の状態（magN・magOn）は、step が求めて stepCore へ渡す。
 // 噴射の燃料を進める（値は機体の表：L2HEAT の上の説明）。thr：噴いている強さ（0 なら離している）、re：離している間に満タンまで戻る秒
 // m.spare：拾った予備の推進剤 [s]。噴く時は、これを先に使う
-function fuelStep(m, P, dt, thr, re) { if (thr && m.spare > 0) { m.spare -= dt * thr; return; } m.fuel = Math.min(1, m.fuel + (m.hot ? dt / P.fuelHot : thr ? -dt * thr / P.fuelT : dt / re));
+function fuelStep(m, P, dt, thr, re) { if (m.cold) { m.fuel = 0; return; } if (thr && m.spare > 0) { m.spare -= dt * thr; return; } m.fuel = Math.min(1, m.fuel + (m.hot ? dt / P.fuelHot : thr ? -dt * thr / P.fuelT : dt / re));
   if (thr && m.fuel <= 0 && P.fuelHot) { m.hot = true; m.fuel = 0; } else if (m.fuel >= 1) m.hot = false; }
 const AUTO_CONE = Math.PI / 8;   // 照準の補助が敵へ寄せる角の幅（片側）【案】
 const PAD0 = { mx: 0, my: 0 };   // 入力の無い欄は「押していない」
@@ -2942,12 +2943,12 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       if (F) m.thr.push([b[0], b[1], F * ux, F * uy]); fx += F * ux; fy += F * uy; m.press = F * on / P.M; Fy += F * on; };
     const top = rolling ? P.aRoll : P.zgA, gain = (P.keen || 1) * (rolling ? 3 : P.kv);
     // tip：脚に荷重が乗っていない間に、バーニアでは足りない回す力（下の姿勢の所で決める。1 刻み前の値）。ある間は、進む力も止める力も、宙と同じ 3 基の配分で一度に頼む
-    const tip = m.tip || 0, fwd = !P.man && !m.tow && on >= 0 && jet * inp.mx > 0 && inp.mx * m.facing > 0, push = Math.min(top, gain * Math.abs(jet)); m.tip = 0;
+    const tip = m.tip || 0, fwd = !P.man && !m.cold && !m.tow && on >= 0 && jet * inp.mx > 0 && inp.mx * m.facing > 0, push = Math.min(top, gain * Math.abs(jet)); m.tip = 0;
     if (fwd && !tip) shove(push);
     // calm：当たって押された速さ shoved を、噴射で打ち消す（上の m.shoved）
     // 胴の向きと逆へ進む時（back）も、同じ決まりで噴射で押す：目標の速さは、歩きは前と同じ、ダッシュは値の組の vBack（レイノス2 だけ、原作の機体の表に前と別の値がある）。登れない段の手前（slow）で落とす時も、脚と車輪の力で足りない分を噴射で押す。床でも噴く機体（P.keen。作品の表の説明）は、止まるか引き返す時も同じ。
     //  胴の向きへ押すなら背中の 1 基（上の shove。もう使っていれば、残りを 3 基で）、逆へ押すなら宙と同じ 3 基の配分（背中の噴射は、真後ろから前へしか強く押せない）
-    if (!P.man && !m.tow && (!m.jump || tip)) {
+    if (!P.man && !m.cold && !m.tow && (!m.jump || tip)) {
       const off = Math.abs(m.vx) - (slow ? vWall : 0), back = !m.jump && inp.mx * m.facing < 0 && inp.mx * jet > 0, halt = !m.jump && !back && (P.keen && inp.mx * m.vx <= 0 || slow) && off > 0.1, calm = !back && !halt && shoved && !m.jump;
       const q = back || fwd && tip ? sgn(jet) * push : halt ? -sgn(m.vx) * clamp((stop || P.kv * off) - Math.abs(m.aAct), 0, slow ? top : P.zgA) : calm ? calmA(P.kv) : 0;
       if (q * m.facing > 0 && !m.thr.length && !tip) shove(Math.abs(q)); else if (back || halt || calm || tip) { const plan = nextJets(); if (plan) plan(q, 0, tip, 1, !!tip); pushJets(); }
@@ -2989,7 +2990,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
       D.p = p; D.Fx = Fx; D.Fy = Fy; D.lo = lo; D.hi = hi;
     }
     if (Fy < 0.3 * P.M * gM) { // 脚に荷重が乗っていない間は、空中と同じくバーニアで、脚と同じ目標の傾きへ保つ（跳ぶ溜めで脚の力を抜く間は、まっすぐ）。足りない分 tip は、空中と同じく 3 基の噴射に頼む
-      const want = P.I * (30 * wrap((m.jump ? 0 : thDes) - m.th) - 8 * m.om), lim = P.I * P.rcs, got = clamp(want, -lim, lim); tq += got; if (!m.hot) m.tip = want - got;
+      const want = P.I * (30 * wrap((m.jump ? 0 : thDes) - m.th) - 8 * m.om), lim = P.I * P.rcs, got = clamp(want, -lim, lim); tq += got; if (!m.hot && !m.cold) m.tip = want - got;
     }
     fuelStep(m, P, dt, 0, P.fuelRe);
   } else {
@@ -3074,7 +3075,7 @@ function stepCore(w, inp, dt, gM, magN, magOn, off) {   // gM：この機体が�
     // 重さのある宙でも、無重力と同じ 3 基の噴射で姿勢を保つ（人には無い）。横の速さも変える。主噴射を上へ飛ぶのに使っている間は、背中と肩だけで行う
     //  横：方向を押せば vAir まで速め、逆を押せば落とす。離すと落とす機体と、惰性で進む機体（P.coast）がある（原作の決まり。l2airrelease.py・gunhazard.py air）。P.coast が 2 の機体は、vAir より速い間は半分の強さでそこまで落とす。ほかの機体は、押す向きへもっと速い間は押さない。先に壁がある時は、当たってよい速さ vTrip で着くように落とし、触れている壁へは押さない（wallPace。主噴射の傾きが壁へ押しつける分 into も打ち消す）。強さは無重力で押す加速 zgA まで
     //  姿勢：バーニアだけでは足りない分を足す。主噴射の間は首振りが受け持ち、足りない分 over1 だけを足す。倒れて地形に横たわっている間は手足が姿勢を受け持つので、頼まない。噴き終わってから P.tBurn の間は、断続して噴いて飛ぶ途中かもしれないので、飛ぶ時の傾き boostLean を超えた分だけを戻す
-    if (!P.man && gM > 0 && !off && !up && !jets && !m.hot) {
+    if (!P.man && gM > 0 && !off && !up && !jets && !m.hot && !m.cold) {
       const V = Math.min(vAir, top), fast = m.vx * way > V, over = fast && m.vx * inp.mx >= 0 && (P.coast === 2 || top < vAir), calm = !over && !inp.mx && P.coast && shoved;
       const dv = (over ? way * V : inp.mx || !P.coast ? inp.mx * V : m.vx) - m.vx, A = P.zgA / (over && top >= vAir ? 2 : 1), move = vAir && Math.abs(dv) > vAir / 100 && (over || dv * (inp.mx || dv) > 0), lim = P.I * P.rcs;
       const th = wrap(m.th), free = m.burnT < P.tBurn ? P.boostLean : 0, want = -P.I * (30 * (th - clamp(th, -free, free)) + 8 * m.om), rest = m.boost ? over1 : m.fallen ? 0 : want - clamp(want, -lim, lim);
