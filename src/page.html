@@ -1204,6 +1204,7 @@ const PICS = pictures(/*ART*/);   // 絵（src/pics.js）
     if (burn[1]) redPut(burn[1]);
     nightPut(); blindPut();
     linesPut(w.st && w.st.dial);   // 面の計器の線：夜の暗さと死角のぼかしの手前に描く
+    for (const [x, y, text, size, col] of w.st && w.st.letters || []) { g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.font = '600 ' + size * Z + 'px sans-serif'; g.fillText(text, ax(x) * Z, ay(y) * Z); g.restore(); }   // 面の文字（看板・表）：まん中 m、字、大きさ px、色。計器の線の手前に描く
     w.enemies.forEach(tagPut); wingPut();   // 手前の木などに隠れないよう、面の絵を描き終えてから出す
     radarPut(RADAR);
     { const n = missionMsg ? 0 : Math.round(GM.dimOf(w)); if (n > 0) dimPut(n, GM.white(w)); }   // ミッションを終えて止まっている間は消さない
